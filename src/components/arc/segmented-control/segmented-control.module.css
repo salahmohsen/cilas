@@ -104,7 +104,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .root[data-touch-targets] .button {
     min-height: var(--control-height-md);
     min-width: var(--control-height-md);
