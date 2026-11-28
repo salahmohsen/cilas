@@ -51,9 +51,9 @@ Call `mockNetwork(...handlers)` once at the top of the file or the `describe`. A
 - Node (`*.unit.test.ts`, `*.int.test.ts`, `*.dom.test.tsx`): `mockNetwork` from `msw-node.test-utils`.
 - Browser: `mockNetwork` from `msw-browser.test-utils`. The browser project serves `node_modules/msw/lib` as its public folder, so the worker file never enters `public/` or the production build. The app's own `public/` files are not served in browser tests.
 
-A node or jsdom file that never calls `mockNetwork` still cannot reach the internet: `vitest.setup.ts` refuses a request to a host that is not local and fails the test (`refuseOutsideRequests`).
+A node or jsdom test file has one MSW server, which `vitest.setup.ts` starts (`refuseOutsideRequests`): a request to a host that is not local is refused and fails the test. `mockNetwork` adds handlers to that server for its file or `describe`.
 
-Both start MSW with `onUnhandledRequest: 'error'`, and both fail the test in `afterEach` for each request that no handler answered, even when the code caught the error. So a test proves that a request did not happen by having no handler for it. Requests for scripts, styles and other assets (MSW's `isCommonAssetRequest`) are not counted. Answer with `HttpResponse.json`, `HttpResponse.html`, `new HttpResponse(null, { status: 302, headers })`, or `HttpResponse.error()` for a network failure.
+Under `mockNetwork` (both kinds) a request with no handler is an error, a local one too, and the test fails in `afterEach` even when the code caught it. So a test proves that a request did not happen by having no handler for it. Requests for scripts, styles and other assets (MSW's `isCommonAssetRequest`) are not counted. Answer with `HttpResponse.json`, `HttpResponse.html`, `new HttpResponse(null, { status: 302, headers })`, or `HttpResponse.error()` for a network failure.
 
 - In jsdom, a relative URL such as `fetch('/api/x')` resolves against `http://localhost:3000/`, and a handler for `/api/x` answers it (checked with a scratch `.dom.test.tsx`).
 - An int test that runs Payload adds `...localServices` (`local-services.test-utils`): it passes requests through to the storage and Typesense origins read from env, and answers Payload's telemetry. It throws at import when either origin is not a local host. Do not pass through a public origin.

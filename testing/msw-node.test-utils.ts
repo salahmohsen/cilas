@@ -1,44 +1,62 @@
-import type { RequestHandler } from 'msw'
-import { setupServer } from 'msw/node'
+import { isCommonAssetRequest, type RequestHandler } from 'msw'
+import { setupServer, type SetupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 
 import { isLocalUrl } from './local-env'
-import { failOnUnhandledRequests, payloadTelemetry } from './msw.test-utils'
+import { payloadTelemetry } from './msw.test-utils'
 
-let mocked = false
+type Network = { server: SetupServer; scopes: RequestHandler[][] }
 
-export const mockNetwork = (...handlers: RequestHandler[]) => {
-  mocked = true
-  const server = setupServer(...handlers)
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-  failOnUnhandledRequests(server)
-  afterAll(() => server.close())
-  return server
+declare global {
+  var testNetwork: Network | undefined
 }
 
 /**
- * For the runner's setup file: in a test file that never calls `mockNetwork`,
- * a request to a host that is not local is refused and fails the test, even
- * when the code caught the error. Local services answer as usual.
+ * For the runner's setup file: the one MSW server of a test file. A request to
+ * a host that is not local is refused and fails the test, even when the code
+ * caught the error. Local services answer as usual.
  */
 export const refuseOutsideRequests = () => {
-  const server = setupServer(payloadTelemetry)
-  const refused: string[] = []
-  const expectNoneRefused = () =>
-    expect(refused.splice(0), 'Requests to outside hosts: answer them with mockNetwork').toEqual([])
-  beforeAll(() => {
-    if (mocked) return
-    server.listen({
+  const network: Network = { server: setupServer(payloadTelemetry), scopes: [] }
+  globalThis.testNetwork = network
+  const missed: string[] = []
+  const expectNoneMissed = () =>
+    expect(missed.splice(0), 'No MSW handler for these requests').toEqual([])
+  beforeAll(() =>
+    network.server.listen({
       onUnhandledRequest(request, print) {
-        if (isLocalUrl(request.url)) return
-        refused.push(`${request.method} ${request.url}`)
+        if (isCommonAssetRequest(request)) return
+        if (!network.scopes.length && isLocalUrl(request.url)) return
+        missed.push(`${request.method} ${request.url}`)
         print.error()
       },
-    })
+    }),
+  )
+  afterEach(() => {
+    network.server.resetHandlers(...(network.scopes.at(-1) ?? [payloadTelemetry]))
+    expectNoneMissed()
   })
-  afterEach(expectNoneRefused)
   afterAll(() => {
-    server.close()
-    expectNoneRefused()
+    network.server.close()
+    expectNoneMissed()
   })
+}
+
+/**
+ * Adds `handlers` for the file or the `describe` that calls it. There, every
+ * request needs a handler, a local one too.
+ */
+export const mockNetwork = (...handlers: RequestHandler[]) => {
+  const network = globalThis.testNetwork
+  if (!network) throw new Error('mockNetwork needs refuseOutsideRequests in the setup file')
+  beforeAll(() => {
+    const scope = [...handlers, ...(network.scopes.at(-1) ?? [payloadTelemetry])]
+    network.scopes.push(scope)
+    network.server.resetHandlers(...scope)
+  })
+  afterAll(() => {
+    network.scopes.pop()
+    network.server.resetHandlers(...(network.scopes.at(-1) ?? [payloadTelemetry]))
+  })
+  return network.server
 }

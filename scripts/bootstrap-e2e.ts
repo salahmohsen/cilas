@@ -1,12 +1,12 @@
 import { getPayload } from 'payload'
 
-import { requireLocalSeedDatabase } from '../seed/local-database'
 import { createSmokeContent } from './smoke-content'
 import { courseSlug } from './smoke.fixture'
 
-// The seed guard's address is also the Mac's clone, so this runs in CI only.
-if (!process.env.CI) throw new Error('E2E fixtures run in CI only')
-requireLocalSeedDatabase(process.env.DATABASE_URL)
+const database = 'postgres://cilas:dev@localhost:5433/cilas_ci'
+if (process.env.DATABASE_URL !== database) {
+  throw new Error('E2E fixtures require the disposable cilas_ci database on localhost:5433')
+}
 
 const { default: config } = await import('../src/payload.config')
 const payload = await getPayload({ config })

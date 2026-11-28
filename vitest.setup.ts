@@ -5,11 +5,10 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 import { requireLocalStorage } from './testing/local-env'
+import { refuseOutsideRequests } from './testing/msw-node.test-utils'
 
 vi.resetModules()
 
-// WARNING: import after vi.resetModules(), or the test file gets another instance of this module.
-const { refuseOutsideRequests } = await import('./testing/msw-node.test-utils')
 refuseOutsideRequests()
 
 const isolatedSearchDB =

@@ -1,7 +1,7 @@
 # Source only in CI's int and e2e jobs: a disposable Postgres on localhost:5433
 # (the address vitest.setup.ts and the seed guards accept) and the local S3
 # storage of docker-compose.storage.yml. No .env and no remote credentials.
-export DATABASE_URL=postgres://cilas:dev@localhost:5433/cilas_dev
+export DATABASE_URL=postgres://cilas:dev@localhost:5433/cilas_ci
 export PAYLOAD_SECRET=disposable-ci-test-secret
 export PMOAUTH_TOKEN_PEPPER=disposable-test-pepper-not-a-secret-0000
 export R2_BUCKET=cilas-local R2_ACCESS_KEY_ID=ci-test-key R2_SECRET_ACCESS_KEY=ci-test-secret-key

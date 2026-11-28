@@ -57,14 +57,9 @@ jobs:
           # Full history is only read for names (git diff --name-only); file
           # contents come from the checked-out commit, so skip old blobs.
           filter: blob:none
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: ./.github/actions/setup
         with:
-          version: 10.11.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 26.12.1
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          browsers: 'false'
       - name: Exercise actual Git hooks in disposable repositories
         run: pnpm test:commit-hooks
       - name: Check changed committed files without fixing
@@ -171,7 +166,7 @@ jobs:
         env:
           POSTGRES_USER: cilas
           POSTGRES_PASSWORD: dev
-          POSTGRES_DB: cilas_dev
+          POSTGRES_DB: cilas_ci
         ports:
           - 5433:5432
         options: >-
@@ -297,7 +292,8 @@ jobs:
   # Passes only when every job above passed, or a docs-only diff skipped them.
   int-e2e:
     needs: [changes, int, e2e, e2e-empty]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    # always(): in a cancelled run the gate must fail, as a skip counts as a pass.
+    if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
@@ -322,8 +318,9 @@ jobs:
       && needs.production-smoke.result == 'success' }}
     needs: [commit-quality, security, production-smoke]
     runs-on: ubuntu-24.04
-    # A build on the server takes 30-40 minutes.
-    timeout-minutes: 60
+    # Up to 20 minutes for the queued deployment to appear, then up to 55 for its
+    # build, which takes 30-40 minutes on the server.
+    timeout-minutes: 80
     concurrency:
       group: cilas-production-deploy
       cancel-in-progress: false
@@ -340,7 +337,7 @@ jobs:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
         run: |
-          set -eu
+          set -euo pipefail
           current_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$current_head" != "$GITHUB_SHA" ]; then
             echo 'Main has advanced. Its own CI run will deploy it.'
@@ -365,7 +362,9 @@ jobs:
           # logs are public: never print a response, only the fields below.
           # `application.one` is off limits, as it returns the app's secrets.
           state=missing
-          while [ "$SECONDS" -lt 3300 ]; do
+          # 20 minutes for the deployment to appear; 55 more from when it does.
+          deadline=$((SECONDS + 1200))
+          while [ "$SECONDS" -lt "$deadline" ]; do
             sleep 30
             if ! found=$(dokploy "$DOKPLOY_URL/api/deployment.all?applicationId=$application" |
               jq -r --arg description "$description" -f scripts/dokploy-deployment.jq 2>/dev/null); then
@@ -373,6 +372,7 @@ jobs:
               continue
             fi
             [ -n "$found" ] || continue
+            if [ "$state" = missing ]; then deadline=$((SECONDS + 3300)); fi
             IFS=$'\t' read -r state id <<< "$found"
             case "$state" in
               done)
@@ -385,5 +385,5 @@ jobs:
                 ;;
             esac
           done
-          echo "::error::No finished Dokploy deployment for $GITHUB_SHA after 55 minutes (last state: $state). Check Dokploy."
+          echo "::error::Stopped waiting for the Dokploy deployment of $GITHUB_SHA (last state: $state). Check Dokploy."
           exit 1
