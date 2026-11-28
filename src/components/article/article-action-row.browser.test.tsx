@@ -75,3 +75,26 @@ it.each([
     }
   },
 )
+
+it.each([
+  { locale: 'en', direction: 'ltr', messages: en },
+  { locale: 'ar', direction: 'rtl', messages: ar },
+])(
+  'scrolls inside a narrow grid section instead of widening it ($locale)',
+  async ({ locale, direction, messages }) => {
+    await page.viewport(390, 844)
+    const path = `/${locale}/articles/reading`
+    render(
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
+        <section className="grid gap-3" dir={direction} style={{ width: 170 }}>
+          <ArticleActionRow label={messages.Share.heading}>
+            <ShareBar label={messages.Share.article} path={path} title="Reading" />
+          </ArticleActionRow>
+        </section>
+      </NextIntlClientProvider>,
+    )
+
+    const viewport = screen.getByRole('region', { name: messages.Share.heading })
+    await expect.poll(() => viewport.getBoundingClientRect().width).toBe(170)
+  },
+)
