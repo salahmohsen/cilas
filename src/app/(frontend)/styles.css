@@ -2199,6 +2199,12 @@ details:not([open]) > summary.side-card-label {
 .side-card-scroll > * {
   max-width: 100%;
 }
+/* The wrapper of an article's Share or AI row. The row scrolls and clips, so
+   keyboard focus rings are drawn inside; as a grid item it may not widen. */
+.article-action-row {
+  min-width: 0;
+  --focus-outline-offset: -2px;
+}
 /* A button group that is the whole cell, such as share and AI: no inset,
    no pill of its own. The cell's rules frame it, and its buttons spread
    across the cell's width. Only in the wide column: on phones a row can
@@ -2210,8 +2216,10 @@ details:not([open]) > summary.side-card-label {
   .side-card-body.side-card-flush {
     padding: 0;
   }
-  /* Two classes: the group's own module rule has one, and loads later. */
-  .side-card-body.side-card-flush > * {
+  /* Two selectors' worth of weight: the group's own module rule has one class,
+     and loads later. A scrolling row reaches its group through its wrapper. */
+  .side-card-body.side-card-flush > *,
+  .side-card-action-row [role='toolbar'] {
     width: 100%;
     justify-content: space-between;
     border: 0;
@@ -2219,9 +2227,17 @@ details:not([open]) > summary.side-card-label {
     background: transparent;
     padding: 0;
   }
+  /* A flush row that scrolls sideways: the group is as wide as its buttons,
+     so every button stays inside it at both ends of the scroll. */
+  .side-card-action-row [role='toolbar'] {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+  }
   /* Square buttons as tall as the section's label band: the open one's
      tint fills the cell from rule to rule. */
-  .side-card-body.side-card-flush > * > * {
+  .side-card-body.side-card-flush > * > *,
+  .side-card-action-row [role='toolbar'] > * {
     height: 2.75rem;
     border-radius: 0;
   }
