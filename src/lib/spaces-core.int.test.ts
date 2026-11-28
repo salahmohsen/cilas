@@ -650,6 +650,52 @@ describe('spaces core', () => {
     expect(again.docs[0]!.id).toBe(id)
   })
 
+  it('concurrent writes on a first visit all succeed and land on one row', async () => {
+    const { stepMark, visitRecord } = await import('@/lib/spaces-write')
+    const space = courseSpace.id as number
+    const where: Where = {
+      and: [{ account: { equals: (fellow as { id: number }).id } }, { space: { equals: space } }],
+    }
+    await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
+
+    const results = await Promise.all([
+      stepMark({ payload, user: fellow, space, step: 'introduced', value: true }),
+      stepMark({ payload, user: fellow, space, step: 'read_pinned', value: true }),
+      visitRecord({ payload, user: fellow, space }),
+    ])
+    expect(results.map((r) => r.ok)).toEqual([true, true, true])
+
+    const { docs } = await payload.find({
+      collection: 'space-visits',
+      where,
+      overrideAccess: true,
+      pagination: false,
+    })
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).toMatchObject({ introduced: true, read_pinned: true })
+    await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
+  })
+
+  it('a visit write for an account deleted after the membership check says not found', async () => {
+    const { visitRecord } = await import('@/lib/spaces-write')
+    const space = courseSpace.id as number
+    expect((await visitRecord({ payload, user: student, space })).ok).toBe(true)
+    const gone = { ...student, id: 2_147_000_000 }
+    expect((await membership(payload, gone, courseSpace)).role).toBe('member')
+    expect(await visitRecord({ payload, user: gone, space })).toEqual({ ok: false, error: 'space' })
+  })
+
+  it('space-visits has no hooks or versions, which the raw upsert would skip', () => {
+    const { hooks, flattenedFields, versions } = payload.collections['space-visits'].config
+    expect(Object.values<unknown>(hooks).flat().filter(Boolean)).toEqual([])
+    expect(
+      flattenedFields.flatMap((field) =>
+        'hooks' in field ? Object.values(field.hooks ?? {}).flat() : [],
+      ),
+    ).toEqual([])
+    expect(versions).toBeFalsy()
+  })
+
   it('preferenceSet round-trips the digest choice on space-preferences', async () => {
     const { preferenceSet } = await import('@/lib/spaces-write')
     const account = (student as { id: number }).id

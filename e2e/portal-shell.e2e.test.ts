@@ -67,6 +67,11 @@ const accountButton = (page: Page, locale: Locale) =>
     .locator('[data-portal-rail]')
     .getByRole('button', { name: new RegExp(`^${MESSAGES[locale].Portal.account.label}, `) })
 
+const openAccountMenu = async (page: Page, locale: Locale) => {
+  await accountButton(page, locale).click()
+  await expect(page.getByRole('menu')).toBeFocused()
+}
+
 const toastRegion = (scope: Page | ReturnType<Page['getByRole']>, locale: Locale) =>
   scope.getByRole('region', { name: new RegExp(`^${MESSAGES[locale].Notifications.label}`) })
 
@@ -613,8 +618,7 @@ test.describe('portal shell', () => {
             await page.keyboard.press('BracketLeft')
             await expect(button).toHaveAttribute('aria-expanded', 'true')
           }
-          await accountButton(page, locale).click()
-          await expect(page.getByRole('menu')).toBeVisible()
+          await openAccountMenu(page, locale)
           await page.keyboard.press('BracketLeft')
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await page.keyboard.press('Escape')
@@ -700,7 +704,7 @@ test.describe('portal shell', () => {
           await focusMain(page)
           await page.keyboard.press('BracketLeft')
           await expect(button).toHaveAttribute('aria-expanded', 'true')
-          await accountButton(page, locale).click()
+          await openAccountMenu(page, locale)
           await expect(item(portal.account.shortcutOn)).toBeVisible()
           await page.keyboard.press('Escape')
           await expect(page.getByRole('menu')).toHaveCount(0)
@@ -747,6 +751,10 @@ test.describe('portal shell', () => {
       inner.x + inner.width <= outer.x + outer.width + 1 &&
       inner.y + inner.height <= outer.y + outer.height + 1
     const foldIn = (page: Page) => page.locator('[data-portal-rail] header [data-portal-fold]')
+    const footerArrived = async (page: Page, locale: Locale) => {
+      await expect(accountButton(page, locale)).toBeVisible()
+      await expect(page.locator('[data-portal-rail] [data-sidebar-next]')).toBeVisible()
+    }
     const bell = (page: Page, locale: Locale) =>
       page.getByRole('button', {
         name: new RegExp(`^${MESSAGES[locale].Notifications.label}(,|،|$)`),
@@ -756,7 +764,7 @@ test.describe('portal shell', () => {
       test(`the spaces scroll inside the rail (${locale})`, async ({ browser }) => {
         await inShort(browser, 'fellow', async (page) => {
           await page.goto(localePath('/en/spaces', locale))
-          await expect(accountButton(page, locale)).toBeVisible()
+          await footerArrived(page, locale)
           for (const folded of [false, true]) {
             if (folded) {
               await foldIn(page).click()
@@ -938,6 +946,7 @@ test.describe('portal shell', () => {
       await inShort(browser, 'fellow', async (page) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/en/spaces')
+        await footerArrived(page, 'en')
         expect(
           await track(page).evaluate((el) => {
             const style = getComputedStyle(el)

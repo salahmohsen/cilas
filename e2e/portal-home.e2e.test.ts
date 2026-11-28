@@ -368,12 +368,12 @@ test.describe('portal Home and Inbox', () => {
         await expect(latestRows(page)).toHaveCount(5)
         const targets = [
           'a[href="#main"]',
-          '[data-needs] li:first-child a',
-          '#home-next-session + a',
-          '#home-spaces + div [role="region"]',
-          '#home-spaces + div li:first-child a',
-          '[data-latest] li:first-child a',
-          '[data-latest] > a[href="/en/spaces/inbox"]',
+          'main [data-needs] li:first-child a',
+          'main #home-next-session + a',
+          'main #home-spaces + div [role="region"]',
+          'main #home-spaces + div li:first-child a',
+          'main [data-latest] li:first-child a',
+          'main [data-latest] > a[href="/en/spaces/inbox"]',
         ]
         for (const target of targets.slice(1)) await expect(page.locator(target)).toBeVisible()
         const stops: number[] = []
