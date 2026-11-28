@@ -8061,6 +8061,15 @@
   },
   {
     "entity": "collection:space-consents",
+    "field": "person",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:space-consents",
     "field": "version",
     "rules": {
       "create": "open",

@@ -33345,7 +33345,13 @@
           "name": "account_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "version": {
           "name": "version",
@@ -33380,6 +33386,21 @@
           "columns": [
             {
               "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "space_consents_person_idx": {
+          "name": "space_consents_person_idx",
+          "columns": [
+            {
+              "expression": "person_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -33453,7 +33474,20 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "space_consents_person_id_people_id_fk": {
+          "name": "space_consents_person_id_people_id_fk",
+          "tableFrom": "space_consents",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -41161,6 +41195,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "5b1bcad7-f61b-40ff-9e29-cb2a7f6b49e3",
+  "id": "821886f7-6fd3-4169-86f6-d4f593053958",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

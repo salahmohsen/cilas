@@ -1373,6 +1373,7 @@ export const consentAccept = async (i: Input<object>): Promise<WriteResult<true>
       collection: 'space-consents',
       data: {
         account: user.id,
+        person: personOf(user),
         version: NOTICE_VERSION,
         accepted_at: new Date().toISOString(),
       } as never,

@@ -46,8 +46,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   ALTER TABLE "space_reactions" DROP CONSTRAINT "space_reactions_account_id_users_id_fk";
   
-  ALTER TABLE "space_consents" DROP CONSTRAINT "space_consents_account_id_users_id_fk";
-  
   ALTER TABLE "space_preferences" DROP CONSTRAINT "space_preferences_account_id_users_id_fk";
   
   ALTER TABLE "space_votes" DROP CONSTRAINT "space_votes_space_id_spaces_id_fk";
@@ -64,6 +62,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   ALTER TABLE "payload_mcp_api_keys" DROP CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk";
   
+  ALTER TABLE "space_consents" ALTER COLUMN "account_id" DROP NOT NULL;
+  ALTER TABLE "space_consents" ADD COLUMN "person_id" integer;
   ALTER TABLE "form_submissions_choices" ADD CONSTRAINT "form_submissions_choices_course_id_courses_id_fk" FOREIGN KEY ("course_id") REFERENCES "public"."courses"("id") ON DELETE restrict ON UPDATE no action;
   ALTER TABLE "form_submissions_result_enrollment_outcomes" ADD CONSTRAINT "form_submissions_result_enrollment_outcomes_enrollm_864931d7_fk" FOREIGN KEY ("enrollment_id") REFERENCES "public"."enrollments"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "form_submissions" ADD CONSTRAINT "form_submissions_form_id_forms_id_fk" FOREIGN KEY ("form_id") REFERENCES "public"."forms"("id") ON DELETE restrict ON UPDATE no action;
@@ -86,7 +86,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "space_files" ADD CONSTRAINT "space_files_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE restrict ON UPDATE no action;
   ALTER TABLE "space_reactions" ADD CONSTRAINT "space_reactions_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "space_reactions" ADD CONSTRAINT "space_reactions_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "space_consents" ADD CONSTRAINT "space_consents_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "space_consents" ADD CONSTRAINT "space_consents_person_id_people_id_fk" FOREIGN KEY ("person_id") REFERENCES "public"."people"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_preferences" ADD CONSTRAINT "space_preferences_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "space_votes" ADD CONSTRAINT "space_votes_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "space_votes" ADD CONSTRAINT "space_votes_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
@@ -94,7 +94,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_post_id_space_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."space_posts"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "payload_mcp_api_keys" ADD CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;`)
+  ALTER TABLE "payload_mcp_api_keys" ADD CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  CREATE INDEX "space_consents_person_idx" ON "space_consents" USING btree ("person_id");
+  UPDATE "space_consents" SET "person_id" = "users"."person_id" FROM "users" WHERE "users"."id" = "space_consents"."account_id";`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
@@ -143,7 +145,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   
   ALTER TABLE "space_reactions" DROP CONSTRAINT "space_reactions_account_id_users_id_fk";
   
-  ALTER TABLE "space_consents" DROP CONSTRAINT "space_consents_account_id_users_id_fk";
+  ALTER TABLE "space_consents" DROP CONSTRAINT "space_consents_person_id_people_id_fk";
   
   ALTER TABLE "space_preferences" DROP CONSTRAINT "space_preferences_account_id_users_id_fk";
   
@@ -161,6 +163,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   
   ALTER TABLE "payload_mcp_api_keys" DROP CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk";
   
+  DROP INDEX "space_consents_person_idx";
+  ALTER TABLE "space_consents" ALTER COLUMN "account_id" SET NOT NULL;
   ALTER TABLE "form_submissions_choices" ADD CONSTRAINT "form_submissions_choices_course_id_courses_id_fk" FOREIGN KEY ("course_id") REFERENCES "public"."courses"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "form_submissions_result_enrollment_outcomes" ADD CONSTRAINT "form_submissions_result_enrollment_outcomes_enrollm_864931d7_fk" FOREIGN KEY ("enrollment_id") REFERENCES "public"."enrollments"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "form_submissions" ADD CONSTRAINT "form_submissions_form_id_forms_id_fk" FOREIGN KEY ("form_id") REFERENCES "public"."forms"("id") ON DELETE set null ON UPDATE no action;
@@ -183,7 +187,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "space_files" ADD CONSTRAINT "space_files_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_reactions" ADD CONSTRAINT "space_reactions_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_reactions" ADD CONSTRAINT "space_reactions_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "space_consents" ADD CONSTRAINT "space_consents_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_preferences" ADD CONSTRAINT "space_preferences_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_votes" ADD CONSTRAINT "space_votes_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_votes" ADD CONSTRAINT "space_votes_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
@@ -191,5 +194,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_space_id_spaces_id_fk" FOREIGN KEY ("space_id") REFERENCES "public"."spaces"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_account_id_users_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "space_rsvps" ADD CONSTRAINT "space_rsvps_post_id_space_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."space_posts"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "payload_mcp_api_keys" ADD CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;`)
+  ALTER TABLE "payload_mcp_api_keys" ADD CONSTRAINT "payload_mcp_api_keys_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "space_consents" DROP COLUMN "person_id";`)
 }

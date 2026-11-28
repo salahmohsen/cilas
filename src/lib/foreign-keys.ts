@@ -16,7 +16,6 @@ const CASCADE = new Set([
   'notifications.recipient_id',
   'payload_mcp_api_keys.user_id',
   'push_subscriptions.user_id',
-  'space_consents.account_id',
   'space_preferences.account_id',
   'space_reactions.account_id',
   'space_rsvps.account_id',

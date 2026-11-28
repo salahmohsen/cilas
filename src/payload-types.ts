@@ -2794,7 +2794,8 @@ export interface SpaceReaction {
  */
 export interface SpaceConsent {
   id: number;
-  account: number | User;
+  account?: (number | null) | User;
+  person?: (number | null) | Person;
   version: number;
   accepted_at: string;
   updatedAt: string;
@@ -4795,6 +4796,7 @@ export interface SpaceReactionsSelect<T extends boolean = true> {
  */
 export interface SpaceConsentsSelect<T extends boolean = true> {
   account?: T;
+  person?: T;
   version?: T;
   accepted_at?: T;
   updatedAt?: T;

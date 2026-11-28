@@ -1,7 +1,8 @@
-import { getPayload, type Payload } from 'payload'
+import { getPayload, handleEndpoints, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { explainRefusedDelete } from '@/lib/foreign-keys'
+import { personOf } from '@/access'
+import { consentAccept } from '@/lib/spaces-write'
 import config from '@/payload.config'
 
 import { createTracker, lockSpacesMode, uniq, uniqEmail } from '../../testing/payload.fixture'
@@ -74,14 +75,6 @@ describe('foreign keys of required relationships', () => {
     const post = await discussion(space, author)
     const owned: [string, number][] = [
       [
-        'space-consents',
-        await create('space-consents', {
-          account: user.id,
-          version: 1,
-          accepted_at: new Date().toISOString(),
-        }),
-      ],
-      [
         'payload-mcp-api-keys',
         await create('payload-mcp-api-keys', { user: user.id, label: uniq('fk key') }),
       ],
@@ -125,6 +118,45 @@ describe('foreign keys of required relationships', () => {
     expect(await remaining('space-posts', post)).toBe(1)
   })
 
+  it('keeps the consent record of a deleted account, with the person who accepted', async () => {
+    const user = await member('fk-consent')
+    const reader = await member('fk-consent-reader')
+    expect((await consentAccept({ payload, user })).ok).toBe(true)
+    const {
+      docs: [accepted],
+    } = await payload.find({
+      collection: 'space-consents',
+      where: { account: { equals: user.id } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    track('space-consents', accepted!.id)
+    expect(accepted!.person).toBe(personOf(user))
+
+    await payload.delete({ collection: 'users', id: user.id, overrideAccess: true })
+
+    const kept = await payload.findByID({
+      collection: 'space-consents',
+      id: accepted!.id,
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(kept.account ?? null).toBeNull()
+    expect(kept.person).toBe(personOf(user))
+    const asStranger = (request: Request) => handleEndpoints({ config, request })
+    const anonymous = await asStranger(
+      new Request(`http://localhost:3000/api/space-consents?where[id][equals]=${accepted!.id}`),
+    )
+    expect(((await anonymous.json()) as { docs?: unknown[] }).docs ?? []).toEqual([])
+    const seen = await payload.find({
+      collection: 'space-consents',
+      where: { id: { equals: accepted!.id } },
+      user: reader,
+      overrideAccess: false,
+    })
+    expect(seen.docs).toEqual([])
+  })
+
   it('drops votes and RSVPs with a space post deleted in the database', async () => {
     const user = await member('fk-reader')
     const post = await discussion(space, author)
@@ -162,18 +194,31 @@ describe('foreign keys of required relationships', () => {
       start_date: '2033-03-04',
     })
 
-    const error = await payload
-      .delete({ collection: 'places', id: place, overrideAccess: true })
-      .then(() => null)
-      .catch((refusal: Error) => refusal)
+    const email = uniqEmail('fk-admin')
+    track(
+      'users',
+      await payload.create({
+        collection: 'users',
+        data: { email, password: 'probe-probe', roles: ['admin'] },
+        overrideAccess: true,
+      }),
+    )
+    const { token } = await payload.login({
+      collection: 'users',
+      data: { email, password: 'probe-probe' },
+    })
 
-    expect(await explainRefusedDelete({ error, req: { method: 'DELETE' } } as never)).toEqual({
-      status: 409,
-      response: {
-        errors: [
-          { message: 'Other records still use this (cycles). Delete or change them first.' },
-        ],
-      },
+    const response = await handleEndpoints({
+      config,
+      request: new Request(`http://localhost:3000/api/places/${place}`, {
+        method: 'DELETE',
+        headers: { Authorization: `JWT ${token}` },
+      }),
+    })
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({
+      errors: [{ message: 'Other records still use this (cycles). Delete or change them first.' }],
     })
     expect(await remaining('places', place)).toBe(1)
   })
