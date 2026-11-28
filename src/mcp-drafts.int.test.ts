@@ -22,6 +22,10 @@ async function call(name: string, data: Record<string, unknown>) {
   const text = result.content[0]!.text as string
   return { ...result, text, json: result.isError ? null : JSON.parse(text) }
 }
+const coursesHere = async () =>
+  (await payload.count({ collection: 'courses', where: { cycle: { equals: cycle } } })).totalDocs
+const articlesHere = async () =>
+  (await payload.count({ collection: 'articles', where: { authors: { in: [person] } } })).totalDocs
 const SUNDAYS = Array.from({ length: 8 }, (_, i) => `2024-09-${22 + 7 * i}`).map((day) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y!, m! - 1, d!)).toISOString().slice(0, 10)
@@ -106,14 +110,14 @@ describe('complete MCP draft writes', () => {
 
   it('refuses a bad meeting before creating anything; writes a draft course with its sessions and meetings', async () => {
     const input = courseInput()
-    const before = await payload.count({ collection: 'courses' })
+    const before = await coursesHere()
     const refused = await call('create_course_draft', {
       ...input,
       syllabus: [{ meetings: [{ date: '2024-09-22', start_time: '20:00', end_time: '17:30' }] }],
     })
     expect(refused.isError).toBe(true)
     expect(refused.text).toContain('syllabus[0].meetings[0].end_time')
-    expect((await payload.count({ collection: 'courses' })).totalDocs).toBe(before.totalDocs)
+    expect(await coursesHere()).toBe(before)
 
     const result = await call('create_course_draft', input)
     expect(result.isError, result.text).toBeFalsy()
@@ -237,7 +241,7 @@ describe('complete MCP draft writes', () => {
   })
 
   it('rejects rolled-over meeting days without creating a course', async () => {
-    const before = await payload.count({ collection: 'courses' })
+    const before = await coursesHere()
     for (const date of ['2026-02-30', '2026-04-31']) {
       const result = await call('create_course_draft', {
         ...courseInput(),
@@ -246,7 +250,7 @@ describe('complete MCP draft writes', () => {
       expect(result.isError, result.text).toBe(true)
       expect(result.text).toContain('Use a real day')
     }
-    expect((await payload.count({ collection: 'courses' })).totalDocs).toBe(before.totalDocs)
+    expect(await coursesHere()).toBe(before)
   })
 
   it('retains authors when a correction tries to remove all required authors', async () => {
@@ -544,12 +548,12 @@ describe('complete MCP draft writes', () => {
   })
 
   it('rolls back both locale writes when the second write fails', async () => {
-    const count = (await payload.count({ collection: 'articles' })).totalDocs
+    const before = await articlesHere()
     const result = await call('create_article_draft', {
       title: { en: uniq('atomic'), ar: 'ذري\u0000' },
       authors: [person],
     })
     expect(result.isError).toBe(true)
-    expect((await payload.count({ collection: 'articles' })).totalDocs).toBe(count)
+    expect(await articlesHere()).toBe(before)
   })
 })
