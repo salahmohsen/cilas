@@ -49,6 +49,7 @@ it.each([
       expect(group.borderTopLeftRadius).toBe('0px')
       expect(group.padding).toBe('0px')
       expect(group.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      await expect.poll(() => viewport.getBoundingClientRect().height).toBe(44)
       const buttons = within(toolbar).getAllByRole('button')
       for (const button of buttons) {
         await expect.poll(() => button.getBoundingClientRect().height).toBe(44)

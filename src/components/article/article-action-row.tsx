@@ -12,13 +12,10 @@ export function ArticleActionRow({
   label: string
 }) {
   return (
-    <ScrollArea
-      fade={0}
-      label={label}
-      orientation="horizontal"
-      viewportClassName={flush ? 'side-card-body side-card-flush side-card-action-row' : undefined}
-    >
-      {children}
-    </ScrollArea>
+    <div className={flush ? 'side-card-action-row' : undefined}>
+      <ScrollArea fade={0} label={label} orientation="horizontal">
+        {children}
+      </ScrollArea>
+    </div>
   )
 }

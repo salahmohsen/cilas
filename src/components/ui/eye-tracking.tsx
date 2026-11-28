@@ -195,7 +195,7 @@ function Eye({
     >
       {/* Blood vessel details for realistic variant */}
       {variant === 'realistic' && (
-        <div className="absolute inset-0 overflow-hidden rounded-full opacity-[0.07]">
+        <div className="absolute inset-0 overflow-hidden rounded-full opacity-7">
           {[...Array(6)].map((_, i) => (
             <div
               key={i}
@@ -246,11 +246,11 @@ function Eye({
               // Cyber circuit pattern
               <>
                 <div
-                  className="absolute inset-[15%] rounded-full border border-dashed opacity-40"
+                  className="absolute inset-3/20 rounded-full border border-dashed opacity-40"
                   style={{ borderColor: irisColor }}
                 />
                 <div
-                  className="absolute inset-[30%] rounded-full border opacity-30"
+                  className="absolute inset-3/10 rounded-full border opacity-30"
                   style={{ borderColor: irisColorSecondary }}
                 />
                 {[...Array(8)].map((_, i) => (
@@ -283,7 +283,7 @@ function Eye({
                   />
                 ))}
                 <div
-                  className="absolute inset-[20%] rounded-full"
+                  className="absolute inset-1/5 rounded-full"
                   style={{
                     border: `1px solid ${irisColor}33`,
                   }}
@@ -376,7 +376,7 @@ function Eye({
       {/* Cyber scan line */}
       {variant === 'cyber' && (
         <motion.div
-          className="pointer-events-none absolute inset-x-0 h-[2px]"
+          className="pointer-events-none absolute inset-x-0 h-0.5"
           style={{
             background: `linear-gradient(to right, transparent, ${irisColor}44, transparent)`,
           }}

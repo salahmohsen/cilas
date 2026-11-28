@@ -17,23 +17,25 @@ type Loaded = (DeleteSummary & { error?: undefined }) | { error: string }
 
 function Groups({ groups }: { groups: DeleteGroup[] }) {
   return (
-    <ScrollArea className="cilas-delete-groups-scroll" fade={0} maxHeight="16rem">
-      <ul className="cilas-delete-groups">
-        {groups.map((g) => (
-          <li key={g.label}>
-            <strong>
-              {g.count} {g.label}
-            </strong>
-            {g.items.length ? (
-              <span>
-                : {g.items.join(', ')}
-                {g.count > g.items.length ? `, and ${g.count - g.items.length} more` : ''}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </ScrollArea>
+    <div className="cilas-delete-groups-scroll">
+      <ScrollArea fade={0} maxHeight="16rem">
+        <ul className="cilas-delete-groups">
+          {groups.map((g) => (
+            <li key={g.label}>
+              <strong>
+                {g.count} {g.label}
+              </strong>
+              {g.items.length ? (
+                <span>
+                  : {g.items.join(', ')}
+                  {g.count > g.items.length ? `, and ${g.count - g.items.length} more` : ''}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </ScrollArea>
+    </div>
   )
 }
 
