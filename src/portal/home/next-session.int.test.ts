@@ -6,22 +6,27 @@ import type { User } from '@/payload-types'
 
 import { createTracker } from '../../../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../../../testing/portal-calendar.fixture'
+import { holdSpacesMode } from '../../../testing/portal.fixture'
 import { nextSession } from './next-session'
 
 let payload: Payload
 const { track, cleanup } = createTracker()
 let world: CalendarWorld
+let spaces: Awaited<ReturnType<typeof holdSpacesMode>> | undefined
 
 const userOf = (id: number) =>
   payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true }) as Promise<User>
 
 beforeAll(async () => {
   payload = await getPayload({ config: await config })
+  spaces = await holdSpacesMode(payload)
+  await spaces.set('on')
   world = await calendarWorld(payload, track)
 })
 
 afterAll(async () => {
   await cleanup(payload)
+  await spaces?.release()
   await payload.destroy()
 })
 
