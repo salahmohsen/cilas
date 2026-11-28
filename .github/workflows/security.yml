@@ -8,8 +8,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Each commit on main has its
+# own group: a later merge must not cancel a run that waits for its deployment.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -320,11 +322,18 @@ jobs:
       && needs.production-smoke.result == 'success' }}
     needs: [commit-quality, security, production-smoke]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # A build on the server takes 30-40 minutes.
+    timeout-minutes: 60
     concurrency:
       group: cilas-production-deploy
       cancel-in-progress: false
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/dokploy-deployment.jq
+          sparse-checkout-cone-mode: false
       - name: Deploy verified main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -339,9 +348,42 @@ jobs:
           fi
           test -n "$DOKPLOY_URL"
           test -n "$DOKPLOY_API_KEY"
-          curl --fail --silent --show-error --max-time 60 \
-            --user-agent cilas-github-actions-deploy \
+          application=3l3uu-SF_vXo3wrIEjqbC
+          dokploy() {
+            curl --fail --silent --show-error --max-time 60 \
+              --user-agent cilas-github-actions-deploy \
+              --header "x-api-key: $DOKPLOY_API_KEY" "$@"
+          }
+          # One minute of slack for a server clock behind the runner's.
+          since=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%S)
+          dokploy --output /dev/null \
             --request POST "$DOKPLOY_URL/api/application.deploy" \
-            --header "x-api-key: $DOKPLOY_API_KEY" \
             --header 'Content-Type: application/json' \
-            --data "{\"applicationId\":\"3l3uu-SF_vXo3wrIEjqbC\",\"title\":\"CI-verified production deployment\",\"description\":\"Commit: $GITHUB_SHA\"}"
+            --data "{\"applicationId\":\"$application\",\"title\":\"CI-verified production deployment\",\"description\":\"Commit: $GITHUB_SHA\"}"
+
+          # The request only queues the build, so wait for its result. These
+          # logs are public: never print a response, only the fields below.
+          # `application.one` is off limits, as it returns the app's secrets.
+          state=missing
+          while [ "$SECONDS" -lt 3300 ]; do
+            sleep 30
+            if ! found=$(dokploy "$DOKPLOY_URL/api/deployment.all?applicationId=$application" |
+              jq -r --arg sha "$GITHUB_SHA" --arg since "$since" -f scripts/dokploy-deployment.jq 2>/dev/null); then
+              echo 'Could not read the deployments. Trying again.'
+              continue
+            fi
+            [ -n "$found" ] || continue
+            IFS=$'\t' read -r state id <<< "$found"
+            case "$state" in
+              done)
+                echo "Dokploy deployment $id is done."
+                exit 0
+                ;;
+              error | cancelled)
+                echo "::error::Dokploy deployment $id ended '$state'. See the Dokploy logs for this deployment."
+                exit 1
+                ;;
+            esac
+          done
+          echo "::error::No finished Dokploy deployment for $GITHUB_SHA after 55 minutes (last state: $state). Check Dokploy."
+          exit 1
