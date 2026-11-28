@@ -111,6 +111,10 @@ const searchAnswers = (value: unknown, options: { once?: boolean } = {}) =>
     options,
   )
 const network = mockNetwork(searchAnswers(page))
+const sheetClosed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(), {
+    timeout: 4000,
+  })
 beforeEach(() => {
   sent.length = 0
   onOpen.mockClear()
@@ -194,16 +198,12 @@ describe('shared search filters', () => {
     const sheet = within(screen.getByRole('dialog', { name: 'Filters' }))
     fireEvent.click(sheet.getByRole('checkbox', { name: choices[1].label }))
     fireEvent.click(sheet.getByRole('button', { name: /Show results/ }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(), {
-      timeout: 4000,
-    })
+    await sheetClosed()
     expect(screen.getByRole('searchbox')).toHaveValue('needle')
     await waitFor(() => expect(trigger).toHaveFocus())
     fireEvent.click(trigger)
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Filters' }), { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(), {
-      timeout: 4000,
-    })
+    await sheetClosed()
     expect(screen.getByRole('searchbox')).toHaveValue('needle')
     expect(onClose).not.toHaveBeenCalled()
   })
