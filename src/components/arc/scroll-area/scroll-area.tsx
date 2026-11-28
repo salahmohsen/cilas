@@ -54,6 +54,11 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   viewportClassName?: string
   /** Set to -1 when the surrounding surface already manages its tab order. */
   viewportTabIndex?: 0 | -1
+  /**
+   * With `viewportTabIndex={-1}`: while the content overflows and nothing in it can take focus, the viewport becomes a
+   * tab stop and a region with this name, so the keyboard can still scroll it.
+   */
+  scrollLabel?: string
   viewportStyle?: CSSProperties
   viewportRef?: Ref<HTMLDivElement>
   onScroll?: (event: UIEvent<HTMLDivElement>) => void
@@ -62,6 +67,18 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
 }
 
 const MIN_THUMB = 28
+
+const TAB_STOPS =
+  'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]'
+
+const holdsTabStop = (node: HTMLElement) =>
+  Array.from(node.querySelectorAll<HTMLElement>(TAB_STOPS)).some(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled, input[type="hidden"]') &&
+      !element.closest('[inert]') &&
+      element.checkVisibility({ visibilityProperty: true }),
+  )
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
   {
@@ -76,6 +93,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     wheelToHorizontal = true,
     viewportClassName,
     viewportTabIndex = 0,
+    scrollLabel,
     viewportStyle,
     viewportRef,
     onScroll,
@@ -146,14 +164,31 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     }
     if (vertical) place('y', scrollTop, maxY, clientHeight, scrollHeight)
     if (horizontal) place('x', left, maxX, clientWidth, scrollWidth)
-    root.toggleAttribute('data-overflow', maxY > 0.5 || maxX > 0.5)
+    const overflows = maxY > 0.5 || maxX > 0.5
+    root.toggleAttribute('data-overflow', overflows)
+
+    /* Portal patch: a scrolling viewport of text only takes a tab stop (axe scrollable-region-focusable). */
+    if (viewportTabIndex === -1 && scrollLabel !== undefined) {
+      const stop = overflows && !holdsTabStop(node)
+      const name = stop ? scrollLabel : null
+      if (node.getAttribute('aria-label') !== name) {
+        node.tabIndex = stop ? 0 : -1
+        if (stop) {
+          node.setAttribute('role', 'region')
+          node.setAttribute('aria-label', scrollLabel)
+        } else {
+          node.removeAttribute('role')
+          node.removeAttribute('aria-label')
+        }
+      }
+    }
 
     const key = `${edges.top}${edges.bottom}${edges.left}${edges.right}`
     if (key !== lastEdges.current) {
       lastEdges.current = key
       onEdgeRef.current?.(edges)
     }
-  }, [fade, horizontal, vertical])
+  }, [fade, horizontal, scrollLabel, vertical, viewportTabIndex])
 
   useLayoutEffect(() => {
     const node = viewport.current
@@ -176,7 +211,11 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       sync()
     })
     // A nested popup can add scrollable overflow without resizing its parent.
-    mutations.observe(node, { childList: true, subtree: true })
+    mutations.observe(node, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['contenteditable', 'disabled', 'hidden', 'href', 'inert', 'tabindex'],
+    })
     return () => {
       observer.disconnect()
       mutations.disconnect()
