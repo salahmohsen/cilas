@@ -43,7 +43,7 @@ const ourMeetings = (list: readonly CalendarMeeting[]) =>
   list.filter((m) => m.courseId !== undefined && everyCourse().includes(m.courseId))
 
 const ours = (list: readonly CalendarMeeting[]) =>
-  sorted([...new Set(ourMeetings(list).map((m) => m.courseId!))])
+  sorted([...new Set(ourMeetings(list).flatMap((m) => m.courseId ?? []))])
 
 beforeAll(async () => {
   payload = await getPayload({ config: await config })
