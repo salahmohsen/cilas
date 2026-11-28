@@ -1,6 +1,7 @@
 import { relId as unwrapId, relId } from '@/lib/relation'
 import { detailPath } from '@/lib/paths'
-import type { Payload, Where } from 'payload'
+import type { PostgresAdapter } from '@payloadcms/db-postgres'
+import type { Payload } from 'payload'
 
 import { personOf } from '@/access'
 import { archivedNow } from '@/lib/space-lifecycle'
@@ -1414,41 +1415,38 @@ const memberSpace = async (
 
 // --- visitRecord ---
 
+type VisitChange = { last_visited_at?: string } & Partial<Record<StepKey, boolean>>
+
 /**
- * Stamps the member's visit: one row per member and space. Two renders of a
- * first visit can both find no row; the second create then meets the unique
- * index, and its stamp lands on the row the first one made.
+ * The one write that makes or changes a member's row in a space: an upsert on
+ * the unique (account, space) index. Concurrent first writes land on one row,
+ * and each write changes only its own columns. Payload's `upsert` reads before
+ * it inserts, so this goes to Postgres directly; the collection has no hooks.
  */
+const writeVisit = async (
+  payload: Payload,
+  account: number,
+  space: number,
+  change: VisitChange,
+): Promise<void> => {
+  const adapter = payload.db as unknown as PostgresAdapter
+  const table = adapter.tables.space_visits!
+  const now = new Date().toISOString()
+  await adapter.drizzle
+    .insert(table)
+    .values({ account, space, last_visited_at: now, ...change, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [table.account!, table.space!],
+      set: { ...change, updatedAt: now },
+    })
+}
+
+/** Stamps the member's visit. */
 export const visitRecord = async (i: Input<{ space: number }>): Promise<WriteResult<true>> => {
   const { payload, user, space } = i
   const target = await memberSpace(payload, user, space)
   if (!target.ok) return err(target.error)
-  const stamp = { last_visited_at: new Date().toISOString() }
-  const mine: Where = { and: [{ account: { equals: user.id } }, { space: { equals: space } }] }
-  const { docs } = await payload.find({
-    collection: 'space-visits',
-    where: mine,
-    overrideAccess: true,
-    pagination: false,
-    limit: 1,
-  })
-  if (docs.length === 0) {
-    const made = await payload
-      .create({
-        collection: 'space-visits',
-        data: { account: user.id, space, ...stamp } as never,
-        overrideAccess: true,
-      })
-      .then(() => true)
-      .catch(() => false)
-    if (made) return { ok: true, data: true }
-  }
-  await payload.update({
-    collection: 'space-visits',
-    where: mine,
-    data: stamp as never,
-    overrideAccess: true,
-  })
+  await writeVisit(payload, user.id, space, { last_visited_at: new Date().toISOString() })
   return { ok: true, data: true }
 }
 
@@ -1461,32 +1459,7 @@ export const stepMark = async (
   if (!STEP_KEYS.includes(step)) return err('not-found')
   const target = await memberSpace(payload, user, space)
   if (!target.ok) return err(target.error)
-  const { docs } = await payload.find({
-    collection: 'space-visits',
-    where: { and: [{ account: { equals: user.id } }, { space: { equals: space } }] },
-    overrideAccess: true,
-    pagination: false,
-    limit: 1,
-  })
-  if (docs.length === 0) {
-    await payload.create({
-      collection: 'space-visits',
-      data: {
-        account: user.id,
-        space,
-        last_visited_at: new Date().toISOString(),
-        [step]: value,
-      } as never,
-      overrideAccess: true,
-    })
-  } else {
-    await payload.update({
-      collection: 'space-visits',
-      id: (docs[0] as { id: number }).id,
-      data: { [step]: value } as never,
-      overrideAccess: true,
-    })
-  }
+  await writeVisit(payload, user.id, space, { [step]: value })
   return { ok: true, data: true }
 }
 

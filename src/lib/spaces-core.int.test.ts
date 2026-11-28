@@ -650,6 +650,32 @@ describe('spaces core', () => {
     expect(again.docs[0]!.id).toBe(id)
   })
 
+  it('concurrent writes on a first visit all succeed and land on one row', async () => {
+    const { stepMark, visitRecord } = await import('@/lib/spaces-write')
+    const space = courseSpace.id as number
+    const where: Where = {
+      and: [{ account: { equals: (fellow as { id: number }).id } }, { space: { equals: space } }],
+    }
+    await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
+
+    const results = await Promise.all([
+      stepMark({ payload, user: fellow, space, step: 'introduced', value: true }),
+      stepMark({ payload, user: fellow, space, step: 'read_pinned', value: true }),
+      visitRecord({ payload, user: fellow, space }),
+    ])
+    expect(results.map((r) => r.ok)).toEqual([true, true, true])
+
+    const { docs } = await payload.find({
+      collection: 'space-visits',
+      where,
+      overrideAccess: true,
+      pagination: false,
+    })
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).toMatchObject({ introduced: true, read_pinned: true })
+    await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
+  })
+
   it('preferenceSet round-trips the digest choice on space-preferences', async () => {
     const { preferenceSet } = await import('@/lib/spaces-write')
     const account = (student as { id: number }).id
