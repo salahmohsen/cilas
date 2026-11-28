@@ -28,7 +28,6 @@ import {
   invitationEndpoints,
   markActivated,
 } from '@/lib/invitation'
-import { deleteOwnersAiKeys } from '@/plugins/mcp/api-keys'
 
 import type { User } from '@/payload-types'
 
@@ -169,7 +168,7 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [ensurePerson, syncFellowRoleOnLink],
     afterChange: [announceAcceptance],
-    beforeDelete: [deleteOwnersAiKeys, deleteOwnersLocks],
+    beforeDelete: [deleteOwnersLocks],
     afterOperation: [markActivated],
   },
   fields: [
