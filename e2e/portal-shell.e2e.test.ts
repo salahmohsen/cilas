@@ -67,6 +67,11 @@ const accountButton = (page: Page, locale: Locale) =>
     .locator('[data-portal-rail]')
     .getByRole('button', { name: new RegExp(`^${MESSAGES[locale].Portal.account.label}, `) })
 
+const openAccountMenu = async (page: Page, locale: Locale) => {
+  await accountButton(page, locale).click()
+  await expect(page.getByRole('menu')).toBeFocused()
+}
+
 const toastRegion = (scope: Page | ReturnType<Page['getByRole']>, locale: Locale) =>
   scope.getByRole('region', { name: new RegExp(`^${MESSAGES[locale].Notifications.label}`) })
 
@@ -613,8 +618,7 @@ test.describe('portal shell', () => {
             await page.keyboard.press('BracketLeft')
             await expect(button).toHaveAttribute('aria-expanded', 'true')
           }
-          await accountButton(page, locale).click()
-          await expect(page.getByRole('menu')).toBeVisible()
+          await openAccountMenu(page, locale)
           await page.keyboard.press('BracketLeft')
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await page.keyboard.press('Escape')
@@ -700,7 +704,7 @@ test.describe('portal shell', () => {
           await focusMain(page)
           await page.keyboard.press('BracketLeft')
           await expect(button).toHaveAttribute('aria-expanded', 'true')
-          await accountButton(page, locale).click()
+          await openAccountMenu(page, locale)
           await expect(item(portal.account.shortcutOn)).toBeVisible()
           await page.keyboard.press('Escape')
           await expect(page.getByRole('menu')).toHaveCount(0)
