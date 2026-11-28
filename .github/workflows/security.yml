@@ -353,6 +353,7 @@ jobs:
           }
           # Names this attempt, so a re-run never reads an earlier deployment.
           description="Commit: $GITHUB_SHA (run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT)"
+          since=$(date -u +%Y-%m-%dT%H:%M:%S)
           dokploy --output /dev/null \
             --request POST "$DOKPLOY_URL/api/application.deploy" \
             --header 'Content-Type: application/json' \
@@ -368,7 +369,9 @@ jobs:
           while [ "$SECONDS" -lt "$deadline" ]; do
             sleep 30
             if ! found=$(dokploy "$DOKPLOY_URL/api/deployment.all?applicationId=$application" |
-              jq -r --arg description "$description" --arg id "$id" -f scripts/dokploy-deployment.jq 2>/dev/null); then
+              jq -r --arg id "$id" --arg description "$description" \
+                --arg rewritten "Commit: $GITHUB_SHA" --arg since "$since" \
+                -f scripts/dokploy-deployment.jq 2>/dev/null); then
               echo 'Could not read the deployments. Trying again.'
               continue
             fi
