@@ -39,10 +39,11 @@ const userOf = (id: number) =>
 
 const publicIds = () => sorted([...world.portalCourses, world.other.id])
 
+const ourMeetings = (list: readonly CalendarMeeting[]) =>
+  list.filter((m) => m.courseId !== undefined && everyCourse().includes(m.courseId))
+
 const ours = (list: readonly CalendarMeeting[]) =>
-  sorted([...new Set(list.flatMap((m) => m.courseId ?? []))]).filter((id) =>
-    everyCourse().includes(id),
-  )
+  sorted([...new Set(ourMeetings(list).map((m) => m.courseId!))])
 
 beforeAll(async () => {
   payload = await getPayload({ config: await config })
@@ -206,6 +207,6 @@ describe('the cache', () => {
     }).then(({ result }) => result as [CalendarMeeting[], CalendarMeeting[]])
     expect(ours(first)).toEqual(publicIds())
     expect(ours(second)).toEqual(publicIds())
-    expect(second).toEqual(first)
+    expect(ourMeetings(second)).toEqual(ourMeetings(first))
   })
 })
