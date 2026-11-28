@@ -1,8 +1,9 @@
-import { http, HttpResponse, passthrough } from 'msw'
+import { http, passthrough } from 'msw'
 
 import { env } from '@/env'
 
 import { isLocalUrl } from './local-env'
+import { payloadTelemetry } from './msw.test-utils'
 
 const localOrigin = (name: string, url: string) => {
   if (!isLocalUrl(url)) {
@@ -22,8 +23,5 @@ export const storageUrl = `${storageOrigin}/${env.R2_BUCKET}/*`
 export const localServices = [
   http.all(`${storageOrigin}/*`, () => passthrough()),
   http.all(`${searchOrigin}/*`, () => passthrough()),
-  http.post(
-    'https://telemetry.payloadcms.com/events',
-    () => new HttpResponse(null, { status: 204 }),
-  ),
+  payloadTelemetry,
 ]

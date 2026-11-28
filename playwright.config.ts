@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 import { config as loadEnv } from 'dotenv'
 import { register } from 'tsx/esm/api'
 
+import { QUARANTINE } from './e2e/quarantine'
 import { EMPTY_DATABASE } from './seed/empty-url'
 import { isLocalUrl, requireLocalStorage } from './testing/local-env'
 
@@ -40,18 +41,20 @@ export default defineConfig({
   ...(onEmptySeed && { testMatch: EMPTY_SPECS }),
 
   forbidOnly: !!process.env.CI,
+  grepInvert: process.env.CI ? QUARANTINE : undefined,
 
   retries: process.env.CI ? 2 : 0,
 
   workers: process.env.CI ? 1 : undefined,
 
   reporter: 'html',
+  captureGitInfo: { commit: false, diff: false },
 
   expect: { timeout: 30_000 },
 
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {

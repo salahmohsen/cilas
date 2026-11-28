@@ -8,7 +8,13 @@ import type { CalendarSave } from '@/lib/calendar-items'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 import { runInRequest } from '../../testing/next-request.test-utils'
-import { createTracker, lockSpacesMode, uniq, uniqEmail } from '../../testing/payload.fixture'
+import {
+  communityForAll,
+  createTracker,
+  lockSpacesMode,
+  uniq,
+  uniqEmail,
+} from '../../testing/payload.fixture'
 import { signedInHeaders } from '../../testing/reader.test-utils'
 
 let payload: Payload
@@ -67,6 +73,7 @@ beforeAll(async () => {
     data: { spaces_mode: 'on' },
     overrideAccess: true,
   })
+  await communityForAll(payload, track)
   admin = (await account('space-calendar-admin', ['admin'])).user
   const a = await account('space-calendar-fellow', ['fellow'])
   const b = await account('space-calendar-other', ['fellow'])

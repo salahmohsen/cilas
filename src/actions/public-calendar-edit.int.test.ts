@@ -13,7 +13,13 @@ import { PUBLIC_LISTS_TAG } from '@/lib/paths'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 import { runInRequest } from '../../testing/next-request.test-utils'
-import { createTracker, lockSpacesMode, uniq, uniqEmail } from '../../testing/payload.fixture'
+import {
+  communityForAll,
+  createTracker,
+  lockSpacesMode,
+  uniq,
+  uniqEmail,
+} from '../../testing/payload.fixture'
 import { signedInHeaders } from '../../testing/reader.test-utils'
 
 vi.mock('@/lib/reader', { spy: true })
@@ -90,6 +96,7 @@ beforeAll(async () => {
     data: { spaces_mode: 'on' },
     overrideAccess: true,
   })
+  await communityForAll(payload, track)
   const account = async (
     role: 'admin' | 'super_admin' | 'member' | 'fellow',
     label: string = role,
