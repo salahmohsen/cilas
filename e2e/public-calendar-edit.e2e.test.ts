@@ -77,8 +77,11 @@ test.describe('the public calendar editor', () => {
   })
   test.afterAll(async () => {
     try {
-      await cleanup(payload)
-      await spaces?.release()
+      try {
+        await cleanup(payload)
+      } finally {
+        await spaces?.release()
+      }
     } finally {
       await payload.destroy()
     }
