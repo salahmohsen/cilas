@@ -25,9 +25,12 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await cleanup(payload)
-  await spaces?.release()
-  await payload.destroy()
+  try {
+    await cleanup(payload)
+  } finally {
+    await spaces?.release()
+    await payload.destroy()
+  }
 })
 
 describe('nextSession', () => {

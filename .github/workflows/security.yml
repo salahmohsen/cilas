@@ -354,12 +354,12 @@ jobs:
               --user-agent cilas-github-actions-deploy \
               --header "x-api-key: $DOKPLOY_API_KEY" "$@"
           }
-          # One minute of slack for a server clock behind the runner's.
-          since=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%S)
+          # Names this attempt, so a re-run never reads an earlier deployment.
+          description="Commit: $GITHUB_SHA (run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT)"
           dokploy --output /dev/null \
             --request POST "$DOKPLOY_URL/api/application.deploy" \
             --header 'Content-Type: application/json' \
-            --data "{\"applicationId\":\"$application\",\"title\":\"CI-verified production deployment\",\"description\":\"Commit: $GITHUB_SHA\"}"
+            --data "{\"applicationId\":\"$application\",\"title\":\"CI-verified production deployment\",\"description\":\"$description\"}"
 
           # The request only queues the build, so wait for its result. These
           # logs are public: never print a response, only the fields below.
@@ -368,7 +368,7 @@ jobs:
           while [ "$SECONDS" -lt 3300 ]; do
             sleep 30
             if ! found=$(dokploy "$DOKPLOY_URL/api/deployment.all?applicationId=$application" |
-              jq -r --arg sha "$GITHUB_SHA" --arg since "$since" -f scripts/dokploy-deployment.jq 2>/dev/null); then
+              jq -r --arg description "$description" -f scripts/dokploy-deployment.jq 2>/dev/null); then
               echo 'Could not read the deployments. Trying again.'
               continue
             fi
