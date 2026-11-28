@@ -27,6 +27,10 @@ jobs:
             files: e2e/portal-shell.e2e.test.ts
             grep: 'the shortcut turns off|folds from the main'
             expected: 80
+          - name: rail-scroll
+            files: e2e/portal-shell.e2e.test.ts
+            grep: 'rail scroll'
+            expected: 260
     services: &postgres
       postgres:
         image: postgres:17-alpine
@@ -59,7 +63,7 @@ jobs:
         run: |
           set -o pipefail
           . ./scripts/test-env.sh
-          pnpm test:e2e $FILES -g "$PATTERN" --repeat-each=20 --retries=0 --reporter=list | tee proof.log
+          pnpm test:e2e $FILES -g "$PATTERN" --repeat-each=20 --retries=0 --reporter=list | sed -u 's/\x1b\[[0-9;]*m//g' | tee proof.log
           grep -E "^ +$EXPECTED passed" proof.log
       - name: No duplicate visit row reached Postgres
         run: |
@@ -83,7 +87,7 @@ jobs:
           . ./scripts/test-env.sh
           . ./scripts/search-test-env.sh
           for run in $(seq 1 20); do
-            pnpm vitest run --project browser src/components/search-filters.browser.test.tsx --retry=0 --reporter=dot | tee proof.log
+            pnpm vitest run --project browser src/components/search-filters.browser.test.tsx --retry=0 --reporter=dot | sed -u 's/\x1b\[[0-9;]*m//g' | tee proof.log
             grep -E 'Tests +7 passed \(7\)' proof.log
             echo "browser run $run of 20 passed"
           done
@@ -93,7 +97,16 @@ jobs:
           . ./scripts/test-env.sh
           pnpm db:migrate
           for run in $(seq 1 20); do
-            pnpm test:int --project node src/lib/spaces-core.int.test.ts --retry=0 --reporter=dot | tee proof.log
+            pnpm test:int --project node src/lib/spaces-core.int.test.ts --retry=0 --reporter=dot | sed -u 's/\x1b\[[0-9;]*m//g' | tee proof.log
             grep -E 'Tests +[0-9]+ passed \(17\)' proof.log
             echo "int run $run of 20 passed"
+          done
+      - name: Calendar int spec beside the file that writes, 20 runs
+        run: |
+          set -o pipefail
+          . ./scripts/test-env.sh
+          for run in $(seq 1 20); do
+            pnpm test:int --project node src/api/reader-calendar.int.test.ts src/api/llms-document.int.test.ts --maxWorkers=2 --retry=0 --reporter=dot | sed -u 's/\x1b\[[0-9;]*m//g' | tee proof.log
+            grep -E 'Test Files +2 passed \(2\)' proof.log
+            echo "calendar run $run of 20 passed"
           done
