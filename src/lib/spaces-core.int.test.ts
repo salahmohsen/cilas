@@ -678,17 +678,11 @@ describe('spaces core', () => {
 
   it('a visit write for an account deleted after the membership check says not found', async () => {
     const { visitRecord } = await import('@/lib/spaces-write')
+    const space = courseSpace.id as number
+    expect((await visitRecord({ payload, user: student, space })).ok).toBe(true)
     const gone = { ...student, id: 2_147_000_000 }
-    const { docs } = await payload.find({
-      collection: 'spaces',
-      where: { kind: { equals: 'community' } },
-      limit: 1,
-      overrideAccess: true,
-    })
-    expect(await visitRecord({ payload, user: gone, space: docs[0]!.id })).toEqual({
-      ok: false,
-      error: 'space',
-    })
+    expect((await membership(payload, gone, courseSpace)).role).toBe('member')
+    expect(await visitRecord({ payload, user: gone, space })).toEqual({ ok: false, error: 'space' })
   })
 
   it('space-visits has no hooks or versions, which the raw upsert would skip', () => {
