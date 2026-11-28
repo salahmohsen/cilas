@@ -8,6 +8,10 @@ import { requireLocalStorage } from './testing/local-env'
 
 vi.resetModules()
 
+// WARNING: import after vi.resetModules(), or the test file gets another instance of this module.
+const { refuseOutsideRequests } = await import('./testing/msw-node.test-utils')
+refuseOutsideRequests()
+
 const isolatedSearchDB =
   process.env.DATABASE_URL === 'postgres://search_test:disposable@localhost:55439/cilas_search_test'
 if (!isolatedSearchDB && !process.env.DATABASE_URL?.includes('@localhost:5433/')) {
