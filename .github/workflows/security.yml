@@ -362,12 +362,13 @@ jobs:
           # logs are public: never print a response, only the fields below.
           # `application.one` is off limits, as it returns the app's secrets.
           state=missing
+          id=''
           # 20 minutes for the deployment to appear; 55 more from when it does.
           deadline=$((SECONDS + 1200))
           while [ "$SECONDS" -lt "$deadline" ]; do
             sleep 30
             if ! found=$(dokploy "$DOKPLOY_URL/api/deployment.all?applicationId=$application" |
-              jq -r --arg description "$description" -f scripts/dokploy-deployment.jq 2>/dev/null); then
+              jq -r --arg description "$description" --arg id "$id" -f scripts/dokploy-deployment.jq 2>/dev/null); then
               echo 'Could not read the deployments. Trying again.'
               continue
             fi
