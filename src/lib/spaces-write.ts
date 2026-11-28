@@ -1417,6 +1417,14 @@ const memberSpace = async (
 
 type VisitChange = { last_visited_at?: string } & Partial<Record<StepKey, boolean>>
 
+/** Postgres: `foreign_key_violation`, here an account or space that is gone. */
+const FOREIGN_KEY_VIOLATION = '23503'
+
+const parentGone = (error: unknown): boolean => {
+  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown }
+  return code === FOREIGN_KEY_VIOLATION || (cause != null && parentGone(cause))
+}
+
 /**
  * The one write that makes or changes a member's row in a space: an upsert on
  * the unique (account, space) index. Concurrent first writes land on one row,
@@ -1428,16 +1436,21 @@ const writeVisit = async (
   account: number,
   space: number,
   change: VisitChange,
-): Promise<void> => {
+): Promise<WriteResult<true>> => {
   const adapter = payload.db as unknown as PostgresAdapter
   const table = adapter.tables.space_visits!
   const now = new Date().toISOString()
-  await adapter.drizzle
+  return adapter.drizzle
     .insert(table)
     .values({ account, space, last_visited_at: now, ...change, createdAt: now, updatedAt: now })
     .onConflictDoUpdate({
       target: [table.account!, table.space!],
       set: { ...change, updatedAt: now },
+    })
+    .then((): WriteResult<true> => ({ ok: true, data: true }))
+    .catch((error: unknown) => {
+      if (parentGone(error)) return err('space')
+      throw error
     })
 }
 
@@ -1446,8 +1459,7 @@ export const visitRecord = async (i: Input<{ space: number }>): Promise<WriteRes
   const { payload, user, space } = i
   const target = await memberSpace(payload, user, space)
   if (!target.ok) return err(target.error)
-  await writeVisit(payload, user.id, space, { last_visited_at: new Date().toISOString() })
-  return { ok: true, data: true }
+  return writeVisit(payload, user.id, space, { last_visited_at: new Date().toISOString() })
 }
 
 // --- stepMark ---
@@ -1459,8 +1471,7 @@ export const stepMark = async (
   if (!STEP_KEYS.includes(step)) return err('not-found')
   const target = await memberSpace(payload, user, space)
   if (!target.ok) return err(target.error)
-  await writeVisit(payload, user.id, space, { [step]: value })
-  return { ok: true, data: true }
+  return writeVisit(payload, user.id, space, { [step]: value })
 }
 
 // --- preferenceSet ---

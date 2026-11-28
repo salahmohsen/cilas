@@ -676,6 +676,21 @@ describe('spaces core', () => {
     await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
   })
 
+  it('a visit write for an account deleted after the membership check says not found', async () => {
+    const { visitRecord } = await import('@/lib/spaces-write')
+    const gone = { ...student, id: 2_147_000_000 }
+    const { docs } = await payload.find({
+      collection: 'spaces',
+      where: { kind: { equals: 'community' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(await visitRecord({ payload, user: gone, space: docs[0]!.id })).toEqual({
+      ok: false,
+      error: 'space',
+    })
+  })
+
   it('space-visits has no hooks or versions, which the raw upsert would skip', () => {
     const { hooks, flattenedFields, versions } = payload.collections['space-visits'].config
     expect(Object.values<unknown>(hooks).flat().filter(Boolean)).toEqual([])
