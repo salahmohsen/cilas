@@ -3,9 +3,11 @@ import { getPayload, type Payload } from 'payload'
 
 import config from '../src/payload.config'
 import { createTracker, uniq, uniqEmail } from '../testing/payload.fixture'
+import { holdSpacesMode } from '../testing/portal.fixture'
 
 const { track, cleanup } = createTracker()
 let payload: Payload
+let spaces: Awaited<ReturnType<typeof holdSpacesMode>> | undefined
 const email = uniqEmail('public-calendar-admin')
 const password = crypto.randomUUID()
 const courses: number[] = []
@@ -15,6 +17,8 @@ test.describe('the public calendar editor', () => {
   test.describe.configure({ mode: 'serial', timeout: 300_000 })
   test.beforeAll(async () => {
     payload = await getPayload({ config, key: uniq('public-calendar-edit') })
+    spaces = await holdSpacesMode(payload)
+    await spaces.set('on')
     const person = track(
       'people',
       await payload.create({
@@ -72,8 +76,12 @@ test.describe('the public calendar editor', () => {
     }
   })
   test.afterAll(async () => {
-    await cleanup(payload)
-    await payload.destroy()
+    try {
+      await cleanup(payload)
+      await spaces?.release()
+    } finally {
+      await payload.destroy()
+    }
   })
 
   test('an anonymous edit URL contains no editable items', async ({ page }) => {
@@ -97,7 +105,9 @@ test.describe('the public calendar editor', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Announce this change?' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('region')).toHaveCount(2)
+    await expect(dialog.getByRole('region', { name: /^To / })).toHaveCount(2)
+    for (const space of ['City', 'Maps'])
+      await expect(dialog.getByRole('region', { name: `To ${space}`, exact: true })).toBeVisible()
     await dialog.getByRole('button', { name: 'Skip', exact: true }).first().click()
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Skip', exact: true }).click()
