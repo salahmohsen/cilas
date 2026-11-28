@@ -12,6 +12,13 @@ declare global {
 }
 
 /**
+ * Whether a request with no handler may go out. It must be local, and under
+ * `mockNetwork` (`strict`) also a script, style or other asset.
+ */
+export const mayPassUnhandled = (request: Request, strict: boolean) =>
+  isLocalUrl(request.url) && (!strict || isCommonAssetRequest(request))
+
+/**
  * For the runner's setup file: the one MSW server of a test file. A request to
  * a host that is not local is refused and fails the test, even when the code
  * caught the error. Local services answer as usual.
@@ -25,8 +32,7 @@ export const refuseOutsideRequests = () => {
   beforeAll(() =>
     network.server.listen({
       onUnhandledRequest(request, print) {
-        if (isCommonAssetRequest(request)) return
-        if (!network.scopes.length && isLocalUrl(request.url)) return
+        if (mayPassUnhandled(request, network.scopes.length > 0)) return
         missed.push(`${request.method} ${request.url}`)
         print.error()
       },
