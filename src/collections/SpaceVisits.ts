@@ -26,6 +26,8 @@ export const cascadeSpaceVisits: NonNullable<PostgresAdapterArgs['beforeSchemaIn
  * Per account and space (spec §2 first steps, spec's "new posts since the
  * last visit"): what the member has done here and when they last looked.
  * Also the whole checklist's mark storage; nothing here gates reading.
+ * Written only by writeVisit in spaces-write.ts with a raw upsert; no hooks or
+ * versions here.
  */
 export const SpaceVisits: CollectionConfig = {
   slug: 'space-visits',

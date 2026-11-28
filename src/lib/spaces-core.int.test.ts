@@ -676,6 +676,17 @@ describe('spaces core', () => {
     await payload.delete({ collection: 'space-visits', where, overrideAccess: true })
   })
 
+  it('space-visits has no hooks or versions, which the raw upsert would skip', () => {
+    const { hooks, flattenedFields, versions } = payload.collections['space-visits'].config
+    expect(Object.values<unknown>(hooks).flat().filter(Boolean)).toEqual([])
+    expect(
+      flattenedFields.flatMap((field) =>
+        'hooks' in field ? Object.values(field.hooks ?? {}).flat() : [],
+      ),
+    ).toEqual([])
+    expect(versions).toBeFalsy()
+  })
+
   it('preferenceSet round-trips the digest choice on space-preferences', async () => {
     const { preferenceSet } = await import('@/lib/spaces-write')
     const account = (student as { id: number }).id
