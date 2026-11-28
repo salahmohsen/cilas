@@ -377,10 +377,15 @@ jobs:
             fi
             [ -n "$found" ] || continue
             if [ "$state" = missing ]; then deadline=$((SECONDS + 3300)); fi
-            IFS=$'\t' read -r state id <<< "$found"
+            IFS=$'\t' read -r state id built <<< "$found"
             case "$state" in
               done)
                 echo "Dokploy deployment $id is done."
+                # Dokploy builds the tip of main, which may have moved on. Main
+                # is linear, so a newer commit holds this one; its own run checks it.
+                if [ -n "$built" ] && [[ "$GITHUB_SHA" != "$built"* ]]; then
+                  echo "::notice::Dokploy built $built, a newer main commit that contains this one."
+                fi
                 exit 0
                 ;;
               error | cancelled)
