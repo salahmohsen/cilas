@@ -19,6 +19,8 @@ The file name alone picks the runner. Do not add `// @vitest-environment` commen
 
 `pnpm exec vitest run` runs all three projects. `pnpm test:unit` runs everything except `*.int.test.ts`. Run one project with `--project browser`. The browser project uses the Chromium that Playwright caches (`pnpm exec playwright install chromium` if it is missing).
 
+CI runs the int and e2e suites on every pull request, in shards, on an empty migrated database with local storage (`scripts/test-env.sh`; jobs `int`, `e2e` and `e2e-empty` in `.github/workflows/security.yml`). The e2e jobs add the synthetic rows of `scripts/smoke-content.ts` before the build. No other rows exist, so a test makes what it reads.
+
 ## Move a test from jsdom to the browser
 
 1. `git mv x.dom.test.tsx x.browser.test.tsx`.

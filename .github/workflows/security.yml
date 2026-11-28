@@ -77,14 +77,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 10.11.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 26.12.1
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - name: Audit dependencies
         run: pnpm audit --audit-level moderate
       - name: Check types
@@ -93,15 +86,7 @@ jobs:
           pnpm typecheck
       - name: Lint
         run: pnpm lint
-      - name: Read Playwright version
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       # The unit tests include Vitest's browser project, which runs in Chromium.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install --with-deps chromium
       - name: Unit tests
         run: |
           . ./scripts/search-test-env.sh
@@ -128,24 +113,7 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: 10.11.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 26.12.1
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Read Playwright version
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      # Browser download only; apt packages are still installed by --with-deps.
-      # Saved on a miss from any branch, so main seeds it for pull requests.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/setup
       - name: Check registration card layout in Chromium
         run: node --test src/components/arc/poster-layout.test.mjs
       - name: Initialize disposable current-schema fixtures
@@ -180,6 +148,167 @@ jobs:
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # Int and e2e tests on disposable fixtures, split with the runners' own
+  # sharding (Vitest and Playwright `--shard`). They run on pull requests only
+  # and the deploy does not wait for them. The ruleset may require only the
+  # `int-e2e` gate: shard job names change with the shard count.
+  int:
+    needs: changes
+    if: &pr-code ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
+    name: int (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services: &test-postgres
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cilas
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: cilas_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Some int files render in Chromium through Playwright.
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      - name: Migrate an empty database
+        run: |
+          . ./scripts/test-env.sh
+          pnpm db:migrate
+      # Each worker holds a Payload pool of up to 10 of Postgres's 100 connections.
+      - name: Integration tests
+        run: |
+          . ./scripts/test-env.sh
+          pnpm test:int --project node .int.test --maxWorkers=2 \
+            --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  e2e:
+    needs: changes
+    if: *pr-code
+    name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services: *test-postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      # Public pages are prerendered, so their rows must exist before the build.
+      - name: Migrate and add synthetic fixtures
+        run: |
+          . ./scripts/test-env.sh
+          pnpm db:migrate
+          NODE_OPTIONS=--conditions=production pnpm exec tsx scripts/bootstrap-e2e.ts
+      - &next-cache
+        name: Restore Next.js build cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
+      # Playwright's webServer builds and starts the app (playwright.config.ts).
+      - name: E2E tests
+        run: |
+          . ./scripts/test-env.sh
+          pnpm test:e2e --reporter=list,blob --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      # The repository is public: the report holds synthetic fixtures only.
+      - name: Upload the shard report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 1
+
+  # The `*.empty.e2e` specs need a database that holds three accounts only.
+  e2e-empty:
+    needs: changes
+    if: *pr-code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services: *test-postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      - name: Seed the empty database
+        run: |
+          . ./scripts/test-env.sh
+          pnpm db:seed:empty
+      - *next-cache
+      - name: E2E tests on the empty database
+        run: |
+          . ./scripts/test-env.sh
+          export DATABASE_URL="${DATABASE_URL%/*}/cilas_empty"
+          pnpm test:e2e --reporter=list,blob
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: blob-report-empty
+          path: blob-report
+          retention-days: 1
+
+  e2e-report:
+    needs: [changes, e2e, e2e-empty]
+    if: *pr-code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'false'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - name: Merge the shard reports
+        run: pnpm exec playwright merge-reports --reporter=html all-blob-reports
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  # Passes only when every job above passed, or a docs-only diff skipped them.
+  int-e2e:
+    needs: [changes, int, e2e, e2e-empty]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require every int and e2e job
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: |
+          echo "results=$RESULTS docs_only=$DOCS_ONLY"
+          allowed='["success"]'
+          if [ "$DOCS_ONLY" = true ]; then allowed='["success","skipped"]'; fi
+          jq -e --argjson allowed "$allowed" 'length > 0 and all(. as $r | $allowed | index($r))' <<< "$RESULTS"
 
   deploy-production:
     # The checks need `changes`, which is skipped on pushes; without a status
