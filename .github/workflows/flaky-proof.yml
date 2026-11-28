@@ -1,0 +1,99 @@
+name: Temporary flaky proof
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-repeat:
+    name: e2e x20 (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: calendars
+            files: e2e/public-calendar-edit.e2e.test.ts e2e/course-calendar.e2e.test.ts
+            grep: 'public calendar editor|leaving the page warns'
+            expected: 60
+          - name: home-walk
+            files: e2e/portal-home.e2e.test.ts
+            grep: 'a keyboard walk reaches each Home card'
+            expected: 20
+          - name: fold-shortcut
+            files: e2e/portal-shell.e2e.test.ts
+            grep: 'the shortcut turns off|folds from the main'
+            expected: 80
+    services: &postgres
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cilas
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: cilas_ci
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U cilas -d cilas_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      - name: Migrate and add synthetic fixtures
+        run: |
+          . ./scripts/test-env.sh
+          pnpm db:migrate
+          NODE_OPTIONS=--conditions=production pnpm exec tsx scripts/bootstrap-e2e.ts
+      - name: Repeat 20 times with no retry
+        env:
+          FILES: ${{ matrix.files }}
+          PATTERN: ${{ matrix.grep }}
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          set -o pipefail
+          . ./scripts/test-env.sh
+          pnpm test:e2e $FILES -g "$PATTERN" --repeat-each=20 --retries=0 --reporter=list | tee proof.log
+          grep -E "^ +$EXPECTED passed" proof.log
+      - name: No duplicate visit row reached Postgres
+        run: |
+          count=$(docker logs "${{ job.services.postgres.id }}" 2>&1 | grep -c 'unique constraint "account_space_idx"' || true)
+          echo "account_space_idx errors: $count"
+          test "$count" = 0
+
+  vitest-repeat:
+    name: int and browser x20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services: *postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      - name: Browser spec, 20 runs
+        run: |
+          set -o pipefail
+          . ./scripts/test-env.sh
+          . ./scripts/search-test-env.sh
+          for run in $(seq 1 20); do
+            pnpm vitest run --project browser src/components/search-filters.browser.test.tsx --retry=0 --reporter=dot | tee proof.log
+            grep -E 'Tests +7 passed \(7\)' proof.log
+            echo "browser run $run of 20 passed"
+          done
+      - name: Visit row int spec, 20 runs
+        run: |
+          set -o pipefail
+          . ./scripts/test-env.sh
+          pnpm db:migrate
+          for run in $(seq 1 20); do
+            pnpm test:int --project node src/lib/spaces-core.int.test.ts --retry=0 --reporter=dot | tee proof.log
+            grep -E 'Tests +[0-9]+ passed \(17\)' proof.log
+            echo "int run $run of 20 passed"
+          done
