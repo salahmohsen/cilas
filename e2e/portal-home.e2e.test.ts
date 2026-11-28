@@ -283,6 +283,11 @@ test.describe('portal Home and Inbox', () => {
           const cdp = await context.newCDPSession(page)
           await row.scrollIntoViewIfNeeded()
           const seen = (await row.boundingBox())!
+          await row.evaluate((viewport) => {
+            viewport.addEventListener('scrollend', () => (viewport.dataset.settled = 'true'), {
+              once: true,
+            })
+          })
           const swipe = locale === 'ar' ? 250 : -250
           const from = Math.round(seen.x + seen.width / 2 - swipe / 2)
           const y = Math.round(seen.y + seen.height / 3)
@@ -297,6 +302,7 @@ test.describe('portal Home and Inbox', () => {
             })
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
           await expect.poll(scrolled).toBeGreaterThan(100)
+          await expect(row).toHaveAttribute('data-settled', 'true')
 
           await row.focus()
           await expect(row).toBeFocused()

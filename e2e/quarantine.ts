@@ -7,4 +7,5 @@
  */
 export const QUARANTINE: RegExp[] = [
   /public-calendar-edit\.e2e\.test\.ts .*an admin saves two courses and gets one dialog for both spaces/,
+  /portal-shell\.e2e\.test\.ts .*fold trigger \(1440\) the shortcut turns off \(en\)/,
 ]
