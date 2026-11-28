@@ -11,12 +11,17 @@ import type { User } from '@/payload-types'
 import { animatedImage } from '../testing/animated-image.test-utils'
 import { bucketKeys, bucketObject } from '../testing/bucket.test-utils'
 import { hugePng } from '../testing/huge-image.test-utils'
+import { localServices } from '../testing/local-services.test-utils'
 import { GIF } from '../testing/media.fixture'
+import { mockNetwork } from '../testing/msw-node.test-utils'
 import { RUN, createTracker, uniq, uniqEmail, uniqPath } from '../testing/payload.fixture'
 import { rest } from '../testing/payload-rest.test-utils'
+import { resendInbox } from '../testing/resend.test-utils'
 
 type Role = 'fellow' | 'member'
 type Owned = 'articles' | 'courses' | 'publications'
+
+mockNetwork(resendInbox().handler, ...localServices)
 
 let payload: Payload
 const { track, cleanup } = createTracker()
