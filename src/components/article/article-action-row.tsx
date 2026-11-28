@@ -12,8 +12,8 @@ export function ArticleActionRow({
   label: string
 }) {
   return (
-    <div className={flush ? 'side-card-action-row min-w-0' : 'min-w-0'}>
-      <ScrollArea fade={0} label={label} orientation="horizontal">
+    <div className={flush ? 'article-action-row side-card-action-row' : 'article-action-row'}>
+      <ScrollArea fade={0} label={label} orientation="horizontal" viewportTabIndex={-1}>
         {children}
       </ScrollArea>
     </div>

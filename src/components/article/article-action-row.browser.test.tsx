@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { expect, it, onTestFinished } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
 
 import ar from '../../../messages/ar.json'
 import en from '../../../messages/en.json'
@@ -96,5 +96,46 @@ it.each([
 
     const viewport = screen.getByRole('region', { name: messages.Share.heading })
     await expect.poll(() => viewport.getBoundingClientRect().width).toBe(170)
+  },
+)
+
+it.each([
+  { locale: 'en', direction: 'ltr', messages: en, flush: true, theme: 'light' },
+  { locale: 'ar', direction: 'rtl', messages: ar, flush: true, theme: 'dark' },
+  { locale: 'en', direction: 'ltr', messages: en, flush: false, theme: 'dark' },
+  { locale: 'ar', direction: 'rtl', messages: ar, flush: false, theme: 'light' },
+])(
+  'is one tab stop that scrolls by arrow keys with its ring inside ($locale, flush $flush, $theme)',
+  async ({ locale, direction, messages, flush, theme }) => {
+    await page.viewport(1440, 900)
+    document.documentElement.dataset.theme = theme
+    onTestFinished(() => document.documentElement.removeAttribute('data-theme'))
+    render(
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
+        <div dir={direction} style={{ width: 170 }}>
+          <ArticleActionRow flush={flush} label={messages.Share.heading}>
+            <ShareBar label={messages.Share.article} path={`/${locale}/a`} title="Reading" />
+          </ArticleActionRow>
+        </div>
+      </NextIntlClientProvider>,
+    )
+    const viewport = screen.getByRole('region', { name: messages.Share.heading })
+    const buttons = within(viewport).getAllByRole('button')
+
+    await userEvent.tab()
+    await expect.poll(() => document.activeElement).toBe(buttons[0])
+    await userEvent.keyboard('{End}')
+    const last = buttons.at(-1)!
+    await expect.poll(() => document.activeElement).toBe(last)
+    await expect
+      .poll(() => {
+        const row = viewport.getBoundingClientRect()
+        const box = last.getBoundingClientRect()
+        return box.left >= row.left - 1 && box.right <= row.right + 1
+      })
+      .toBe(true)
+    const ring = getComputedStyle(last)
+    expect(ring.outlineStyle).toBe('solid')
+    expect(parseFloat(ring.outlineOffset)).toBeLessThanOrEqual(-parseFloat(ring.outlineWidth))
   },
 )
