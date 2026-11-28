@@ -7,6 +7,7 @@ import '@/components/arc/foundation.css'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
+import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 
 const WORDS = {
   en: { dir: 'ltr', title: 'Reading', text: 'A long line of notes to read.', action: 'Save' },
@@ -127,5 +128,36 @@ describe.each(Object.entries(surfaces))('keyboard scroll in a %s', (_, surface) 
 
     view.rerender(body(true, true))
     await expect.poll(stop).toBeNull()
+  })
+})
+
+describe('the tab stop of a scroll area', () => {
+  it('follows a change of viewportTabIndex and keeps its own label', async () => {
+    const area = (viewportTabIndex: 0 | -1, label?: string) => (
+      <ScrollArea
+        maxHeight={120}
+        viewportTabIndex={viewportTabIndex}
+        scrollLabel={WORDS.en.title}
+        label={label}
+      >
+        {lines('en')}
+      </ScrollArea>
+    )
+    const view = render(area(-1))
+    const viewport = (await screen.findByRole('region', { name: WORDS.en.title })) as HTMLElement
+    expect(viewport.tabIndex).toBe(0)
+
+    view.rerender(area(0))
+    expect(screen.queryByRole('region')).toBeNull()
+    expect(viewport.tabIndex).toBe(0)
+
+    view.rerender(area(0, WORDS.en.action))
+    expect(screen.getByRole('region', { name: WORDS.en.action })).toBe(viewport)
+
+    view.rerender(area(-1, WORDS.en.action))
+    expect(screen.getByRole('region', { name: WORDS.en.title })).toBe(viewport)
+
+    view.rerender(area(0, WORDS.en.action))
+    expect(screen.getByRole('region', { name: WORDS.en.action })).toBe(viewport)
   })
 })

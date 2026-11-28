@@ -77,7 +77,9 @@ const holdsTabStop = (node: HTMLElement) =>
       element.tabIndex >= 0 &&
       !element.matches(':disabled, input[type="hidden"]') &&
       !element.closest('[inert]') &&
-      element.checkVisibility({ visibilityProperty: true }),
+      /* `checkVisibility` is missing before Safari 17.4. */
+      (element.checkVisibility?.({ visibilityProperty: true }) ??
+        element.getClientRects().length > 0),
   )
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
@@ -164,38 +166,46 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     }
     if (vertical) place('y', scrollTop, maxY, clientHeight, scrollHeight)
     if (horizontal) place('x', left, maxX, clientWidth, scrollWidth)
-    const overflows = maxY > 0.5 || maxX > 0.5
-    root.toggleAttribute('data-overflow', overflows)
-
-    /* Portal patch: a scrolling viewport of text only takes a tab stop (axe scrollable-region-focusable). */
-    if (viewportTabIndex === -1 && scrollLabel !== undefined) {
-      const stop = overflows && !holdsTabStop(node)
-      const name = stop ? scrollLabel : null
-      if (node.getAttribute('aria-label') !== name) {
-        node.tabIndex = stop ? 0 : -1
-        if (stop) {
-          node.setAttribute('role', 'region')
-          node.setAttribute('aria-label', scrollLabel)
-        } else {
-          node.removeAttribute('role')
-          node.removeAttribute('aria-label')
-        }
-      }
-    }
+    root.toggleAttribute('data-overflow', maxY > 0.5 || maxX > 0.5)
 
     const key = `${edges.top}${edges.bottom}${edges.left}${edges.right}`
     if (key !== lastEdges.current) {
       lastEdges.current = key
       onEdgeRef.current?.(edges)
     }
-  }, [fade, horizontal, scrollLabel, vertical, viewportTabIndex])
+  }, [fade, horizontal, vertical])
+
+  /* Portal patch: a scrolling viewport of text only takes a tab stop (axe scrollable-region-focusable). */
+  const syncStop = useCallback(() => {
+    const node = viewport.current
+    if (!node) return
+    const stop =
+      viewportTabIndex === -1 &&
+      scrollLabel !== undefined &&
+      (node.scrollHeight - node.clientHeight > 0.5 || node.scrollWidth - node.clientWidth > 0.5) &&
+      !holdsTabStop(node)
+    const tabIndex = stop ? 0 : viewportTabIndex
+    const name = stop ? scrollLabel : label
+    /* Written only on a change: the MutationObserver watches `tabindex`. */
+    if (node.tabIndex !== tabIndex) node.tabIndex = tabIndex
+    const attributes = { role: stop || label ? 'region' : null, 'aria-label': name ?? null }
+    for (const [attribute, value] of Object.entries(attributes)) {
+      if (node.getAttribute(attribute) === value) continue
+      if (value === null) node.removeAttribute(attribute)
+      else node.setAttribute(attribute, value)
+    }
+  }, [label, scrollLabel, viewportTabIndex])
 
   useLayoutEffect(() => {
     const node = viewport.current
     if (!node) return
-    sync()
+    const measure = () => {
+      sync()
+      syncStop()
+    }
+    measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => sync())
+    const observer = new ResizeObserver(measure)
     observer.observe(node)
     Array.from(node.children).forEach((child) => observer.observe(child))
     const mutations = new MutationObserver((records) => {
@@ -208,7 +218,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
           if (child instanceof Element) observer.observe(child)
         }
       }
-      sync()
+      measure()
     })
     // A nested popup can add scrollable overflow without resizing its parent.
     mutations.observe(node, {
@@ -220,7 +230,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       observer.disconnect()
       mutations.disconnect()
     }
-  }, [sync])
+  }, [sync, syncStop])
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), [])
 
