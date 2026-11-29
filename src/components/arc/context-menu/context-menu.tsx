@@ -30,16 +30,17 @@ const INSET = 12
 export function ContextMenu({ children, items, label, dir }: ContextMenuProps) {
   const [point, setPoint] = useState<Point | null>(null)
   const [open, setOpen] = useState(false)
-  const opener = useRef<HTMLElement | null>(null)
+  const opener = useRef<HTMLElement | SVGElement | null>(null)
 
   /* The open menu is in a portal, but React still bubbles its events through here. */
   const own = (event: MouseEvent | KeyboardEvent) =>
-    event.target instanceof HTMLElement && event.currentTarget.contains(event.target)
+    (event.target instanceof HTMLElement || event.target instanceof SVGElement) &&
+    event.currentTarget.contains(event.target)
       ? event.target
       : null
 
-  const show = (target: HTMLElement, x: number, y: number) => {
-    opener.current = target.closest<HTMLElement>('a[href], button, [tabindex]')
+  const show = (from: HTMLElement | SVGElement | null, x: number, y: number) => {
+    opener.current = from
     setPoint((last) => ({ x, y, key: (last?.key ?? 0) + 1 }))
     setOpen(true)
   }
@@ -51,7 +52,12 @@ export function ContextMenu({ children, items, label, dir }: ContextMenuProps) {
         const target = own(event)
         if (!target) return
         event.preventDefault()
-        show(target, event.clientX, event.clientY)
+        // A pointer can land on a part of the element that takes focus.
+        show(
+          target.closest<HTMLElement>('a[href], button, input, textarea, select, [tabindex]'),
+          event.clientX,
+          event.clientY,
+        )
       }}
       onKeyDown={(event) => {
         const target = own(event)
