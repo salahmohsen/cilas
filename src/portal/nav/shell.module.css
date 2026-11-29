@@ -264,7 +264,7 @@
 .fold {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-start: calc(100% - 10px);
+  inset-inline-start: calc(100% - 8px);
   z-index: 1;
   display: block;
   inline-size: 44px;
@@ -285,10 +285,9 @@
 
 .foldTab {
   position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 10px;
-  inline-size: 28px;
-  block-size: 28px;
+  inset-block: 0;
+  inset-inline-start: 8px;
+  inline-size: 36px;
   border-radius: 12px;
 }
 
@@ -309,7 +308,7 @@
   inset-inline-start: 8px;
   display: grid;
   place-items: center;
-  inline-size: 20px;
+  inline-size: 28px;
 }
 
 :global([dir='rtl']) .fold svg {

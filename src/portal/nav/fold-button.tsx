@@ -18,11 +18,11 @@ export const foldButton = (): HTMLElement | null =>
   document.querySelector<HTMLElement>('[data-portal-fold]')
 
 /**
- * The rail's own ground, 28 by 28: the first 8px cross the gap to the page, with
- * rounded joins into it, and the part over the page is a 20px square.
+ * The rail's own ground, 36 by 44: the first 8px cross the gap to the page, with
+ * rounded joins into it, and the part over the page is 28 wide and 36 tall.
  */
 const TAB_SHAPE =
-  'M0 0 L8 0 A4 4 0 0 0 12 4 L24 4 A4 4 0 0 1 28 8 L28 20 A4 4 0 0 1 24 24 L12 24 A4 4 0 0 0 8 28 L0 28 Z'
+  'M0 0 L8 0 A4 4 0 0 0 12 4 L32 4 A4 4 0 0 1 36 8 L36 36 A4 4 0 0 1 32 40 L12 40 A4 4 0 0 0 8 44 L0 44 Z'
 
 /**
  * Folds and unfolds the sidebar: a tab on the rail edge, and a strip along
@@ -68,11 +68,11 @@ export function FoldButton() {
           }}
         >
           <span className={styles.foldTab}>
-            <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+            <svg viewBox="0 0 36 44" width="36" height="44" aria-hidden="true">
               <path d={TAB_SHAPE} />
             </svg>
             <span className={styles.foldIcon}>
-              <ChevronIcon pointing="right" state={!folded} size={12} viewBox="6 6 12 12" />
+              <ChevronIcon pointing="right" state={!folded} size={16} viewBox="6 6 12 12" />
             </span>
           </span>
         </button>

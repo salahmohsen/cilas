@@ -133,7 +133,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, 0)
     const shape = tab().querySelector('svg')!.getBoundingClientRect()
     const side = rail().getBoundingClientRect()
-    expect([shape.width, shape.height]).toEqual([28, 28])
+    expect([shape.width, shape.height]).toEqual([36, 44])
     if (toward < 0) expect(shape.left).toBeCloseTo(side.right, 0)
     else expect(shape.right).toBeCloseTo(side.left, 0)
     const main = document.querySelector('main')!.getBoundingClientRect()
@@ -142,29 +142,41 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
   })
 
-  it('draws a square over the page, past the 8px gap, with the chevron in its middle', () => {
+  it('draws a tab a little taller than wide past the 8px gap, with the whole chevron inside', () => {
     renderShell(language)
     const svg = tab().querySelector('svg')!
     const shape = svg.getBoundingClientRect()
-    const body = {
-      left: toward < 0 ? shape.left + 8 : shape.left,
-      top: shape.top + 4,
-      size: 20,
-    }
-    const filled = (x: number, y: number) =>
-      svg.querySelector('path')!.isPointInFill(new DOMPoint(x, y))
+    const path = svg.querySelector('path')!
+    const filled = ([x, y]: number[]) => path.isPointInFill(new DOMPoint(x, y))
     expect(
       [
-        [18, 4.5],
-        [27.5, 14],
-        [18, 23.5],
-        [18, 3.5],
-        [18, 24.5],
-      ].map(([x, y]) => filled(x!, y!)),
-    ).toEqual([true, true, true, false, false])
+        [22, 4.5],
+        [35.5, 22],
+        [22, 39.5],
+      ].map(filled),
+    ).toEqual([true, true, true])
+    expect(
+      [
+        [22, 3.5],
+        [22, 40.5],
+      ].map(filled),
+    ).toEqual([false, false])
+    const body = { width: 28, height: 36 }
+    expect(body.width).toBeLessThan(body.height)
+    expect(body.height).toBeLessThanOrEqual(1.4 * body.width)
+    const left = toward < 0 ? shape.left + 8 : shape.left
+    const top = shape.top + 4
     const chevron = tab().querySelectorAll('svg')[1]!.getBoundingClientRect()
-    expect(chevron.left + chevron.width / 2).toBeCloseTo(body.left + body.size / 2, 0)
-    expect(chevron.top + chevron.height / 2).toBeCloseTo(body.top + body.size / 2, 0)
+    expect([chevron.width, chevron.height]).toEqual([16, 16])
+    expect(chevron.left).toBeGreaterThanOrEqual(left)
+    expect(chevron.right).toBeLessThanOrEqual(left + body.width)
+    expect(chevron.top).toBeGreaterThanOrEqual(top)
+    expect(chevron.bottom).toBeLessThanOrEqual(top + body.height)
+    expect(chevron.left + 8).toBeCloseTo(left + body.width / 2, 0)
+    expect(chevron.top + 8).toBeCloseTo(top + body.height / 2, 0)
+    const target = tab().getBoundingClientRect()
+    expect(shape.left).toBeGreaterThanOrEqual(target.left)
+    expect(shape.right).toBeLessThanOrEqual(target.right)
   })
 
   it('rings the visible tab on keyboard focus, not its wider target', async () => {
