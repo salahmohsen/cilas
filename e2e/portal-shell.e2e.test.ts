@@ -88,6 +88,9 @@ const inContext = (
   run: (page: Page) => Promise<void>,
 ) => inContextAt(browser, { baseURL, viewport: options.viewport, state: states[options.role] }, run)
 
+const FOLD_KEY = 'Control+Backslash'
+const FOLD_ARIA_KEY = 'Control+\\'
+
 test.describe('portal shell', () => {
   test.describe.configure({ mode: 'serial', timeout: 300_000 })
 
@@ -552,8 +555,6 @@ test.describe('portal shell', () => {
         (cookie) => cookie.name === `portal-folded-${world.accounts.fellow.id}`,
       )
     const live = (page: Page) => page.locator('[data-portal-live]')
-    const FOLD_KEY = 'Control+Backslash'
-    const FOLD_ARIA_KEY = 'Control+\\'
     const focusMain = (page: Page) => page.locator('main > #main').focus()
 
     for (const locale of LOCALES) {
