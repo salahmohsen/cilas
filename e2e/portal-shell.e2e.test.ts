@@ -594,7 +594,7 @@ test.describe('portal shell', () => {
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           await expect(button).toHaveAccessibleName(portal.fold.unfold)
-          await expect.poll(edgeOf).toBeLessThanOrEqual(1)
+          await expect.poll(async () => Math.abs(await edgeOf())).toBeLessThanOrEqual(1)
           await button.blur()
           await button.focus()
           await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.unfold} Ctrl\\`)
