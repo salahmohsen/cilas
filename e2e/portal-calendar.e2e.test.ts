@@ -5,7 +5,7 @@ import config from '../src/payload.config.js'
 import { login } from '../testing/login.test-utils'
 import { createTracker, uniq } from '../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../testing/portal-calendar.fixture'
-import { axeOver, known } from '../testing/portal-e2e.test-utils'
+import { adminApi, axeOver, known, type AdminApi } from '../testing/portal-e2e.test-utils'
 import {
   holdSpacesMode,
   inContext as inContextAt,
@@ -35,6 +35,7 @@ let world: CalendarWorld
 let spaces: Awaited<ReturnType<typeof holdSpacesMode>>
 let baseURL: string | undefined
 const states = {} as Record<PortalRole, StorageState>
+let admin: AdminApi
 
 const inContext = (
   browser: Browser,
@@ -102,13 +103,26 @@ test.describe('portal calendar', () => {
         await context.close()
       }
     }
+    admin = await adminApi(baseURL, world.accounts.admin)
+    await admin.revalidateEvent(world.event.id, world.event.title)
+    const { slug } = await payload.findByID({
+      collection: 'events',
+      id: world.event.id,
+      depth: 0,
+      overrideAccess: true,
+    })
+    await admin.waitForPublicCalendar(String(slug), '2034-10-08')
   })
 
   test.afterAll(async () => {
     try {
-      await cleanup(payload)
+      expect((await admin.call(`events/${world.event.id}`, 'DELETE')).ok).toBe(true)
     } finally {
-      await spaces.release()
+      try {
+        await cleanup(payload)
+      } finally {
+        await spaces.release()
+      }
     }
   })
 
@@ -172,6 +186,27 @@ test.describe('portal calendar', () => {
           world.owner.title,
           world.draft.title,
         ])
+      })
+    })
+
+    test('a student of an owner-tier course opens its Syllabus tab, with no edit action', async ({
+      browser,
+    }) => {
+      const { slug } = await payload.findByID({
+        collection: 'courses',
+        id: world.owner.id,
+        depth: 0,
+        overrideAccess: true,
+      })
+      await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
+        await page.goto(`/en/spaces/course/${slug}?tab=syllabus`)
+        await page.getByRole('button', { name: new RegExp(escape(world.owner.session)) }).click()
+        await expect(
+          page.getByRole('link', { name: MESSAGES.en.SpacePost.sessionDrawerViewPosts }),
+        ).toBeVisible()
+        await expect(page.getByRole('button', { name: MESSAGES.en.SessionEdit.edit })).toHaveCount(
+          0,
+        )
       })
     })
 

@@ -145,9 +145,12 @@ export const readPeople: Access = ({ req }) => {
   return own === null ? visible : { or: [visible, { id: { equals: own } }] }
 }
 
-/** The rows of one account. No user matches none: no row has a null account. */
+/**
+ * The rows of one account. No user matches none: no row has id 0. Not `null`:
+ * a consent record outlives its account and then holds a null one.
+ */
 export const ownAccountWhere = (user: { id?: number } | null | undefined): Where => ({
-  account: { equals: user?.id ?? null },
+  account: { equals: user?.id ?? 0 },
 })
 
 /** The rows of the signed-in account. An anonymous reader matches none. */

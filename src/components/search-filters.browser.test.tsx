@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,9 +111,9 @@ const searchAnswers = (value: unknown, options: { once?: boolean } = {}) =>
     options,
   )
 const network = mockNetwork(searchAnswers(page))
-const settle = async () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 280))
+const sheetClosed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(), {
+    timeout: 4000,
   })
 beforeEach(() => {
   sent.length = 0
@@ -140,13 +140,11 @@ describe('shared search filters', () => {
       expect(second).toBeChecked()
       fireEvent.click(second)
       expect(second).not.toBeChecked()
-      await settle()
       if (privateScope) await waitFor(() => expect(sent.at(-1)?.spaces).toEqual([]))
       fireEvent.click(lane.getByRole('button', { name: 'Clear all' }))
       expect(first).toBeChecked()
       expect(second).toBeChecked()
       expect(lane.queryByRole('button', { name: 'Clear all' })).toBeNull()
-      await settle()
       if (privateScope) await waitFor(() => expect(sent.at(-1)?.spaces).toEqual([7, 8]))
     },
   )
@@ -168,11 +166,10 @@ describe('shared search filters', () => {
         },
       }),
     )
-    await settle()
+    await waitFor(() => expect(lane.getAllByText('0').length).toBeGreaterThan(0))
     expect(second).not.toBeChecked()
     expect(second).toBeEnabled()
     fireEvent.click(second)
-    await settle()
     await waitFor(() => {
       expect(second).toBeChecked()
       expect(second).toBeDisabled()
@@ -183,7 +180,6 @@ describe('shared search filters', () => {
   it('leaves unknown counts enabled and never presents a fabricated zero', async () => {
     network.use(searchAnswers({ ...page, aggregates: null, incomplete: true }))
     renderWithIntl(<Harness />)
-    await settle()
     const lane = within(screen.getByRole('complementary'))
     await waitFor(() =>
       expect(
@@ -197,26 +193,17 @@ describe('shared search filters', () => {
   it('uses counted choices and the same Show results action in the mobile sheet, restoring focus on close', async () => {
     await browser.viewport(390, 844)
     renderWithIntl(<Harness />)
-    await settle()
     const trigger = screen.getByRole('button', { name: 'Filters' })
     fireEvent.click(trigger)
     const sheet = within(screen.getByRole('dialog', { name: 'Filters' }))
     fireEvent.click(sheet.getByRole('checkbox', { name: choices[1].label }))
-    await settle()
     fireEvent.click(sheet.getByRole('button', { name: /Show results/ }))
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 450))
-    })
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(), {
-      timeout: 4000,
-    })
+    await sheetClosed()
     expect(screen.getByRole('searchbox')).toHaveValue('needle')
     await waitFor(() => expect(trigger).toHaveFocus())
     fireEvent.click(trigger)
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Filters' }), { key: 'Escape' })
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 450))
-    })
+    await sheetClosed()
     expect(screen.getByRole('searchbox')).toHaveValue('needle')
     expect(onClose).not.toHaveBeenCalled()
   })
@@ -233,8 +220,8 @@ describe('shared search filters', () => {
     expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.keyDown(screen.getByRole('button', { name: 'Newest' }), { key: 'ArrowRight' })
     expect(screen.getByRole('button', { name: 'A to Z' })).toHaveAttribute('aria-pressed', 'true')
-    await settle()
     await waitFor(() => expect(sent.at(-1)?.sort).toBe('alpha'))
+    await screen.findByRole('button', { name: /Current result/ })
     const query = screen.getByRole('searchbox')
     query.focus()
     fireEvent.keyDown(query, { key: 'ArrowDown' })
@@ -275,15 +262,16 @@ describe('shared search filters', () => {
       ),
     )
     const { container } = renderWithIntl(<Harness />)
-    await settle()
-    const header = container.querySelector('strong[aria-hidden="true"]') as HTMLElement
-    await waitFor(() => expect(within(header).getAllByText('42').length).toBeGreaterThan(0))
+    const header = await waitFor(() => {
+      const found = container.querySelector('strong[aria-hidden="true"]') as HTMLElement
+      expect(within(found).getAllByText('42').length).toBeGreaterThan(0)
+      return found
+    })
     expect(within(header).getByText('results')).toBeInTheDocument()
     expect(screen.getAllByText(/^Showing \d+ of 42$/).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Show more results' }))
-    await settle()
+    expect(await screen.findByText('Second result')).toBeInTheDocument()
     expect(screen.getByText('Current result')).toBeInTheDocument()
-    expect(screen.getByText('Second result')).toBeInTheDocument()
     expect(within(header).getAllByText('42').length).toBeGreaterThan(0)
   })
 })

@@ -12,6 +12,7 @@ import { useNarrow } from '@/lib/use-narrow'
 import { useScheduleActions } from './schedule-actions'
 import { SessionForm, type SessionFormStage } from './session-form'
 import type { ScheduleSaveText } from './schedule-save-text'
+import { useSheetLabels } from './use-sheet-labels'
 
 export function ScheduleEditDrawer({
   item,
@@ -35,6 +36,7 @@ export function ScheduleEditDrawer({
   const locale = useLocale()
   const t = useTranslations('SessionEdit')
   const tp = useTranslations('SpacePost')
+  const sheetLabels = useSheetLabels()
   const phone = useNarrow()
   const opener = useRef(
     typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
@@ -134,13 +136,7 @@ export function ScheduleEditDrawer({
         onOpenChange={onOpenChange}
         title={item.title}
         closeLabel={tp('sessionDrawerClose')}
-        labels={{
-          expand: tp('sheetExpand'),
-          collapse: tp('sheetCollapse'),
-          expanded: tp('sheetExpanded'),
-          collapsed: tp('sheetCollapsed'),
-          height: (percent) => tp('sheetHeight', { percent }),
-        }}
+        labels={sheetLabels}
         onCloseAutoFocus={onCloseAutoFocus}
         detents={[0.92]}
         className="arc-scope"

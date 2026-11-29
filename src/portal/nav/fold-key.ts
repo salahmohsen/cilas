@@ -1,6 +1,14 @@
+import type { Platform } from '@/components/arc/kbd/kbd'
+
+/** The fold key, as key caps draw it and as `aria-keyshortcuts` names it on each platform. */
+export const FOLD_SHORTCUT = 'mod+\\'
+export const FOLD_ARIA_KEYS = {
+  mac: 'Meta+\\',
+  other: 'Control+\\',
+} as const satisfies Record<Platform, string>
+
 export type FoldKeyEvent = Pick<
   KeyboardEvent,
-  | 'key'
   | 'code'
   | 'shiftKey'
   | 'altKey'
@@ -12,7 +20,7 @@ export type FoldKeyEvent = Pick<
   | 'target'
 >
 
-/** Elements that hold the keyboard: inside one, `[` is text or a widget key, not the fold. */
+/** Elements that hold the keyboard: inside one, the key belongs to the field or the widget, not the fold. */
 const TYPING = [
   'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="color"], [type="range"])',
   'textarea',
@@ -48,45 +56,32 @@ const typingTarget = (target: EventTarget | null) =>
   ((target instanceof HTMLElement && target.isContentEditable) || target.closest(TYPING) !== null)
 
 /**
- * The layout decides which keys give `[` (Option on macOS, AltGr, which
- * Windows reports as Ctrl plus Alt), so Shift and Alt do not block the
- * character. Ctrl alone does: `Ctrl+[` stays with the browser and
- * assistive tools.
+ * Command on a Mac, Ctrl elsewhere, with the physical Backslash key, so every
+ * keyboard layout folds with the same key. Alt is refused: Windows reports
+ * AltGr as Ctrl plus Alt, and AltGr types characters.
  */
-const byCharacter = (event: FoldKeyEvent) => event.key === '[' && !(event.ctrlKey && !event.altKey)
-
-/**
- * The physical `[` key on a layout where it types no Latin letter (the
- * Arabic layout gives `ج`). A dead key or a letter (AZERTY `^`, QWERTZ
- * `ü`) is not `[` there.
- */
-const byPosition = (event: FoldKeyEvent) =>
-  event.code === 'BracketLeft' &&
-  !event.shiftKey &&
+const foldChord = (event: FoldKeyEvent, platform: Platform) =>
+  event.code === 'Backslash' &&
+  (platform === 'mac' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
   !event.altKey &&
-  !event.ctrlKey &&
-  event.key !== 'Dead' &&
-  !/\p{Script=Latin}/u.test(event.key)
+  !event.shiftKey
 
 /**
- * Whether a key press folds or unfolds the sidebar: `[` from anywhere on
- * a wide page, except while typing, while a dialog or menu is open, on a
- * repeat or IME composition, or when the reader turned the shortcut off
- * (WCAG 2.1.4). `overlayOpen` is a function, called last: a page search that
- * a key which is not `[` never pays for.
+ * Whether a key press folds or unfolds the sidebar: Mod+\ from anywhere on a
+ * wide page, except while typing, while a dialog or menu is open, or on a
+ * repeat or IME composition. `overlayOpen` is a function, called last: a page
+ * search that another key never pays for.
  */
 export const isFoldKey = (
   event: FoldKeyEvent,
   {
     overlayOpen,
     wide,
-    shortcutOn,
-  }: { overlayOpen: () => boolean; wide: boolean; shortcutOn: boolean },
+    platform,
+  }: { overlayOpen: () => boolean; wide: boolean; platform: Platform },
 ): boolean =>
-  shortcutOn &&
   wide &&
-  !event.metaKey &&
-  (byCharacter(event) || byPosition(event)) &&
+  foldChord(event, platform) &&
   !event.repeat &&
   !event.isComposing &&
   !event.defaultPrevented &&

@@ -6,6 +6,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } fr
 import type { Transition, ValueAnimationTransition, Variants } from 'motion/react'
 import { Command as CommandIcon, Search, X } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
+import { Kbd, ShortcutKeys } from '../kbd/kbd'
 import styles from './command-palette.module.css'
 
 export interface CommandItem {
@@ -15,6 +16,7 @@ export interface CommandItem {
   group?: string
   keywords?: string[]
   icon?: ReactNode
+  /** A shortcut such as "mod+n", shown as key caps. The palette does not bind it. */
   shortcut?: string
 }
 export interface CommandPaletteProps {
@@ -280,10 +282,12 @@ export function CommandPalette({
             aria-label="Close command palette"
             onClick={onClose}
           >
-            Esc
+            <Kbd size="sm">Esc</Kbd>
           </button>
         ) : null}
-        <kbd className={styles.commandKey}>⌘ K</kbd>
+        <span className={styles.commandKey}>
+          <ShortcutKeys shortcut="mod+k" size="sm" />
+        </span>
       </div>
       <motion.div
         className={styles.resultsFrame}
@@ -382,7 +386,9 @@ export function CommandPalette({
                               {item.description && <small>{item.description}</small>}
                             </span>
                             {item.shortcut && (
-                              <kbd className={styles.shortcut}>{item.shortcut}</kbd>
+                              <span className={styles.shortcut}>
+                                <ShortcutKeys shortcut={item.shortcut} size="sm" />
+                              </span>
                             )}
                           </motion.button>
                         ))}

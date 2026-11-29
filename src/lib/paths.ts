@@ -1,4 +1,6 @@
 export const BRIDGE_PATH = '/study/bridge'
+/** The Bridge programme's picture, and the cover of a portal card that has none of its own. */
+export const BRIDGE_COVER = '/assets/images/bridge-studio-drawing.webp'
 export const BRIDGE_APPLY_PATH = `${BRIDGE_PATH}/apply`
 
 // Next tags route patterns with the groups from the app directory.

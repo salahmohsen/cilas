@@ -261,18 +261,25 @@ const factsFor = async (
   return facts
 }
 
-export const membership = async (
+/** The user's membership of each of `spaces`, in their order, from one read of the facts for all of them. */
+export const memberships = async (
   payload: Payload,
   user: null | { id?: number; roles?: readonly string[]; person?: unknown },
-  space: SpaceLike,
-): Promise<Membership> => {
+  spaces: SpaceLike[],
+): Promise<Membership[]> => {
   const isAdmin = user ? isAdminUser(user as never) : false
-  if (!user) return { role: 'none' }
+  if (!user) return spaces.map(() => ({ role: 'none' }))
   const person = personOf(user)
-  if (person === null) return isAdmin ? { role: 'moderator' } : { role: 'none' }
-  const facts = await factsFor(payload, person, [space])
-  return membershipOf(space, facts, { isAdmin })
+  if (person === null) return spaces.map(() => ({ role: isAdmin ? 'moderator' : 'none' }))
+  const facts = await factsFor(payload, person, spaces)
+  return spaces.map((space) => membershipOf(space, facts, { isAdmin }))
 }
+
+export const membership = async (
+  payload: Payload,
+  user: Parameters<typeof memberships>[1],
+  space: SpaceLike,
+): Promise<Membership> => (await memberships(payload, user, [space]))[0]!
 
 type Reader = null | { roles?: readonly string[]; person?: unknown }
 type SpaceIds = number[] | true | false

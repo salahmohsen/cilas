@@ -24,7 +24,6 @@ import {
   useIsPresent,
   useMotionValue,
   useReducedMotion,
-  useTransform,
 } from 'motion/react'
 import type { Variants } from 'motion/react'
 import {
@@ -42,6 +41,8 @@ import {
   Unlink,
 } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
+import { ShortcutKeys } from '../kbd/kbd'
+import { Tooltip } from '../tooltip/tooltip'
 import styles from './rich-text-editor.module.css'
 import {
   GLIDE,
@@ -1103,17 +1104,29 @@ function ToolButton({
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      className={styles.tool}
-      aria-label={label}
-      aria-pressed={pressed}
-      title={shortcut ? `${label} (${shortcut})` : label}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onPress}
+    <Tooltip
+      content={
+        shortcut ? (
+          <span className={styles.toolTip}>
+            {label}
+            <ShortcutKeys shortcut={shortcut} size="sm" />
+          </span>
+        ) : (
+          label
+        )
+      }
     >
-      {children}
-    </button>
+      <button
+        type="button"
+        className={styles.tool}
+        aria-label={label}
+        aria-pressed={pressed}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onPress}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
 }
 
@@ -2171,12 +2184,14 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       tw = useMotionValue(0),
       th = useMotionValue(0)
     const shown = useRef(false)
-    /* Until a face has reported its size the surface has nothing to show, so it stays hidden rather than flashing a 1px dot. */
-    const toolbarVisibility = useTransform(tw, (width) => (width > 0 ? 'visible' : 'hidden'))
+    /* Until a face has reported its size the surface has nothing to show, so it stays hidden rather than flashing a 1px dot.
+       Portal patch: this is React state. A value derived from the width could miss its first change and leave the toolbar hidden. */
+    const [measured, setMeasured] = useState(false)
     const targetSize = useRef({ width: 0, height: 0 })
     const onFaceSize = useCallback(
       (width: number, height: number) => {
         targetSize.current = { width, height }
+        if (width > 0) setMeasured(true)
         if (!shown.current || reduced || tw.get() === 0) {
           tw.jump(width)
           th.jump(height)
@@ -2314,7 +2329,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 top: ty,
                 width: tw,
                 height: th,
-                visibility: toolbarVisibility,
+                visibility: measured ? 'visible' : 'hidden',
                 transformOrigin: bar.below ? '50% 0' : '50% 100%',
               }}
               initial={
@@ -2344,7 +2359,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Bold"
                         pressed={formats.bold}
-                        shortcut="⌘B"
+                        shortcut="mod+b"
                         onPress={() => toggleMark('bold')}
                       >
                         <Bold {...icon} />
@@ -2352,7 +2367,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Italic"
                         pressed={formats.italic}
-                        shortcut="⌘I"
+                        shortcut="mod+i"
                         onPress={() => toggleMark('italic')}
                       >
                         <Italic {...icon} />
@@ -2360,7 +2375,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Strikethrough"
                         pressed={formats.strike}
-                        shortcut="⌘⇧X"
+                        shortcut="mod+shift+x"
                         onPress={() => toggleMark('strike')}
                       >
                         <Strikethrough {...icon} />
@@ -2368,7 +2383,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Inline code"
                         pressed={formats.code}
-                        shortcut="⌘E"
+                        shortcut="mod+e"
                         onPress={() => toggleMark('code')}
                       >
                         <Code {...icon} />
@@ -2376,7 +2391,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label={formats.link ? 'Edit link' : 'Link'}
                         pressed={!!formats.link}
-                        shortcut="⌘K"
+                        shortcut="mod+k"
                         onPress={openLink}
                       >
                         <Link {...icon} />

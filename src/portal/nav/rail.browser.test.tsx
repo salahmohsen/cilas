@@ -1,0 +1,533 @@
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+
+import '../../components/arc/foundation.css'
+import '../theme/tokens.css'
+import { UserMenu } from '@/components/arc/user-menu/user-menu'
+import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { emulateMedia } from '../../../testing/media.test-utils'
+import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-utils'
+import { centerOf, mouse } from '../../../testing/pointer.test-utils'
+import { LiveRegion } from '../feedback/announce'
+import { FoldShell } from './fold-shell'
+import { FoldProvider, useFold } from './fold-state'
+import type { PortalNavItem } from './portal-nav'
+import { Rail } from './rail'
+import styles from './shell.module.css'
+import { Sidebar } from './sidebar'
+import { spaceRow } from './space-link.test-utils'
+
+const HOME: PortalNavItem = {
+  key: 'home',
+  labelKey: 'nav.home',
+  group: 'top',
+  href: '/spaces',
+  icon: 'home',
+  external: false,
+}
+
+const OPEN = 256
+const FOLDED = 80
+
+const LANGUAGES = [
+  { locale: 'en', dir: 'ltr', toward: -1 },
+  { locale: 'ar', dir: 'rtl', toward: 1 },
+] as const
+
+type Language = (typeof LANGUAGES)[number]
+
+function Account() {
+  const { restingFolded } = useFold()
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.tools}>
+        <div className={styles.account}>
+          <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
+        </div>
+        <button type="button" data-bell style={{ inlineSize: 44, blockSize: 44, flex: 'none' }}>
+          Bell
+        </button>
+      </div>
+    </footer>
+  )
+}
+
+const renderShell = ({ locale, dir }: Language, folded = false) => {
+  document.documentElement.dir = dir
+  return renderWithBrowserNavigation(
+    <IntlProvider locale={locale}>
+      <LiveRegion />
+      <FoldProvider folded={folded} accountId={7}>
+        <FoldShell>
+          <Rail
+            brand={
+              <a href="#brand" className={styles.brand}>
+                <svg width="19" height="32" aria-hidden="true" />
+                <span className={styles.wordmark}>CILAS</span>
+              </a>
+            }
+          >
+            <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
+            <Account />
+          </Rail>
+          <main className={styles.main}>
+            <h1>Home</h1>
+          </main>
+        </FoldShell>
+      </FoldProvider>
+    </IntlProvider>,
+  )
+}
+
+const tab = () => document.querySelector<HTMLElement>('[data-portal-fold]')!
+const edge = () => document.querySelector<HTMLElement>('[data-portal-rail-edge]')!
+const rail = () => document.querySelector<HTMLElement>('[data-portal-rail]')!
+const railWidth = () => rail().getBoundingClientRect().width
+const expanded = () => tab().getAttribute('aria-expanded')
+
+const shell = () => document.querySelector<HTMLElement>('[data-portal-shell]')!
+const moving = () => shell().dataset.foldMoving
+const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
+const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
+
+const ROUNDED = 8
+const CIRCLE = 20
+
+const settled = (width: number) =>
+  waitFor(
+    () => {
+      expect(railWidth()).toBeCloseTo(width, 0)
+      expect(moving()).toBeUndefined()
+    },
+    { timeout: 5000 },
+  )
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+
+const dragBy = async (target: Element, dx: number, { flick = false, release = true } = {}) => {
+  const start = centerOf(target)
+  const since = Date.now()
+  await mouse.down(start, since)
+  for (let step = 1; step <= 4; step++)
+    await mouse.move({ x: start.x + (dx * step) / 4, y: start.y }, since + step * 8)
+  const end = { x: start.x + dx, y: start.y }
+  const letGo = since + (flick ? 40 : 300)
+  if (!flick) await mouse.move(end, letGo - 10)
+  await frame()
+  if (release) await mouse.up(end, letGo)
+  return end
+}
+
+const clearCookies = () => {
+  for (const pair of document.cookie.split(';')) {
+    const name = pair.split('=')[0]!.trim()
+    if (name) document.cookie = `${name}=; Path=/; Max-Age=0`
+  }
+}
+
+beforeEach(async () => {
+  await emulatePlatform('Linux')
+  await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+  await page.viewport(1200, 700)
+})
+
+afterEach(async () => {
+  cleanup()
+  clearCookies()
+  document.documentElement.removeAttribute('dir')
+  await resetPlatform()
+})
+
+describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
+  const { locale, toward } = language
+  const words = messagesOf[locale].Portal.fold
+
+  it('sits outside the rail on its edge, centred on the viewport, with a 44px target', async () => {
+    renderShell(language)
+    const box = tab().getBoundingClientRect()
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, 0)
+    const shape = tab().querySelector('svg')!.getBoundingClientRect()
+    const side = rail().getBoundingClientRect()
+    expect([shape.width, shape.height]).toEqual([36, 44])
+    if (toward < 0) expect(shape.left).toBeCloseTo(side.right, 0)
+    else expect(shape.right).toBeCloseTo(side.left, 0)
+    const main = document.querySelector('main')!.getBoundingClientRect()
+    expect(toward < 0 ? main.left - side.right : side.left - main.right).toBeCloseTo(8, 0)
+    const visible = { x: shape.left + shape.width / 2, y: shape.top + shape.height / 2 }
+    expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
+  })
+
+  it('draws a tab a little taller than wide past the 8px gap, with the whole chevron inside', () => {
+    renderShell(language)
+    const svg = tab().querySelector('svg')!
+    const shape = svg.getBoundingClientRect()
+    const path = svg.querySelector('path')!
+    const filled = ([x, y]: number[]) => path.isPointInFill(new DOMPoint(x, y))
+    expect(
+      [
+        [22, 4.5],
+        [35.5, 22],
+        [22, 39.5],
+      ].map(filled),
+    ).toEqual([true, true, true])
+    expect(
+      [
+        [22, 3.5],
+        [22, 40.5],
+      ].map(filled),
+    ).toEqual([false, false])
+    const body = { width: 28, height: 36 }
+    expect(body.width).toBeLessThan(body.height)
+    expect(body.height).toBeLessThanOrEqual(1.4 * body.width)
+    const left = toward < 0 ? shape.left + 8 : shape.left
+    const top = shape.top + 4
+    const icon = tab().querySelectorAll('svg')[1]!
+    const chevron = icon.getBoundingClientRect()
+    expect([chevron.width, chevron.height]).toEqual([12, 12])
+    const strokePx = Number(icon.getAttribute('stroke-width')) * (12 / icon.viewBox.baseVal.width)
+    expect(strokePx).toBe(2)
+    expect(chevron.left).toBeGreaterThanOrEqual(left)
+    expect(chevron.right).toBeLessThanOrEqual(left + body.width)
+    expect(chevron.top).toBeGreaterThanOrEqual(top)
+    expect(chevron.bottom).toBeLessThanOrEqual(top + body.height)
+    expect(chevron.left + 6).toBeCloseTo(left + body.width / 2, 0)
+    expect(chevron.top + 6).toBeCloseTo(top + body.height / 2, 0)
+    const target = tab().getBoundingClientRect()
+    expect(shape.left).toBeGreaterThanOrEqual(target.left)
+    expect(shape.right).toBeLessThanOrEqual(target.right)
+  })
+
+  it('rings the visible tab on keyboard focus, not its wider target', async () => {
+    renderShell(language)
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(tab()).toHaveFocus()
+    expect(getComputedStyle(tab()).outlineWidth).toBe('0px')
+    const ring = getComputedStyle(tab().firstElementChild!)
+    expect([ring.outlineStyle, ring.outlineWidth]).toEqual(['solid', '2px'])
+  })
+
+  it('leaves the brand row with no button', () => {
+    renderShell(language)
+    expect(document.querySelector('[data-portal-brand-row] button')).toBeNull()
+  })
+
+  it('a click toggles, writes the cookie, announces, and moves the tab with the edge', async () => {
+    renderShell(language)
+    const before = tab().getBoundingClientRect().left
+    await userEvent.click(tab())
+    expect(expanded()).toBe('false')
+    expect(tab()).toHaveAccessibleName(words.unfold)
+    expect(document.cookie).toContain('portal-folded-7=1')
+    await waitFor(() =>
+      expect(document.querySelector('[data-portal-live]')).toHaveTextContent(words.folded),
+    )
+    await settled(FOLDED)
+    expect(tab().getBoundingClientRect().left - before).toBeCloseTo((OPEN - FOLDED) * toward, 0)
+  })
+
+  const startOf = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return toward < 0 ? box.left : box.right
+  }
+  const homeRow = () => screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home })
+  const homeLabel = () => homeRow().querySelector<HTMLElement>(`.${styles.label}`)!
+  const wordmark = () => document.querySelector<HTMLElement>(`.${styles.wordmark}`)!
+  const iconColumn = () =>
+    [
+      document.querySelector('[data-portal-brand-row] svg')!,
+      homeRow().firstElementChild!,
+      cover(),
+      screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!,
+    ].map(startOf)
+  const reaches = (test: () => boolean) =>
+    waitFor(() => expect(test()).toBe(true), { interval: 5, timeout: 2000 })
+
+  it('keeps the logo, the icons, the covers and the avatar in one column, open, folded and in motion', async () => {
+    renderShell(language)
+    const open = iconColumn()
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 200 && railWidth() > 100)
+    expect(iconColumn()).toEqual(open)
+    await settled(FOLDED)
+    expect(iconColumn()).toEqual(open)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() > 120 && railWidth() < 220)
+    expect(iconColumn()).toEqual(open)
+    await settled(OPEN)
+    expect(iconColumn()).toEqual(open)
+  })
+
+  const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
+  const bell = () => document.querySelector<HTMLElement>('[data-bell]')!
+  const tops = () => [avatar(), bell()].map((element) => element.getBoundingClientRect().top)
+
+  it.each([
+    ['opens', true, OPEN],
+    ['folds', false, FOLDED],
+  ])(
+    'moves the avatar and the bell down or up only as the rail %s, never when it comes to rest',
+    async (_way, folded, width) => {
+      renderShell(language, folded)
+      await userEvent.click(tab())
+      await frame()
+      const moved = tops()
+      const apart = () => {
+        const a = avatar().getBoundingClientRect()
+        const b = bell().getBoundingClientRect()
+        return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      }
+      expect(apart()).toBe(true)
+      await settled(width)
+      expect(tops()).toEqual(moved)
+      expect(apart()).toBe(true)
+    },
+  )
+
+  it('lays the rows out once at the open width while it moves, cut to the rail', async () => {
+    renderShell(language)
+    const width = homeRow().getBoundingClientRect().width
+    const label = homeLabel().getBoundingClientRect().width
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 180 && moving() === 'closing')
+    expect(homeRow().getBoundingClientRect().width).toBeCloseTo(width, 0)
+    expect(homeLabel().getBoundingClientRect().width).toBeCloseTo(label, 0)
+    const [, endInset, , startInset] = getComputedStyle(homeRow())
+      .clipPath.replace(/^inset\(| round.*$/g, '')
+      .split(' ')
+      .map(parseFloat)
+    expect(toward < 0 ? endInset : startInset).toBeGreaterThan(40)
+  })
+
+  it('takes the words out first and without a slide on a close', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < FOLDED + 0.6 * (OPEN - FOLDED) && moving() === 'closing')
+    for (const words of [homeLabel(), wordmark()]) {
+      const style = getComputedStyle(words)
+      expect([style.opacity, style.translate, style.filter]).toEqual(['0', 'none', 'none'])
+    }
+  })
+
+  it('brings the words in with the rail, from its start side, on an open', async () => {
+    renderShell(language, true)
+    await userEvent.click(tab())
+    await reaches(() => {
+      const style = getComputedStyle(homeLabel())
+      const slide = parseFloat(style.translate)
+      return (
+        moving() === 'opening' &&
+        Number(style.opacity) > 0 &&
+        Number(style.opacity) < 1 &&
+        Math.sign(slide) === toward &&
+        Math.abs(slide) <= 4
+      )
+    })
+    await settled(OPEN)
+    const style = getComputedStyle(homeLabel())
+    expect([style.opacity, style.filter]).toEqual(['1', 'none'])
+  })
+
+  it('does not let the list scroll sideways while its rows are cut', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 180 && moving() === 'closing')
+    const viewport = homeRow().closest<HTMLElement>('ul')!.parentElement!
+    expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth + 1)
+  })
+
+  it('shows no half-cut words at rest folded', async () => {
+    renderShell(language, true)
+    expect(homeLabel().getBoundingClientRect().width).toBeLessThanOrEqual(1)
+    expect(getComputedStyle(wordmark()).display).toBe('none')
+    expect(homeRow()).toHaveAccessibleName(messagesOf[locale].Portal.nav.home)
+  })
+
+  it('turns back from where it is on a click in mid-motion, with no jump', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 190 && moving() === 'closing')
+    act(() => tab().click())
+    await frame()
+    expect(railWidth()).toBeGreaterThan(FOLDED + 5)
+    expect(railWidth()).toBeLessThan(OPEN - 5)
+    expect(expanded()).toBe('true')
+    await settled(OPEN)
+  })
+
+  it('never passes the folded width on its way to it, not even after a hard flick', async () => {
+    renderShell(language)
+    const widths: number[] = []
+    await dragBy(tab(), 150 * toward, { flick: true })
+    await reaches(() => {
+      widths.push(railWidth())
+      return moving() === undefined
+    })
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(FOLDED - 0.5)
+  })
+
+  it('follows the pointer one to one while dragged', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it('resists past its widest', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), -100 * toward, { release: false })
+    expect(railWidth()).toBeGreaterThan(OPEN)
+    expect(railWidth()).toBeLessThan(OPEN + 44)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it.each([
+    ['the tab', tab],
+    ['the rail edge', edge],
+  ])('a drag of %s past the middle folds, and back past it unfolds', async (_name, handle) => {
+    renderShell(language)
+    await dragBy(handle(), 120 * toward)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+    expect(document.cookie).toContain('portal-folded-7=1')
+    await dragBy(handle(), -120 * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+    expect(document.cookie).not.toContain('portal-folded-7')
+  })
+
+  it('comes to rest when a slow drag lets go exactly on an end', async () => {
+    renderShell(language)
+    await dragBy(tab(), (OPEN - FOLDED) * toward)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+    await dragBy(tab(), -(OPEN - FOLDED) * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+  })
+
+  it('a short slow drag springs back', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+  })
+
+  it('a short flick decides', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward, { flick: true })
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+  })
+
+  it('a press on the rail edge with no movement toggles', async () => {
+    renderShell(language)
+    const point = centerOf(edge())
+    await mouse.down({ ...point, y: 40 })
+    await mouse.up({ ...point, y: 40 })
+    await waitFor(() => expect(expanded()).toBe('false'))
+  })
+
+  it('with reduced motion, letting go snaps at once', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    expect(moving()).toBeUndefined()
+    expect(railWidth()).toBe(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+  })
+
+  it('turns the space cover from a rounded square into a circle with the fold', async () => {
+    renderShell(language)
+    expect(radiusOf(cover())).toBe(ROUNDED)
+    await userEvent.click(tab())
+    await waitFor(() => {
+      expect(radiusOf(cover())).toBeGreaterThan(ROUNDED)
+      expect(radiusOf(cover())).toBeLessThan(CIRCLE)
+    })
+    await settled(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+    expect(radiusOf(cover().querySelector('img') ?? cover())).toBe(CIRCLE)
+  })
+
+  it('keeps the cover’s corners in step with the dragged edge', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 88 * toward, { release: false })
+    expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo((ROUNDED + CIRCLE) / 2, 0)
+    await mouse.up(end)
+  })
+
+  it('with reduced motion, a click changes width and corners at once', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await userEvent.click(tab())
+    await frame()
+    expect(railWidth()).toBe(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+  })
+
+  it('the fold key waits while the pointer holds the rail', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    tab().blur()
+    await userEvent.keyboard('{Control>}\\{/Control}')
+    await frame()
+    expect(expanded()).toBe('true')
+    expect(moving()).toBe('drag')
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('%s on the fold button waits while the pointer holds the rail', async (_name, keys) => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    tab().focus()
+    await userEvent.keyboard(keys)
+    await frame()
+    expect(expanded()).toBe('true')
+    expect(moving()).toBe('drag')
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it('the fold key still works after a drag', async () => {
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    await settled(FOLDED)
+    tab().blur()
+    await userEvent.keyboard('{Control>}\\{/Control}')
+    await waitFor(() => expect(expanded()).toBe('true'))
+  })
+
+  it('a click while the rail still springs back toggles it to its full new width', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward)
+    expect(moving()).toBe('opening')
+    const point = centerOf(tab())
+    await mouse.down(point)
+    await mouse.up(point)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+  })
+
+  it('a keyboard press after a drag still toggles', async () => {
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    await settled(FOLDED)
+    tab().focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(expanded()).toBe('true'))
+  })
+})

@@ -5,8 +5,11 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 import { requireLocalStorage } from './testing/local-env'
+import { refuseOutsideRequests } from './testing/msw-node.test-utils'
 
 vi.resetModules()
+
+refuseOutsideRequests()
 
 const isolatedSearchDB =
   process.env.DATABASE_URL === 'postgres://search_test:disposable@localhost:55439/cilas_search_test'

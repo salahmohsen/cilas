@@ -133,6 +133,32 @@ export const createTracker = () => {
   return { track, trackMatching, cleanup }
 }
 
+/**
+ * A community space for all members. The app refuses the `spaces` read of a
+ * reader who may read no space at all, so a test of such a read makes one.
+ */
+export const communityForAll = async (
+  payload: Payload,
+  track: ReturnType<typeof createTracker>['track'],
+) => {
+  const space = track(
+    'spaces',
+    await payload.create({
+      collection: 'spaces',
+      data: { kind: 'community', name: uniq('Open community'), audience: 'all' },
+      overrideAccess: true,
+    }),
+  )
+  const { docs } = await payload.find({
+    collection: 'space-posts',
+    where: { space: { equals: space.id } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  for (const post of docs) track('space-posts', post)
+}
+
 const holdLock = async (key: number, mode: 'shared' | 'alone') => {
   const shared = mode === 'shared' ? '_shared' : ''
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL })

@@ -52,6 +52,13 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   /** Turns vertical wheel movement into horizontal scrolling for horizontal areas. Defaults to true. */
   wheelToHorizontal?: boolean
   viewportClassName?: string
+  /** Set to -1 when the surrounding surface already manages its tab order. */
+  viewportTabIndex?: 0 | -1
+  /**
+   * With `viewportTabIndex={-1}`: while the content overflows and nothing in it can take focus, the viewport becomes a
+   * tab stop and a region with this name, so the keyboard can still scroll it.
+   */
+  scrollLabel?: string
   viewportStyle?: CSSProperties
   viewportRef?: Ref<HTMLDivElement>
   onScroll?: (event: UIEvent<HTMLDivElement>) => void
@@ -60,6 +67,20 @@ export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
 }
 
 const MIN_THUMB = 28
+
+const TAB_STOPS =
+  'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]'
+
+const holdsTabStop = (node: HTMLElement) =>
+  Array.from(node.querySelectorAll<HTMLElement>(TAB_STOPS)).some(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled, input[type="hidden"]') &&
+      !element.closest('[inert]') &&
+      /* `checkVisibility` is missing before Safari 17.4. */
+      (element.checkVisibility?.({ visibilityProperty: true }) ??
+        element.getClientRects().length > 0),
+  )
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea(
   {
@@ -73,6 +94,8 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     label,
     wheelToHorizontal = true,
     viewportClassName,
+    viewportTabIndex = 0,
+    scrollLabel,
     viewportStyle,
     viewportRef,
     onScroll,
@@ -152,26 +175,62 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     }
   }, [fade, horizontal, vertical])
 
+  /* Portal patch: a scrolling viewport of text only takes a tab stop (axe scrollable-region-focusable). */
+  const syncStop = useCallback(() => {
+    const node = viewport.current
+    if (!node) return
+    const stop =
+      viewportTabIndex === -1 &&
+      scrollLabel !== undefined &&
+      (node.scrollHeight - node.clientHeight > 0.5 || node.scrollWidth - node.clientWidth > 0.5) &&
+      !holdsTabStop(node)
+    const tabIndex = stop ? 0 : viewportTabIndex
+    const name = stop ? scrollLabel : label
+    /* Written only on a change: the MutationObserver watches `tabindex`. */
+    if (node.tabIndex !== tabIndex) node.tabIndex = tabIndex
+    const attributes = { role: stop || label ? 'region' : null, 'aria-label': name ?? null }
+    for (const [attribute, value] of Object.entries(attributes)) {
+      if (node.getAttribute(attribute) === value) continue
+      if (value === null) node.removeAttribute(attribute)
+      else node.setAttribute(attribute, value)
+    }
+  }, [label, scrollLabel, viewportTabIndex])
+
   useLayoutEffect(() => {
     const node = viewport.current
     if (!node) return
-    sync()
+    const measure = () => {
+      sync()
+      syncStop()
+    }
+    measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => sync())
+    const observer = new ResizeObserver(measure)
     observer.observe(node)
     Array.from(node.children).forEach((child) => observer.observe(child))
-    const mutations = new MutationObserver(() => {
-      observer.disconnect()
-      observer.observe(node)
-      Array.from(node.children).forEach((child) => observer.observe(child))
-      sync()
+    const mutations = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.target !== node) continue
+        for (const child of record.removedNodes) {
+          if (child instanceof Element) observer.unobserve(child)
+        }
+        for (const child of record.addedNodes) {
+          if (child instanceof Element) observer.observe(child)
+        }
+      }
+      measure()
     })
-    mutations.observe(node, { childList: true })
+    // A nested popup can add scrollable overflow without resizing its parent.
+    mutations.observe(node, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['contenteditable', 'disabled', 'hidden', 'href', 'inert', 'tabindex'],
+    })
     return () => {
       observer.disconnect()
       mutations.disconnect()
     }
-  }, [sync])
+  }, [sync, syncStop])
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), [])
 
@@ -293,7 +352,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
         className={[styles.viewport, viewportClassName].filter(Boolean).join(' ')}
         data-fade={fade > 0 ? orientation : undefined}
         style={{ maxHeight, scrollSnapType: snap, ...viewportStyle }}
-        tabIndex={0}
+        tabIndex={viewportTabIndex}
         role={label ? 'region' : undefined}
         aria-label={label}
         onScroll={handleScroll}

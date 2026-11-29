@@ -306,7 +306,7 @@ test.describe('course calendar', () => {
       .first()
       .click()
     await expect(unsaved('1 unsaved change')).toBeVisible()
-    expect(await asked()).toBe(true)
+    await expect.poll(asked).toBe(true)
 
     const link = page.locator('a[href$="/admin/collections/courses"]').first()
     await link.dispatchEvent('click')
@@ -317,7 +317,7 @@ test.describe('course calendar', () => {
     await expect(page).toHaveURL(new RegExp(`/admin/collections/courses/${course}`))
 
     await calendar().getByRole('button', { name: 'Cancel', exact: true }).click()
-    expect(await asked()).toBe(false)
+    await expect.poll(asked).toBe(false)
   })
 
   test('a block opens our Edit form, and Cancel returns focus', async () => {

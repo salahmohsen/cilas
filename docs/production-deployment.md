@@ -20,22 +20,30 @@ GitHub branch protection is unavailable for this private repository on its
 current plan. CI gates production deployments, but does not prevent a maintainer
 from merging a failing pull request or deploying manually.
 
+The Docker build gets only one real secret: `DATABASE_URL`, held in Dokploy's
+"Build-time Secrets" (a BuildKit secret mount, used by the migration and
+`pnpm run build` steps; it never reaches an image layer or the build cache).
+Dokploy's "Build-time Arguments" hold only non-secret and `NEXT_PUBLIC_*`
+values, because build arguments show in the `docker build` process args and the
+builder's build history. `PAYLOAD_SECRET`, the R2 keys and `TYPESENSE_API_KEY`
+are runtime-only: the build uses fixed placeholders. Never add them as build
+arguments.
+
+Dokploy (v0.31.4) runs the build as `DATABASE_URL='…' docker build …` inside
+`/bin/sh -c`, so `DATABASE_URL` is still visible in that shell's process args
+while a build runs. Never print full process args on the server (`ps aux`,
+`ps -ef`, `/proc/*/cmdline`); use `ps -eo pid,etime,comm`.
+
+BuildKit leaves secret values out of its cache key. After a change of database
+(new host, or a restored copy) with no new commit, rebuild without cache so the
+migrations and prerendered pages use the new database.
+
 Both runtime and Docker build settings use `R2_REGION=auto`. The public origin is
-`https://cilas.salahmohsen.com` in production. Preview runtime and build settings
-use `https://${{DOKPLOY_DEPLOY_URL}}`, which Dokploy expands to each generated host.
+`https://cilas.salahmohsen.com` in production.
 
-Previews use `*.salahmohsen.com`. Cloudflare terminates public HTTPS and forwards
-the Tunnel connection to Traefik over HTTP. Keep Dokploy's preview HTTPS toggle
-off and its certificate provider set to `none` for this topology. Do not enable
-Let's Encrypt on the internal HTTP route.
-
-Preview email delivery, Google OAuth, Turnstile, and server-side search indexing
-are disabled. Private search keys are absent. Public search can still use its
-existing read-only browser key. Preview builds set `RUN_DATABASE_MIGRATIONS=false`;
-production builds keep it true. Preview data is **not isolated**: the existing
-database and media bucket remain shared with production. Preview mutations can
-affect those shared resources. Use trusted branches;
-separate databases and storage credentials are required for data isolation.
+Preview deployments are off in Dokploy. They shared the production database and
+media bucket and needed copies of the production secrets, so do not turn them
+back on without a separate database, bucket and credentials.
 
 Run the production smoke check locally against a disposable database:
 

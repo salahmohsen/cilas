@@ -2,24 +2,16 @@ import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 
-import { getCachedCalendarItems, getReaderCalendarItems } from '@/api/calendar.api'
 import { loadedRange, readCalendarUrl } from '@/components/calendar/calendar-url'
 import { PublicCalendar } from '@/components/calendar/public-calendar'
 import { publicItems, publicKinds } from '@/components/calendar/public-items'
 import { ConnectedScheduleActions } from '@/components/space/connected-schedule-actions'
 import { localeOf } from '@/i18n/routing'
 import { cairoDay } from '@/lib/cairo-day'
-import { readerCourseIds } from '@/lib/reader-courses'
 import type { User } from '@/payload-types'
 
-import {
-  MINE,
-  mergeMeetings,
-  OTHER,
-  ownCourseIdsOf,
-  portalItems,
-  presetHidden,
-} from './portal-items'
+import { calendarMeetings } from './calendar-meetings'
+import { MINE, OTHER, portalItems } from './portal-items'
 
 type Props = {
   user: User
@@ -28,10 +20,9 @@ type Props = {
 }
 
 /**
- * The reader's calendar: the public courses and events from the cached list,
- * and the reader's own courses from one gated read that runs beside it, never
- * inside it. Courses start as Your courses and Other courses, with Other
- * courses off when the reader has a course of their own to show.
+ * The reader's calendar (`calendarMeetings`). Courses start as Your courses
+ * and Other courses, with Other courses off when the reader has a course of
+ * their own to show, except on an admin's calendar of all of CILAS.
  */
 export async function PortalCalendarPage({ user, locale, query }: Props) {
   const lang = localeOf(locale)
@@ -39,15 +30,12 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
   const { day } = readCalendarUrl(query, today)
   const range = loadedRange(day)
   const payload = await getPayload({ config })
-  const [t, tp, publicList, own] = await Promise.all([
+  const [t, tp, { all, ownIds, hidden }] = await Promise.all([
     getTranslations('Calendar'),
     getTranslations('Portal.calendar'),
-    getCachedCalendarItems(lang),
-    readerCourseIds(payload, user).then((ids) => getReaderCalendarItems(payload, lang, user, ids)),
+    calendarMeetings(payload, user, lang),
   ])
-  const all = mergeMeetings(publicList, own)
   const meetings = all.filter((m) => m.date >= range.from && m.date <= range.to)
-  const ownIds = ownCourseIdsOf(own)
   const items = portalItems(
     publicItems(meetings, {
       locale: lang,
@@ -83,7 +71,7 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
           today={today}
           kinds={kinds}
           months={[...new Set(all.map((m) => m.date.slice(0, 7)))]}
-          defaultHiddenKinds={presetHidden(ownIds)}
+          defaultHiddenKinds={hidden}
         />
       </ConnectedScheduleActions>
     </div>

@@ -1,5 +1,5 @@
 import { AI_GROUP } from '@/plugins/role-nav'
-import type { Access, CollectionBeforeDeleteHook, CollectionConfig, Field } from 'payload'
+import type { Access, CollectionConfig, Field } from 'payload'
 
 import { hasRole, isAdmin } from '@/access'
 
@@ -23,19 +23,6 @@ const ownKeyAsSuperAdmin: Access = ({ req }) =>
   req.user && req.user.collection === 'users' && isSuperAdmin(req.user)
     ? { user: { equals: req.user.id } }
     : false
-
-/**
- * A key's user column is NOT NULL, so Payload's own clean-up of the relation
- * would refuse the delete.
- */
-export const deleteOwnersAiKeys: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  await req.payload.delete({
-    collection: 'payload-mcp-api-keys',
-    where: { user: { equals: id } },
-    overrideAccess: true,
-    req,
-  })
-}
 
 /**
  * The plugin's key collection, as CILAS shows it. The group and the hidden

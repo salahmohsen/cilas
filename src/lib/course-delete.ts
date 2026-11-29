@@ -173,10 +173,9 @@ export const courseDeleteSummary = async (req: PayloadRequest, id: number) => {
 
 /**
  * The courses collection's beforeDelete: removes the rows that hold the
- * course with `course_id NOT NULL` and `ON DELETE set null`, which the
- * database would otherwise refuse ("An unknown error has occurred"). Runs in
- * the delete's transaction (`req`). Sessions, enrollments and applications only for
- * this course go; other applications lose this course's choice. Rows that
+ * course under `ON DELETE restrict` (src/lib/foreign-keys.ts), which would
+ * refuse the delete. Runs in the delete's transaction (`req`). Sessions,
+ * enrollments and applications only for this course go; other applications lose this course's choice. Rows that
  * may hold no course (events, publications, mailing lists) clear their link
  * in the database.
  */

@@ -1,14 +1,11 @@
 import { localeOf } from '@/i18n/routing'
 import { ACCOUNT_PATH } from '@/lib/account-path'
-import { detailPath } from '@/lib/paths'
 import { personAvatarSeed } from '@/lib/avatar'
 import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
-import Image from 'next/image'
-import type { CSSProperties } from 'react'
 
 import { personOf } from '@/access'
 import type { FilterChip, FilterField } from '@/components/arc/filter-toolbar/filter-toolbar'
@@ -27,15 +24,14 @@ import {
   type ComposerKind,
 } from '@/lib/space-rules'
 import { CourseSyllabus, syllabusOf } from '@/components/course/course-syllabus'
-import { directionOf, textOf } from '@/lib/course-language'
-import { RichTextField } from '@/components/RichTextField'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { profileMessages } from '@/components/profile/load-messages'
 import { readProfile } from '@/lib/profile'
-import { StudyWithAI } from '@/components/study-with-ai'
-import { AIInstructions } from '@/components/ai-instructions'
-import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
+import { aiButtonsOn } from '@/lib/ai-buttons'
+import { spaceMenuPages } from '@/lib/space-menu'
 import { cairoDay } from '@/lib/cairo-day'
+import { calendarContext } from '@/lib/calendar-context'
+import { canEditCourseSessions } from '@/lib/calendar-sources'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
 import {
   COMMUNITY_COVER,
@@ -50,14 +46,11 @@ import {
   type SpaceLanding,
 } from '@/lib/spaces-data'
 import { visitRecord } from '@/lib/spaces-write'
-import { sessionDrawerHref } from '@/lib/session-drawer-url'
 
 import { SpaceViews } from './space-views'
 import { SpaceCalendar } from './space-calendar'
 import { ConnectedScheduleActions } from './connected-schedule-actions'
-import { SessionDrawerHost, SessionLink } from './session-drawer-host'
-import { sessionPostsHref } from './session-chip'
-import { AboutClamp } from './about-clamp'
+import { SessionDrawerHost } from './session-drawer-host'
 import { Composer } from './composer'
 import { sessionOptions } from './session-options'
 import { EventList } from './event-list'
@@ -72,11 +65,15 @@ import { PINNED_CARDS, PinnedCards, pinnedOrder } from './pinned-cards'
 import { NextSession } from './next-session'
 import { sessionContextOf } from './session-block'
 import { CHECKLIST_COOKIE, OnboardingChecklist } from './onboarding-checklist'
-import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
-import { ConnectedSpaceHeadActions } from './connected-space-head-actions'
+import { ConnectedSpaceMenu } from './connected-space-menu'
+import { SpaceHeader } from './space-header'
 import { spacePeopleCards } from '@/lib/space-people'
+import { preferenceSetAction } from '@/lib/space-actions'
+import { SpaceAbout } from './space-about'
+import { spaceAboutText, spaceSettingsData } from './space-panel-data'
 import { SpaceRail } from './space-rail'
 import { StickyRail } from './sticky-rail'
+import { SyllabusSessionActions } from './syllabus-session-actions'
 import styles from './space.module.css'
 
 export type SpaceTab = 'all' | 'announcements' | 'syllabus' | 'calendar' | 'events'
@@ -129,41 +126,26 @@ export async function SpacePage({
   const [
     t,
     tp,
-    ts,
     tf,
     feed,
     state,
     { cards, byId, moderators },
     numbers,
     jar,
-    custom,
+    about,
     events,
     place,
     rules,
   ] = await Promise.all([
     getTranslations('Spaces'),
     getTranslations('SpacePost'),
-    getTranslations('Share'),
     getTranslations('Spaces.filters'),
     spaceFeed(payload, user, space, lang),
     memberState(payload, user, space.id),
     spacePeopleCards(payload, user, space, locale),
     moderator ? participation(payload, space) : Promise.resolve(null),
     cookies(),
-    // Each language keeps its own text, so an empty one shows the default, not the other language's.
-    payload
-      .findByID({
-        collection: 'spaces',
-        id: space.id,
-        user,
-        depth: 0,
-        locale: lang,
-        fallbackLocale: false,
-        overrideAccess: false,
-        select: { about: true },
-      })
-      .then((row) => row.about ?? '')
-      .catch(() => ''),
+    spaceAboutText(payload, user, landing, lang),
     tab === 'events'
       ? spaceEvents(payload, user, space, lang)
       : Promise.resolve({ upcoming: [], past: [] }),
@@ -176,39 +158,6 @@ export async function SpacePage({
     landing.course?.title ??
     landing.programme?.title ??
     (space.kind === 'community' ? space.name?.trim() || t('community') : t(space.kind))
-  const description = landing.course?.description
-  // The course's own text, flattened for the settings placeholder.
-  const descriptionText = textOf(description).replace(/\s+/g, ' ').trim()
-  const defaultAbout =
-    descriptionText ||
-    landing.course?.subtitle ||
-    landing.programme?.tagline ||
-    (space.kind === 'community'
-      ? t(
-          space.audience === 'fellows'
-            ? 'communityAboutFellows'
-            : space.audience === 'admins'
-              ? 'communityAboutAdmins'
-              : 'communityAbout',
-        )
-      : '')
-  const customAbout = custom.trim()
-  // A moderator's text wins; without one a course shows its description, with links, bold, italic and lists only.
-  const aboutBody = customAbout ? (
-    <p dir="auto" className={`${styles.prose} ${styles.aboutText}`}>
-      {customAbout}
-    </p>
-  ) : descriptionText ? (
-    <div dir={directionOf(descriptionText)} className={`${styles.prose} ${styles.richAbout}`}>
-      <RichTextField plain data={description} className={styles.richAboutBody} />
-    </div>
-  ) : defaultAbout ? (
-    <p dir="auto" className={`${styles.prose} ${styles.aboutText}`}>
-      {defaultAbout}
-    </p>
-  ) : null
-  const aboutText = customAbout || descriptionText || defaultAbout
-  const about = aboutBody && <AboutClamp text={aboutText}>{aboutBody}</AboutClamp>
   const notice = rules.parts
   const viewerPerson = personOf(user)
 
@@ -414,10 +363,11 @@ export async function SpacePage({
 
   const rail = (
     <SpaceRail
-      about={about}
+      about={<SpaceAbout {...about} />}
       posting={space.posting ?? 'open'}
       notice={notice}
       digest={state.digest}
+      saveDigest={preferenceSetAction}
       place={place}
     />
   )
@@ -448,94 +398,43 @@ export async function SpacePage({
     />
   )
 
-  const actions = (
-    <ConnectedSpaceHeadActions
-      cell={!course}
-      coursePage={course ? detailPath('courses', String(course.slug), locale) : null}
+  const menuPages = spaceMenuPages(course ? String(course.slug) : null, showAi, locale)
+  const menu = (
+    <ConnectedSpaceMenu
+      {...menuPages}
       rail={rail}
       participation={numbers}
       now={renderedAt}
       settings={
         moderator
-          ? {
-              space: space.id,
-              posting: space.posting ?? 'open',
-              events: space.events ?? 'members',
+          ? spaceSettingsData({
+              space,
+              site: feed.settings,
               archived: feed.archived,
-              about: custom,
-              aboutDefault: defaultAbout,
-              rules: rules.custom,
-              rulesDefault: rules.fallback,
-              aiButtons: hasAiButtons(space)
-                ? { space: aiButtonsOn(space), site: aiButtonsOn(feed.settings) }
-                : undefined,
-            }
+              about,
+              rules,
+            })
           : null
       }
     />
   )
 
+  const syllabus = syllabusOf(course?.sessions ?? [])
+  // Access only, no course read: a member can be in a course space and not be able to read its course.
+  const canEditSessions =
+    view === 'syllabus' && course
+      ? await canEditCourseSessions(await calendarContext(user, locale), String(course.id))
+      : false
+
   const content = (
     <div className={`${styles.page}`}>
-      <header className="poster-frame">
-        {/* The poster card of the open-for-registration list: the cover, a panel with the status,
-            the title and a line under it, then a strip of cells. */}
-        <article
-          className={`poster ${styles.head}`}
-          data-layout="0"
-          data-separate-label="true"
-          style={{ '--poster-color': POSTER_COLORS[0] } as CSSProperties}
-        >
-          <div className="poster-body">
-            <div className="poster-image">
-              <Image
-                src={cover ?? COMMUNITY_COVER}
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 90rem) 53rem, (min-width: 48rem) 62vw, 100vw"
-              />
-            </div>
-            <div className="poster-panel">
-              <p className="poster-label" dir="auto">
-                {feed.archived ? t('archived') : t('open')}
-              </p>
-              <div className="poster-heading">
-                <div className="poster-title" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-                  <h1 className={styles.headTitle}>
-                    <bdi>{title}</bdi>
-                  </h1>
-                </div>
-                <div className={`poster-credit ${styles.headCredit}`} dir="auto">
-                  <span>{t('membersCount', { count: cards.length })}</span>
-                  <MembersPanel members={cards} viewerId={viewerPerson} />
-                </div>
-                {!course && actions}
-              </div>
-            </div>
-          </div>
-          {course && (
-            <div className="poster-strip">
-              {showAi && (
-                <div
-                  className={`poster-meta ${styles.headAi} ${moderator ? '' : styles.headAiPaper}`}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {ts('ai')}
-                    <AIInstructions />
-                  </span>
-                  <StudyWithAI
-                    kind="course"
-                    path={detailPath('courses', String(course.slug), locale)}
-                    size="sm"
-                  />
-                </div>
-              )}
-              {actions}
-            </div>
-          )}
-        </article>
-      </header>
+      <SpaceHeader
+        title={title}
+        cover={cover ?? COMMUNITY_COVER}
+        archived={feed.archived}
+        members={<MembersPanel members={cards} viewerId={viewerPerson} />}
+        menu={menu}
+      />
       {/* The Calendar tab takes the full width: its side panel's Up next stands in for the rail. */}
       <div className={styles.layout} data-wide={view === 'calendar' ? '' : undefined}>
         <div className={styles.feed}>
@@ -582,9 +481,10 @@ export async function SpacePage({
             course.sessions.length ? (
               <CourseSyllabus
                 course={course}
-                sessions={syllabusOf(course.sessions)}
-                decorate={(entry) => {
+                sessions={syllabus}
+                decorate={(entry, index) => {
                   const count = linked.get(entry.id) ?? 0
+                  const { number, session: row } = syllabus[index]!
                   return {
                     ...entry,
                     meta: count
@@ -593,29 +493,22 @@ export async function SpacePage({
                           extra: [...(entry.meta?.extra ?? []), t('sessionPostCount', { count })],
                         }
                       : entry.meta,
-                    // Every row opens, so a session with no text still reaches its drawer.
+                    // Every row opens, so a session with no text still reaches its actions.
                     body: (
                       <>
                         {entry.body}
-                        <div
-                          className={`${styles.sessionDrawerActions} ${styles.sessionRowActions}`}
-                        >
-                          <SessionLink
-                            id={entry.id}
-                            href={sessionDrawerHref(`${path}?tab=syllabus`, entry.id)}
-                            className={styles.sessionPosts}
-                          >
-                            {tp('sessionOpen')}
-                          </SessionLink>
-                          {count > 0 && (
-                            <a
-                              className={styles.sessionPosts}
-                              href={sessionPostsHref(path, entry.id)}
-                            >
-                              {t('sessionPostsSee', { count })}
-                            </a>
-                          )}
-                        </div>
+                        <SyllabusSessionActions
+                          session={{
+                            id: entry.id,
+                            courseId: String(course.id),
+                            number,
+                            title: row.title,
+                            cancelled: Boolean(row.cancelled),
+                            canEdit: canEditSessions,
+                            spaceHref: path,
+                            posts: count,
+                          }}
+                        />
                       </>
                     ),
                   }

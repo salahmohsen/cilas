@@ -8,7 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { localeOf, type Locale } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
@@ -141,7 +141,16 @@ function Details({ row }: { row: Shown }) {
  * total. `group` (Home, past five rows) combines rows of the same kind that
  * link to the same destination.
  */
-export function NeedList({ result, group }: { result: NeedsResult; group: boolean }) {
+export function NeedList({
+  result,
+  group,
+  empty,
+}: {
+  result: NeedsResult
+  group: boolean
+  /** Shown instead of the plain line when nothing waits. */
+  empty?: ReactNode
+}) {
   const { rows } = result
   const total = needsTotal(result)
   const t = useTranslations('Portal')
@@ -162,7 +171,7 @@ export function NeedList({ result, group }: { result: NeedsResult; group: boolea
           <Announce message={t('needs.someFailed')} />
         </p>
       )}
-      {total === 0 && <p className={styles.empty}>{t('needs.empty')}</p>}
+      {total === 0 && (empty ?? <p className={styles.empty}>{t('needs.empty')}</p>)}
       {shown.length > 0 && (
         <ul className={styles.rows}>
           {shown.map((row) => {

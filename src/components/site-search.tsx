@@ -2,9 +2,10 @@
 
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { ShortcutKeys } from '@/components/arc/kbd/kbd'
 import { AUTH_CHANGED } from '@/lib/auth-events'
 import { preloadable } from '@/lib/preloadable'
 import { clientEnv as env } from '@/env.client'
@@ -25,25 +26,11 @@ const SearchPanel = preloadable(
   { name: 'SearchPanel' },
 )
 
-const noSubscription = () => () => {}
-
-/**
- * Whether the visitor's keyboard has ⌘ (Apple), for the shortcut the button
- * shows. The server renders ⌘; other systems swap to Ctrl once hydrated.
- */
-const useIsMac = () =>
-  useSyncExternalStore(
-    noSubscription,
-    () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
-    () => true,
-  )
-
 /** The search button and, while open, the panel. */
 export function SiteSearch() {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const t = useTranslations('Search')
-  const mac = useIsMac()
 
   const close = useCallback(() => {
     setOpen(false)
@@ -114,10 +101,8 @@ export function SiteSearch() {
         <span aria-hidden="true" className="site-search-label">
           {t('button')}
         </span>
-        <span aria-hidden="true" className="site-search-keys" dir="ltr">
-          {(mac ? ['⌘', 'K'] : ['Ctrl', 'K']).map((key) => (
-            <kbd key={key}>{key}</kbd>
-          ))}
+        <span aria-hidden="true" className="site-search-keys">
+          <ShortcutKeys shortcut="mod+k" size="sm" />
         </span>
       </button>
       {/* Portalled: the header's own stacking context would otherwise let

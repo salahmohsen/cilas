@@ -43,26 +43,12 @@ const iconOf: Record<ProviderId, React.ReactNode> = {
 type StudySession = { course: string; session: string; readings: string[] }
 
 /**
- * Studying a page with AI: Claude, Gemini, Grok, ChatGPT and Z.ai, in Arc's
- * expanding button group (the same pill sharing uses, its labels revealing as
- * they're pointed at). An action opens the assistant in a new tab with the
- * page's prompt prefilled, in the page's language, cut down to what that
- * assistant's link can carry. With `session`, the prompt is about one
+ * The five partners a page can be studied with. `open` starts one in a new tab
+ * with the page's prompt prefilled, in the page's language, cut down to what
+ * that assistant's link can carry. With `session`, the prompt is about one
  * session of the course at `path`.
  */
-export function StudyWithAI({
-  kind,
-  path,
-  session,
-  label,
-  size = 'md',
-}: {
-  kind: 'course' | 'article'
-  path: string
-  session?: StudySession
-  label?: string
-  size?: 'sm' | 'md'
-}) {
+export function useStudyPartners(kind: 'course' | 'article', path: string, session?: StudySession) {
   const t = useTranslations('Share')
   const tp = useTranslations('StudyPrompt')
   const own: StudyKind = session ? 'session' : kind
@@ -90,15 +76,40 @@ export function StudyWithAI({
     ]
   }
 
-  const items: ExpandingButtonGroupItem[] = providers.map((p) => ({
+  return providers.map((p) => ({
     id: p.id,
     icon: iconOf[p.id],
     label: t(`providers.${p.id}`),
-    onSelect: () => {
-      openNewTab(aiLink(p.id, prompts()))
-      return true
-    },
+    open: () => openNewTab(aiLink(p.id, prompts())),
   }))
+}
+
+/** The partners in Arc's expanding button group, the same pill sharing uses. */
+export function StudyWithAI({
+  kind,
+  path,
+  session,
+  label,
+  size = 'md',
+}: {
+  kind: 'course' | 'article'
+  path: string
+  session?: StudySession
+  label?: string
+  size?: 'sm' | 'md'
+}) {
+  const t = useTranslations('Share')
+  const items: ExpandingButtonGroupItem[] = useStudyPartners(kind, path, session).map(
+    ({ id, icon, label, open }) => ({
+      id,
+      icon,
+      label,
+      onSelect: () => {
+        open()
+        return true
+      },
+    }),
+  )
 
   return (
     <ExpandingButtonGroup

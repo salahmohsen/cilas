@@ -112,6 +112,8 @@ export function SessionForm({
   id,
   untitled,
   text,
+  onSaving,
+  onRefused,
   onSaved,
   onCancel,
   onUnsaved,
@@ -125,6 +127,10 @@ export function SessionForm({
   untitled: string
   /** How a refused save is worded, as every schedule save words it. */
   text: Pick<ScheduleSaveText, 'errorText' | 'reloadAndLose'>
+  /** A save is about to be sent: the last moment the host may write the address before the page's data changes. */
+  onSaving?: () => void
+  /** The save was refused, so nothing changed and the form stays. Never called once the reader has left the form. */
+  onRefused?: () => void
   onSaved: (result: Extract<ScheduleEditsResult, { ok: true }>) => void
   onCancel: () => void
   /** While the form holds changes, the way to ask before the host closes it; null when it holds none. */
@@ -202,6 +208,8 @@ export function SessionForm({
       errorText={text.errorText}
       reloadAndLose={text.reloadAndLose}
       onReload={load}
+      onSaving={onSaving}
+      onRefused={onRefused}
       onSaved={onSaved}
       onCancel={onCancel}
       onUnsaved={onUnsaved}
@@ -228,6 +236,8 @@ function Fields({
   errorText,
   reloadAndLose,
   onReload,
+  onSaving,
+  onRefused,
   onSaved,
   onCancel,
   onUnsaved,
@@ -243,6 +253,8 @@ function Fields({
   errorText: (error: CalendarSaveError) => string
   reloadAndLose: string
   onReload: () => void
+  onSaving?: () => void
+  onRefused?: () => void
   onSaved: (result: Extract<ScheduleEditsResult, { ok: true }>) => void
   onCancel: () => void
   onUnsaved: (ask: ((go: () => void) => void) | null) => void
@@ -255,6 +267,18 @@ function Fields({
   const [deleted, setDeleted] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [refused, setRefused] = useState<CalendarSaveError | null>(null)
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+    }
+  }, [])
+  const refuse = (error: CalendarSaveError) => {
+    if (left.current) return
+    setRefused(error)
+    onRefused?.()
+  }
   // The editor's own rendering of the stored text, found on first edit (it needs the browser).
   const baseline = useRef<string | null>(null)
 
@@ -291,12 +315,13 @@ function Fields({
         return
       }
       const { meetings, ...values } = toSend(value)
+      onSaving?.()
       const result = await saveScheduleEdits(
         { details: [{ op: 'edit', id, version, values, meetings }] },
         locale,
       ).catch((): ScheduleEditsResult => ({ ok: false, error: { code: 'failed' } }))
       if (!result.ok) {
-        setRefused(result.error)
+        refuse(result.error)
         return
       }
       onSaved(result)
@@ -350,6 +375,7 @@ function Fields({
       return
     }
     setRefused(null)
+    onSaving?.()
     const result = await saveScheduleEdits(
       { details: [{ op: 'delete', id, version }] },
       locale,
@@ -357,7 +383,7 @@ function Fields({
     if (result.ok) onSaved(result)
     else {
       setDeleted(false)
-      setRefused(result.error)
+      refuse(result.error)
     }
   }
 

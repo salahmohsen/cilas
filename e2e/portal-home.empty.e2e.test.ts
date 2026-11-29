@@ -55,9 +55,13 @@ test.describe('portal Home on the empty seed', () => {
               portal.needs.empty,
               portal.home.noSession,
               portal.home.noSpaces,
-              portal.latest.empty,
+              portal.home.latestEmpty,
+              portal.home.week.emptyWeek,
             ])
               await expect(main.getByText(empty, { exact: true })).toBeVisible()
+            await expect(
+              main.locator('section[aria-labelledby="home-next-session"]').getByRole('heading'),
+            ).toHaveText(role === 'admin' ? portal.home.nextInCilas : portal.home.nextSession)
             const actions = {
               admin: portal.home.openCalendar,
               fellow: portal.home.openCourses,
@@ -68,6 +72,10 @@ test.describe('portal Home on the empty seed', () => {
                 .locator('section[aria-labelledby="home-next-session"]')
                 .getByRole('link', { name: actions[role] }),
             ).toBeVisible()
+            if (role === 'admin')
+              await expect(
+                main.getByRole('link', { name: portal.home.openCalendar }),
+              ).toHaveAttribute('href', `/${locale}/spaces/calendar`)
             await expect(main.getByRole('link', { name: portal.home.browseSpaces })).toHaveCount(0)
             if (role === 'student')
               await expect(

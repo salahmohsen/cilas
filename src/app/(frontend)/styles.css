@@ -156,6 +156,19 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Page layout shared by the auth routes and 404. */
+@utility min-h-centered-page {
+  min-height: 70vh;
+}
+@utility min-h-site-frame {
+  min-height: 60vh;
+}
+
+/* Course and bridge programme layouts share the same side rail. */
+@utility grid-cols-programme-rail {
+  grid-template-columns: minmax(0, 1fr) 20rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -357,6 +370,9 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+h1.article-title {
+  overflow-wrap: anywhere;
+}
 /* h1, to outweigh the reader module's tracking. */
 h1.article-title:where([dir='rtl'] *, [dir='rtl']) {
   letter-spacing: 0;
@@ -428,6 +444,9 @@ h1.article-title:where([dir='rtl'] *, [dir='rtl']) {
   }
 }
 
+.footnote-card {
+  max-width: 22rem;
+}
 /* A note takes the direction of its own words: Latin citations on an Arabic
    page read left to right, with their punctuation where it belongs. */
 .footnote-card p,
@@ -726,9 +745,6 @@ h1.article-title {
 .fellow-card-name h3 {
   margin: 0;
   font: inherit;
-}
-.fellow-card .fellow-card-name-reveal {
-  color: inherit;
 }
 .fellow-card-name[dir='rtl'] {
   line-height: 1.35;
@@ -1355,7 +1371,7 @@ h1.article-title {
 /* The dialog: the card is its only surface. */
 .collection-dialog[role='dialog'] {
   width: min(calc(100vw - var(--space-8)), 40rem);
-  border-radius: 1rem;
+  border-radius: 0;
 }
 /* On phones, the bottom sheet: printed paper like the card, which runs edge
    to edge. The articles scroll between the head and the strip. */
@@ -1642,17 +1658,10 @@ h1.article-title {
 
 /* ===================================================== course list */
 
-/* The view switch sits at the list's end, over its first row. On a touch
-   screen its buttons grow to the 44px a finger needs. */
+/* The view switch sits at the list's end, over its first row. */
 .study-view-bar {
   display: flex;
   justify-content: flex-end;
-}
-@media (pointer: coarse) {
-  .study-view-toggle button {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
 
 .course-rows {
@@ -2079,13 +2088,6 @@ h1.article-title {
   margin-inline: auto;
 }
 
-/* The course flow keeps its own border, on the page with no surface fill. */
-.course-page .course-flow {
-  /* The column's full width, so its edges line up with the fellow cards. */
-  width: 100%;
-  background: transparent;
-}
-
 /* ===================================================== side cards */
 
 /* The article's and the event's side column as one poster card
@@ -2197,6 +2199,12 @@ details:not([open]) > summary.side-card-label {
 .side-card-scroll > * {
   max-width: 100%;
 }
+/* The wrapper of an article's Share or AI row. The row scrolls and clips, so
+   keyboard focus rings are drawn inside; as a grid item it may not widen. */
+.article-action-row {
+  min-width: 0;
+  --focus-outline-offset: -2px;
+}
 /* A button group that is the whole cell, such as share and AI: no inset,
    no pill of its own. The cell's rules frame it, and its buttons spread
    across the cell's width. Only in the wide column: on phones a row can
@@ -2208,8 +2216,10 @@ details:not([open]) > summary.side-card-label {
   .side-card-body.side-card-flush {
     padding: 0;
   }
-  /* Two classes: the group's own module rule has one, and loads later. */
-  .side-card-body.side-card-flush > * {
+  /* Two selectors' worth of weight: the group's own module rule has one class,
+     and loads later. A scrolling row reaches its group through its wrapper. */
+  .side-card-body.side-card-flush > *,
+  .side-card-action-row [role='toolbar'] {
     width: 100%;
     justify-content: space-between;
     border: 0;
@@ -2217,13 +2227,26 @@ details:not([open]) > summary.side-card-label {
     background: transparent;
     padding: 0;
   }
+  /* A flush row that scrolls sideways: the group is as wide as its buttons,
+     so every button stays inside it at both ends of the scroll. */
+  .side-card-action-row [role='toolbar'] {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+  }
   /* Square buttons as tall as the section's label band: the open one's
      tint fills the cell from rule to rule. */
-  .side-card-body.side-card-flush > * > * {
+  .side-card-body.side-card-flush > * > *,
+  .side-card-action-row [role='toolbar'] > * {
     height: 2.75rem;
     border-radius: 0;
   }
 }
+/* The sidebar column belongs to the reader. */
+@utility grid-cols-article-reader {
+  grid-template-columns: 17rem minmax(0, 1fr);
+}
+
 /* A card that fits its column's height: this section alone shrinks, and
    its content scrolls. The others keep their full size. */
 .article-sidebar-viewport {
@@ -3148,9 +3171,6 @@ h3 {
   line-height: 1.35;
   letter-spacing: 0;
 }
-.poster .poster-title-reveal {
-  color: inherit;
-}
 .poster-title h3 {
   font: inherit;
 }
@@ -3615,22 +3635,8 @@ h3 {
   }
   .site-search-keys {
     display: inline-flex;
-    gap: 2px;
   }
 }
-.site-search-keys kbd {
-  display: inline-grid;
-  min-width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding-inline: 5px;
-  background: var(--background);
-  color: var(--text-muted);
-  font: 500 11px/1 var(--font-body);
-}
-
 /* Language and theme sit in the bar on wide headers and in the menu sheet on
    narrow ones, so a phone's bar keeps search, notifications, account, Apply
    and the menu. The header is the size container (Arc's site-header). */

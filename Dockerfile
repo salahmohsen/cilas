@@ -2,7 +2,7 @@
 # To use this Dockerfile, you have to set `output: 'standalone'` in your next.config.mjs file.
 # From https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile
 
-FROM node:26.12.1-alpine AS base
+FROM node:26.13.1-alpine AS base
 
 # The pnpm this repo is locked with. Corepack would fetch the latest pnpm,
 # which the corepack bundled with this Node cannot run.
@@ -31,21 +31,20 @@ FROM base AS builder
 WORKDIR /app
 
 # next.config validates the environment (src/env.ts) and the build reads
-# Payload, so the build needs the runtime variables: Dokploy passes them as
-# build arguments. They stay in this stage; the runner stage gets its own at
-# run time.
-ARG DATABASE_URL
-ARG PAYLOAD_SECRET
+# Payload, so the build needs some runtime variables. Build arguments show in
+# `ps` and in the image metadata, so they hold only non-secret and public
+# values (the NEXT_PUBLIC_* ones are inlined in the browser bundle anyway).
+# Dokploy passes DATABASE_URL as a build secret (buildSecrets), mounted in the
+# two RUN steps below and never stored in the image. PAYLOAD_SECRET, the R2 keys
+# and TYPESENSE_API_KEY are runtime-only: the build gets placeholders, and the
+# runner stage gets the real values at run time.
 ARG R2_BUCKET
-ARG R2_ACCESS_KEY_ID
-ARG R2_SECRET_ACCESS_KEY
 ARG R2_ENDPOINT
 ARG R2_PUBLIC_URL
 ARG R2_REGION=auto
 ARG NEXT_PUBLIC_SERVER_URL
 # Typesense build values: the browser-side InstantSearch inlines the
 # NEXT_PUBLIC_* values at build time, so they must exist in this stage.
-ARG TYPESENSE_API_KEY
 ARG TYPESENSE_HOST
 ARG TYPESENSE_PORT
 ARG TYPESENSE_PROTOCOL
@@ -59,7 +58,10 @@ ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ARG NEXT_PUBLIC_POSTHOG_KEY
 ARG NEXT_PUBLIC_POSTHOG_HOST
 ARG RUN_DATABASE_MIGRATIONS=true
-ENV DATABASE_URL=$DATABASE_URL PAYLOAD_SECRET=$PAYLOAD_SECRET R2_BUCKET=$R2_BUCKET R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY R2_ENDPOINT=$R2_ENDPOINT R2_PUBLIC_URL=$R2_PUBLIC_URL R2_REGION=$R2_REGION NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL TYPESENSE_API_KEY=$TYPESENSE_API_KEY TYPESENSE_HOST=$TYPESENSE_HOST TYPESENSE_PORT=$TYPESENSE_PORT TYPESENSE_PROTOCOL=$TYPESENSE_PROTOCOL NEXT_PUBLIC_TYPESENSE_API_KEY=$NEXT_PUBLIC_TYPESENSE_API_KEY NEXT_PUBLIC_TYPESENSE_HOST=$NEXT_PUBLIC_TYPESENSE_HOST NEXT_PUBLIC_TYPESENSE_PORT=$NEXT_PUBLIC_TYPESENSE_PORT NEXT_PUBLIC_TYPESENSE_PROTOCOL=$NEXT_PUBLIC_TYPESENSE_PROTOCOL NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
+# Placeholders for what src/env.ts requires; nothing the build writes depends on
+# them. The Typesense plugin stays off without TYPESENSE_API_KEY.
+ENV PAYLOAD_SECRET=build-placeholder-not-a-secret R2_ACCESS_KEY_ID=build-placeholder R2_SECRET_ACCESS_KEY=build-placeholder
+ENV R2_BUCKET=$R2_BUCKET R2_ENDPOINT=$R2_ENDPOINT R2_PUBLIC_URL=$R2_PUBLIC_URL R2_REGION=$R2_REGION NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL TYPESENSE_HOST=$TYPESENSE_HOST TYPESENSE_PORT=$TYPESENSE_PORT TYPESENSE_PROTOCOL=$TYPESENSE_PROTOCOL NEXT_PUBLIC_TYPESENSE_API_KEY=$NEXT_PUBLIC_TYPESENSE_API_KEY NEXT_PUBLIC_TYPESENSE_HOST=$NEXT_PUBLIC_TYPESENSE_HOST NEXT_PUBLIC_TYPESENSE_PORT=$NEXT_PUBLIC_TYPESENSE_PORT NEXT_PUBLIC_TYPESENSE_PROTOCOL=$NEXT_PUBLIC_TYPESENSE_PROTOCOL NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
@@ -74,7 +76,8 @@ COPY . .
 # it was. Payload's `prodMigrations` would instead run in every build worker.
 # db:migrate selects static production exports: Lexical's default Node exports
 # use top-level dynamic imports that can deadlock under Payload's tsx loader.
-RUN case "$RUN_DATABASE_MIGRATIONS" in \
+RUN --mount=type=secret,id=DATABASE_URL,env=DATABASE_URL,required=true \
+  case "$RUN_DATABASE_MIGRATIONS" in \
     true) pnpm db:migrate ;; \
     false) echo "Database migrations disabled for this build" ;; \
     *) echo "RUN_DATABASE_MIGRATIONS must be true or false" >&2; exit 1 ;; \
@@ -88,7 +91,8 @@ ENV SKIP_BUILD_TYPECHECK=$SKIP_BUILD_TYPECHECK
 # Scheduled maintenance cannot rely on the web server's dependency trace, so
 # it is packaged separately; it reads only source and node_modules, so it runs
 # alongside the build and either failure fails this step.
-RUN --mount=type=cache,id=cilas-next,target=/app/.next/cache,sharing=locked \
+RUN --mount=type=secret,id=DATABASE_URL,env=DATABASE_URL,required=true \
+  --mount=type=cache,id=cilas-next,target=/app/.next/cache,sharing=locked \
   node scripts/build-search-maintenance.mjs & maintenance=$!; \
   pnpm run build; build=$?; \
   wait "$maintenance"; maintenance=$?; \

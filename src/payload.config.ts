@@ -40,7 +40,7 @@ import { SpaceReactions } from './collections/SpaceReactions'
 import { SpaceRsvps } from './collections/SpaceRsvps'
 import { SpaceVotes } from './collections/SpaceVotes'
 import { SpaceConsents } from './collections/SpaceConsents'
-import { cascadeSpaceVisits, SpaceVisits } from './collections/SpaceVisits'
+import { SpaceVisits } from './collections/SpaceVisits'
 import { SpacePreferences } from './collections/SpacePreferences'
 import { Publications } from './collections/Publications'
 import { RegistrationDefaults } from './globals/RegistrationDefaults'
@@ -77,6 +77,7 @@ import { payloadTheme } from 'payload-theme'
 import { adminOnlyField, anyone, isAdmin, nobody } from './access'
 import { env } from './env'
 import { defaultEditorFeatures } from './lexical/default-features'
+import { explainRefusedDelete, requiredForeignKeys } from './lib/foreign-keys'
 import { pathOf } from './lib/paths'
 import { SEO_COLLECTIONS, seoDefaults, type SeoCollection } from './lib/seo'
 import { adminDashboard } from './plugins/admin-dashboard'
@@ -300,6 +301,7 @@ export const sourceConfig: Config = {
       }),
     ],
   },
+  hooks: { afterError: [explainRefusedDelete] },
   db: postgresAdapter({
     pool: {
       connectionString: env.DATABASE_URL,
@@ -314,7 +316,7 @@ export const sourceConfig: Config = {
     // non-interactively (CI, vitest, any `getPayload` in a script) — and it
     // leaves no record of what changed.
     push: false,
-    beforeSchemaInit: [cascadeSpaceVisits],
+    beforeSchemaInit: [requiredForeignKeys],
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,

@@ -206,18 +206,19 @@
     color var(--duration-fast) var(--ease-standard),
     transform var(--duration-instant) var(--ease-standard);
 }
+.scrollArea {
+  flex: 1 1 auto;
+}
 /* While a toast shows, the end padding grows to the toasts' room, so a sticky footer rests above them and a focused control scrolls clear of them. */
 .body {
   --drawer-body-padding: var(--space-6);
   min-height: 0;
-  overflow: auto;
   padding: var(--drawer-body-padding);
   padding-block-end: max(var(--drawer-body-padding), var(--toast-layer-height, 0px));
   scroll-padding-block-end: var(--toast-layer-height, 0px);
   font-size: var(--text-sm);
   line-height: var(--leading-body);
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 @media (max-width: 40rem) {

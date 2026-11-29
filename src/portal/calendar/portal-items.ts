@@ -26,6 +26,10 @@ export const mergeMeetings = (
   ].sort(byTime)
 }
 
+/** Which of the portal's two course kinds a course is for this reader. */
+export const courseKindOf = (courseId: string, ownCourseIds: ReadonlySet<string>) =>
+  ownCourseIds.has(courseId) ? MINE : OTHER
+
 const rankOf = (item: CalendarItem, ownCourseIds: ReadonlySet<string>) =>
   item.parentId === undefined ? 2 : ownCourseIds.has(item.parentId) ? 0 : 1
 
@@ -42,7 +46,7 @@ export const portalItems = (
   items
     .map((item): CalendarItem => {
       if (item.parentId === undefined) return item
-      const kind = ownCourseIds.has(item.parentId) ? MINE : OTHER
+      const kind = courseKindOf(item.parentId, ownCourseIds)
       return { ...item, kind, ...KIND_LOOK[kind] }
     })
     .toSorted((a, b) => rankOf(a, ownCourseIds) - rankOf(b, ownCourseIds))

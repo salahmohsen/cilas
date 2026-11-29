@@ -88,7 +88,9 @@ const renderSidebar = ({
     <IntlProvider locale={locale}>
       <FoldProvider folded={folded} accountId={7}>
         <div data-page="spaces">
-          <FoldButton />
+          <div style={{ position: 'relative', inlineSize: 300, blockSize: 100 }}>
+            <FoldButton />
+          </div>
           <div style={box && { display: 'flex', inlineSize: box.width, blockSize: box.height }}>
             {withCounts ? <NavCountsProvider>{sidebar}</NavCountsProvider> : sidebar}
           </div>
@@ -138,8 +140,8 @@ describe('Sidebar', () => {
     const space = screen.getByRole('link', { name: /^Other course/ })
     const names = [home, space].map((link) => link.textContent)
     expect(space).toHaveAccessibleName('Other course, more than 9 unread posts')
-    await userEvent.click(screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ }))
-    expect(screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ })).toHaveAttribute(
+    await userEvent.click(screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ }))
+    expect(screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     )
@@ -155,11 +157,16 @@ describe('Sidebar', () => {
     renderSidebar({ folded: true })
     const space = screen.getByRole('link', { name: /^Other course/ })
     space.focus()
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Other course'))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Other course'),
+    )
+    expect(space).not.toHaveAttribute('aria-describedby')
     space.blur()
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull())
     await userEvent.hover(screen.getByRole('link', { name: 'Home' }))
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Home'))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Home'),
+    )
   })
 
   for (const width of [320, 720])
@@ -267,12 +274,74 @@ describe('Sidebar rows', () => {
     expect(getComputedStyle(box).whiteSpace).toBe('nowrap')
     expect(box.scrollWidth).toBeGreaterThan(box.clientWidth)
     row.focus()
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(LONG_ARABIC))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(LONG_ARABIC),
+    )
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull())
     expect(row).toHaveFocus()
     await userEvent.hover(row)
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(LONG_ARABIC))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(LONG_ARABIC),
+    )
+  })
+
+  describe.each([
+    { locale: 'en', dir: 'ltr', short: 'Studio', long: LONG_ENGLISH.repeat(2) },
+    { locale: 'ar', dir: 'rtl', short: 'ورشة', long: LONG_ARABIC },
+  ] as const)('row tooltips ($locale)', ({ locale, dir, short, long }) => {
+    const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
+    const linkOf = (name: string) => screen.getByRole('link', { name })
+    const render = async (label: string, folded = false) => {
+      await page.viewport(1440, 800)
+      document.documentElement.setAttribute('dir', dir)
+      renderSidebar({
+        locale,
+        folded,
+        spaces: [spaceRow({ label })],
+        box: { width: 256, height: 600 },
+      })
+    }
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+    it('gives a name that shows whole no tooltip', async () => {
+      await render(short)
+      for (const name of [short, messagesOf[locale].Portal.nav.home]) {
+        linkOf(name).focus()
+        await nextFrame()
+        expect(tooltip()).toBeNull()
+      }
+    })
+
+    it('gives a cut-off name a tooltip that does not describe the row', async () => {
+      await render(long)
+      linkOf(long).focus()
+      await waitFor(() => expect(tooltip()).toHaveTextContent(long))
+      expect(linkOf(long)).not.toHaveAttribute('aria-describedby')
+      expect(tooltip()).toHaveAttribute('aria-hidden', 'true')
+    })
+
+    it('names every folded row in a tooltip', async () => {
+      await render(short, true)
+      linkOf(short).focus()
+      await waitFor(() => expect(tooltip()).toHaveTextContent(short))
+    })
+
+    it('measures again after a fold', async () => {
+      await render(short)
+      const row = linkOf(short)
+      row.focus()
+      await nextFrame()
+      expect(tooltip()).toBeNull()
+      row.blur()
+      await userEvent.click(
+        screen.getByRole('button', { name: messagesOf[locale].Portal.fold.fold }),
+      )
+      await waitFor(() => expect(row.closest('[data-folded]')).not.toBeNull())
+      row.focus()
+      await waitFor(() => expect(tooltip()).toHaveTextContent(short))
+      expect(row.isConnected).toBe(true)
+    })
   })
 
   it('a cover that fails to load leaves the empty slot', async () => {

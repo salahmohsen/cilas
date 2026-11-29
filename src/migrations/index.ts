@@ -94,6 +94,8 @@ import * as migration_20261125_142440_space_display_name_stored from './20261125
 import * as migration_20261125_163025_ai_buttons_switches from './20261125_163025_ai_buttons_switches';
 import * as migration_20261125_163745_portal_review_events from './20261125_163745_portal_review_events';
 import * as migration_20261126_021043_space_visits_cascade from './20261126_021043_space_visits_cascade';
+import * as migration_20261128_194721_payload_394_enrollment_outcome_fk_name from './20261128_194721_payload_394_enrollment_outcome_fk_name';
+import * as migration_20261128_223402_required_fk_actions from './20261128_223402_required_fk_actions';
 
 export const migrations = [
   {
@@ -574,6 +576,16 @@ export const migrations = [
   {
     up: migration_20261126_021043_space_visits_cascade.up,
     down: migration_20261126_021043_space_visits_cascade.down,
-    name: '20261126_021043_space_visits_cascade'
+    name: '20261126_021043_space_visits_cascade',
+  },
+  {
+    up: migration_20261128_194721_payload_394_enrollment_outcome_fk_name.up,
+    down: migration_20261128_194721_payload_394_enrollment_outcome_fk_name.down,
+    name: '20261128_194721_payload_394_enrollment_outcome_fk_name',
+  },
+  {
+    up: migration_20261128_223402_required_fk_actions.up,
+    down: migration_20261128_223402_required_fk_actions.down,
+    name: '20261128_223402_required_fk_actions'
   },
 ];

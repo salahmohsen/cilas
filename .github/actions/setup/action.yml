@@ -1,0 +1,53 @@
+name: Set up the project
+description: pnpm, Node, dependencies and, on request, Chromium and local S3 storage. Check out the repository first.
+
+inputs:
+  browsers:
+    description: Install the Playwright Chromium.
+    default: 'true'
+  storage:
+    description: Start local S3 storage (RustFS) with the test bucket. Needs scripts/test-env.sh.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      with:
+        version: 10.11.0
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: 26.13.1
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - name: Read Playwright version
+      if: inputs.browsers == 'true'
+      id: playwright
+      shell: bash
+      run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+    # Browser download only; apt packages are still installed by --with-deps.
+    # Saved on a miss from any branch, so main seeds it for pull requests.
+    - if: inputs.browsers == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - if: inputs.browsers == 'true'
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+    # A service container cannot take the command RustFS needs, so Compose
+    # starts it. The AWS CLI on the runner makes the bucket; its public-read
+    # rule is the one scripts/clone-r2-local.mjs sets.
+    - name: Start local S3 storage
+      if: inputs.storage == 'true'
+      shell: bash
+      run: |
+        . ./scripts/test-env.sh
+        export RUSTFS_ACCESS_KEY="$R2_ACCESS_KEY_ID" RUSTFS_SECRET_KEY="$R2_SECRET_ACCESS_KEY"
+        docker compose -f docker-compose.storage.yml up -d --wait
+        export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+        export AWS_DEFAULT_REGION="$R2_REGION"
+        aws --endpoint-url "$R2_ENDPOINT" s3api create-bucket --bucket "$R2_BUCKET"
+        aws --endpoint-url "$R2_ENDPOINT" s3api put-bucket-policy --bucket "$R2_BUCKET" --policy \
+          "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$R2_BUCKET/media/*\"]}]}"

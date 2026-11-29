@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Kbd } from '@/components/arc/kbd/kbd'
 import { RichField, type RichFieldProps } from '@/components/rich-field'
 import type { SessionChoice } from './composer'
 
@@ -21,7 +22,9 @@ export function ComposerField({
       autoFocus
       minHeading={2}
       mentionSuggestions={mentions}
-      description={t(sessions.length ? 'composeHintCourse' : 'composeHint')}
+      description={t.rich(sessions.length ? 'composeHintCourse' : 'composeHint', {
+        key: (name) => <Kbd size="sm">{name}</Kbd>,
+      })}
       sessionSuggestions={sessions.length ? sessions : undefined}
       sessionLabels={{ list: t('sessionList'), blocks: t('sessionBlocks') }}
       {...props}

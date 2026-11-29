@@ -11,7 +11,12 @@ import {
 } from 'react'
 
 import { preloadable } from '@/lib/preloadable'
-import { SESSION_PARAM, sessionDrawerHref } from '@/lib/session-drawer-url'
+import {
+  SESSION_EDIT_PARAM,
+  SESSION_PARAM,
+  sessionDrawerClosedHref,
+  sessionDrawerHref,
+} from '@/lib/session-drawer-url'
 
 /**
  * The session drawer: one for every surface of the spaces (the Calendar
@@ -50,11 +55,11 @@ export const sessionTriggerProps = {
   },
 }
 
-/** Opens the drawer on a session's view, as a new history entry. */
-export function openSession(id: string) {
+/** Opens the drawer on a session's view, or on its form, as a new history entry. */
+export function openSession(id: string, { edit = false } = {}) {
   if (!opener?.isConnected && document.activeElement instanceof HTMLElement)
     opener = document.activeElement
-  window.history.pushState(null, '', sessionDrawerHref(window.location.href, id))
+  window.history.pushState(null, '', sessionDrawerHref(window.location.href, id, { edit }))
   pushed = true
 }
 
@@ -90,16 +95,21 @@ export function SessionLink({
   )
 }
 
+/** Puts the open drawer on its form or its view, in the same history entry. */
+function showForm(id: string, edit: boolean) {
+  // A save that ends late must not bring back a drawer that has closed or moved to another session.
+  if (new URLSearchParams(window.location.search).get(SESSION_PARAM) !== id) return
+  window.history.replaceState(null, '', sessionDrawerHref(window.location.href, id, { edit }))
+}
+
 function closeSession() {
   if (pushed) {
     pushed = false
     window.history.back()
     return
   }
-  // Opened from a link: drop the param in place, so Back leaves the page as before.
-  const url = new URL(window.location.href)
-  url.searchParams.delete(SESSION_PARAM)
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  // Opened from a link: drop the params in place, so Back leaves the page as before.
+  window.history.replaceState(null, '', sessionDrawerClosedHref(window.location.href))
 }
 
 function returnFocus() {
@@ -112,7 +122,9 @@ function returnFocus() {
  * HTML, then keeps it mounted so it can slide out when the param goes.
  */
 export function SessionDrawerHost() {
-  const id = useSearchParams().get(SESSION_PARAM)
+  const params = useSearchParams()
+  const id = params.get(SESSION_PARAM)
+  const edit = params.has(SESSION_EDIT_PARAM)
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     if (id) setMounted(true)
@@ -120,5 +132,13 @@ export function SessionDrawerHost() {
     else pushed = false
   }, [id])
   if (!mounted) return null
-  return <SessionDrawer id={id} onClose={closeSession} onCloseFocus={returnFocus} />
+  return (
+    <SessionDrawer
+      id={id}
+      edit={edit}
+      onShowForm={(open) => id && showForm(id, open)}
+      onClose={closeSession}
+      onCloseFocus={returnFocus}
+    />
+  )
 }

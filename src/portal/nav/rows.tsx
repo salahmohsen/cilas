@@ -34,7 +34,7 @@ export function NavItemRow({
       <span className={styles.icon} aria-hidden="true">
         <Icon size={18} strokeWidth={1.75} />
       </span>
-      <span className={styles.label}>
+      <span className={styles.label} data-clip>
         <span className="sr-only">
           {t(item.labelKey)}
           <NavCountSpoken itemKey={item.key} />
@@ -86,10 +86,12 @@ export function SpaceRow({
               <bdi>{row.label}</bdi>
               {count.spoken}
             </span>
-            <bdi aria-hidden="true">{row.label}</bdi>
+            <bdi aria-hidden="true" data-clip>
+              {row.label}
+            </bdi>
           </>
         ) : (
-          <bdi>{row.label}</bdi>
+          <bdi data-clip>{row.label}</bdi>
         )}
       </span>
       {count && <UnreadCircle shown={count.shown} />}

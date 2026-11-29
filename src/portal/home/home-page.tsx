@@ -4,7 +4,9 @@ import { getPayload, type Payload } from 'payload'
 import { Suspense } from 'react'
 
 import { adminViewOf } from '@/access'
+import { getCachedCalendarItems } from '@/api/calendar.api'
 import type { Locale } from '@/i18n/routing'
+import { cairoDay } from '@/lib/cairo-day'
 import { spacesOff } from '@/lib/spaces'
 import { mySpaces } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
@@ -15,13 +17,19 @@ import { needs } from '@/portal/needs/needs'
 import { RefreshOnWork } from '@/portal/needs/refresh-on-work'
 
 import { CardBoundary, HomeBoard } from './card-boundary'
+import { ConnectedSpacePanels } from './connected-space-panels'
 import { Greeting } from './greeting'
 import { GreetingBoundary } from './greeting-boundary'
 import { LatestCard } from './latest-card'
 import { NeedsCard } from './needs-card'
 import { nextSession, roomsOf } from './next-session'
 import { NextSessionCard } from './next-session-card'
+import { courseMarkOf } from './reach'
+import { homeCourseScope, homeMeetings } from './scope'
+import { spaceMenuFacts } from './space-menu-facts'
 import { SpacesCard } from './spaces-card'
+import { weekAgenda } from './week'
+import { WeekCard } from './week-card'
 
 type ReaderProps = { user: User; locale: Locale }
 type CardProps = ReaderProps & { payload: Payload }
@@ -31,10 +39,19 @@ async function NeedsYou({ user, locale }: ReaderProps) {
 }
 
 async function Next({ payload, user, locale }: CardProps) {
-  const session = await nextSession(payload, user, locale)
-  const browse = !session && (await canBrowseSpaces(payload, user, locale))
+  const [group, { reach }] = await Promise.all([
+    nextSession(payload, user, locale),
+    homeCourseScope(payload, user),
+  ])
+  const browse = !group && (await canBrowseSpaces(payload, user, locale))
   return (
-    <NextSessionCard session={session} view={adminViewOf(user)} browse={browse} locale={locale} />
+    <NextSessionCard
+      group={group}
+      reach={reach}
+      view={adminViewOf(user)}
+      browse={browse}
+      locale={locale}
+    />
   )
 }
 
@@ -50,19 +67,43 @@ async function YourSpaces({ payload, user, locale }: CardProps) {
     mySpaces(payload, user, locale),
     getTranslations('Spaces'),
   ])
+  const menus = await spaceMenuFacts(payload, user, spaces, locale)
   const summaries = new Map(
     [...spaces.communities, ...spaces.cohorts, ...spaces.courses].map((row) => [row.space.id, row]),
   )
   const cards = spaceLinks(spaces, words('community')).map((link) => {
     const { space, lastActivity } = summaries.get(link.id)!
-    return { ...link, kind: space.kind, lastActivity }
+    return { ...link, kind: space.kind, lastActivity, menu: menus.get(link.id)! }
   })
-  return <SpacesCard spaces={cards} student={adminViewOf(user) === 'student'} locale={locale} />
+  return (
+    <ConnectedSpacePanels>
+      <SpacesCard spaces={cards} student={adminViewOf(user) === 'student'} locale={locale} />
+    </ConnectedSpacePanels>
+  )
 }
 
 async function Latest({ payload, user }: Pick<CardProps, 'payload' | 'user'>) {
   const { rows } = await latestRows(payload, user, 5)
   return <LatestCard rows={rows} />
+}
+
+async function ThisWeek({ payload, user, locale }: CardProps) {
+  const today = cairoDay(new Date())!
+  const [scope, meetings, publicList, rooms] = await Promise.all([
+    homeCourseScope(payload, user),
+    homeMeetings(payload, user, locale),
+    getCachedCalendarItems(locale),
+    roomsOf(payload, user, locale),
+  ])
+  return (
+    <WeekCard
+      week={weekAgenda(meetings, publicList, today)}
+      today={today}
+      markOf={courseMarkOf(scope)}
+      rooms={rooms}
+      locale={locale}
+    />
+  )
 }
 
 export async function HomePage({ user, locale }: ReaderProps) {
@@ -88,6 +129,9 @@ export async function HomePage({ user, locale }: ReaderProps) {
         </CardBoundary>
         <CardBoundary slot="latest">
           <Latest payload={payload} user={user} />
+        </CardBoundary>
+        <CardBoundary slot="week">
+          <ThisWeek {...props} />
         </CardBoundary>
       </HomeBoard>
     </>
