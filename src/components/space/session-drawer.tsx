@@ -1,44 +1,27 @@
-import { MessagesSquare, Pencil } from 'lucide-react'
-import { useLocale, useMessages, useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import type { SessionViewResult } from '@/actions/load-session-view'
 import { Alert } from '@/components/arc/alert/alert'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
-import type { CalendarAction } from '@/components/calendar/ui/block-details'
-import { ItemActions } from '@/components/calendar/ui/item-actions'
 import { Drawer, DrawerContent, useDrawerItem } from '@/components/arc/drawer/drawer'
 import { TextShimmer } from '@/components/arc/text-shimmer/text-shimmer'
 import { CourseSession, syllabusSessionOf } from '@/components/course/course-syllabus'
 import { detailPath } from '@/lib/paths'
 import { preloadable } from '@/lib/preloadable'
 
-import { useScheduleLabels } from './schedule-calendar'
-import { scheduleSaveText, type ScheduleSaveMessages } from './schedule-save-text'
-import { sessionPostsHref, useSessionName } from './session-chip'
+import { useSessionActions } from './session-actions'
+import { useSessionName } from './session-chip'
+import { wantsEdit } from './session-drawer-host'
 import { sessionTitleOf } from '@/lib/session-label'
 import styles from './space.module.css'
 import { useScheduleActions } from './schedule-actions'
-import { useScheduleOffer } from './use-schedule-save'
-import { useSessionCancellation } from './use-session-cancellation'
 
 const SessionForm = preloadable(() => import('./session-form').then((m) => m.SessionForm), {
   name: 'SessionForm',
 })
-
-const ConfirmDialog = preloadable(() =>
-  import('@/components/confirm-dialog').then((m) => m.ConfirmDialog),
-)
 
 /** Phones get a bottom sheet; wider screens a side drawer. Arc's drawer goes near full width below 40rem. */
 const PHONE = '(max-width: 39.999rem)'
@@ -74,12 +57,8 @@ export function SessionDrawer({
 }) {
   const { loadSessionView } = useScheduleActions()
   const t = useTranslations('SpacePost')
-  const te = useTranslations('SessionEdit')
-  const tc = useTranslations('CalendarUi')
   const { unitOf, nameOf } = useSessionName()
   const locale = useLocale()
-  const language = locale === 'ar' ? 'ar' : 'en'
-  const messages = useMessages()
   const router = useRouter()
   const phone = usePhone()
   // While the drawer slides out, it keeps showing the session it closed on.
@@ -111,40 +90,7 @@ export function SessionDrawer({
     (ask: ((go: () => void) => void) | null) => setUnsaved(ask ? { ask } : null),
     [],
   )
-  const actions = useRef<HTMLElement>(null)
-  /** The Edit segment, where focus goes back from the form. */
-  const edit = () => actions.current?.querySelector<HTMLElement>('[data-key="edit"]') ?? null
-  const labels = useScheduleLabels()
-  const text = useMemo(
-    // The site's provider holds every message, these among them.
-    () => scheduleSaveText(language, messages as ScheduleSaveMessages, labels),
-    [language, messages, labels],
-  )
-
   const result = loaded && loaded.id === shown ? loaded.result : null
-  const offering = useScheduleOffer({
-    courseId: result?.ok ? String(result.course.id) : '',
-    locale,
-    language,
-    text,
-  })
-  const cancellation = useSessionCancellation({ locale, text, offer: offering.offer })
-  /** Asking whether to cancel the open session. */
-  const [asking, setAsking] = useState(false)
-  const cancelSession = async (cancelled: boolean) => {
-    if (!result?.ok) return
-    const saved = await cancellation.run(
-      { id: String(result.session.session.id), courseId: String(result.course.id), cancelled },
-      () => more(),
-    )
-    if (saved) {
-      router.refresh()
-      setRound((n) => n + 1)
-    }
-  }
-  /** The overflow segment, where focus goes back from the menu's question. */
-  const more = () =>
-    actions.current?.querySelector<HTMLElement>('[data-key="button-group-menu"]') ?? null
   const open = id != null
   const isEditing = result?.ok === true && result.canEdit && editing === shown
   const name =
@@ -157,69 +103,39 @@ export function SessionDrawer({
       ? sessionTitleOf(result.session.session.title, unitOf({ n: result.session.number }))
       : name
 
-  // Another session, or a close by any way: the drawer opens next time in view mode.
+  // Another session, or a close by any way: the drawer opens next time in view mode, unless Edit opened it.
   useEffect(() => {
-    setEditing(null)
+    setEditing(id && wantsEdit(id) ? id : null)
     setUnsaved(null)
   }, [id])
+
+  const actions = useSessionActions({
+    session:
+      result?.ok === true
+        ? {
+            id: String(result.session.session.id),
+            courseId: String(result.course.id),
+            heading,
+            cancelled: Boolean(result.session.session.cancelled),
+            canEdit: result.canEdit,
+            spaceHref: result.spaceHref,
+          }
+        : null,
+    onEdit: () => setEditing(shown ?? null),
+    onPreloadEdit: () => void SessionForm.preload(),
+    onChanged: () => {
+      router.refresh()
+      setRound((n) => n + 1)
+    },
+  })
 
   /** Back to the view, read again: it may be older than what the form showed. */
   const stopEditing = () => {
     setEditing(null)
     setUnsaved(null)
     setRound((n) => n + 1)
-    requestAnimationFrame(() => edit()?.focus())
+    requestAnimationFrame(() => actions.editSegment()?.focus())
   }
-
-  /** The view's actions in one group: Edit, View posts, and the overflow menu for Cancel or Restore. */
-  const viewActions: CalendarAction[] =
-    result?.ok === true
-      ? [
-          ...(result.canEdit
-            ? [
-                {
-                  id: 'edit',
-                  label: te('edit'),
-                  icon: <Pencil aria-hidden size={16} />,
-                  preload: () => {
-                    SessionForm.preload()
-                    offering.preload()
-                  },
-                  run: () => setEditing(shown ?? null),
-                },
-              ]
-            : []),
-          ...(result.spaceHref
-            ? [
-                {
-                  id: 'posts',
-                  label: t('sessionDrawerViewPosts'),
-                  icon: <MessagesSquare aria-hidden size={16} />,
-                  href: sessionPostsHref(result.spaceHref, String(result.session.session.id)),
-                },
-              ]
-            : []),
-          ...(result.canEdit
-            ? [
-                result.session.session.cancelled
-                  ? {
-                      id: 'restore',
-                      label: te('restoreSession'),
-                      menu: true as const,
-                      run: () => void cancelSession(false),
-                    }
-                  : {
-                      id: 'cancel',
-                      label: te('cancelSession'),
-                      menu: true as const,
-                      danger: true,
-                      preload: ConfirmDialog.preload,
-                      run: () => setAsking(true),
-                    },
-              ]
-            : []),
-        ]
-      : []
 
   const body: ReactNode = !result ? (
     <div role="status">
@@ -251,14 +167,14 @@ export function SessionDrawer({
     <SessionForm
       id={String(result.session.session.id)}
       untitled={unitOf({ n: result.session.number })}
-      text={text}
+      text={actions.text}
       onUnsaved={onUnsaved}
       onCancel={stopEditing}
       onSaved={({ before, after }) => {
         stopEditing()
         // An open Calendar tab and the page's other server parts read it again.
         router.refresh()
-        offering.offer(before, after, edit)
+        actions.offering.offer(before, after, actions.editSegment)
       }}
     />
   ) : (
@@ -279,19 +195,9 @@ export function SessionDrawer({
             </a>
           </p>
         ) : null}
-        {offering.failed ? <Alert tone="danger" title={text.offerFailed} /> : null}
-        {cancellation.error ? <Alert tone="danger" title={cancellation.error} /> : null}
+        {actions.alerts}
       </div>
-      {viewActions.length ? (
-        <footer ref={actions} className={styles.sessionDrawerActions}>
-          <ItemActions
-            label={heading}
-            menuLabel={tc('moreActions')}
-            actions={viewActions}
-            onRun={(action) => action.run?.(String(result.session.session.id), null)}
-          />
-        </footer>
-      ) : null}
+      {actions.bar(styles.sessionDrawerActions!)}
     </div>
   )
 
@@ -299,21 +205,7 @@ export function SessionDrawer({
   const content = (
     <>
       {body}
-      {asking ? (
-        <ConfirmDialog
-          title={te('cancelSessionTitle')}
-          safe={te('keepSession')}
-          danger={te('cancelSession')}
-          closeLabel={te('cancelSessionClose')}
-          onSafe={() => setAsking(false)}
-          onDanger={() => {
-            setAsking(false)
-            void cancelSession(true)
-          }}
-          returnFocus={() => more()?.focus()}
-        />
-      ) : null}
-      {offering.dialog}
+      {actions.dialogs}
     </>
   )
 

@@ -1141,7 +1141,6 @@
     "noSyllabusHint": "تظهر الجلسات هنا عندما تُضاف إلى المقرر.",
     "events": "الفعاليات",
     "sessionPostCount": "{count, plural, zero {لا منشورات} one {منشور واحد} two {منشوران} few {{count, number, digits} منشورات} many {{count, number, digits} منشورًا} other {{count, number, digits} منشور}}",
-    "sessionPostsSee": "{count, plural, zero {لا منشورات عن هذه الجلسة} one {عرض المنشور عن هذه الجلسة} two {عرض المنشورين عن هذه الجلسة} few {عرض {count, number, digits} منشورات عن هذه الجلسة} many {عرض {count, number, digits} منشورًا عن هذه الجلسة} other {عرض {count, number, digits} منشور عن هذه الجلسة}}",
     "nextSession": "الجلسة القادمة",
     "place": "المكان",
     "openInMaps": "افتح في الخرائط",
@@ -1384,8 +1383,7 @@
     "sheetHeight": "ارتفاع اللوحة {percent} بالمئة",
     "sessionDrawerTimes": "المواعيد بتوقيت القاهرة",
     "sessionDrawerViewPosts": "عرض المنشورات",
-    "sessionDrawerCourse": "المقرر",
-    "sessionOpen": "فتح الجلسة"
+    "sessionDrawerCourse": "المقرر"
   },
   "SpaceComment": {
     "write": "علِّق",

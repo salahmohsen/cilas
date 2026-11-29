@@ -32,6 +32,8 @@ import { profileMessages } from '@/components/profile/load-messages'
 import { readProfile } from '@/lib/profile'
 import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
 import { cairoDay } from '@/lib/cairo-day'
+import { calendarContext } from '@/lib/calendar-context'
+import { shownCourse } from '@/lib/calendar-sources'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
 import {
   COMMUNITY_COVER,
@@ -46,13 +48,11 @@ import {
   type SpaceLanding,
 } from '@/lib/spaces-data'
 import { visitRecord } from '@/lib/spaces-write'
-import { sessionDrawerHref } from '@/lib/session-drawer-url'
 
 import { SpaceViews } from './space-views'
 import { SpaceCalendar } from './space-calendar'
 import { ConnectedScheduleActions } from './connected-schedule-actions'
-import { SessionDrawerHost, SessionLink } from './session-drawer-host'
-import { sessionPostsHref } from './session-chip'
+import { SessionDrawerHost } from './session-drawer-host'
 import { AboutClamp } from './about-clamp'
 import { Composer } from './composer'
 import { sessionOptions } from './session-options'
@@ -73,6 +73,7 @@ import { SpaceHeader } from './space-header'
 import { spacePeopleCards } from '@/lib/space-people'
 import { SpaceRail } from './space-rail'
 import { StickyRail } from './sticky-rail'
+import { SyllabusSessionActions } from './syllabus-session-actions'
 import styles from './space.module.css'
 
 export type SpaceTab = 'all' | 'announcements' | 'syllabus' | 'calendar' | 'events'
@@ -470,6 +471,11 @@ export async function SpacePage({
     />
   )
 
+  const canEditSessions =
+    view === 'syllabus' && course
+      ? (await shownCourse(await calendarContext(user, locale), String(course.id))).canEdit
+      : false
+
   const content = (
     <div className={`${styles.page}`}>
       <SpaceHeader
@@ -528,6 +534,7 @@ export async function SpacePage({
                 sessions={syllabusOf(course.sessions)}
                 decorate={(entry) => {
                   const count = linked.get(entry.id) ?? 0
+                  const row = course.sessions.find((one) => String(one.id) === entry.id)
                   return {
                     ...entry,
                     meta: count
@@ -536,29 +543,21 @@ export async function SpacePage({
                           extra: [...(entry.meta?.extra ?? []), t('sessionPostCount', { count })],
                         }
                       : entry.meta,
-                    // Every row opens, so a session with no text still reaches its drawer.
+                    // Every row opens, so a session with no text still reaches its actions.
                     body: (
                       <>
                         {entry.body}
-                        <div
-                          className={`${styles.sessionDrawerActions} ${styles.sessionRowActions}`}
-                        >
-                          <SessionLink
-                            id={entry.id}
-                            href={sessionDrawerHref(`${path}?tab=syllabus`, entry.id)}
-                            className={styles.sessionPosts}
-                          >
-                            {tp('sessionOpen')}
-                          </SessionLink>
-                          {count > 0 && (
-                            <a
-                              className={styles.sessionPosts}
-                              href={sessionPostsHref(path, entry.id)}
-                            >
-                              {t('sessionPostsSee', { count })}
-                            </a>
-                          )}
-                        </div>
+                        <SyllabusSessionActions
+                          session={{
+                            id: entry.id,
+                            courseId: String(course.id),
+                            heading: row?.title?.trim() || tp('scheduleKind'),
+                            cancelled: Boolean(row?.cancelled),
+                            canEdit: canEditSessions,
+                            spaceHref: path,
+                            posts: count,
+                          }}
+                        />
                       </>
                     ),
                   }

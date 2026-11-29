@@ -50,8 +50,13 @@ export const sessionTriggerProps = {
   },
 }
 
-/** Opens the drawer on a session's view, as a new history entry. */
-export function openSession(id: string) {
+/** The session whose form the drawer should open on. */
+let editWanted: string | null = null
+export const wantsEdit = (id: string) => editWanted === id
+
+/** Opens the drawer on a session's view, or on its form, as a new history entry. */
+export function openSession(id: string, { edit = false } = {}) {
+  editWanted = edit ? id : null
   if (!opener?.isConnected && document.activeElement instanceof HTMLElement)
     opener = document.activeElement
   window.history.pushState(null, '', sessionDrawerHref(window.location.href, id))
@@ -91,6 +96,7 @@ export function SessionLink({
 }
 
 function closeSession() {
+  editWanted = null
   if (pushed) {
     pushed = false
     window.history.back()

@@ -1141,7 +1141,6 @@
     "noSyllabusHint": "The sessions appear here once the course has them.",
     "events": "Events",
     "sessionPostCount": "{count, plural, one {# post} other {# posts}}",
-    "sessionPostsSee": "{count, plural, one {See the post about this session} other {See the # posts about this session}}",
     "nextSession": "Next session",
     "place": "Place",
     "openInMaps": "Open in maps",
@@ -1384,8 +1383,7 @@
     "sheetHeight": "Sheet at {percent} percent height",
     "sessionDrawerTimes": "Times are Cairo time",
     "sessionDrawerViewPosts": "View posts",
-    "sessionDrawerCourse": "Course",
-    "sessionOpen": "Open session"
+    "sessionDrawerCourse": "Course"
   },
   "SpaceComment": {
     "write": "Comment",
