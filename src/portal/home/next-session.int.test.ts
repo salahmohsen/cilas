@@ -5,7 +5,7 @@ import { readerCourseIds } from '@/lib/reader-courses'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
-import { createTracker } from '../../../testing/payload.fixture'
+import { createTracker, uniq } from '../../../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../../../testing/portal-calendar.fixture'
 import { holdSpacesMode } from '../../../testing/portal.fixture'
 import { nextSession } from './next-session'
@@ -35,6 +35,20 @@ afterAll(async () => {
     await payload.destroy()
   }
 })
+
+const meet = async (
+  course: number,
+  title: string,
+  meeting: { date: string; start_time?: string; end_time?: string },
+) =>
+  track(
+    'sessions',
+    await payload.create({
+      collection: 'sessions',
+      data: { course, title, meetings: [meeting] },
+      overrideAccess: true,
+    }),
+  )
 
 describe('nextSession', () => {
   it('skips earlier cancelled and past meetings across the reader’s courses', async () => {
@@ -81,19 +95,6 @@ describe('nextSession', () => {
     expect(group![0].date <= '2034-10-05').toBe(true)
   })
 
-  const meet = async (
-    course: number,
-    title: string,
-    meeting: { date: string; start_time?: string; end_time?: string },
-  ) =>
-    track(
-      'sessions',
-      await payload.create({
-        collection: 'sessions',
-        data: { course, title, meetings: [meeting] },
-        overrideAccess: true,
-      }),
-    )
   const titlesFor = async (role: 'admin' | 'student') =>
     (await nextSession(payload, await userOf(world.accounts[role].id), 'en'))?.map(
       ({ sessionTitle }) => sessionTitle,
@@ -136,7 +137,7 @@ describe('nextSession', () => {
 })
 
 describe('homeCourseScope', () => {
-  const everyCourse = () => [
+  const meetingEveryDay = () => [
     ...world.portalCourses,
     ...[
       world.communityCourse,
@@ -148,20 +149,47 @@ describe('homeCourseScope', () => {
     ].map(({ id }) => id),
   ]
 
-  it('gives an admin every course the admin can read, drafts and private tiers included', async () => {
-    const admin = await userOf(world.accounts.admin.id)
-    const scope = await homeCourseScope(payload, admin)
+  const endedCourse = async () => {
+    const course = track(
+      'courses',
+      await payload.create({
+        collection: 'courses',
+        data: {
+          title: uniq('Ended course'),
+          slug: uniq('ended-course'),
+          tier: 'community',
+          fellows: [world.teacher2.person!],
+          registration: { mode: 'closed' },
+          _status: 'draft',
+        },
+        draft: true,
+        locale: 'en',
+        overrideAccess: true,
+      }),
+    )
+    await meet(course.id, 'Long ago', { date: '2000-01-01' })
+    return course.id
+  }
+
+  it('gives an admin every course that meets from this week on, drafts and private tiers included', async () => {
+    const ended = await endedCourse()
+    const scope = await homeCourseScope(payload, await userOf(world.accounts.admin.id))
     expect(scope.reach).toBe('cilas')
-    expect(scope.courseIds).toEqual(expect.arrayContaining(everyCourse()))
-    const gated = await payload.find({
-      collection: 'courses',
-      depth: 0,
-      pagination: false,
-      select: { slug: true },
-      user: admin,
-      overrideAccess: false,
-    })
-    expect(scope.courseIds.toSorted()).toEqual(gated.docs.map(({ id }) => id).toSorted())
+    expect(scope.courseIds).toEqual(expect.arrayContaining(meetingEveryDay()))
+    expect(scope.courseIds).not.toContain(ended)
+  })
+
+  it('numbers an admin’s sessions among all of the course’s, past ones too', async () => {
+    await meet(world.pending.id, 'Before this week', { date: '2000-01-02' })
+    const meetings = await homeMeetings(payload, await userOf(world.accounts.admin.id), 'en')
+    expect(
+      meetings
+        .filter(({ courseId }) => courseId === world.pending.id)
+        .map(({ sessionTitle, session }) => [sessionTitle, session]),
+    ).toEqual([
+      ['Before this week', 1],
+      [world.pending.session, 2],
+    ])
   })
 
   it.each(['student', 'fellow'] as const)('gives a %s their own courses only', async (role) => {
