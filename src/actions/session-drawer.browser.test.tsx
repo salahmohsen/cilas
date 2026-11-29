@@ -552,6 +552,27 @@ describe('the session drawer’s Edit form', () => {
     expect(order).toEqual(['address ?open=13', 'save answers'])
   })
 
+  it('stays closed when a save is refused after the reader has left the form', async () => {
+    const answer = deferred()
+    host.save = async () => {
+      await answer.promise
+      return { ok: false, error: { code: 'failed' } }
+    }
+    const dialog = await openForm()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: en.SessionEdit.title }), {
+      target: { value: 'Mine' },
+    })
+    await save(dialog)
+    fireEvent.click(within(dialog).getByRole('button', { name: en.SpacePost.sessionDrawerClose }))
+    const ask = await screen.findByRole('dialog', { name: en.Spaces.calendarLeaveTitle })
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole('button', { name: en.Spaces.calendarLeaveGo }))
+    })
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await act(async () => answer.resolve())
+    expect(window.location.search).toBe('')
+  })
+
   it('keeps the changes on a stale save and offers to reload', async () => {
     host.save = async () => ({
       ok: false,

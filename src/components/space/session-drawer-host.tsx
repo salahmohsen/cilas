@@ -97,6 +97,8 @@ export function SessionLink({
 
 /** Puts the open drawer on its form or its view, in the same history entry. */
 function showForm(id: string, edit: boolean) {
+  // A save that ends late must not bring back a drawer that has closed or moved to another session.
+  if (new URLSearchParams(window.location.search).get(SESSION_PARAM) !== id) return
   window.history.replaceState(null, '', sessionDrawerHref(window.location.href, id, { edit }))
 }
 
