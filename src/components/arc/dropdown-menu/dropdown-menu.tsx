@@ -1,10 +1,10 @@
 'use client'
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, FocusEvent, ReactNode } from 'react'
+import { cloneElement, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, FocusEvent, ReactElement, ReactNode } from 'react'
 import * as DropdownPrimitive from '@radix-ui/react-dropdown-menu'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import styles from './dropdown-menu.module.css'
 
@@ -17,6 +17,14 @@ export interface DropdownItem {
   icon?: ReactNode
   destructive?: boolean
   separatorBefore?: boolean
+  /** A mark at the end of the row, such as an arrow on a row that leaves the page. */
+  trailing?: ReactNode
+  /** The element the row renders as, such as a link. The row's content becomes its children. */
+  render?: ReactElement<{ children?: ReactNode }>
+  /** Rows of a submenu that this row opens beside the menu. */
+  items?: DropdownItem[]
+  /** One line above the submenu's rows that says what they do. */
+  hint?: string
 }
 export interface DropdownMenuProps {
   label: string
@@ -24,6 +32,87 @@ export interface DropdownMenuProps {
   icon?: ReactNode
   /** Shows only the icon; the label stays as the trigger's accessible name. */
   iconOnly?: boolean
+  /** A button of your own as the trigger. It names itself. */
+  trigger?: ReactElement
+  /** The menu's direction: it sets which side a submenu opens on and which arrow key opens it. */
+  dir?: 'ltr' | 'rtl'
+  /** Runs as focus is about to go back to the trigger; `preventDefault` keeps it where it is. */
+  onCloseAutoFocus?: (event: Event) => void
+}
+
+function RowContent({ item }: { item: DropdownItem }) {
+  return (
+    <>
+      {item.icon && (
+        <span className={styles.icon} aria-hidden="true">
+          {item.icon}
+        </span>
+      )}
+      <span className={styles.text}>{item.label}</span>
+      {item.trailing && (
+        <span className={styles.trailing} aria-hidden="true">
+          {item.trailing}
+        </span>
+      )}
+    </>
+  )
+}
+
+function Row({ item, index }: { item: DropdownItem; index: number }) {
+  const props = {
+    className: [styles.item, item.destructive ? styles.destructive : ''].filter(Boolean).join(' '),
+    'data-tone': item.destructive ? 'danger' : undefined,
+    style: { '--i': index } as CSSProperties,
+    disabled: item.disabled,
+    onSelect: item.onSelect,
+    onFocus: item.onPreload,
+    onPointerEnter: item.onPreload,
+    onPointerDown: item.onPreload,
+  }
+  return item.render ? (
+    <DropdownPrimitive.Item {...props} asChild>
+      {cloneElement(item.render, undefined, <RowContent item={item} />)}
+    </DropdownPrimitive.Item>
+  ) : (
+    <DropdownPrimitive.Item {...props}>
+      <RowContent item={item} />
+    </DropdownPrimitive.Item>
+  )
+}
+
+function Submenu({ item, index }: { item: DropdownItem; index: number }) {
+  return (
+    <DropdownPrimitive.Sub>
+      <DropdownPrimitive.SubTrigger
+        className={styles.item}
+        style={{ '--i': index } as CSSProperties}
+        disabled={item.disabled}
+      >
+        <RowContent item={item} />
+        <ChevronRight
+          className={styles.subChevron}
+          size={15}
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
+      </DropdownPrimitive.SubTrigger>
+      <DropdownPrimitive.Portal>
+        <DropdownPrimitive.SubContent
+          className={`${styles.menu} ${styles.submenu}`}
+          sideOffset={8}
+          collisionPadding={12}
+          loop
+        >
+          {item.hint && (
+            <DropdownPrimitive.Label className={styles.hint}>{item.hint}</DropdownPrimitive.Label>
+          )}
+          {item.items!.map((child, childIndex) => (
+            <Row key={child.label} item={child} index={childIndex} />
+          ))}
+        </DropdownPrimitive.SubContent>
+      </DropdownPrimitive.Portal>
+    </DropdownPrimitive.Sub>
+  )
 }
 
 type Highlight = { top: number; height: number; danger: boolean; glide: boolean }
@@ -99,7 +188,15 @@ function TriggerLabel({ text }: { text: string }) {
   )
 }
 
-export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownMenuProps) {
+export function DropdownMenu({
+  label,
+  items,
+  icon,
+  iconOnly = false,
+  trigger,
+  dir,
+  onCloseAutoFocus,
+}: DropdownMenuProps) {
   const reduced = useReducedMotion()
   const [highlight, setHighlight] = useState<Highlight | null>(null)
   const pointer = useRef(false)
@@ -111,6 +208,8 @@ export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownM
       event.target instanceof HTMLElement
         ? event.target.closest<HTMLElement>('[role="menuitem"]')
         : null
+    // A submenu's rows bubble here through its portal; the highlight belongs to this menu's own rows.
+    if (item && item.closest('[role="menu"]') !== event.currentTarget) return
     window.clearTimeout(clearTimer.current)
     if (!item) {
       // A short grace period keeps the highlight gliding across separators and item gaps.
@@ -127,6 +226,7 @@ export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownM
   }
   return (
     <DropdownPrimitive.Root
+      dir={dir}
       onOpenChange={(open) => {
         if (open) {
           window.clearTimeout(clearTimer.current)
@@ -134,7 +234,9 @@ export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownM
         }
       }}
     >
-      {iconOnly ? (
+      {trigger ? (
+        <DropdownPrimitive.Trigger asChild>{trigger}</DropdownPrimitive.Trigger>
+      ) : iconOnly ? (
         <DropdownPrimitive.Trigger
           className={`${styles.trigger} ${styles.iconOnly}`}
           type="button"
@@ -162,6 +264,7 @@ export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownM
           align="end"
           collisionPadding={12}
           loop
+          onCloseAutoFocus={onCloseAutoFocus}
           onFocus={onMenuFocus}
           onPointerMoveCapture={() => {
             pointer.current = true
@@ -189,25 +292,11 @@ export function DropdownMenu({ label, items, icon, iconOnly = false }: DropdownM
           {items.map((item, index) => (
             <Fragment key={item.label}>
               {item.separatorBefore && <DropdownPrimitive.Separator className={styles.separator} />}
-              <DropdownPrimitive.Item
-                className={[styles.item, item.destructive ? styles.destructive : '']
-                  .filter(Boolean)
-                  .join(' ')}
-                data-tone={item.destructive ? 'danger' : undefined}
-                style={{ '--i': index } as CSSProperties}
-                disabled={item.disabled}
-                onSelect={item.onSelect}
-                onFocus={item.onPreload}
-                onPointerEnter={item.onPreload}
-                onPointerDown={item.onPreload}
-              >
-                {item.icon && (
-                  <span className={styles.icon} aria-hidden="true">
-                    {item.icon}
-                  </span>
-                )}
-                {item.label}
-              </DropdownPrimitive.Item>
+              {item.items ? (
+                <Submenu item={item} index={index} />
+              ) : (
+                <Row item={item} index={index} />
+              )}
             </Fragment>
           ))}
         </DropdownPrimitive.Content>

@@ -162,6 +162,37 @@
   width: 17px;
   color: var(--text-secondary);
 }
+.text {
+  flex: 1;
+}
+a.item {
+  text-decoration: none;
+}
+.trailing,
+.subChevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+.subChevron:dir(rtl) {
+  scale: -1 1;
+}
+.item[data-state='open'] {
+  background: var(--surface-muted);
+}
+/* A submenu's rows light themselves; the gliding highlight stays in the menu that opened it. */
+.submenu {
+  width: 16rem;
+}
+.submenu .item[data-highlighted] {
+  background: var(--surface-muted);
+}
+.hint {
+  padding: var(--space-2) 11px var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+}
 .separator {
   height: 1px;
   margin: var(--space-1) calc(var(--space-1) * -1);
