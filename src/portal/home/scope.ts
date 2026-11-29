@@ -41,7 +41,6 @@ export const homeCourseScope = cache(
 export const homeMeetings = cache(
   async (payload: Payload, user: User, locale: Locale): Promise<CalendarMeeting[]> => {
     const { reach, courseIds } = await homeCourseScope(payload, user)
-    // WARNING: keep the own reach on readerMeetings, so the calendar page reads those courses once.
     return reach === 'own'
       ? readerMeetings(payload, user, locale)
       : getReaderCalendarItems(payload, locale, user, courseIds)

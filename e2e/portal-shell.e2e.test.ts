@@ -506,7 +506,6 @@ test.describe('portal shell', () => {
           })
           await expect(card).toBeVisible()
           if (role === 'admin') {
-            // WARNING: the admin's card shows the next session in CILAS, which another suite can own.
             await expect(card.locator('time')).toBeVisible()
           } else {
             await expect(card).toContainText('Portal e2e session')

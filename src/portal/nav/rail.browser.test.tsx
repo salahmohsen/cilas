@@ -289,6 +289,17 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await waitFor(() => expect(expanded()).toBe('true'))
   })
 
+  it('a click while the rail still springs back toggles it to its full new width', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward)
+    expect(handSet()).not.toBe('')
+    const point = centerOf(tab())
+    await mouse.down(point)
+    await mouse.up(point)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+  })
+
   it('a keyboard press after a drag still toggles', async () => {
     renderShell(language)
     await dragBy(tab(), 120 * toward)

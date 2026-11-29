@@ -157,7 +157,6 @@ test.describe('portal Home and Inbox', () => {
               )
               const rooms = [fixture.world.course.path, fixture.world.otherCourse.path]
               if (role === 'admin') {
-                // WARNING: the next session in CILAS can be another suite's, so only its time is sure.
                 await expect(nextSession(page).locator('time').first()).toBeVisible()
                 const fixtureIds = Object.values(fixture.needs.adminWaiting).flat()
                 expect(await totalOf(page)).toBeGreaterThanOrEqual(fixtureIds.length)

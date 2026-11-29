@@ -69,14 +69,17 @@ export function useRailDrag() {
     if (!rail || !shell || drag.current || event.button !== 0) return
     spring.current?.stop()
     event.currentTarget.setPointerCapture(event.pointerId)
+    const startWidth = rail.getBoundingClientRect().width
+    const widths = widthsOf(rail)
+    hand(shell, startWidth, widths)
     drag.current = {
       pointer: event.pointerId,
       startX: event.clientX,
-      startWidth: rail.getBoundingClientRect().width,
+      startWidth,
       direction: getComputedStyle(rail).direction === 'rtl' ? -1 : 1,
       rail,
       shell,
-      widths: widthsOf(rail),
+      widths,
       moved: false,
       samples: [[event.timeStamp, event.clientX]],
     }
@@ -101,11 +104,14 @@ export function useRailDrag() {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return false
     drag.current = null
-    if (!current.moved) return !cancelled
     const { rail, shell, widths, direction } = current
+    if (!current.moved) {
+      release(shell)
+      return !cancelled
+    }
     const velocity = cancelled ? 0 : velocityOf(current.samples, event.timeStamp) * direction
     const next = cancelled ? folded : snapsFolded(widthAt(current, event.clientX), velocity, widths)
-    // The new state must be in the DOM before CSS takes the progress back.
+    // WARNING: flush the new state into the DOM before CSS takes the progress back.
     if (next !== folded) flushSync(toggle)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       release(shell)

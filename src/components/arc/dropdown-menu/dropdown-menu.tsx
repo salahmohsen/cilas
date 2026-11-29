@@ -106,9 +106,13 @@ function Submenu({ item, index }: { item: DropdownItem; index: number }) {
           {item.hint && (
             <DropdownPrimitive.Label className={styles.hint}>{item.hint}</DropdownPrimitive.Label>
           )}
-          {item.items!.map((child, childIndex) => (
-            <Row key={child.label} item={child} index={childIndex} />
-          ))}
+          {item.items!.map((child, childIndex) =>
+            child.items ? (
+              <Submenu key={child.label} item={child} index={childIndex} />
+            ) : (
+              <Row key={child.label} item={child} index={childIndex} />
+            ),
+          )}
         </DropdownPrimitive.SubContent>
       </DropdownPrimitive.Portal>
     </DropdownPrimitive.Sub>

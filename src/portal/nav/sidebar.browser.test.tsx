@@ -301,7 +301,6 @@ describe('Sidebar rows', () => {
         box: { width: 256, height: 600 },
       })
     }
-    // WARNING: focus opens a tooltip at once, so one frame is enough to prove there is none; a hover waits first.
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
     it('gives a name that shows whole no tooltip', async () => {

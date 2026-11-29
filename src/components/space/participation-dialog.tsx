@@ -119,6 +119,7 @@ export function ParticipationDialog({
       closeLabel={t('close')}
       open={open}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       {content}
     </BottomSheet>

@@ -49,7 +49,6 @@ beforeEach(async () => {
   await page.viewport(1280, 800)
 })
 
-// WARNING: close every overlay before the next test: a Radix focus timer must not outlive its test.
 afterEach(async () => {
   cleanup()
   document.documentElement.removeAttribute('dir')
@@ -179,8 +178,7 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
       if (dir === 'ltr') expect(flyout!.right).toBeLessThanOrEqual(menu!.left + 1)
       else expect(flyout!.left).toBeGreaterThanOrEqual(menu!.right - 1)
     })
-    await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    await closeMenu()
   })
 
   it.each([
@@ -197,6 +195,28 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
     await waitFor(() => expect(menuButton()).toHaveFocus())
   })
+
+  it.each([
+    ['about', () => words.about],
+    ['participation', () => messagesOf[locale].Participation.title],
+    ['settings', () => words.settingsForModerator],
+  ])(
+    'on a phone, opens %s from the sheet and returns focus to the menu button',
+    async (_n, label) => {
+      await page.viewport(390, 844)
+      mount({ participation: { rows: [], weeks: [] }, settings })
+      await userEvent.click(menuButton())
+      const sheet = await screen.findByRole('dialog', { name: words.menu })
+      await userEvent.click(within(sheet).getByRole('button', { name: label() }))
+      await screen.findByRole('dialog', { name: label() }, { timeout: 5000 })
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: words.menu })).toBeNull(), {
+        timeout: 5000,
+      })
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+      await waitFor(() => expect(menuButton()).toHaveFocus())
+    },
+  )
 
   it('on a phone, shows the menu in a sheet and drills in to the partners and back', async () => {
     await page.viewport(390, 844)
