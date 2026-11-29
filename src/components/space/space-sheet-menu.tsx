@@ -64,7 +64,6 @@ export function SheetMenu({
           ref={item.label === left.current ? opener : undefined}
           type="button"
           className={styles.sheetRow}
-          aria-expanded="false"
           onClick={(event) => {
             opener.current = event.currentTarget
             setOpenedBy(item.label)

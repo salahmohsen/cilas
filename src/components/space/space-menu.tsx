@@ -69,17 +69,17 @@ export function SpaceMenu({
   const ask = (next: Panel) => () => {
     asked.current = next
   }
-  const openAsked = (event: Event) => {
-    if (!asked.current) return
-    event.preventDefault()
-    setPanel(asked.current)
-    asked.current = null
-  }
   const change = (name: Panel) => (open: boolean) => setPanel(open ? name : null)
-  /** A panel has no trigger of its own, so its focus comes back to the menu button. */
+  /** Neither a panel nor the phone's sheet has a trigger of its own, so focus comes back to the menu button. */
   const focusButton = (event: Event) => {
     event.preventDefault()
     button.current?.focus()
+  }
+  const openAsked = (event: Event) => {
+    if (!asked.current) return focusButton(event)
+    event.preventDefault()
+    setPanel(asked.current)
+    asked.current = null
   }
 
   const entries: DropdownItem[] = [
