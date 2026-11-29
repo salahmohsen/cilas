@@ -194,7 +194,7 @@
   overflow: hidden;
   padding: var(--next-card-padding);
   border-radius: var(--cover-radius);
-  background: oklch(20% 0 0);
+  --cover-ground: oklch(20% 0 0);
   color: white;
   line-height: 1.3;
 }
@@ -745,10 +745,24 @@
   }
 }
 
+/*
+ * The account and the bell take their new places as the fold is asked for, not when the rail comes to rest, so
+ * neither jumps at the end. Folded they stack, each held in the icon column. On the way open they keep the open
+ * row's width, which the rail uncovers, so they never crowd each other.
+ */
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
-  .shell:has(.sidebar[data-folded]) .tools {
+  .shell[data-fold-to='folded'] .tools {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .shell[data-fold-to='folded'] .tools > :not(.account) {
+    margin-inline-start: calc((var(--rail-folded) - 2 * var(--space-3) - 44px) / 2);
+  }
+
+  .shell[data-fold-moving]:not([data-fold-to]) .tools {
+    inline-size: calc(var(--rail-open) - 2 * var(--space-3));
   }
 }
 

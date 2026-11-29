@@ -12,13 +12,14 @@ import styles from './shell.module.css'
  * reveal of its words. The server renders it at the cookie's end.
  */
 export function FoldShell({ children }: { children: ReactNode }) {
-  const { progress, moving } = useFold()
+  const { folded, progress, moving } = useFold()
   return (
     <motion.div
       className={styles.shell}
       style={{ '--rail-fold': progress } as MotionStyle}
       data-page="spaces"
       data-portal-shell
+      data-fold-to={folded ? 'folded' : undefined}
       data-fold-moving={moving ?? undefined}
     >
       {children}

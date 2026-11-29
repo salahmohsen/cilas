@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
@@ -41,9 +41,16 @@ type Language = (typeof LANGUAGES)[number]
 function Account() {
   const { restingFolded } = useFold()
   return (
-    <div className={styles.account}>
-      <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
-    </div>
+    <footer className={styles.footer}>
+      <div className={styles.tools}>
+        <div className={styles.account}>
+          <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
+        </div>
+        <button type="button" data-bell style={{ inlineSize: 44, blockSize: 44, flex: 'none' }}>
+          Bell
+        </button>
+      </div>
+    </footer>
   )
 }
 
@@ -252,6 +259,32 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(iconColumn()).toEqual(open)
   })
 
+  const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
+  const bell = () => document.querySelector<HTMLElement>('[data-bell]')!
+  const tops = () => [avatar(), bell()].map((element) => element.getBoundingClientRect().top)
+
+  it.each([
+    ['opens', true, OPEN],
+    ['folds', false, FOLDED],
+  ])(
+    'moves the avatar and the bell down or up only as the rail %s, never when it comes to rest',
+    async (_way, folded, width) => {
+      renderShell(language, folded)
+      await userEvent.click(tab())
+      await frame()
+      const moved = tops()
+      const apart = () => {
+        const a = avatar().getBoundingClientRect()
+        const b = bell().getBoundingClientRect()
+        return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      }
+      expect(apart()).toBe(true)
+      await settled(width)
+      expect(tops()).toEqual(moved)
+      expect(apart()).toBe(true)
+    },
+  )
+
   it('lays the rows out once at the open width while it moves, cut to the rail', async () => {
     renderShell(language)
     const width = homeRow().getBoundingClientRect().width
@@ -315,10 +348,8 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     await userEvent.click(tab())
     await reaches(() => railWidth() < 190 && moving() === 'closing')
-    const point = centerOf(tab())
-    await mouse.down(point)
-    await mouse.up(point)
     const turned = railWidth()
+    act(() => tab().click())
     await frame()
     expect(Math.abs(railWidth() - turned)).toBeLessThan(40)
     expect(expanded()).toBe('true')
