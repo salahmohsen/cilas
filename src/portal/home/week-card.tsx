@@ -7,8 +7,11 @@ import type { Locale } from '@/i18n/routing'
 import { cairoInstant, cairoNoon, weekdayOf } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
 
+import { KIND_LOOK, MINE } from '@/portal/calendar/portal-items'
+
 import styles from './home.module.css'
 import { cairoFormat, meetingHeading } from './meeting-words'
+import type { courseMarkOf } from './reach'
 import { sessionHref } from './session-link'
 import { WEEK_HEADING_ID, type WeekDay } from './week'
 import { WeekDays, type DayView, type RowView } from './week-days'
@@ -16,23 +19,27 @@ import { WeekDays, type DayView, type RowView } from './week-days'
 export function WeekCard({
   week,
   today,
+  markOf,
   rooms,
   locale,
 }: {
   week: WeekDay[]
   today: string
+  markOf: ReturnType<typeof courseMarkOf>
   rooms: Parameters<typeof sessionHref>[1]
   locale: Locale
 }) {
   const t = useTranslations('Portal.home')
   const nav = useTranslations('Portal.nav')
   const calendar = useTranslations('CalendarUi')
+  const kinds = useTranslations('Portal.calendar')
   const calendarPath = `/${locale}/spaces/calendar`
   const emptyWeek = week.every((day) => !day.meetings.length)
 
   const rowOf = (meeting: WeekDay['meetings'][number]): RowView => {
     const instant = meeting.start ? cairoInstant(meeting.date, meeting.start) : null
     const title = meetingHeading(meeting, (number) => t('sessionNumber', { number }))
+    const kind = markOf(meeting)
     return {
       key: meeting.key,
       href:
@@ -45,6 +52,9 @@ export function WeekCard({
       title,
       context: meeting.title === title ? null : meeting.title,
       place: meeting.place ?? null,
+      mark: kind
+        ? { ...KIND_LOOK[kind], name: kinds(kind === MINE ? 'yourCourses' : 'otherCourses') }
+        : null,
     }
   }
 
@@ -61,7 +71,7 @@ export function WeekCard({
         { weekday: 'long', day: 'numeric', month: 'long' },
         cairoNoon(date),
       ),
-      empty: t(emptyWeek ? 'week.emptyWeek' : 'week.emptyDay'),
+      empty: t('week.emptyDay'),
       rows: meetings.map(rowOf),
     } satisfies DayView
   })
@@ -79,7 +89,13 @@ export function WeekCard({
           {nav('calendar')}
         </Link>
       </div>
-      <WeekDays days={days} today={today} />
+      <WeekDays
+        days={days}
+        today={today}
+        quiet={
+          emptyWeek ? { title: t('week.emptyWeek'), description: t('week.emptyWeekHint') } : null
+        }
+      />
     </section>
   )
 }

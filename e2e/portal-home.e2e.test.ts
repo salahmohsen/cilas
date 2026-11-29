@@ -149,7 +149,7 @@ test.describe('portal Home and Inbox', () => {
                 portal.needs.heading,
               )
               await expect(nextSession(page).getByRole('heading')).toHaveText(
-                portal.home.nextSession,
+                role === 'admin' ? portal.home.nextInCilas : portal.home.nextSession,
               )
               await expect(yourSpaces(page).getByRole('heading')).toHaveText(portal.home.spaces)
               await expect(latestSection(page).getByRole('heading')).toHaveText(
@@ -157,7 +157,8 @@ test.describe('portal Home and Inbox', () => {
               )
               const rooms = [fixture.world.course.path, fixture.world.otherCourse.path]
               if (role === 'admin') {
-                await expect(nextSession(page).getByText(portal.home.noSession)).toBeVisible()
+                // WARNING: the next session in CILAS can be another suite's, so only its time is sure.
+                await expect(nextSession(page).locator('time').first()).toBeVisible()
                 const fixtureIds = Object.values(fixture.needs.adminWaiting).flat()
                 expect(await totalOf(page)).toBeGreaterThanOrEqual(fixtureIds.length)
               } else {
@@ -340,24 +341,6 @@ test.describe('portal Home and Inbox', () => {
         }
       })
     }
-
-    for (const locale of LOCALES)
-      for (const viewport of Object.values(WIDTHS)) {
-        test(`an admin with no session gets Open the calendar, and it opens /spaces/calendar (${locale} ${viewport.width})`, async ({
-          browser,
-        }) => {
-          await inContext(browser, { viewport, reader: 'admin' }, async (page) => {
-            await page.goto(homePath(locale))
-            await nextSession(page)
-              .getByRole('link', { name: portalOf(locale).home.openCalendar })
-              .click()
-            await expect(page).toHaveURL((url) => url.pathname === `/${locale}/spaces/calendar`)
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-              MESSAGES[locale].Calendar.title,
-            )
-          })
-        })
-      }
 
     test('more than five rows group by kind and keep the same total', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'admin' }, async (page) => {

@@ -8,10 +8,11 @@ import type { Locale } from '@/i18n/routing'
 import { cairoNoon, CAIRO } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
 import { focalPointStyle } from '@/lib/media-image'
+import { BRIDGE_COVER } from '@/lib/paths'
 import { parentRef } from '@/lib/space-ref'
 import type { SpaceSummary } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
-import { readerMeetings } from '@/portal/calendar/reader-meetings'
+import { homeMeetings } from '@/portal/home/scope'
 import { upcoming } from '@/portal/home/upcoming'
 
 import styles from './shell.module.css'
@@ -37,7 +38,7 @@ export async function SidebarNextSession({
 }) {
   const [t, meetings] = await Promise.all([
     getTranslations('Portal.nextSession'),
-    readerMeetings(payload, user, locale).catch((err: unknown) => {
+    homeMeetings(payload, user, locale).catch((err: unknown) => {
       payload.logger.error({ err }, 'portal sidebar: next session did not load')
       return null
     }),
@@ -45,6 +46,15 @@ export async function SidebarNextSession({
   if (!meetings) return null
 
   const next = upcoming(meetings, new Date())
+  const cover = (
+    <Image
+      src={next?.cover?.url ?? BRIDGE_COVER}
+      alt=""
+      fill
+      sizes="232px"
+      style={next?.cover && focalPointStyle(next.cover)}
+    />
+  )
 
   if (!next) {
     const view = adminViewOf(user) ?? 'student'
@@ -54,8 +64,11 @@ export async function SidebarNextSession({
         className={styles.nextCard}
         data-sidebar-next
       >
-        <small>{t('empty')}</small>
-        <span>{t(view)}</span>
+        {cover}
+        <span className={styles.nextCopy}>
+          <small>{t('empty')}</small>
+          <span>{t(view)}</span>
+        </span>
       </Link>
     )
   }
@@ -68,15 +81,8 @@ export async function SidebarNextSession({
   const dateTime = next.start ? `${next.date}T${next.start}` : next.date
   const schedule = next.start ? `${weekday} ${localDigits(next.start, locale)}` : weekday
   return (
-    <Link
-      href={href}
-      className={styles.nextCard}
-      data-sidebar-next
-      data-session-cover={Boolean(next.cover) || undefined}
-    >
-      {next.cover && (
-        <Image src={next.cover.url} alt="" fill sizes="232px" style={focalPointStyle(next.cover)} />
-      )}
+    <Link href={href} className={styles.nextCard} data-sidebar-next>
+      {cover}
       <span className={styles.nextCopy}>
         <small>
           {t('next')} · <time dateTime={dateTime}>{schedule}</time>

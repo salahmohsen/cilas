@@ -1,5 +1,7 @@
+import { Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { Link } from '@/i18n/navigation'
 import type { StoredNotification } from '@/lib/realtime/events'
@@ -9,18 +11,32 @@ import styles from './home.module.css'
 export function LatestCard({ rows }: { rows: StoredNotification[] }) {
   const home = useTranslations('Portal.home')
   const latest = useTranslations('Portal.latest')
+  const openInbox = (
+    <Link
+      href="/spaces/inbox"
+      className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md} ${styles.action}`}
+    >
+      {home('openInbox')}
+    </Link>
+  )
   return (
     <section aria-labelledby="home-latest" className={styles.section} data-latest>
       <h2 id="home-latest" className={styles.heading}>
         {latest('heading')}
       </h2>
-      <LatestList page={{ rows, pages: 1, more: null }} focus={false} />
-      <Link
-        href="/spaces/inbox"
-        className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md} ${styles.action}`}
-      >
-        {home('openInbox')}
-      </Link>
+      {rows.length ? (
+        <>
+          <LatestList page={{ rows, pages: 1, more: null }} focus={false} />
+          {openInbox}
+        </>
+      ) : (
+        <EmptyState
+          title={home('latestEmpty')}
+          description={home('latestEmptyHint')}
+          icon={<Bell width={24} height={24} strokeWidth={1.5} />}
+          action={openInbox}
+        />
+      )}
     </section>
   )
 }

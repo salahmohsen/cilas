@@ -1920,6 +1920,10 @@
       "greetingName": "مرحبًا، <person>{name}</person>.",
       "loading": "جارٍ تحميل الصفحة الرئيسية",
       "nextSession": "الجلسة القادمة",
+      "nextInCilas": "القادم في سيلاس",
+      "needsEmptyHint": "تظهر هنا المهام التي تنتظرك.",
+      "latestEmpty": "لا جديد بعد",
+      "latestEmptyHint": "تظهر هنا الردود والمراجعات والقرارات.",
       "sessionNumber": "الجلسة {number, number, digits}",
       "noSession": "لا توجد جلسات بعد",
       "browseSpaces": "تصفّح المساحات",
@@ -1951,7 +1955,8 @@
         "title": "هذا الأسبوع",
         "count": "{count, plural, zero {، لا مواعيد} one {، موعد واحد} two {، موعدان} few {، {shown} مواعيد} many {، {shown} موعدًا} other {، {shown} موعد}}",
         "emptyDay": "لا جلسات ولا فعاليات في هذا اليوم.",
-        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع."
+        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع.",
+        "emptyWeekHint": "تظهر هنا الجلسات والفعاليات عند إضافتها إلى التقويم."
       }
     },
     "inbox": {

@@ -1,8 +1,10 @@
 'use client'
 
+import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useSyncExternalStore } from 'react'
 
+import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import { ToggleStrip } from '@/components/sdk/toggle-strip'
 import { cairoDay } from '@/lib/cairo-day'
 import { announce } from '@/portal/feedback/announce'
@@ -18,6 +20,8 @@ export type RowView = {
   title: string
   context: string | null
   place: string | null
+  /** The portal calendar's course kind: its bar's tone and edge, and its name. */
+  mark: { tone: string; edge: string; name: string } | null
 }
 
 export type DayView = {
@@ -60,7 +64,16 @@ function DayCell({ day }: { day: DayView }) {
   )
 }
 
-export function WeekDays({ days, today }: { days: DayView[]; today: string }) {
+export function WeekDays({
+  days,
+  today,
+  quiet,
+}: {
+  days: DayView[]
+  today: string
+  /** Said instead of a day's rows when the whole week has none. */
+  quiet: { title: string; description: string } | null
+}) {
   const now = useSyncExternalStore(onReturn, cairoToday, () => today)
   const [chosen, setChosen] = useState<string | null>(null)
   const dayOn = (date: string | null) => days.find((day) => day.date === date)
@@ -93,7 +106,11 @@ export function WeekDays({ days, today }: { days: DayView[]; today: string }) {
                 <time className={styles.weekTime} dateTime={row.dateTime}>
                   {row.time}
                 </time>{' '}
-                <span className={styles.weekCopy}>
+                <span
+                  className={styles.weekCopy}
+                  data-tone={row.mark?.tone}
+                  data-edge={row.mark?.edge}
+                >
                   <span className={styles.weekTitle}>
                     <bdi>{row.title}</bdi>
                   </span>{' '}
@@ -106,12 +123,19 @@ export function WeekDays({ days, today }: { days: DayView[]; today: string }) {
                     <span className={styles.weekMeta}>
                       <bdi>{row.place}</bdi>
                     </span>
-                  )}
+                  )}{' '}
+                  {row.mark && <span className="sr-only">{row.mark.name}</span>}
                 </span>
               </Link>
             </li>
           ))}
         </ul>
+      ) : quiet ? (
+        <EmptyState
+          title={quiet.title}
+          description={quiet.description}
+          icon={<CalendarDays width={24} height={24} strokeWidth={1.5} />}
+        />
       ) : (
         <p className={styles.empty}>{shown.empty}</p>
       )}

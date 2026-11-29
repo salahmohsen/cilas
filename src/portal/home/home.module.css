@@ -497,6 +497,27 @@ a.hero::after {
   overflow-wrap: anywhere;
 }
 
+/* The portal calendar's course bar: solid for the reader's own course, double for another, in the kind's calendar tone. */
+.weekCopy[data-edge] {
+  --course-bar: var(--calendar-neutral-line);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 6px solid var(--course-bar);
+}
+
+.weekCopy[data-tone='pink'] {
+  --course-bar: var(--calendar-pink-line);
+}
+
+.weekCopy[data-edge='double'] {
+  border-inline-start-style: double;
+}
+
+@media (forced-colors: active) {
+  .weekCopy[data-edge] {
+    --course-bar: CanvasText;
+  }
+}
+
 .weekTitle {
   font-size: 15px;
   font-weight: 500;

@@ -9,8 +9,10 @@ import { messagesOf, renderWithIntl } from '../../../testing/intl.test-utils'
 import { CardBoundary } from './card-boundary'
 import { GreetingBoundary } from './greeting-boundary'
 import { HomeLoading } from './home-loading'
+import { LatestCard } from './latest-card'
 import { NeedsCard } from './needs-card'
 import { NextSessionCard } from './next-session-card'
+import { courseMarkOf } from './reach'
 import { SpacesCard } from './spaces-card'
 import { weekAgenda } from './week'
 import { WeekCard } from './week-card'
@@ -60,6 +62,7 @@ it('writes the Cairo wall-clock time with Arabic digits', () => {
         start: '19:30',
         href: '/ar/spaces/course/study',
       }}
+      reach="own"
       view="student"
       browse={false}
       locale="ar"
@@ -83,7 +86,9 @@ it.each([
 ] as const)(
   'shows the next-session empty action for %s (can browse a community: %s)',
   (view, browse, label, href) => {
-    renderWithIntl(<NextSessionCard session={null} view={view} browse={browse} locale="en" />)
+    renderWithIntl(
+      <NextSessionCard session={null} reach="own" view={view} browse={browse} locale="en" />,
+    )
     expect(screen.getByText('No sessions yet')).toBeVisible()
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
     if (!browse) expect(screen.queryByRole('link', { name: 'Browse spaces' })).toBeNull()
@@ -94,6 +99,7 @@ it('shows a session with no page to open as text, not a link', () => {
   renderWithIntl(
     <NextSessionCard
       session={{ title: 'Studio', date: '2034-10-05', href: null }}
+      reach="own"
       view="student"
       browse={false}
       locale="en"
@@ -179,6 +185,72 @@ it('keeps the page heading and the cards when the greeting fails', () => {
   expect(screen.getByText(messagesOf.en.Portal.latest.empty)).toBeVisible()
 })
 
+describe.each([
+  { locale: 'en', words: messagesOf.en.Portal },
+  { locale: 'ar', words: messagesOf.ar.Portal },
+] as const)('Home cards with nothing to show ($locale)', ({ locale, words }) => {
+  const render = (card: React.ReactNode) => renderWithIntl(card, { locale })
+  const heading = (name: string) => screen.getByRole('heading', { level: 3, name })
+
+  it('says that nothing needs the reader, and what shows there', () => {
+    render(<NeedsCard result={{ rows: [], failed: [] }} />)
+    expect(heading(words.needs.empty)).toBeVisible()
+    expect(screen.getByText(words.home.needsEmptyHint)).toBeVisible()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('shows Latest empty with Open Inbox as the one next step', () => {
+    render(<LatestCard rows={[]} />)
+    expect(heading(words.home.latestEmpty)).toBeVisible()
+    expect(screen.getByText(words.home.latestEmptyHint)).toBeVisible()
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: words.home.openInbox })).toBeVisible()
+  })
+
+  it('shows an empty week as an empty state with Calendar as the next step', () => {
+    render(
+      <WeekCard
+        week={weekAgenda([], [], '2034-10-11')}
+        today="2034-10-11"
+        markOf={courseMarkOf({ reach: 'own', ownCourseIds: [] })}
+        rooms={null}
+        locale={locale}
+      />,
+    )
+    expect(heading(words.home.week.emptyWeek)).toBeVisible()
+    expect(screen.getByText(words.home.week.emptyWeekHint)).toBeVisible()
+    expect(screen.getByRole('link', { name: words.nav.calendar })).toBeVisible()
+  })
+
+  it.each([
+    ['own', 'nextSession'],
+    ['cilas', 'nextInCilas'],
+  ] as const)('titles the Next session tile for a %s reach', (reach, key) => {
+    render(
+      <NextSessionCard session={null} reach={reach} view="admin" browse={false} locale={locale} />,
+    )
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(words.home[key])
+  })
+
+  it.each([
+    ['no session', null],
+    ['a session with no cover', { title: 'Studio', date: '2034-10-05', href: null }],
+  ])('puts the Bridge picture behind %s', (_name, session) => {
+    const { container } = render(
+      <NextSessionCard
+        session={session}
+        reach="own"
+        view="student"
+        browse={false}
+        locale={locale}
+      />,
+    )
+    expect(container.querySelector('img')!.getAttribute('src')).toContain(
+      encodeURIComponent('/assets/images/bridge-studio-drawing.webp'),
+    )
+  })
+})
+
 describe('This week', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -223,10 +295,12 @@ describe('This week', () => {
     meetings: readonly CalendarMeeting[] = own,
     events: readonly CalendarMeeting[] = talks,
     locale: 'en' | 'ar' = 'en',
+    scope: Parameters<typeof courseMarkOf>[0] = { reach: 'own', ownCourseIds: [7, 8, 9] },
   ) => (
     <WeekCard
       week={weekAgenda(meetings, events, today)}
       today={today}
+      markOf={courseMarkOf(scope)}
       rooms={rooms}
       locale={locale}
     />
@@ -314,6 +388,32 @@ describe('This week', () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     expect(region).toBeEmptyDOMElement()
   })
+
+  it('marks no row on a reader’s own Home', () => {
+    renderWithIntl(card())
+    expect(section().querySelector('[data-edge]')).toBeNull()
+    expect(within(section()).queryByText('Your courses')).toBeNull()
+  })
+
+  it.each([
+    ['en', 'Your courses', 'Other courses'],
+    ['ar', messagesOf.ar.Portal.calendar.yourCourses, messagesOf.ar.Portal.calendar.otherCourses],
+  ] as const)(
+    'gives CILAS-wide rows the calendar’s look for your and other courses (%s)',
+    (locale, yours, others) => {
+      renderWithIntl(
+        card('2034-10-11', own, talks, locale, { reach: 'cilas', ownCourseIds: [7] }),
+        {
+          locale,
+        },
+      )
+      const copies = [...document.querySelectorAll('[data-week] li a > span')]
+      expect(copies.map((copy) => copy.getAttribute('data-edge'))).toEqual(['solid', 'double'])
+      expect(copies.map((copy) => copy.getAttribute('data-tone'))).toEqual(['pink', 'neutral'])
+      expect(copies[0]).toHaveTextContent(yours)
+      expect(copies[1]).toHaveTextContent(others)
+    },
+  )
 
   it('a day with nothing says so', () => {
     renderWithIntl(card())

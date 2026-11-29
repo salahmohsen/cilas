@@ -1920,6 +1920,10 @@
       "greetingName": "Hello, <person>{name}</person>.",
       "loading": "Loading Home",
       "nextSession": "Next session",
+      "nextInCilas": "Next in CILAS",
+      "needsEmptyHint": "Tasks that wait for you show here.",
+      "latestEmpty": "Nothing new yet",
+      "latestEmptyHint": "Replies, reviews and decisions show here.",
       "sessionNumber": "Session {number, number, digits}",
       "noSession": "No sessions yet",
       "browseSpaces": "Browse spaces",
@@ -1951,7 +1955,8 @@
         "title": "This week",
         "count": "{count, plural, =0 {, no sessions or events} one {, {shown} session or event} other {, {shown} sessions or events}}",
         "emptyDay": "No sessions or events on this day.",
-        "emptyWeek": "No sessions or events this week."
+        "emptyWeek": "No sessions or events this week.",
+        "emptyWeekHint": "Sessions and events show here once they are on the calendar."
       }
     },
     "inbox": {

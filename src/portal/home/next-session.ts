@@ -5,8 +5,8 @@ import type { Locale } from '@/i18n/routing'
 import type { CalendarMeeting } from '@/lib/calendar'
 import { mySpaces } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
-import { readerMeetings } from '@/portal/calendar/reader-meetings'
 
+import { homeMeetings } from './scope'
 import { sessionHref } from './session-link'
 import { upcoming } from './upcoming'
 
@@ -35,7 +35,7 @@ export async function nextSession(
   locale: Locale,
 ): Promise<NextSession | null> {
   const [meetings, rooms] = await Promise.all([
-    readerMeetings(payload, user, locale),
+    homeMeetings(payload, user, locale),
     roomsOf(payload, user, locale),
   ])
   const meeting = upcoming(meetings, new Date())

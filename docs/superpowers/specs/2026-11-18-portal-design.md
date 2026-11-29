@@ -427,13 +427,13 @@ Each committed admin outcome sends the owner one notification through the existi
 **Behavior.** A board, top to bottom:
 
 1. Greeting with the first name. While the checklist shows: "{n} steps to get started.", then one sentence about the next session.
-2. **Needs you** card. When `needs()` is empty and the checklist has open steps, the checklist card takes its place. When both are empty, the card says "Nothing needs you now." with no button.
+2. **Needs you** card. When `needs()` is empty and the checklist has open steps, the checklist card takes its place. When both are empty, the card says "Nothing needs you now." with no button. Needs you, Latest and This week use the Arc Empty State when they have nothing to show.
 3. The checklist as a slim card, when `needs()` has rows and the checklist has open steps. Only students and fellows get a checklist (see [Onboarding](#onboarding)).
-4. **Next session** tile: the course cover under a dark overlay, the session title, the time in Cairo, a link to the space. With no session: "No sessions yet" and one action (student: **Browse spaces**, fellow: **Open your courses**, admin: **Open the calendar**, from phase 1d). Before phase 1d the admin tile shows no button.
+4. **Next session** tile: the course cover under a dark overlay, the session title, the time in Cairo, a link to the space. With no cover, or no session, the Bridge programme's picture is the cover, here and on the sidebar card. With no session: "No sessions yet" and one action (student: **Browse spaces**, fellow: **Open your courses**, admin: **Open the calendar**, from phase 1d). Before phase 1d the admin tile shows no button.
 5. **Your spaces**: one tile per space on fixed 232px tracks, with the red unread count. Hidden when spaces are off.
 6. **Latest**: the five newest notification rows, with a link to Inbox. With none: "Nothing new yet. Replies, reviews and decisions show here."
 
-**Data.** `needs(user)`, `nextMeeting` from `src/lib/meetings.ts` over the reader's courses, the reader's spaces with unread counts, the five newest notifications.
+**Data.** `needs(user)`, the meetings of the Home course scope (`homeCourseScope`), the reader's spaces with unread counts, the five newest notifications. The scope follows the role. An admin's Home answers what happens in CILAS: every course the admin can read, drafts and private tiers included. Anyone else's holds their own courses. Next session, This week and the sidebar's Next session card use that one scope. An admin's Next session tile is titled **Next in CILAS**, and This week gives each course session the calendar's **Your courses** or **Other courses** look. There is no Mine or All switch.
 
 **Access.** Gated reads only.
 
