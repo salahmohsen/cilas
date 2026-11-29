@@ -535,6 +535,23 @@ describe('the session drawer’s Edit form', () => {
     expect(host.views).toHaveLength(2)
   })
 
+  it('writes the address before a save and never after it, so Next does not load the page again', async () => {
+    const order: string[] = []
+    host.save = async () => {
+      order.push('save answers')
+      return { ok: true, items: [], before: [], after: [] }
+    }
+    const dialog = await openForm()
+    const record = () => void order.push(`address ${window.location.search}`)
+    const entries = (window as unknown as { navigation: EventTarget }).navigation
+    entries.addEventListener('currententrychange', record)
+    onTestFinished(() => entries.removeEventListener('currententrychange', record))
+    await save(dialog)
+    const edit = await within(dialog).findByRole('button', { name: en.SessionEdit.edit })
+    await waitFor(() => expect(edit).toHaveFocus())
+    expect(order).toEqual(['address ?open=13', 'save answers'])
+  })
+
   it('keeps the changes on a stale save and offers to reload', async () => {
     host.save = async () => ({
       ok: false,
@@ -549,6 +566,7 @@ describe('the session drawer’s Edit form', () => {
     ).toBeInTheDocument()
     expect(title).toHaveValue('Mine')
     expect(host.offers).toHaveLength(0)
+    expect(window.location.search).toBe('?open=13&edit=1')
   })
 
   it('shows materials and activities as cards named for assistive tech, ending with a + tile', async () => {

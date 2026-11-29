@@ -99,9 +99,15 @@ export function SessionDrawer({
     (ask: ((go: () => void) => void) | null) => setUnsaved(ask ? { ask } : null),
     [],
   )
+  /*
+   * WARNING: never write the address after a save. Next reads a history write as a traversal, and the save has
+   * just made its copy of the page stale, so it loads the page again: the drawer mounts anew and the offer to
+   * announce the change is lost. So the address leaves the form as the save is sent, and the form is held here.
+   */
+  const [held, setHeld] = useState(false)
   const result = loaded && loaded.id === shown ? loaded.result : null
   const open = id != null
-  const isEditing = edit && result?.ok === true && result.canEdit
+  const isEditing = (edit || held) && result?.ok === true && result.canEdit
   const name =
     result?.ok === true
       ? nameOf({ n: result.session.number, title: result.session.session.title ?? null })
@@ -115,6 +121,7 @@ export function SessionDrawer({
   // Another session, or a close by any way: no form holds changes any more.
   useEffect(() => {
     setUnsaved(null)
+    setHeld(false)
   }, [id])
 
   const actions = useSessionActions({
@@ -147,9 +154,9 @@ export function SessionDrawer({
   }, [isEditing, actions])
 
   /** Back to the view, read again: it may be older than what the form showed. */
-  const stopEditing = () => {
+  const showView = () => {
     leftForm.current = true
-    onShowForm(false)
+    setHeld(false)
     setUnsaved(null)
     setRound((n) => n + 1)
   }
@@ -186,9 +193,18 @@ export function SessionDrawer({
       untitled={unitOf({ n: result.session.number })}
       text={actions.text}
       onUnsaved={onUnsaved}
-      onCancel={stopEditing}
+      onCancel={() => {
+        onShowForm(false)
+        showView()
+      }}
+      onSaving={() => {
+        setHeld(true)
+        onShowForm(false)
+      }}
+      // A refused save changed nothing, so the address may name the form again.
+      onRefused={() => onShowForm(true)}
       onSaved={({ before, after }) => {
-        stopEditing()
+        showView()
         // An open Calendar tab and the page's other server parts read it again.
         router.refresh()
         actions.offering.offer(before, after, actions.editSegment)
