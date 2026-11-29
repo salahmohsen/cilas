@@ -33,7 +33,7 @@ import { readProfile } from '@/lib/profile'
 import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
 import { cairoDay } from '@/lib/cairo-day'
 import { calendarContext } from '@/lib/calendar-context'
-import { shownCourse } from '@/lib/calendar-sources'
+import { canEditCourseSessions } from '@/lib/calendar-sources'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
 import {
   COMMUNITY_COVER,
@@ -471,9 +471,10 @@ export async function SpacePage({
     />
   )
 
+  // Access only, no course read: a member can be in a course space and not be able to read its course.
   const canEditSessions =
     view === 'syllabus' && course
-      ? (await shownCourse(await calendarContext(user, locale), String(course.id))).canEdit
+      ? await canEditCourseSessions(await calendarContext(user, locale), String(course.id))
       : false
 
   const content = (
