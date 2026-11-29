@@ -149,7 +149,7 @@
   overflow: hidden;
   padding: var(--space-6);
   border-radius: var(--cover-radius);
-  background: oklch(27% 0 0);
+  --cover-ground: oklch(27% 0 0);
   color: oklch(100% 0 0);
 }
 
@@ -389,7 +389,7 @@ a.hero::after {
   block-size: 236px;
   overflow: hidden;
   border-radius: var(--cover-radius);
-  background: oklch(24% 0 0);
+  --cover-ground: oklch(24% 0 0);
 }
 
 /* The zoom is the hover cue: no part of the tile is underlined. */

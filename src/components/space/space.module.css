@@ -2923,7 +2923,7 @@ button.rsvpCell {
   isolation: isolate;
   block-size: 300px;
   border-radius: var(--cover-radius);
-  background: oklch(16% 0 0);
+  --cover-ground: oklch(16% 0 0);
 }
 
 .headCover {

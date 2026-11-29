@@ -33,7 +33,10 @@ const meeting = {
   href: null,
 }
 
-const brightestOutlinePixelOverItsSurroundings = async (element: HTMLElement) => {
+const outlineStray = async (
+  element: HTMLElement,
+  { quarter, page: ground, sign }: { quarter: 'top' | 'bottom'; page: number; sign: 1 | -1 },
+) => {
   const shot = await page.elementLocator(element).screenshot({ base64: true, save: false })
   const image = new Image()
   image.src = `data:image/png;base64,${shot}`
@@ -49,7 +52,9 @@ const brightestOutlinePixelOverItsSurroundings = async (element: HTMLElement) =>
     parseFloat(getComputedStyle(element).borderBottomLeftRadius) *
     (width / element.getBoundingClientRect().width)
   let rim = 0
-  for (let y = Math.round(height * 0.75); y < height; y++)
+  const from = quarter === 'top' ? 0 : Math.round(height * 0.75)
+  const to = quarter === 'top' ? Math.round(height * 0.25) : height
+  for (let y = from; y < to; y++)
     for (let x = 0; x < width; x++) {
       const fromCentre = { x: x + 0.5 - width / 2, y: y + 0.5 - height / 2 }
       const dx = Math.abs(fromCentre.x) - (width / 2 - radius)
@@ -67,7 +72,8 @@ const brightestOutlinePixelOverItsSurroundings = async (element: HTMLElement) =>
         Math.round(x - Math.sign(fromCentre.x) * normal.x * 3),
         Math.round(y - Math.sign(fromCentre.y) * normal.y * 3),
       )
-      rim = Math.max(rim, level(x, y) - Math.max(inside, PAGE_GREY))
+      const bound = sign > 0 ? Math.max(inside, ground) : Math.min(inside, ground)
+      rim = Math.max(rim, sign * (level(x, y) - bound))
     }
   return rim
 }
@@ -130,14 +136,15 @@ const SURFACES: [string, string, ReactNode][] = [
 afterEach(cleanup)
 
 describe.each(SURFACES)('%s', (_name, selector, surface) => {
-  const mount = () => {
+  const mount = async (ground = PAGE_GREY) => {
+    await page.viewport(700, 700)
     const { container } = renderWithNavigation(
       <IntlProvider locale="en">
         <div
           style={{
             inlineSize: 600,
             padding: 8,
-            background: `rgb(${PAGE_GREY} ${PAGE_GREY} ${PAGE_GREY})`,
+            background: `rgb(${ground} ${ground} ${ground})`,
           }}
         >
           {surface}
@@ -160,30 +167,43 @@ describe.each(SURFACES)('%s', (_name, selector, surface) => {
     }
   }
 
-  it('shows no edge', () => {
-    expect(edgeOf(mount())).toEqual({
+  it('shows no edge', async () => {
+    expect(edgeOf(await mount())).toEqual({
       border: ['0px', '0px', '0px', '0px'],
       shadow: 'none',
       outline: ['solid', '1px', NONE],
     })
   })
 
-  it('draws no light rim round its rounded edge', async () => {
-    const element = mount()
-    await waitFor(() => {
+  const loaded = (element: Element) =>
+    waitFor(() => {
       const picture = element.querySelector('img')!
       expect(picture.complete && picture.naturalWidth > 0).toBe(true)
     })
-    expect(await brightestOutlinePixelOverItsSurroundings(element)).toBeLessThanOrEqual(12)
+
+  it('draws no light rim round its rounded edge on a dark page', async () => {
+    const element = await mount()
+    await loaded(element)
+    expect(
+      await outlineStray(element, { quarter: 'bottom', page: PAGE_GREY, sign: 1 }),
+    ).toBeLessThanOrEqual(12)
+  })
+
+  it('draws no dark line round a light cover on a light page', async () => {
+    const element = await mount(255)
+    await loaded(element)
+    expect(
+      await outlineStray(element, { quarter: 'top', page: 255, sign: -1 }),
+    ).toBeLessThanOrEqual(12)
   })
 
   it('keeps an edge for forced colours to draw', async () => {
     await emulateMedia({ 'forced-colors': 'active' })
-    expect(getComputedStyle(mount()).outlineColor).not.toBe(NONE)
+    expect(getComputedStyle(await mount()).outlineColor).not.toBe(NONE)
   })
 
   it('still rings what takes keyboard focus in it', async () => {
-    const element = mount()
+    const element = await mount()
     await userEvent.tab()
     const focused = document.activeElement!
     if (focused === document.body) return
