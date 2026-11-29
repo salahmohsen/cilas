@@ -2,6 +2,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { CalendarDays } from 'lucide-react'
 
 import { numberingSystemOf } from '@/lib/digits'
+import { sessionTitleOf } from '@/lib/session-label'
 import type { SessionFact } from '@/lib/session-refs'
 
 import styles from './space.module.css'
@@ -25,6 +26,8 @@ export function useSessionName() {
   const unitOf = (fact: Pick<SessionFact, 'n'>) => t('session', { number: fact.n })
   return {
     unitOf,
+    /** The session's own title, or "Session 3" with none: what its drawer and its actions are called. */
+    titleOf: (fact: Pick<SessionFact, 'n' | 'title'>) => sessionTitleOf(fact.title, unitOf(fact)),
     nameOf: (fact: Pick<SessionFact, 'n' | 'title'>) =>
       fact.title ? `${unitOf(fact)}: ${fact.title}` : unitOf(fact),
   }

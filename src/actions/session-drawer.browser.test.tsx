@@ -139,7 +139,8 @@ const row = (extra: Partial<ActionSession> = {}) =>
   ({
     id: '13',
     courseId: '1',
-    heading: 'Reading the city',
+    title: 'Reading the city',
+    number: 3,
     cancelled: false,
     canEdit: true,
     spaceHref: '/en/spaces/course/probe',
@@ -949,6 +950,15 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
     expect(posts()).toHaveAttribute('href', '/en/spaces/course/probe?session=13')
     expect(posts()).toHaveTextContent(/\((3|٣)\)$/)
     expect(more()).toBeVisible()
+  })
+
+  it.each([
+    ['Reading the city', 'Reading the city'],
+    [null, null],
+  ])('names its actions as the drawer’s heading does (title %s)', async (title, shownTitle) => {
+    await syllabus(locale, row({ title }))
+    const unit = locale === 'ar' ? 'الجلسة ٣' : 'Session 3'
+    expect(screen.getByRole('group', { name: shownTitle ?? unit })).toContainElement(edit())
   })
 
   it('gives a student View posts alone, with no count when there is none', async () => {

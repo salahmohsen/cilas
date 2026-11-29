@@ -15,7 +15,6 @@ import { preloadable } from '@/lib/preloadable'
 import { useSessionActions } from './session-actions'
 import { useSessionName } from './session-chip'
 import { wantsEdit } from './session-drawer-host'
-import { sessionTitleOf } from '@/lib/session-label'
 import styles from './space.module.css'
 import { useScheduleActions } from './schedule-actions'
 
@@ -57,7 +56,7 @@ export function SessionDrawer({
 }) {
   const { loadSessionView } = useScheduleActions()
   const t = useTranslations('SpacePost')
-  const { unitOf, nameOf } = useSessionName()
+  const { unitOf, nameOf, titleOf } = useSessionName()
   const locale = useLocale()
   const router = useRouter()
   const phone = usePhone()
@@ -100,7 +99,7 @@ export function SessionDrawer({
   // The drawer's heading names the session; the view under it leaves the title out.
   const heading =
     result?.ok === true
-      ? sessionTitleOf(result.session.session.title, unitOf({ n: result.session.number }))
+      ? titleOf({ n: result.session.number, title: result.session.session.title ?? null })
       : name
 
   // Another session, or a close by any way: the drawer opens next time in view mode, unless Edit opened it.
@@ -115,7 +114,8 @@ export function SessionDrawer({
         ? {
             id: String(result.session.session.id),
             courseId: String(result.course.id),
-            heading,
+            number: result.session.number,
+            title: result.session.session.title,
             cancelled: Boolean(result.session.session.cancelled),
             canEdit: result.canEdit,
             spaceHref: result.spaceHref,

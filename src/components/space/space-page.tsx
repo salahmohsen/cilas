@@ -471,6 +471,7 @@ export async function SpacePage({
     />
   )
 
+  const syllabus = syllabusOf(course?.sessions ?? [])
   // Access only, no course read: a member can be in a course space and not be able to read its course.
   const canEditSessions =
     view === 'syllabus' && course
@@ -532,10 +533,10 @@ export async function SpacePage({
             course.sessions.length ? (
               <CourseSyllabus
                 course={course}
-                sessions={syllabusOf(course.sessions)}
-                decorate={(entry) => {
+                sessions={syllabus}
+                decorate={(entry, index) => {
                   const count = linked.get(entry.id) ?? 0
-                  const row = course.sessions.find((one) => String(one.id) === entry.id)
+                  const { number, session: row } = syllabus[index]!
                   return {
                     ...entry,
                     meta: count
@@ -552,8 +553,9 @@ export async function SpacePage({
                           session={{
                             id: entry.id,
                             courseId: String(course.id),
-                            heading: row?.title?.trim() || tp('scheduleKind'),
-                            cancelled: Boolean(row?.cancelled),
+                            number,
+                            title: row.title,
+                            cancelled: Boolean(row.cancelled),
                             canEdit: canEditSessions,
                             spaceHref: path,
                             posts: count,

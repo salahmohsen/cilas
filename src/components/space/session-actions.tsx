@@ -13,7 +13,7 @@ import { preloadable } from '@/lib/preloadable'
 
 import { useScheduleLabels } from './schedule-calendar'
 import { scheduleSaveText, type ScheduleSaveMessages } from './schedule-save-text'
-import { sessionPostsHref } from './session-chip'
+import { sessionPostsHref, useSessionName } from './session-chip'
 import { useScheduleOffer } from './use-schedule-save'
 import { useSessionCancellation } from './use-session-cancellation'
 
@@ -24,8 +24,9 @@ const ConfirmDialog = preloadable(() =>
 export type ActionSession = {
   id: string
   courseId: string
-  /** Names the group of actions. */
-  heading: string
+  /** With `title`, names the group of actions. */
+  number: number
+  title: string | null | undefined
   cancelled: boolean
   /** The sessions collection's own access: the course's fellows and admins. */
   canEdit: boolean
@@ -56,6 +57,7 @@ export function useSessionActions({
   const t = useTranslations('SpacePost')
   const te = useTranslations('SessionEdit')
   const tc = useTranslations('CalendarUi')
+  const { titleOf } = useSessionName()
   const locale = useLocale()
   const language = localeOf(locale)
   const messages = useMessages()
@@ -147,7 +149,7 @@ export function useSessionActions({
       session && actions.length ? (
         <footer ref={group} className={className}>
           <ItemActions
-            label={session.heading}
+            label={titleOf({ n: session.number, title: session.title ?? null })}
             menuLabel={tc('moreActions')}
             actions={actions}
             onRun={(action) => action.run?.(session.id, null)}
