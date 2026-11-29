@@ -48,6 +48,28 @@ describe.each([
     expect(item('Course')).toHaveAttribute('href', '#course')
   })
 
+  it('keeps a disabled link row from being a link, so a click goes nowhere', async () => {
+    window.history.replaceState(null, '', window.location.pathname)
+    render(
+      <div dir={dir}>
+        <DropdownMenu
+          label="Actions"
+          dir={dir}
+          items={[
+            { label: 'Locked', disabled: true, render: <a href="#locked" /> },
+            { label: 'Course', render: <a href="#course" /> },
+          ]}
+        />
+      </div>,
+    )
+    await openMenu()
+    expect(item('Locked')).toHaveAttribute('aria-disabled', 'true')
+    expect(item('Locked')).not.toHaveAttribute('href')
+    item('Locked').click()
+    expect(window.location.hash).toBe('')
+    expect(item('Course')).toHaveAttribute('href', '#course')
+  })
+
   it('opens by click beside the menu, on the side the direction gives, under its hint', async () => {
     mount()
     await openMenu()

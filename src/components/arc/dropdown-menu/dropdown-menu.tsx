@@ -69,7 +69,8 @@ function Row({ item, index }: { item: DropdownItem; index: number }) {
     onPointerEnter: item.onPreload,
     onPointerDown: item.onPreload,
   }
-  return item.render ? (
+  // A disabled row is never the link it is given: a browser follows an href whatever the menu says.
+  return item.render && !item.disabled ? (
     <DropdownPrimitive.Item {...props} asChild>
       {cloneElement(item.render, undefined, <RowContent item={item} />)}
     </DropdownPrimitive.Item>
