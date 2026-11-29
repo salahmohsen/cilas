@@ -1936,7 +1936,7 @@
         "community": "Community",
         "cohort": "Cohort",
         "course": "Course",
-        "archived": "Archived course"
+        "archived": "Archived"
       },
       "activeAgo": "Active {time}",
       "noPosts": "No posts yet",

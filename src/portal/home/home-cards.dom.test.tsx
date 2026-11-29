@@ -125,7 +125,7 @@ it('uses the capped unread number and speaks it as part of the space name', () =
   expect(screen.getByText('9+')).toBeVisible()
   expect(
     screen.getByRole('link', {
-      name: 'Studio, more than 9 unread posts Community No posts yet',
+      name: 'Studio, more than 9 unread posts No posts yet Community',
     }),
   ).toBeVisible()
   expect(screen.getByRole('region', { name: 'All your spaces' })).toHaveAttribute('tabindex', '0')
