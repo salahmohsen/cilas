@@ -5,6 +5,7 @@ import type { Payload } from 'payload'
 import KNOWN from '../e2e/portal-axe-known.json'
 import { pushConfig } from '../src/lib/push/config'
 import {
+  LOCALES,
   localePath,
   MESSAGES,
   WIDTHS,
@@ -165,3 +166,45 @@ export const mailOff = (payload: Payload) => {
   if (payload.email.name !== 'console') throw new Error('mail is on: refusing to write')
   if (pushConfig() !== null) throw new Error('push is on: refusing to write')
 }
+
+/**
+ * The admin REST session the portal e2e files share: sign in for a JWT, write through the
+ * app so it revalidates the public calendar list, and wait for that list to show a slug.
+ * The standalone Local API cannot clear the Next cache.
+ */
+export const adminApi = async (
+  baseURL: string | undefined,
+  account: { email: string; password: string },
+) => {
+  const signedIn = await fetch(`${baseURL}/api/users/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: account.email, password: account.password }),
+  })
+  const { token } = (await signedIn.json()) as { token: string }
+  const call = (path: string, method: 'PATCH' | 'DELETE', data?: object) =>
+    fetch(`${baseURL}/api/${path}`, {
+      method,
+      headers: { 'content-type': 'application/json', authorization: `JWT ${token}` },
+      body: data && JSON.stringify(data),
+    })
+  return {
+    call,
+    revalidateEvent: async (id: number | string, title: string) => {
+      expect((await call(`events/${id}?locale=en`, 'PATCH', { title })).ok).toBe(true)
+    },
+    waitForPublicCalendar: async (slug: string, date: string) => {
+      for (const locale of LOCALES)
+        await expect
+          .poll(
+            async () =>
+              (
+                await (await fetch(`${baseURL}/${locale}/calendar?view=week&date=${date}`)).text()
+              ).includes(slug),
+            { timeout: 60_000 },
+          )
+          .toBe(true)
+    },
+  }
+}
+export type AdminApi = Awaited<ReturnType<typeof adminApi>>
