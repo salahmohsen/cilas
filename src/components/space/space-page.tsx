@@ -1,6 +1,5 @@
 import { localeOf } from '@/i18n/routing'
 import { ACCOUNT_PATH } from '@/lib/account-path'
-import { detailPath } from '@/lib/paths'
 import { personAvatarSeed } from '@/lib/avatar'
 import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
@@ -25,12 +24,10 @@ import {
   type ComposerKind,
 } from '@/lib/space-rules'
 import { CourseSyllabus, syllabusOf } from '@/components/course/course-syllabus'
-import { directionOf, textOf } from '@/lib/course-language'
-import { RichTextField } from '@/components/RichTextField'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { profileMessages } from '@/components/profile/load-messages'
 import { readProfile } from '@/lib/profile'
-import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
+import { aiButtonsOn } from '@/lib/ai-buttons'
 import { spaceMenuPages } from '@/lib/space-menu'
 import { cairoDay } from '@/lib/cairo-day'
 import { calendarContext } from '@/lib/calendar-context'
@@ -54,7 +51,6 @@ import { SpaceViews } from './space-views'
 import { SpaceCalendar } from './space-calendar'
 import { ConnectedScheduleActions } from './connected-schedule-actions'
 import { SessionDrawerHost } from './session-drawer-host'
-import { AboutClamp } from './about-clamp'
 import { Composer } from './composer'
 import { sessionOptions } from './session-options'
 import { EventList } from './event-list'
@@ -72,6 +68,9 @@ import { CHECKLIST_COOKIE, OnboardingChecklist } from './onboarding-checklist'
 import { ConnectedSpaceMenu } from './connected-space-menu'
 import { SpaceHeader } from './space-header'
 import { spacePeopleCards } from '@/lib/space-people'
+import { preferenceSetAction } from '@/lib/space-actions'
+import { SpaceAbout } from './space-about'
+import { spaceAboutText, spaceSettingsData } from './space-panel-data'
 import { SpaceRail } from './space-rail'
 import { StickyRail } from './sticky-rail'
 import { SyllabusSessionActions } from './syllabus-session-actions'
@@ -133,7 +132,7 @@ export async function SpacePage({
     { cards, byId, moderators },
     numbers,
     jar,
-    custom,
+    about,
     events,
     place,
     rules,
@@ -146,20 +145,7 @@ export async function SpacePage({
     spacePeopleCards(payload, user, space, locale),
     moderator ? participation(payload, space) : Promise.resolve(null),
     cookies(),
-    // Each language keeps its own text, so an empty one shows the default, not the other language's.
-    payload
-      .findByID({
-        collection: 'spaces',
-        id: space.id,
-        user,
-        depth: 0,
-        locale: lang,
-        fallbackLocale: false,
-        overrideAccess: false,
-        select: { about: true },
-      })
-      .then((row) => row.about ?? '')
-      .catch(() => ''),
+    spaceAboutText(payload, user, landing, lang),
     tab === 'events'
       ? spaceEvents(payload, user, space, lang)
       : Promise.resolve({ upcoming: [], past: [] }),
@@ -172,39 +158,6 @@ export async function SpacePage({
     landing.course?.title ??
     landing.programme?.title ??
     (space.kind === 'community' ? space.name?.trim() || t('community') : t(space.kind))
-  const description = landing.course?.description
-  // The course's own text, flattened for the settings placeholder.
-  const descriptionText = textOf(description).replace(/\s+/g, ' ').trim()
-  const defaultAbout =
-    descriptionText ||
-    landing.course?.subtitle ||
-    landing.programme?.tagline ||
-    (space.kind === 'community'
-      ? t(
-          space.audience === 'fellows'
-            ? 'communityAboutFellows'
-            : space.audience === 'admins'
-              ? 'communityAboutAdmins'
-              : 'communityAbout',
-        )
-      : '')
-  const customAbout = custom.trim()
-  // A moderator's text wins; without one a course shows its description, with links, bold, italic and lists only.
-  const aboutBody = customAbout ? (
-    <p dir="auto" className={`${styles.prose} ${styles.aboutText}`}>
-      {customAbout}
-    </p>
-  ) : descriptionText ? (
-    <div dir={directionOf(descriptionText)} className={`${styles.prose} ${styles.richAbout}`}>
-      <RichTextField plain data={description} className={styles.richAboutBody} />
-    </div>
-  ) : defaultAbout ? (
-    <p dir="auto" className={`${styles.prose} ${styles.aboutText}`}>
-      {defaultAbout}
-    </p>
-  ) : null
-  const aboutText = customAbout || descriptionText || defaultAbout
-  const about = aboutBody && <AboutClamp text={aboutText}>{aboutBody}</AboutClamp>
   const notice = rules.parts
   const viewerPerson = personOf(user)
 
@@ -410,10 +363,11 @@ export async function SpacePage({
 
   const rail = (
     <SpaceRail
-      about={about}
+      about={<SpaceAbout {...about} />}
       posting={space.posting ?? 'open'}
       notice={notice}
       digest={state.digest}
+      saveDigest={preferenceSetAction}
       place={place}
     />
   )
@@ -453,19 +407,13 @@ export async function SpacePage({
       now={renderedAt}
       settings={
         moderator
-          ? {
-              space: space.id,
-              posting: space.posting ?? 'open',
-              events: space.events ?? 'members',
+          ? spaceSettingsData({
+              space,
+              site: feed.settings,
               archived: feed.archived,
-              about: custom,
-              aboutDefault: defaultAbout,
-              rules: rules.custom,
-              rulesDefault: rules.fallback,
-              aiButtons: hasAiButtons(space)
-                ? { space: aiButtonsOn(space), site: aiButtonsOn(feed.settings) }
-                : undefined,
-            }
+              about,
+              rules,
+            })
           : null
       }
     />

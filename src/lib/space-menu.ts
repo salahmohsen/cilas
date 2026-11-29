@@ -15,16 +15,6 @@ export const spaceMenuPages = (courseSlug: string | null, ai: boolean, locale: s
   return { coursePage, studyPath: ai ? coursePage : null }
 }
 
-/** The panels of a space page that its menu opens. */
+/** The panels that a space's menu opens. */
 export const SPACE_PANELS = ['about', 'participation', 'settings'] as const
 export type SpacePanel = (typeof SPACE_PANELS)[number]
-
-/** The search param that opens a space page with one of its panels, for a menu on another page. */
-export const SPACE_PANEL_PARAM = 'panel'
-
-export const spacePanelOf = (value: string | null): SpacePanel | null =>
-  SPACE_PANELS.find((panel) => panel === value) ?? null
-
-/** The space page at `href` with `panel` open. */
-export const spacePanelHref = (href: string, panel: SpacePanel) =>
-  `${href}?${new URLSearchParams({ [SPACE_PANEL_PARAM]: panel })}`

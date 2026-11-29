@@ -16,7 +16,9 @@ import type { NextGroup } from './next-session'
 import { NextSessionCard } from './next-session-card'
 import homeStyles from './home.module.css'
 import { courseMarkOf } from './reach'
+import { SpacePanelsProvider } from './space-panels'
 import { SpacesCard } from './spaces-card'
+import { unopenedSpacePanels } from '../../../testing/space-panels.test-utils'
 import { weekAgenda } from './week'
 import { WeekCard } from './week-card'
 
@@ -128,7 +130,11 @@ const studio = {
 } as const
 
 it('uses the capped unread number and speaks it as part of the space name', () => {
-  renderWithIntl(<SpacesCard spaces={[studio]} student locale="en" />)
+  renderWithIntl(
+    <SpacePanelsProvider actions={unopenedSpacePanels}>
+      <SpacesCard spaces={[studio]} student locale="en" />
+    </SpacePanelsProvider>,
+  )
   expect(screen.getByText('9+')).toBeVisible()
   expect(
     screen.getByRole('link', {
@@ -140,7 +146,9 @@ it('uses the capped unread number and speaks it as part of the space name', () =
 
 it('leaves an empty slot when a space cover fails to load', () => {
   const { container } = renderWithIntl(
-    <SpacesCard spaces={[{ ...studio, cover: '/assets/images/gone.jpg' }]} student locale="en" />,
+    <SpacePanelsProvider actions={unopenedSpacePanels}>
+      <SpacesCard spaces={[{ ...studio, cover: '/assets/images/gone.jpg' }]} student locale="en" />
+    </SpacePanelsProvider>,
   )
   fireEvent.error(container.querySelector('img')!)
   expect(container.querySelector('img')).toBeNull()

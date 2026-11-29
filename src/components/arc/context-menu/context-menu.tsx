@@ -14,6 +14,11 @@ export interface ContextMenuProps {
   /** The menu's accessible name. */
   label: string
   dir?: 'ltr' | 'rtl'
+  /**
+   * Runs once the menu is gone and focus is back on the element it was asked for from, which it gets. A row that opens
+   * a dialog waits for this, so the closing menu takes no focus from it.
+   */
+  onClosed?: (opener: HTMLElement | SVGElement | null) => void
 }
 
 /** Where the menu starts, in the viewport. A new `key` for each time it is asked for places a fresh menu there. */
@@ -27,7 +32,7 @@ const INSET = 12
  * press at the pointer, and by Shift+F10 or the context menu key on the
  * focused element. Closing it returns focus to that element.
  */
-export function ContextMenu({ children, items, label, dir }: ContextMenuProps) {
+export function ContextMenu({ children, items, label, dir, onClosed }: ContextMenuProps) {
   const [point, setPoint] = useState<Point | null>(null)
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLElement | SVGElement | null>(null)
@@ -83,6 +88,7 @@ export function ContextMenu({ children, items, label, dir }: ContextMenuProps) {
             onCloseAutoFocus={(event) => {
               event.preventDefault()
               opener.current?.focus()
+              onClosed?.(opener.current)
             }}
             trigger={
               /* The point the menu is placed against. It only lends the menu its name. */

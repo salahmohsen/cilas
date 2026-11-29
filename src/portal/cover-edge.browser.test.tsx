@@ -11,8 +11,10 @@ import { SpaceHeader } from '@/components/space/space-header'
 import { IntlProvider } from '../../testing/intl.test-utils'
 import { emulateMedia } from '../../testing/media.test-utils'
 import { renderWithNavigation } from '../../testing/navigation.test-utils'
+import { unopenedSpacePanels } from '../../testing/space-panels.test-utils'
 import homeStyles from './home/home.module.css'
 import { NextSessionCard } from './home/next-session-card'
+import { SpacePanelsProvider } from './home/space-panels'
 import { SpacesCard } from './home/spaces-card'
 import { spaceRow } from './nav/space-link.test-utils'
 import { SidebarNextCard } from './nav/sidebar-next-card'
@@ -94,19 +96,20 @@ const SURFACES: [string, string, ReactNode][] = [
   [
     'a Your spaces tile',
     `.${homeStyles.spaceCard}`,
-    <SpacesCard
-      key="tile"
-      spaces={[
-        {
-          ...spaceRow({ label: 'Studio', cover: WHITE_COVER_WHERE_A_RIM_SHOWS_MOST }),
-          kind: 'course',
-          lastActivity: null,
-          menu: { moderator: false, coursePage: null, studyPath: null },
-        },
-      ]}
-      student={false}
-      locale="en"
-    />,
+    <SpacePanelsProvider key="tile" actions={unopenedSpacePanels}>
+      <SpacesCard
+        spaces={[
+          {
+            ...spaceRow({ label: 'Studio', cover: WHITE_COVER_WHERE_A_RIM_SHOWS_MOST }),
+            kind: 'course',
+            lastActivity: null,
+            menu: { moderator: false, coursePage: null, studyPath: null },
+          },
+        ]}
+        student={false}
+        locale="en"
+      />
+    </SpacePanelsProvider>,
   ],
   [
     'the sidebar’s Next session card',

@@ -1,8 +1,9 @@
 import { MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { useTranslations } from 'next-intl'
 
 import { Accordion } from '@/components/arc/accordion/accordion'
+import type { preferenceSetAction } from '@/lib/space-actions'
 import type { NoticePart } from '@/lib/space-consent'
 import type { CoursePlace } from '@/lib/spaces-data'
 
@@ -14,21 +15,23 @@ import styles from './space.module.css'
  * The space's standing facts (spec §2, §9, §13): what it is for, how posting
  * works, privacy and the digest; where a course meets.
  */
-export async function SpaceRail({
+export function SpaceRail({
   about,
   posting,
   notice,
   digest,
+  saveDigest,
   place = null,
 }: {
   about: ReactNode
   posting: string
   notice: NoticePart[]
   digest: 'daily' | 'weekly' | 'off' | null
+  saveDigest: typeof preferenceSetAction
   /** Where an in-person course meets */
   place?: CoursePlace | null
 }) {
-  const t = await getTranslations('Spaces')
+  const t = useTranslations('Spaces')
   return (
     <>
       <section className={styles.group}>
@@ -46,7 +49,10 @@ export async function SpaceRail({
                   content: <p className={styles.prose}>{t(`posting_${posting}`)}</p>,
                 },
                 { title: t('privacy'), content: <NoticeText notice={notice} /> },
-                { title: t('emailDigest'), content: <DigestForm digest={digest} /> },
+                {
+                  title: t('emailDigest'),
+                  content: <DigestForm digest={digest} save={saveDigest} />,
+                },
               ]}
             />
           </div>

@@ -6,12 +6,19 @@ import { useRouter } from 'next/navigation'
 
 import { ActionButton } from '@/components/arc/action-button/action-button'
 import { RadioGroup } from '@/components/arc/radio-group/radio-group'
-import { preferenceSetAction } from '@/lib/space-actions'
+import type { preferenceSetAction } from '@/lib/space-actions'
 
 import styles from './space.module.css'
 
 /** The account's email digest, one choice for every space. */
-export function DigestForm({ digest }: { digest: 'daily' | 'weekly' | 'off' | null }) {
+export function DigestForm({
+  digest,
+  save,
+}: {
+  digest: 'daily' | 'weekly' | 'off' | null
+  /** Saves the choice: the preference server action, which a browser test cannot load. */
+  save: typeof preferenceSetAction
+}) {
   const t = useTranslations('SpaceChecklist')
   const locale = useLocale()
   const router = useRouter()
@@ -38,7 +45,7 @@ export function DigestForm({ digest }: { digest: 'daily' | 'weekly' | 'off' | nu
             const form = new FormData()
             form.set('digest', choice)
             form.set('locale', locale)
-            const result = await preferenceSetAction({ status: 'ok' }, form)
+            const result = await save({ status: 'ok' }, form)
             if (result.status === 'error') throw new Error(result.error)
             router.refresh()
           }}

@@ -17,6 +17,7 @@ import { needs } from '@/portal/needs/needs'
 import { RefreshOnWork } from '@/portal/needs/refresh-on-work'
 
 import { CardBoundary, HomeBoard } from './card-boundary'
+import { ConnectedSpacePanels } from './connected-space-panels'
 import { Greeting } from './greeting'
 import { GreetingBoundary } from './greeting-boundary'
 import { LatestCard } from './latest-card'
@@ -74,7 +75,11 @@ async function YourSpaces({ payload, user, locale }: CardProps) {
     const { space, lastActivity } = summaries.get(link.id)!
     return { ...link, kind: space.kind, lastActivity, menu: menus.get(link.id)! }
   })
-  return <SpacesCard spaces={cards} student={adminViewOf(user) === 'student'} locale={locale} />
+  return (
+    <ConnectedSpacePanels>
+      <SpacesCard spaces={cards} student={adminViewOf(user) === 'student'} locale={locale} />
+    </ConnectedSpacePanels>
+  )
 }
 
 async function Latest({ payload, user }: Pick<CardProps, 'payload' | 'user'>) {

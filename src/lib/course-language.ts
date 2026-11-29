@@ -10,6 +10,9 @@ export const textOf = (node: unknown): string => {
   ].join(' ')
 }
 
+/** Every text in a rich-text tree as one line. */
+export const lineOf = (node: unknown): string => textOf(node).replace(/\s+/g, ' ').trim()
+
 /** The direction a text reads in: more Arabic letters than Latin ones reads right to left. */
 export const directionOf = (text: string): 'rtl' | 'ltr' => {
   const arabic = (text.match(/[؀-ۿ]/g) ?? []).length

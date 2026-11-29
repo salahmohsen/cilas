@@ -1021,21 +1021,25 @@ test.describe('portal Home and Inbox', () => {
   })
 
   test.describe('a space tile’s menu', () => {
-    test('opens About on the space page, and the address drops the ask (student en)', async ({
-      browser,
-    }) => {
+    test('opens About on Home, with the address unchanged (student en)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(homePath('en'))
+        const address = page.url()
         const tile = yourSpaces(page).locator('li a').first()
-        const path = (await tile.getAttribute('href'))!
         await tile.click({ button: 'right' })
         await page.getByRole('menuitem', { name: MESSAGES.en.Spaces.about, exact: true }).click()
         const about = page.getByRole('dialog', { name: MESSAGES.en.Spaces.about, exact: true })
         await expect(about).toBeVisible()
-        await expect.poll(() => new URL(page.url()).search).toBe('')
-        expect(new URL(page.url()).pathname).toBe(path)
-        await page.waitForLoadState('networkidle')
-        await expect(about).toBeVisible()
+        await expect(
+          about.getByRole('heading', { name: MESSAGES.en.Spaces.aboutSpace }),
+        ).toBeVisible()
+        await expect(
+          about.getByRole('button', { name: MESSAGES.en.Spaces.howPosting }),
+        ).toBeVisible()
+        expect(page.url()).toBe(address)
+        await page.keyboard.press('Escape')
+        await expect(about).toBeHidden()
+        await expect(tile).toBeFocused()
       })
     })
   })

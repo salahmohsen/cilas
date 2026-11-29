@@ -1941,6 +1941,8 @@
       },
       "activeAgo": "Active {time}",
       "noPosts": "No posts yet",
+      "panelOpening": "Opening…",
+      "panelFailed": "It did not open. Try again.",
       "noSpaces": "Your courses and cohorts appear here once you join them.",
       "openInbox": "Open Inbox",
       "week": {

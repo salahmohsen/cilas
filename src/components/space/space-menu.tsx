@@ -1,23 +1,23 @@
 'use client'
 
 import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
 import coverStyles from '@/components/cover.module.css'
 import { isRtl } from '@/i18n/routing'
-import { SPACE_PANEL_PARAM, spacePanelOf, type SpacePanel } from '@/lib/space-menu'
+import type { SpacePanel } from '@/lib/space-menu'
 import type { Participation } from '@/lib/spaces-data'
 import { useNarrow } from '@/lib/use-narrow'
 
+import { AboutSheet } from './about-sheet'
 import { ParticipationDialog } from './participation-dialog'
 import { useSpaceMenuEntries } from './space-menu-entries'
 import { SpaceSettings } from './space-settings'
 import { SheetMenu } from './space-sheet-menu'
-import { useSheetLabels } from './use-sheet-labels'
+import { useSheetNames } from './use-sheet-labels'
 import styles from './space.module.css'
 
 export type SettingsProps = Omit<
@@ -27,8 +27,8 @@ export type SettingsProps = Omit<
 
 /**
  * The space's one menu (`useSpaceMenuEntries`). A phone shows the same entries
- * in a sheet. A panel opens once the menu is gone, or when the address asks
- * for it, and closing it returns focus to the menu button.
+ * in a sheet. A panel opens once the menu is gone, and closing it returns focus
+ * to the menu button.
  */
 export function SpaceMenu({
   coursePage,
@@ -49,8 +49,7 @@ export function SpaceMenu({
   const t = useTranslations('Spaces')
   const locale = useLocale()
   const narrow = useNarrow()
-  const tSheet = useTranslations('Portal.sheet')
-  const sheetNames = { closeLabel: tSheet('close'), labels: useSheetLabels() }
+  const sheetNames = useSheetNames()
   const [panel, setPanel] = useState<SpacePanel | null>(null)
   const [sheet, setSheet] = useState(false)
   const asked = useRef<SpacePanel | null>(null)
@@ -78,18 +77,6 @@ export function SpaceMenu({
     studyPath,
     panel: (name) => ({ onSelect: ask(name) }),
   })
-
-  // A menu on another page, such as a Home tile's, asks for a panel in the address.
-  const params = useSearchParams()
-  const wanted = spacePanelOf(params.get(SPACE_PANEL_PARAM))
-  const mayOpen = wanted === 'about' || Boolean(participation && settings)
-  useEffect(() => {
-    if (!wanted) return
-    if (mayOpen) setPanel(wanted)
-    const url = new URL(window.location.href)
-    url.searchParams.delete(SPACE_PANEL_PARAM)
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [wanted, mayOpen])
 
   const className = `${styles.headMenu} ${coverStyles.glass}`
   const glyph = <Ellipsis size={20} aria-hidden="true" />
@@ -140,16 +127,13 @@ export function SpaceMenu({
           }
         />
       )}
-      <BottomSheet
-        title={t('about')}
-        {...sheetNames}
-        detents={[0.6, 0.92]}
+      <AboutSheet
         open={panel === 'about'}
         onOpenChange={change('about')}
         onCloseAutoFocus={focusButton}
       >
-        <div className={styles.column}>{rail}</div>
-      </BottomSheet>
+        {rail}
+      </AboutSheet>
       {participation && (
         <ParticipationDialog
           data={participation}

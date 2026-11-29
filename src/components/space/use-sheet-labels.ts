@@ -14,3 +14,9 @@ export function useSheetLabels(): NonNullable<ComponentProps<typeof BottomSheet>
     height: (percent) => t('sheetHeight', { percent }),
   }
 }
+
+/** Every control name of a sheet that closes with a plain "Close". */
+export function useSheetNames() {
+  const t = useTranslations('Portal.sheet')
+  return { closeLabel: t('close'), labels: useSheetLabels() }
+}

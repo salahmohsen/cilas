@@ -289,7 +289,7 @@ export const mySpaces = cache(readMySpaces)
  * layer's own override (the same one `factsFor` holds). The course row, not
  * its latest draft: only the row follows its sessions.
  */
-const archiveState = async (payload: Payload, space: number | Space) => {
+export const archiveState = async (payload: Payload, space: number | Space) => {
   const row = (await payload.findByID({
     collection: 'spaces',
     id: unwrapId(space),
@@ -1062,6 +1062,33 @@ export const spaceLanding = async (
   // flipping `mode`/trial scopes cannot leak an open space page.
   if (!spaceOpenOn(space, settings)) return null
   return { space, ...extra }
+}
+
+/**
+ * `spaceLanding` for a host that knows only the space's row id: the same gate
+ * decides. The row read here only says what the gate is asked by.
+ */
+export const spaceLandingById = async (
+  payload: Payload,
+  user: User,
+  id: number,
+  locale: 'en' | 'ar',
+): Promise<SpaceLanding | null> => {
+  const row = await payload.findByID({
+    collection: 'spaces',
+    id,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+  })
+  if (!row) return null
+  const slug =
+    row.kind === 'community'
+      ? String(row.id)
+      : (await parentOf(payload, row, { select: { slug: true } }))?.slug
+  if (!slug) return null
+  const landing = await spaceLanding(payload, user, row.kind, slug, locale)
+  return landing?.space.id === row.id ? landing : null
 }
 
 export type ParticipationRow = {
