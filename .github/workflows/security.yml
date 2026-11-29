@@ -149,11 +149,10 @@ jobs:
   # Int and e2e tests on disposable fixtures, split with the runners' own
   # sharding (Vitest and Playwright `--shard`). They run on pull requests only
   # and the deploy does not wait for them. The ruleset may require only the
-  # `int-e2e` gate: shard job names change with the shard count.
+  # `int-e2e` gate: the set of shard job names changes with the shard count.
   int:
     needs: changes
     if: &pr-code ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
-    name: int (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -194,7 +193,6 @@ jobs:
   e2e:
     needs: changes
     if: *pr-code
-    name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

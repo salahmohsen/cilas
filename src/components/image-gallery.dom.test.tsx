@@ -59,6 +59,23 @@ function show(children: unknown[] = [gallery], plain = false) {
   )
 }
 
+async function openGallery(link: string) {
+  const trigger = screen.getByRole('link', { name: link })
+  fireEvent.click(trigger)
+  const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 })
+  return { trigger, dialog }
+}
+
+const closeGallery = (dialog: HTMLElement) =>
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close gallery' }))
+
+async function expectClosed(trigger: HTMLElement) {
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+    timeout: 3000,
+  })
+  await waitFor(() => expect(trigger).toHaveFocus())
+}
+
 describe('image gallery', () => {
   it('renders images in order, captions, and skips missing media and non-images', () => {
     const { container } = show()
@@ -102,26 +119,23 @@ describe('image gallery', () => {
     expect(within(dialog).getByAltText('Rooftop')).toBeInTheDocument()
     fireEvent.keyDown(dialog, { key: 'ArrowLeft' })
     expect(within(dialog).getByAltText('Classroom')).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close gallery' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
-      timeout: 3000,
-    })
-    await waitFor(() => expect(trigger).toHaveFocus())
+    closeGallery(dialog)
+    await expectClosed(trigger)
   })
 
   it('opens a later thumbnail and wraps gallery navigation', async () => {
     show()
-    fireEvent.click(screen.getByRole('link', { name: 'Open image: Rooftop' }))
-    const dialog = await screen.findByRole('dialog')
+    const { trigger, dialog } = await openGallery('Open image: Rooftop')
     expect(within(dialog).getByAltText('Rooftop')).toBeInTheDocument()
     fireEvent.keyDown(dialog, { key: 'ArrowRight' })
     expect(within(dialog).getByAltText('Classroom')).toBeInTheDocument()
+    closeGallery(dialog)
+    await expectClosed(trigger)
   })
 
   it('keeps zoomed arrow keys for panning, resets zoom on navigation, and closes on Escape', async () => {
     show()
-    fireEvent.click(screen.getByRole('link', { name: 'Open image: Classroom' }))
-    const dialog = await screen.findByRole('dialog')
+    const { trigger, dialog } = await openGallery('Open image: Classroom')
     const frame = within(dialog).getByRole('group')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Zoom in' }))
     await waitFor(() =>
@@ -135,15 +149,12 @@ describe('image gallery', () => {
     expect(within(dialog).getByAltText('Rooftop')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Zoom in' })).toBeInTheDocument()
     fireEvent.keyDown(frame, { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
-      timeout: 3000,
-    })
+    await expectClosed(trigger)
   })
 
   it('offers a retry when an image fails to load', async () => {
     show()
-    fireEvent.click(screen.getByRole('link', { name: 'Open image: Classroom' }))
-    const dialog = await screen.findByRole('dialog')
+    const { trigger, dialog } = await openGallery('Open image: Classroom')
     fireEvent.error(within(dialog).getByAltText('Classroom'))
     expect(within(dialog).getByRole('alert')).toHaveTextContent('This image could not be loaded')
     const retry = within(dialog).getByRole('button', { name: 'Retry image' })
@@ -155,6 +166,8 @@ describe('image gallery', () => {
     await waitFor(() =>
       expect(within(dialog).queryByText('Loading image…')).not.toBeInTheDocument(),
     )
+    closeGallery(dialog)
+    await expectClosed(trigger)
   })
 
   it('does not render an empty gallery or navigation for a single image', async () => {
@@ -162,10 +175,11 @@ describe('image gallery', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     view.unmount()
     show([{ ...gallery, fields: { ...gallery.fields, images: gallery.fields.images.slice(0, 1) } }])
-    fireEvent.click(screen.getByRole('link', { name: 'Open image: Classroom' }))
-    const dialog = await screen.findByRole('dialog')
+    const { trigger, dialog } = await openGallery('Open image: Classroom')
     expect(within(dialog).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument()
+    closeGallery(dialog)
+    await expectClosed(trigger)
   })
 
   it('server-renders optimized responsive images and links to their originals', () => {
@@ -212,11 +226,12 @@ describe('image gallery', () => {
       mimeType: 'image/webp',
     }
     show([{ ...gallery, fields: { ...gallery.fields, images: [{ image }] } }])
-    fireEvent.click(screen.getByRole('link', { name: 'Open image: Legacy archive image' }))
-    const dialog = await screen.findByRole('dialog')
+    const { trigger, dialog } = await openGallery('Open image: Legacy archive image')
     const fullImage = within(dialog).getByAltText('Legacy archive image')
     expect(fullImage.getAttribute('data-nimg')).toBeTruthy()
     expect(fullImage.getAttribute('srcset')).toBeTruthy()
     expect(fullImage.getAttribute('sizes')).toBeTruthy()
+    closeGallery(dialog)
+    await expectClosed(trigger)
   })
 })

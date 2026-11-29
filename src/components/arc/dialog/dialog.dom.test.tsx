@@ -53,6 +53,8 @@ describe('DialogContent chrome opt-in', () => {
     expect(screen.getByRole('heading', { name: 'Edit post' })).toHaveClass(styles.hidden)
     expect(screen.getByRole('button', { name: 'Close dialog' })).toHaveClass(styles.floatingClose)
     expect(screen.getByRole('region', { name: 'Composer' }).parentElement).toHaveClass(styles.body)
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
+    await expectClosed()
   })
 
   it('shows only the child surface while retaining the accessible name and description', async () => {
@@ -94,9 +96,10 @@ describe('DialogContent chrome opt-in', () => {
     await expectClosed()
   })
 
-  it('supports a plain Radix root without changing the chrome option', () => {
+  it('supports a plain Radix root without changing the chrome option', async () => {
     render(
       <DialogPrimitive.Root defaultOpen>
+        <DialogPrimitive.Trigger>Edit</DialogPrimitive.Trigger>
         <DialogContent title="Edit post" description="Change your post" chrome={false}>
           <button>Cancel</button>
         </DialogContent>
@@ -104,5 +107,7 @@ describe('DialogContent chrome opt-in', () => {
     )
     expect(screen.getByRole('dialog')).toHaveClass(styles.chromeless, styles.keyframes)
     expect(screen.queryByRole('button', { name: 'Close dialog' })).not.toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await expectClosed()
   })
 })
