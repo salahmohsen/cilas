@@ -20,7 +20,7 @@ export function useSpaceMenuEntries({
   studyPath,
   panel,
 }: SpaceMenuFacts & {
-  panel: (name: SpacePanel) => Pick<DropdownItem, 'onSelect' | 'render'>
+  panel: (name: SpacePanel) => Pick<DropdownItem, 'onSelect' | 'onPreload'>
 }): DropdownItem[] {
   const t = useTranslations('Spaces')
   const tp = useTranslations('Participation')

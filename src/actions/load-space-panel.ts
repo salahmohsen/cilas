@@ -12,6 +12,8 @@ import {
 } from '@/components/space/space-panel-data'
 import { localeOf, type Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
+import { resolveRichTextReferences } from '@/lib/resolve-rich-text-references'
+import type { RichTextReferences } from '@/lib/rich-text-references'
 import type { NoticePart } from '@/lib/space-consent'
 import { SPACE_PANELS, type SpacePanel } from '@/lib/space-menu'
 import { membership, spacesSettings } from '@/lib/spaces'
@@ -33,6 +35,8 @@ export type SpacePanelData =
   | {
       panel: 'about'
       about: SpaceAboutText
+      /** Where the About text's links go, resolved with the reader's own access. */
+      references: RichTextReferences
       posting: string
       notice: NoticePart[]
       digest: MemberState['digest']
@@ -66,6 +70,7 @@ const READS: Record<SpacePanel, (opened: Opened) => Promise<SpacePanelData | nul
     return {
       panel: 'about',
       about,
+      references: await resolveRichTextReferences(payload, about.description, { locale, user }),
       posting: landing.space.posting ?? 'open',
       notice: rules.parts,
       digest: state.digest,

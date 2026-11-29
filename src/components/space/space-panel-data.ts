@@ -5,6 +5,7 @@ import type { Payload } from 'payload'
 import type { Locale } from '@/i18n/routing'
 import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
 import { lineOf } from '@/lib/course-language'
+import { plainRichText } from '@/lib/plain-rich-text'
 import type { SpaceLanding } from '@/lib/spaces-data'
 import type { SpacesSettings } from '@/lib/spaces'
 import type { Course, Space, User } from '@/payload-types'
@@ -55,7 +56,7 @@ export const spaceAboutText = async (
               : 'communityAbout',
         )
       : '')
-  return { custom, description: course?.description, fallback }
+  return { custom, description: plainRichText(course?.description), fallback }
 }
 
 type Messages = typeof import('../../../messages/en.json')

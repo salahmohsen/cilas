@@ -314,6 +314,7 @@ describe.each(LANGUAGES)('a space tile’s context menu ($locale)', ({ locale, d
     about: {
       panel: 'about',
       about: { custom: READ, description: undefined, fallback: '' },
+      references: {},
       posting: 'open',
       notice: [{ title: '', text: 'Only members read this.' }],
       digest: null,
@@ -399,6 +400,62 @@ describe.each(LANGUAGES)('a space tile’s context menu ($locale)', ({ locale, d
       await waitFor(() => expect(tile).toHaveFocus())
     },
   )
+
+  it('draws a course description in the About, with its links', async () => {
+    const textNode = (value: string) => ({ type: 'text', text: value, format: 0, version: 1 })
+    const link = (fields: object, label: string) => ({
+      type: 'link',
+      fields,
+      children: [textNode(label)],
+      version: 3,
+    })
+    const description = {
+      root: {
+        type: 'root',
+        version: 1,
+        direction: null,
+        format: '' as const,
+        indent: 0,
+        children: [
+          {
+            type: 'paragraph',
+            version: 1,
+            children: [
+              textNode(`${READ}, from the course. `),
+              link({ linkType: 'custom', url: 'https://example.org/reading' }, 'Reading'),
+              link({ linkType: 'internal', doc: { relationTo: 'articles', value: 3 } }, 'Essay'),
+            ],
+          },
+        ],
+      },
+    }
+    const { actions } = host(async () => ({
+      ok: true,
+      data: {
+        ...DATA.about,
+        about: { custom: '', description, fallback: 'Fallback line' },
+        references: {
+          'articles:3': {
+            href: '/articles/essay',
+            preview: { kind: 'article', title: 'Essay' },
+          },
+        } as never,
+      },
+    }))
+    const tile = mount(member, actions)
+    await choose(tile, words.about)
+    const dialog = await panelOf(words.about)
+    await waitFor(() => expect(dialog).toHaveTextContent(`${READ}, from the course.`))
+    expect(dialog).not.toHaveTextContent('Fallback line')
+    expect(within(dialog).getByRole('link', { name: 'Reading' })).toHaveAttribute(
+      'href',
+      'https://example.org/reading',
+    )
+    expect(within(dialog).getByRole('link', { name: 'Essay' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/articles\/essay$/),
+    )
+  })
 
   it('reads the settings again after a save, and again on the next opening', async () => {
     const { reads, saves, actions } = host()

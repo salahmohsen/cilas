@@ -1,6 +1,7 @@
 'use client'
 
 import type { SpacePanelData } from '@/actions/load-space-panel'
+import { RichTextReferencesProvider } from '@/components/rich-text-references'
 import { AboutSheet } from '@/components/space/about-sheet'
 import { ParticipationDialog } from '@/components/space/participation-dialog'
 import { SpaceAbout } from '@/components/space/space-about'
@@ -26,14 +27,16 @@ export function SpacePanelView({
     case 'about':
       return (
         <AboutSheet {...panel}>
-          <SpaceRail
-            about={<SpaceAbout {...data.about} />}
-            posting={data.posting}
-            notice={data.notice}
-            digest={data.digest}
-            saveDigest={saveDigest}
-            place={data.place}
-          />
+          <RichTextReferencesProvider references={data.references}>
+            <SpaceRail
+              about={<SpaceAbout {...data.about} />}
+              posting={data.posting}
+              notice={data.notice}
+              digest={data.digest}
+              saveDigest={saveDigest}
+              place={data.place}
+            />
+          </RichTextReferencesProvider>
         </AboutSheet>
       )
     case 'participation':
