@@ -493,7 +493,7 @@ describe('the session drawer’s Edit form', () => {
     })
     fireEvent.click(within(dialog).getByRole('button', { name: en.SpacePost.sessionDrawerClose }))
     const ask = await screen.findByRole('dialog', { name: en.Spaces.calendarLeaveTitle })
-    expect(window.location.search).toBe('?open=13')
+    expect(window.location.search).toBe('?open=13&edit=1')
     fireEvent.click(within(ask).getByRole('button', { name: en.Spaces.calendarLeaveStay }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: en.Spaces.calendarLeaveTitle })).toBeNull(),
@@ -989,12 +989,62 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
     await syllabus(locale, row())
     const trigger = edit()!
     await userEvent.click(trigger)
-    expect(window.location.search).toBe('?tab=syllabus&open=13')
+    expect(window.location.search).toBe('?tab=syllabus&open=13&edit=1')
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('textbox', { name: words.SessionEdit.title })
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
     expect(document.activeElement).toBe(trigger)
+  })
+
+  const goTo = async (move: 'back' | 'forward', search: string) => {
+    await act(async () => window.history[move]())
+    await waitFor(() => expect(window.location.search).toBe(search))
+  }
+  const drawerGone = () =>
+    waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+  const form = () => screen.queryByRole('textbox', { name: words.SessionEdit.title })
+  const editor = () => {
+    host.view = async (id) => shown(Number(id), true)
+    host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
+  }
+
+  it('comes back on the form after Back and Forward, when the form was on screen', async () => {
+    editor()
+    await syllabus(locale, row())
+    await userEvent.click(edit()!)
+    await screen.findByRole('textbox', { name: words.SessionEdit.title })
+    await goTo('back', '?tab=syllabus')
+    await drawerGone()
+    await goTo('forward', '?tab=syllabus&open=13&edit=1')
+    expect(await screen.findByRole('textbox', { name: words.SessionEdit.title })).toBeVisible()
+  })
+
+  it('comes back on the view after Back and Forward, when the form was closed first', async () => {
+    editor()
+    await syllabus(locale, row())
+    await userEvent.click(edit()!)
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('textbox', { name: words.SessionEdit.title })
+    await userEvent.click(within(dialog).getByRole('button', { name: words.SessionEdit.cancel }))
+    await waitFor(() => expect(form()).toBeNull())
+    expect(window.location.search).toBe('?tab=syllabus&open=13')
+    const again = await within(dialog).findByRole('button', { name: words.SessionEdit.edit })
+    await waitFor(() => expect(again).toHaveFocus())
+    await goTo('back', '?tab=syllabus')
+    await drawerGone()
+    await goTo('forward', '?tab=syllabus&open=13')
+    const reopened = await screen.findByRole('dialog')
+    await within(reopened).findByRole('button', { name: words.SessionEdit.edit })
+    expect(form()).toBeNull()
+  })
+
+  it('shows the view to a reader whose address asks for the form', async () => {
+    window.history.replaceState(null, '', '?tab=syllabus&open=13&edit=1')
+    await syllabus(locale, row({ canEdit: false }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('link', { name: words.SpacePost.sessionDrawerViewPosts })
+    expect(form()).toBeNull()
   })
 
   it('asks before a cancel, then saves it in place and reads the page again', async () => {

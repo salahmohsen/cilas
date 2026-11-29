@@ -1,6 +1,13 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 import type { SessionViewResult } from '@/actions/load-session-view'
 import { Alert } from '@/components/arc/alert/alert'
@@ -14,7 +21,6 @@ import { preloadable } from '@/lib/preloadable'
 
 import { useSessionActions } from './session-actions'
 import { useSessionName } from './session-chip'
-import { wantsEdit } from './session-drawer-host'
 import styles from './space.module.css'
 import { useScheduleActions } from './schedule-actions'
 
@@ -47,10 +53,16 @@ const usePhone = () =>
  */
 export function SessionDrawer({
   id,
+  edit,
+  onShowForm,
   onClose,
   onCloseFocus,
 }: {
   id: string | null
+  /** The address asks for the session's form; only a reader who may edit gets it. */
+  edit: boolean
+  /** Asks for the form (true) or the view of the open session. */
+  onShowForm: (open: boolean) => void
   onClose: () => void
   onCloseFocus: () => void
 }) {
@@ -81,8 +93,6 @@ export function SessionDrawer({
     }
   }, [id, locale, round, loadSessionView])
 
-  /** The session whose form is open; another session opens in view mode. */
-  const [editing, setEditing] = useState<string | null>(null)
   /** While the form holds changes, how to ask before closing. */
   const [unsaved, setUnsaved] = useState<{ ask: (go: () => void) => void } | null>(null)
   const onUnsaved = useCallback(
@@ -91,7 +101,7 @@ export function SessionDrawer({
   )
   const result = loaded && loaded.id === shown ? loaded.result : null
   const open = id != null
-  const isEditing = result?.ok === true && result.canEdit && editing === shown
+  const isEditing = edit && result?.ok === true && result.canEdit
   const name =
     result?.ok === true
       ? nameOf({ n: result.session.number, title: result.session.session.title ?? null })
@@ -102,9 +112,8 @@ export function SessionDrawer({
       ? titleOf({ n: result.session.number, title: result.session.session.title ?? null })
       : name
 
-  // Another session, or a close by any way: the drawer opens next time in view mode, unless Edit opened it.
+  // Another session, or a close by any way: no form holds changes any more.
   useEffect(() => {
-    setEditing(id && wantsEdit(id) ? id : null)
     setUnsaved(null)
   }, [id])
 
@@ -121,7 +130,7 @@ export function SessionDrawer({
             spaceHref: result.spaceHref,
           }
         : null,
-    onEdit: () => setEditing(shown ?? null),
+    onEdit: () => onShowForm(true),
     onPreloadEdit: () => void SessionForm.preload(),
     onChanged: () => {
       router.refresh()
@@ -129,12 +138,20 @@ export function SessionDrawer({
     },
   })
 
+  /** The form was left for the view, so focus goes back to Edit once the view shows. */
+  const leftForm = useRef(false)
+  useEffect(() => {
+    if (isEditing || !leftForm.current) return
+    leftForm.current = false
+    requestAnimationFrame(() => actions.editSegment()?.focus())
+  }, [isEditing, actions])
+
   /** Back to the view, read again: it may be older than what the form showed. */
   const stopEditing = () => {
-    setEditing(null)
+    leftForm.current = true
+    onShowForm(false)
     setUnsaved(null)
     setRound((n) => n + 1)
-    requestAnimationFrame(() => actions.editSegment()?.focus())
   }
 
   const body: ReactNode = !result ? (
