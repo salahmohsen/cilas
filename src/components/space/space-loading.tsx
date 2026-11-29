@@ -8,30 +8,7 @@ export async function SpaceLoading() {
 
   return (
     <div className={styles.page} role="status" aria-label={t('loading')} aria-busy="true">
-      <div className="poster-frame" aria-hidden="true">
-        <article
-          className={`poster ${styles.head} ${styles.loadingPoster}`}
-          data-layout="0"
-          data-separate-label="true"
-        >
-          <div className="poster-body">
-            <div className={`poster-image ${styles.loadingImage}`} />
-            <div className="poster-panel">
-              <div className={`poster-label ${styles.loadingCell}`}>
-                <Skeleton lines={1} className={styles.loadingBack} />
-              </div>
-              <div className="poster-heading">
-                <div className={`poster-title ${styles.loadingTitleCell}`}>
-                  <Skeleton lines={1} className={styles.loadingTitle} />
-                </div>
-                <div className={`poster-credit ${styles.loadingCell}`}>
-                  <Skeleton avatar lines={1} className={styles.loadingMembers} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
+      <div className={`${styles.spaceHead} ${styles.loadingHead}`} aria-hidden="true" />
       <div className={styles.layout} aria-hidden="true">
         <div className={styles.feed}>
           <div className={styles.loadingComposer}>

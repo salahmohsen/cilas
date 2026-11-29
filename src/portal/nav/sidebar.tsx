@@ -17,17 +17,18 @@ import type { SpaceLink } from './space-links'
 
 /**
  * The portal nav beside the main: the items, then the spaces the account
- * reads. Space names use the same tooltip in expanded and folded layouts.
+ * reads. A row whose name does not show whole, as every row of a folded rail,
+ * names itself in a tooltip.
  */
 export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: SpaceLink[] }) {
   const t = useTranslations('Portal')
   const locale = useLocale()
   const pathname = usePathname() ?? ''
   const spacesId = useId()
-  const { folded } = useFold()
+  const { restingFolded } = useFold()
   const side = isRtl(locale) ? 'left' : 'right'
   return (
-    <div className={styles.sidebar} data-folded={folded || undefined}>
+    <div className={styles.sidebar} data-folded={restingFolded || undefined}>
       <nav id={PORTAL_NAV_ID} aria-label={t('nav.label')} className={styles.nav}>
         <ScrollArea
           fade={0}
@@ -38,13 +39,9 @@ export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: Spa
           <ul className={styles.list}>
             {items.map((item) => (
               <li key={item.key}>
-                {folded ? (
-                  <Tooltip content={t(item.labelKey)} side={side}>
-                    <NavItemRow item={item} />
-                  </Tooltip>
-                ) : (
+                <Tooltip content={t(item.labelKey)} side={side} clippedOnly>
                   <NavItemRow item={item} />
-                )}
+                </Tooltip>
               </li>
             ))}
           </ul>
@@ -60,6 +57,7 @@ export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: Spa
                     <Tooltip
                       content={<bdi className={styles.spaceTip}>{row.label}</bdi>}
                       side={side}
+                      clippedOnly
                     >
                       <SpaceRow row={row} pathname={pathname} />
                     </Tooltip>

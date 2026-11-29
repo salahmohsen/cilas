@@ -1078,7 +1078,6 @@
     "aiButtonsHint": "Off hides them in this space only.",
     "aiButtonsSiteOff": "An admin turned the Study with AI buttons off for the whole site.",
     "all": "All",
-    "membersLabel": "Members",
     "tabsLabel": "Space sections",
     "announcements": "Announcements",
     "save": "Save",
@@ -1089,6 +1088,9 @@
     "posting_fellows_only": "Only moderators post and comment",
     "saveSettings": "Save settings",
     "about": "About",
+    "menu": "Space menu",
+    "studyPartner": "Study with an AI partner",
+    "studyPartnerHint": "Opens the partner with a study prompt for this course.",
     "aboutSpace": "About this space",
     "howPosting": "How posting works",
     "privacy": "Privacy and rules",
@@ -1139,12 +1141,10 @@
     "noSyllabusHint": "The sessions appear here once the course has them.",
     "events": "Events",
     "sessionPostCount": "{count, plural, one {# post} other {# posts}}",
-    "sessionPostsSee": "{count, plural, one {See the post about this session} other {See the # posts about this session}}",
     "nextSession": "Next session",
     "place": "Place",
     "openInMaps": "Open in maps",
     "placeMap": "Map of {name}",
-    "spaceActions": "Space actions",
     "introLockTitle": "The other posts open after you introduce yourself",
     "introLockHint": "Comment on the intro post above to read and join the rest of this space.",
     "introLockAction": "Write your introduction",
@@ -1347,8 +1347,8 @@
     "scheduleGone": "The sessions this schedule names are no longer on the course, or no longer meet in its weeks.",
     "sessionList": "Sessions",
     "sessionBlocks": "Blocks and sessions",
-    "composeHint": "Type @ to mention someone.",
-    "composeHintCourse": "Type @ to mention someone. Posting about a session? Tag it with # so it stays with that session.",
+    "composeHint": "Type <key>@</key> to mention someone.",
+    "composeHintCourse": "Type <key>@</key> to mention someone. Posting about a session? Tag it with <key>#</key> so it stays with that session.",
     "saveError_intro": "Comment on the intro post first. The rest of this space opens after that.",
     "saveError_intro_post": "The intro post stays open: it cannot be locked or deleted.",
     "voteTapSingle": "Tap an option to vote. Tap your choice again to take it back.",
@@ -1383,8 +1383,7 @@
     "sheetHeight": "Sheet at {percent} percent height",
     "sessionDrawerTimes": "Times are Cairo time",
     "sessionDrawerViewPosts": "View posts",
-    "sessionDrawerCourse": "Course",
-    "sessionOpen": "Open session"
+    "sessionDrawerCourse": "Course"
   },
   "SpaceComment": {
     "write": "Comment",
@@ -1716,6 +1715,7 @@
   },
   "Portal": {
     "nextSession": {
+      "sameTime": "{count, plural, one {+{shown} at the same time} other {+{shown} at the same time}}",
       "next": "Next",
       "empty": "No sessions yet",
       "admin": "Open the calendar",
@@ -1762,9 +1762,7 @@
         "light": "Light",
         "dark": "Dark",
         "system": "System"
-      },
-      "shortcutOff": "Turn off the sidebar shortcut",
-      "shortcutOn": "Turn on the sidebar shortcut"
+      }
     },
     "sheet": {
       "close": "Close",
@@ -1775,12 +1773,10 @@
       "height": "Sheet at {percent} percent height"
     },
     "fold": {
-      "fold": "Fold sidebar",
-      "unfold": "Unfold sidebar",
-      "folded": "Sidebar folded",
-      "unfolded": "Sidebar unfolded",
-      "shortcutIsOn": "Sidebar shortcut on",
-      "shortcutIsOff": "Sidebar shortcut off"
+      "fold": "Collapse sidebar",
+      "unfold": "Expand sidebar",
+      "folded": "Sidebar collapsed",
+      "unfolded": "Sidebar expanded"
     },
     "status": {
       "draft": "Draft",
@@ -1924,6 +1920,11 @@
       "greetingName": "Hello, <person>{name}</person>.",
       "loading": "Loading Home",
       "nextSession": "Next session",
+      "nextInCilas": "Next in CILAS",
+      "moreAtOnce": "{count, plural, one {+{shown} more} other {+{shown} more}}",
+      "needsEmptyHint": "Tasks that wait for you show here.",
+      "latestEmpty": "Nothing new yet",
+      "latestEmptyHint": "Replies, reviews and decisions show here.",
       "sessionNumber": "Session {number, number, digits}",
       "noSession": "No sessions yet",
       "browseSpaces": "Browse spaces",
@@ -1936,10 +1937,12 @@
         "community": "Community",
         "cohort": "Cohort",
         "course": "Course",
-        "archived": "Archived course"
+        "archived": "Archived"
       },
       "activeAgo": "Active {time}",
       "noPosts": "No posts yet",
+      "panelOpening": "Opening…",
+      "panelFailed": "It did not open. Try again.",
       "noSpaces": "Your courses and cohorts appear here once you join them.",
       "openInbox": "Open Inbox",
       "week": {
@@ -1955,7 +1958,9 @@
         "title": "This week",
         "count": "{count, plural, =0 {, no sessions or events} one {, {shown} session or event} other {, {shown} sessions or events}}",
         "emptyDay": "No sessions or events on this day.",
-        "emptyWeek": "No sessions or events this week."
+        "emptyDayHint": "Choose another day, or open the Calendar.",
+        "emptyWeek": "No sessions or events this week.",
+        "emptyWeekHint": "Sessions and events show here once they are on the calendar."
       }
     },
     "inbox": {

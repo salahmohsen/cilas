@@ -204,6 +204,17 @@ export type ShownCourse = Pick<
 >
 
 /**
+ * Whether the user may edit a course's sessions: the sessions collection's own
+ * create access. It reads no course, so it also answers for a course the user
+ * may not read.
+ */
+export const canEditCourseSessions = async (
+  { req }: CalendarContext,
+  courseId: string,
+): Promise<boolean> =>
+  (await createSession({ req, data: { course: numericId(courseId) } })) === true
+
+/**
  * A course as this user may see it, and whether they may edit its sessions.
  * Only editors read a pending draft; readers see the published course. Every
  * reader of a course's sessions goes through here, so the rule is written once.
@@ -213,7 +224,7 @@ export const shownCourse = async (
   courseId: string,
 ): Promise<{ course: ShownCourse; canEdit: boolean }> => {
   const { req, user } = ctx
-  const canEdit = await sessionSource.canEdit(ctx, courseId)
+  const canEdit = await canEditCourseSessions(ctx, courseId)
   const course = await req.payload.findByID({
     collection: 'courses',
     id: numericId(courseId),
@@ -256,9 +267,7 @@ const sessionSource: CalendarSource = {
     )
   },
 
-  async canEdit({ req }, parentId) {
-    return (await createSession({ req, data: { course: numericId(parentId) } })) === true
-  },
+  canEdit: canEditCourseSessions,
 
   async apply({ req, user }, parentId, changes, details = []) {
     const course = numericId(parentId)

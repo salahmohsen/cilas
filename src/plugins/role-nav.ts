@@ -46,7 +46,7 @@ const hiddenFor =
  */
 const NAV: [group: string, slugs: string[]][] = [
   ['Admissions', ['forms', 'form-submissions', 'enrollments', 'memberships']],
-  ['Teaching', ['courses', 'programmes', 'cycles', 'places']],
+  ['Teaching', ['courses', 'sessions', 'programmes', 'cycles', 'places']],
   ['Publishing', ['articles', 'publications', 'events', 'press']],
   ['Community', ['spaces', 'space-posts', 'space-comments', 'space-introduction', 'space-rules']],
   ['Communications', ['newsletters', 'mailing-lists']],

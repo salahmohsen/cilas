@@ -189,6 +189,27 @@ test.describe('portal calendar', () => {
       })
     })
 
+    test('a student of an owner-tier course opens its Syllabus tab, with no edit action', async ({
+      browser,
+    }) => {
+      const { slug } = await payload.findByID({
+        collection: 'courses',
+        id: world.owner.id,
+        depth: 0,
+        overrideAccess: true,
+      })
+      await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
+        await page.goto(`/en/spaces/course/${slug}?tab=syllabus`)
+        await page.getByRole('button', { name: new RegExp(escape(world.owner.session)) }).click()
+        await expect(
+          page.getByRole('link', { name: MESSAGES.en.SpacePost.sessionDrawerViewPosts }),
+        ).toBeVisible()
+        await expect(page.getByRole('button', { name: MESSAGES.en.SessionEdit.edit })).toHaveCount(
+          0,
+        )
+      })
+    })
+
     test('a fellow sees their unpublished course, with no View course link', async ({
       browser,
     }) => {

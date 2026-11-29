@@ -1,10 +1,8 @@
-import { MessagesSquare, Pencil } from 'lucide-react'
-import { useLocale, useMessages, useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,30 +13,21 @@ import type { SessionViewResult } from '@/actions/load-session-view'
 import { Alert } from '@/components/arc/alert/alert'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
-import type { CalendarAction } from '@/components/calendar/ui/block-details'
-import { ItemActions } from '@/components/calendar/ui/item-actions'
 import { Drawer, DrawerContent, useDrawerItem } from '@/components/arc/drawer/drawer'
 import { TextShimmer } from '@/components/arc/text-shimmer/text-shimmer'
 import { CourseSession, syllabusSessionOf } from '@/components/course/course-syllabus'
 import { detailPath } from '@/lib/paths'
 import { preloadable } from '@/lib/preloadable'
 
-import { useScheduleLabels } from './schedule-calendar'
-import { scheduleSaveText, type ScheduleSaveMessages } from './schedule-save-text'
-import { sessionPostsHref, useSessionName } from './session-chip'
-import { sessionTitleOf } from '@/lib/session-label'
+import { useSessionActions } from './session-actions'
+import { useSessionName } from './session-chip'
 import styles from './space.module.css'
 import { useScheduleActions } from './schedule-actions'
-import { useScheduleOffer } from './use-schedule-save'
-import { useSessionCancellation } from './use-session-cancellation'
+import { useSheetLabels } from './use-sheet-labels'
 
 const SessionForm = preloadable(() => import('./session-form').then((m) => m.SessionForm), {
   name: 'SessionForm',
 })
-
-const ConfirmDialog = preloadable(() =>
-  import('@/components/confirm-dialog').then((m) => m.ConfirmDialog),
-)
 
 /** Phones get a bottom sheet; wider screens a side drawer. Arc's drawer goes near full width below 40rem. */
 const PHONE = '(max-width: 39.999rem)'
@@ -65,23 +54,26 @@ const usePhone = () =>
  */
 export function SessionDrawer({
   id,
+  edit,
+  onShowForm,
   onClose,
   onCloseFocus,
 }: {
   id: string | null
+  /** The address asks for the session's form; only a reader who may edit gets it. */
+  edit: boolean
+  /** Asks for the form (true) or the view of the open session. */
+  onShowForm: (open: boolean) => void
   onClose: () => void
   onCloseFocus: () => void
 }) {
   const { loadSessionView } = useScheduleActions()
   const t = useTranslations('SpacePost')
-  const te = useTranslations('SessionEdit')
-  const tc = useTranslations('CalendarUi')
-  const { unitOf, nameOf } = useSessionName()
+  const { unitOf, nameOf, titleOf } = useSessionName()
   const locale = useLocale()
-  const language = locale === 'ar' ? 'ar' : 'en'
-  const messages = useMessages()
   const router = useRouter()
   const phone = usePhone()
+  const sheetLabels = useSheetLabels()
   // While the drawer slides out, it keeps showing the session it closed on.
   const shown = useDrawerItem(id)
   const [loaded, setLoaded] = useState<{ id: string; result: SessionViewResult } | null>(null)
@@ -103,50 +95,21 @@ export function SessionDrawer({
     }
   }, [id, locale, round, loadSessionView])
 
-  /** The session whose form is open; another session opens in view mode. */
-  const [editing, setEditing] = useState<string | null>(null)
   /** While the form holds changes, how to ask before closing. */
   const [unsaved, setUnsaved] = useState<{ ask: (go: () => void) => void } | null>(null)
   const onUnsaved = useCallback(
     (ask: ((go: () => void) => void) | null) => setUnsaved(ask ? { ask } : null),
     [],
   )
-  const actions = useRef<HTMLElement>(null)
-  /** The Edit segment, where focus goes back from the form. */
-  const edit = () => actions.current?.querySelector<HTMLElement>('[data-key="edit"]') ?? null
-  const labels = useScheduleLabels()
-  const text = useMemo(
-    // The site's provider holds every message, these among them.
-    () => scheduleSaveText(language, messages as ScheduleSaveMessages, labels),
-    [language, messages, labels],
-  )
-
+  /*
+   * WARNING: never write the address after a save. Next reads a history write as a traversal, and the save has
+   * just made its copy of the page stale, so it loads the page again: the drawer mounts anew and the offer to
+   * announce the change is lost. So the address leaves the form as the save is sent, and the form is held here.
+   */
+  const [held, setHeld] = useState(false)
   const result = loaded && loaded.id === shown ? loaded.result : null
-  const offering = useScheduleOffer({
-    courseId: result?.ok ? String(result.course.id) : '',
-    locale,
-    language,
-    text,
-  })
-  const cancellation = useSessionCancellation({ locale, text, offer: offering.offer })
-  /** Asking whether to cancel the open session. */
-  const [asking, setAsking] = useState(false)
-  const cancelSession = async (cancelled: boolean) => {
-    if (!result?.ok) return
-    const saved = await cancellation.run(
-      { id: String(result.session.session.id), courseId: String(result.course.id), cancelled },
-      () => more(),
-    )
-    if (saved) {
-      router.refresh()
-      setRound((n) => n + 1)
-    }
-  }
-  /** The overflow segment, where focus goes back from the menu's question. */
-  const more = () =>
-    actions.current?.querySelector<HTMLElement>('[data-key="button-group-menu"]') ?? null
   const open = id != null
-  const isEditing = result?.ok === true && result.canEdit && editing === shown
+  const isEditing = (edit || held) && result?.ok === true && result.canEdit
   const name =
     result?.ok === true
       ? nameOf({ n: result.session.number, title: result.session.session.title ?? null })
@@ -154,72 +117,53 @@ export function SessionDrawer({
   // The drawer's heading names the session; the view under it leaves the title out.
   const heading =
     result?.ok === true
-      ? sessionTitleOf(result.session.session.title, unitOf({ n: result.session.number }))
+      ? titleOf({ n: result.session.number, title: result.session.session.title ?? null })
       : name
 
-  // Another session, or a close by any way: the drawer opens next time in view mode.
+  const actions = useSessionActions({
+    session:
+      result?.ok === true
+        ? {
+            id: String(result.session.session.id),
+            courseId: String(result.course.id),
+            number: result.session.number,
+            title: result.session.session.title,
+            cancelled: Boolean(result.session.session.cancelled),
+            canEdit: result.canEdit,
+            spaceHref: result.spaceHref,
+          }
+        : null,
+    onEdit: () => onShowForm(true),
+    onPreloadEdit: () => void SessionForm.preload(),
+    onChanged: () => {
+      router.refresh()
+      setRound((n) => n + 1)
+    },
+  })
+
+  // Another session, or a close by any way: no form holds changes any more, and no question stands.
+  const { dropQuestion } = actions
   useEffect(() => {
-    setEditing(null)
     setUnsaved(null)
-  }, [id])
+    setHeld(false)
+    dropQuestion()
+  }, [id, dropQuestion])
+
+  /** The form was left for the view, so focus goes back to Edit once the view shows. */
+  const leftForm = useRef(false)
+  useEffect(() => {
+    if (isEditing || !leftForm.current) return
+    leftForm.current = false
+    requestAnimationFrame(() => actions.editSegment()?.focus())
+  }, [isEditing, actions])
 
   /** Back to the view, read again: it may be older than what the form showed. */
-  const stopEditing = () => {
-    setEditing(null)
+  const showView = () => {
+    leftForm.current = true
+    setHeld(false)
     setUnsaved(null)
     setRound((n) => n + 1)
-    requestAnimationFrame(() => edit()?.focus())
   }
-
-  /** The view's actions in one group: Edit, View posts, and the overflow menu for Cancel or Restore. */
-  const viewActions: CalendarAction[] =
-    result?.ok === true
-      ? [
-          ...(result.canEdit
-            ? [
-                {
-                  id: 'edit',
-                  label: te('edit'),
-                  icon: <Pencil aria-hidden size={16} />,
-                  preload: () => {
-                    SessionForm.preload()
-                    offering.preload()
-                  },
-                  run: () => setEditing(shown ?? null),
-                },
-              ]
-            : []),
-          ...(result.spaceHref
-            ? [
-                {
-                  id: 'posts',
-                  label: t('sessionDrawerViewPosts'),
-                  icon: <MessagesSquare aria-hidden size={16} />,
-                  href: sessionPostsHref(result.spaceHref, String(result.session.session.id)),
-                },
-              ]
-            : []),
-          ...(result.canEdit
-            ? [
-                result.session.session.cancelled
-                  ? {
-                      id: 'restore',
-                      label: te('restoreSession'),
-                      menu: true as const,
-                      run: () => void cancelSession(false),
-                    }
-                  : {
-                      id: 'cancel',
-                      label: te('cancelSession'),
-                      menu: true as const,
-                      danger: true,
-                      preload: ConfirmDialog.preload,
-                      run: () => setAsking(true),
-                    },
-              ]
-            : []),
-        ]
-      : []
 
   const body: ReactNode = !result ? (
     <div role="status">
@@ -251,14 +195,23 @@ export function SessionDrawer({
     <SessionForm
       id={String(result.session.session.id)}
       untitled={unitOf({ n: result.session.number })}
-      text={text}
+      text={actions.text}
       onUnsaved={onUnsaved}
-      onCancel={stopEditing}
+      onCancel={() => {
+        onShowForm(false)
+        showView()
+      }}
+      onSaving={() => {
+        setHeld(true)
+        onShowForm(false)
+      }}
+      // A refused save changed nothing, so the address may name the form again.
+      onRefused={() => onShowForm(true)}
       onSaved={({ before, after }) => {
-        stopEditing()
+        showView()
         // An open Calendar tab and the page's other server parts read it again.
         router.refresh()
-        offering.offer(before, after, edit)
+        actions.offering.offer(before, after, actions.editSegment)
       }}
     />
   ) : (
@@ -279,19 +232,9 @@ export function SessionDrawer({
             </a>
           </p>
         ) : null}
-        {offering.failed ? <Alert tone="danger" title={text.offerFailed} /> : null}
-        {cancellation.error ? <Alert tone="danger" title={cancellation.error} /> : null}
+        {actions.alerts}
       </div>
-      {viewActions.length ? (
-        <footer ref={actions} className={styles.sessionDrawerActions}>
-          <ItemActions
-            label={heading}
-            menuLabel={tc('moreActions')}
-            actions={viewActions}
-            onRun={(action) => action.run?.(String(result.session.session.id), null)}
-          />
-        </footer>
-      ) : null}
+      {actions.bar(styles.sessionDrawerActions!)}
     </div>
   )
 
@@ -299,21 +242,7 @@ export function SessionDrawer({
   const content = (
     <>
       {body}
-      {asking ? (
-        <ConfirmDialog
-          title={te('cancelSessionTitle')}
-          safe={te('keepSession')}
-          danger={te('cancelSession')}
-          closeLabel={te('cancelSessionClose')}
-          onSafe={() => setAsking(false)}
-          onDanger={() => {
-            setAsking(false)
-            void cancelSession(true)
-          }}
-          returnFocus={() => more()?.focus()}
-        />
-      ) : null}
-      {offering.dialog}
+      {actions.dialogs}
     </>
   )
 
@@ -337,13 +266,7 @@ export function SessionDrawer({
         title={heading}
         description={t('sessionDrawerTimes')}
         closeLabel={t('sessionDrawerClose')}
-        labels={{
-          expand: t('sheetExpand'),
-          collapse: t('sheetCollapse'),
-          expanded: t('sheetExpanded'),
-          collapsed: t('sheetCollapsed'),
-          height: (percent) => t('sheetHeight', { percent }),
-        }}
+        labels={sheetLabels}
         onCloseAutoFocus={onCloseAutoFocus}
         // The form's footer needs the full height; the view opens lower.
         detents={isEditing ? [0.92] : [0.6, 0.92]}

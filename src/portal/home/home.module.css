@@ -64,6 +64,20 @@
   min-inline-size: 0;
 }
 
+/* An empty card's state sits in the middle of the room the card has left, also when a taller neighbour stretches it. */
+.slot > section:has(> .free) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.free {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .heading {
   margin: 0;
   font-size: 17px;
@@ -94,9 +108,9 @@
   background: var(--surface);
 }
 
-/* The heading, a card of the row and the scrollbar's room. */
+/* The heading, the gap, a tile of the row and the row's padding. */
 .slot[data-slot='spaces'] > .skeleton {
-  min-block-size: 17.5rem;
+  min-block-size: calc(1.35 * 17px + var(--space-3) + 236px + 18px);
 }
 
 .slot[data-slot='latest'] > .skeleton {
@@ -121,6 +135,7 @@
   --poster-ink: oklch(100% 0 0);
   --poster-paper: oklch(20% 0 0);
   --focus-outline: var(--poster-ink);
+  --cover-radius: var(--radius-surface);
 
   position: relative;
   isolation: isolate;
@@ -133,9 +148,8 @@
   min-inline-size: 0;
   overflow: hidden;
   padding: var(--space-6);
-  border: 1px solid oklch(100% 0 0 / 0.14);
-  border-radius: var(--radius-surface);
-  background: oklch(27% 0 0);
+  border-radius: var(--cover-radius);
+  --cover-ground: oklch(27% 0 0);
   color: oklch(100% 0 0);
 }
 
@@ -152,6 +166,7 @@
 /* The prototype's two gradients: darkest at the reading start and along the bottom, where the text sits. */
 .scrim {
   position: absolute;
+  z-index: -1;
   inset: 0;
   background:
     linear-gradient(to right, oklch(0% 0 0 / 0.82), oklch(0% 0 0 / 0.5) 55%, oklch(0% 0 0 / 0.2)),
@@ -251,6 +266,53 @@ a.hero::after {
   font-variant-numeric: tabular-nums;
 }
 
+.together {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.nextRows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each row has its own shade, so its text and focus ring keep their contrast over the light end of the scrim. */
+.nextRow {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: oklch(0% 0 0 / 0.55);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowClock {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.rowTitle {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.moreAtOnce {
+  align-self: flex-start;
+  padding-block: var(--space-1);
+  color: inherit;
+  font-size: 13px;
+  text-underline-offset: 4px;
+}
+
 .onDark {
   align-self: flex-start;
   border-color: transparent;
@@ -259,7 +321,8 @@ a.hero::after {
 }
 
 @media (hover: hover) {
-  a.hero:hover .sessionTitle {
+  a.hero:hover .sessionTitle,
+  a.nextRow:hover .rowTitle {
     text-decoration: underline;
   }
 
@@ -310,32 +373,70 @@ a.hero::after {
   --focus-outline-offset: 2px;
 }
 
+.shade {
+  z-index: -1;
+}
+
+/* The cover fills the tile; cover.module.css draws the scrim, the ink and the badge's glass. */
 .spaceCard {
   position: relative;
-  display: flex;
+  isolation: isolate;
+  display: grid;
   flex: 1;
-  flex-direction: column;
+  align-content: end;
   min-inline-size: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  color: var(--foreground);
+  --cover-radius: var(--radius-panel);
+  block-size: 236px;
+  overflow: hidden;
+  border-radius: var(--cover-radius);
+  --cover-ground: oklch(24% 0 0);
+}
+
+/* The zoom is the hover cue: no part of the tile is underlined. */
+.spaceCard,
+.spaceCard:hover,
+.spaceCard:focus-visible {
   text-decoration: none;
 }
 
 .art {
-  position: relative;
+  position: absolute;
+  z-index: -2;
+  inset: 0;
   display: block;
-  flex: none;
-  block-size: 104px;
-  overflow: hidden;
-  border-start-start-radius: calc(var(--radius-panel) - 1px);
-  border-start-end-radius: calc(var(--radius-panel) - 1px);
-  background: var(--surface-muted);
 }
 
 .art img {
   object-fit: cover;
+}
+
+.kind {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 5px;
+  block-size: 24px;
+  max-inline-size: calc(100% - 64px);
+  padding-block: 0;
+  padding-inline: 8px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.kind > svg {
+  flex: none;
+}
+
+.kind > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .unread {
@@ -343,19 +444,18 @@ a.hero::after {
   inset-block-start: 10px;
   inset-inline-end: 10px;
   display: flex;
+  text-shadow: none;
 }
 
 .info {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--space-2);
-  padding: 12px 14px 14px;
+  padding: 14px 16px 16px;
 }
 
-/* Two lines whether the name needs them or not, so every card and its skeleton have one height. */
+/* The name sits on the activity line: one or two lines, then an ellipsis. */
 .spaceName {
   display: -webkit-box;
-  min-block-size: 2.7em;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -366,19 +466,13 @@ a.hero::after {
   overflow-wrap: anywhere;
 }
 
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .fact {
   display: flex;
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: oklch(100% 0 0 / 0.82);
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -392,19 +486,29 @@ a.hero::after {
   white-space: nowrap;
 }
 
+/* The Arc Card's hover: the cover zooms in slowly and out faster, and the tile lifts. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .spaceCard {
+    transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .art img {
+    transition: scale 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .spaceCard:is(:hover, :focus-visible) {
+    translate: 0 -2px;
+  }
+
+  .spaceCard:is(:hover, :focus-visible) .art img {
+    scale: 1.04;
+    transition-duration: 960ms;
+  }
+}
+
 .noSpaces {
   display: grid;
   gap: var(--space-3);
-}
-
-@media (hover: hover) {
-  .spaceCard:hover {
-    border-color: var(--border-strong);
-  }
-
-  .spaceCard:hover .spaceName {
-    text-decoration: underline;
-  }
 }
 
 .weekHeader {
@@ -495,6 +599,27 @@ a.hero::after {
   gap: 2px;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+/* The portal calendar's course bar: solid for the reader's own course, double for another, in the kind's calendar tone. */
+.weekCopy[data-edge] {
+  --course-bar: var(--calendar-neutral-line);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 6px solid var(--course-bar);
+}
+
+.weekCopy[data-tone='pink'] {
+  --course-bar: var(--calendar-pink-line);
+}
+
+.weekCopy[data-edge='double'] {
+  border-inline-start-style: double;
+}
+
+@media (forced-colors: active) {
+  .weekCopy[data-edge] {
+    --course-bar: CanvasText;
+  }
 }
 
 .weekTitle {

@@ -15,7 +15,14 @@
   transform: none;
 }
 
+/*
+ * `--rail-fold` is how far the sidebar is folded: 0 open, 1 folded. FoldShell
+ * writes it from the one motion value (fold-state.tsx), and everything that
+ * moves with the rail reads it. No CSS transition runs beside that spring.
+ */
 .shell {
+  /* 1 or -1: the reading direction, for the words' slide from the rail's start. */
+  --reveal-toward: 1;
   /* A public header can leave an inline value on the root after navigation. */
   --site-header-height: 0px;
   --portal-sticky-inset: var(--space-4);
@@ -25,31 +32,115 @@
   background: var(--surface-muted);
 }
 
-.rail {
+/* The rail stays on screen inside this slot. The slot, not the rail, is the fold tab's containing block, so the rail's clip leaves the tab alone. */
+.railSlot {
   position: sticky;
   inset-block-start: 0;
+  z-index: 20;
+  align-self: start;
+  block-size: 100dvh;
+}
+
+.rail {
+  /* WARNING: rail-drag.ts reads these two widths. */
+  --rail-open: 16rem;
+  --rail-folded: 5rem;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  inline-size: 16rem;
-  block-size: 100dvh;
+  inline-size: calc(var(--rail-open) + (var(--rail-folded) - var(--rail-open)) * var(--rail-fold));
+  block-size: 100%;
   min-inline-size: 0;
   padding: var(--space-3);
   /* The nav scrolls between the fixed brand and footer. */
   overflow: hidden;
-  transition: inline-size var(--portal-duration) var(--ease-standard);
 }
 
-/* Folded: a column of icons and round covers; names stay as hidden text and tooltips. */
-.shell:has(.sidebar[data-folded]) .rail {
-  inline-size: 5rem;
+/*
+ * While the rail moves, its rows keep the open layout, so no name reflows
+ * frame by frame, and each is cut to the width the rail has now, with its own
+ * round end. `[data-folded]` marks only a folded rail at rest, so the folded
+ * layout below never applies in motion.
+ */
+.shell[data-fold-moving] .nav .row {
+  --row-clip: calc((var(--rail-open) - var(--rail-folded)) * clamp(0, var(--rail-fold), 1));
+  flex: none;
+  box-sizing: border-box;
+  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+  clip-path: inset(0 var(--row-clip) 0 0 round var(--radius-control));
+}
+
+:global([dir='rtl']) .shell[data-fold-moving] .nav .row {
+  clip-path: inset(0 0 0 var(--row-clip) round var(--radius-control));
+}
+
+/* A cut row still takes its whole width: the list must not scroll sideways to it. */
+.shell[data-fold-moving] .nav .list {
+  overflow-x: clip;
+}
+
+:global([dir='rtl']) .shell {
+  --reveal-toward: -1;
+}
+
+/*
+ * The words come in with the rail, from 4px toward its start (--distance-micro)
+ * out of a 2px blur (--blur-small). `--reveal` runs 0 to 1 as the rail opens
+ * past a group's `--reveal-from`: on the 400ms spring each group starts about
+ * 10ms after the one before, and the last is in at about 300ms.
+ */
+.shell[data-fold-moving] .wordmark {
+  --reveal-from: 0.3;
+}
+
+.shell[data-fold-moving] .nav .label {
+  --reveal-from: 0.36;
+}
+
+.shell[data-fold-moving] .heading {
+  --reveal-from: 0.42;
+}
+
+.shell[data-fold-moving] .account button[aria-haspopup='menu'] > :not(:first-child) {
+  --reveal-from: 0.46;
+}
+
+.shell[data-fold-moving] .nextCard {
+  --reveal-from: 0.5;
+}
+
+.shell[data-fold-moving]
+  :is(
+    .wordmark,
+    .nav .label,
+    .heading,
+    .account button[aria-haspopup='menu'] > :not(:first-child),
+    .nextCard
+  ) {
+  --reveal: clamp(0, calc((1 - var(--rail-fold) - var(--reveal-from)) / 0.4), 1);
+  opacity: var(--reveal);
+  translate: calc((var(--reveal) - 1) * 4px * var(--reveal-toward)) 0;
+  filter: blur(calc((1 - var(--reveal)) * 2px));
+}
+
+/* A close gets out of the way: every word fades at once, in the first 30% of the way, with no slide or blur. */
+.shell[data-fold-moving='closing']
+  :is(
+    .wordmark,
+    .nav .label,
+    .heading,
+    .account button[aria-haspopup='menu'] > :not(:first-child),
+    .nextCard
+  ) {
+  opacity: clamp(0, calc((0.3 - var(--rail-fold)) / 0.3), 1);
+  translate: none;
+  filter: none;
 }
 
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   min-inline-size: 0;
 }
 
@@ -59,7 +150,8 @@
   gap: var(--space-2);
   min-inline-size: 0;
   min-block-size: 44px;
-  padding-inline: var(--space-1);
+  /* Centres the 19px logo in the folded rail, so it holds its place when the rail folds. */
+  padding-inline: 1.125rem;
   border-radius: var(--radius-control);
   color: var(--foreground);
 }
@@ -69,9 +161,10 @@
 }
 
 .wordmark {
+  flex: none;
   font-size: var(--text-xs);
   line-height: 1.15;
-  white-space: pre-line;
+  white-space: pre;
 }
 
 .shell:has(.sidebar[data-folded]) .wordmark {
@@ -85,40 +178,33 @@
   gap: var(--space-2);
 }
 
+/* A small card over a cover, the session's own or the Bridge default, in both themes. */
 .nextCard {
   --next-card-padding: var(--space-3);
+  /* Its open width, also while the rail moves, so its words never reflow. */
+  flex: none;
+  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+  --cover-radius: var(--radius-inner);
   position: relative;
   isolation: isolate;
   display: grid;
   align-content: end;
   gap: var(--space-1);
-  min-block-size: 44px;
+  min-block-size: 7rem;
+  overflow: hidden;
   padding: var(--next-card-padding);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
-  color: var(--foreground);
+  border-radius: var(--cover-radius);
+  --cover-ground: oklch(20% 0 0);
+  color: white;
   line-height: 1.3;
 }
 
 .nextCard small {
-  color: var(--text-secondary);
   font-size: var(--text-xs);
 }
 
-.nextCard[data-session-cover] {
-  min-block-size: 7rem;
-  overflow: hidden;
-  background: oklch(20% 0 0);
-  color: white;
-}
-
-.nextCard[data-session-cover] small {
-  color: inherit;
-}
-
 .nextCard img,
-.nextCard[data-session-cover]::before {
+.nextCard::before {
   position: absolute;
   inset: 0;
 }
@@ -128,7 +214,7 @@
   object-fit: cover;
 }
 
-.nextCard[data-session-cover]::before {
+.nextCard::before {
   z-index: -1;
   background: linear-gradient(
     180deg,
@@ -147,7 +233,7 @@
 
 /* A long title moves the copy up into the lighter part of the cover. Keep the
    extra contrast tied to the copy's real height so the rest of the photo stays visible. */
-.nextCard[data-session-cover] .nextCopy::before {
+.nextCopy::before {
   position: absolute;
   inset: calc(-1 * var(--next-card-padding));
   z-index: -1;
@@ -162,11 +248,11 @@
 }
 
 @media (prefers-contrast: more) {
-  .nextCard[data-session-cover]::before {
+  .nextCard::before {
     background: oklch(0% 0 0 / 0.8);
   }
 
-  .nextCard[data-session-cover] .nextCopy::before {
+  .nextCopy::before {
     content: none;
   }
 }
@@ -174,6 +260,10 @@
 .nextTitle {
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+
+.nextAlso {
+  color: oklch(100% 0 0 / 0.82);
 }
 
 .shell:has(.sidebar[data-folded]) .nextCard {
@@ -184,6 +274,12 @@
   .nextCard img {
     display: none;
   }
+}
+
+.foldTip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .tools {
@@ -202,20 +298,20 @@
   max-inline-size: 100%;
 }
 
+/* The start padding puts the avatar in the middle of the folded rail, in the rows' icon column, open or folded. */
 .account button[aria-haspopup='menu'] {
-  padding-inline: var(--space-1) var(--space-2);
+  padding-inline: var(--space-3) var(--space-2);
   border-radius: var(--radius-control);
 }
 
 .shell:has(.sidebar[data-folded]) .account button[aria-haspopup='menu'] {
-  justify-content: center;
-  padding-inline: var(--space-1);
+  padding-inline-end: var(--space-3);
 }
 
 .main {
   min-inline-size: 0;
+  /* The fold tab crosses this gap, so it starts at the page edge. */
   margin: var(--space-2);
-  margin-inline-start: 0;
   padding: var(--space-6);
   padding-block-end: calc(var(--space-6) + var(--pending-bar-block-size, 0px));
   border-radius: var(--radius-surface);
@@ -237,39 +333,84 @@
   min-inline-size: 0;
 }
 
-.top .fold {
-  display: inline-grid;
-  place-items: center;
+/* A tab of the rail's ground on the rail edge, centred on the viewport. The button is the 44px hit area; 10px of it reaches back into the rail's padding. */
+.fold {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% - 8px);
+  z-index: 1;
+  display: block;
   inline-size: 44px;
-  min-inline-size: 44px;
   block-size: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
+  background: none;
   color: var(--text-secondary);
   cursor: pointer;
+  touch-action: none;
+  translate: 0 -50%;
 }
 
-.top .fold:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-  color: var(--foreground);
+/* The ring belongs to the tab that shows, not to the wider hit area around it. */
+.fold:focus-visible {
+  --focus-outline-width: 0;
 }
 
-.chevron {
-  transition: rotate var(--portal-duration) var(--ease-standard);
+.foldTab {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 8px;
+  inline-size: 36px;
+  border-radius: 12px;
 }
 
-:global([dir='rtl']) .chevron {
+.fold:focus-visible .foldTab {
+  outline: 2px solid var(--focus-outline, var(--accent-strong));
+  outline-offset: 2px;
+}
+
+.foldTab > svg {
+  display: block;
+  fill: var(--surface-muted);
+}
+
+/* The part of the tab over the page: the chevron centres in it by layout. */
+.foldIcon {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+}
+
+:global([dir='rtl']) .fold svg {
   scale: -1 1;
 }
 
-.shell:has(.sidebar[data-folded]) .chevron {
-  rotate: 180deg;
+@media (hover: hover) {
+  .fold:hover {
+    color: var(--foreground);
+  }
 }
 
-.sidebar[data-folded] .label,
-.sidebar[data-folded] .heading {
+@media (forced-colors: active) {
+  .foldTab > svg {
+    stroke: CanvasText;
+  }
+}
+
+/* The rail edge drags too: a strip across the gap, for pointers only. */
+.railEdge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar[data-folded] .label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -278,13 +419,20 @@
   white-space: nowrap;
 }
 
-.sidebar[data-folded] .cover {
-  overflow: visible;
-  border-radius: var(--radius-pill);
+/* The rounded square turns into a circle as the rail folds. The clamp holds both ends while a drag stretches past them. */
+.sidebar .cover {
+  --cover-fold: clamp(0, var(--rail-fold), 1);
+  border-radius: calc(
+    var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
+  );
 }
 
-.sidebar[data-folded] .cover img {
-  border-radius: var(--radius-pill);
+.sidebar .cover img {
+  border-radius: inherit;
+}
+
+.sidebar[data-folded] .cover {
+  overflow: visible;
 }
 
 .sidebar[data-folded] .count {
@@ -338,6 +486,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Folded, the heading keeps its line, so no row below it moves down or up when the rail starts to move. */
+.sidebar[data-folded] .heading {
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
 }
 
 .heading {
@@ -415,10 +570,11 @@
 }
 
 .cover {
+  --cover-size: 40px;
   position: relative;
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--cover-size);
+  block-size: var(--cover-size);
   overflow: hidden;
   border-radius: var(--radius-inner);
   background: var(--surface-muted);
@@ -589,11 +745,24 @@
   }
 }
 
+/*
+ * The account and the bell take their new places as the fold is asked for, not when the rail comes to rest, so
+ * neither jumps at the end. Folded they stack, each held in the icon column. On the way open they keep the open
+ * row's width, which the rail uncovers, so they never crowd each other.
+ */
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
-  .shell:has(.sidebar[data-folded]) .top,
-  .shell:has(.sidebar[data-folded]) .tools {
+  .shell[data-fold-to='folded'] .tools {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .shell[data-fold-to='folded'] .tools > :not(.account) {
+    margin-inline-start: calc((var(--rail-folded) - 2 * var(--space-3) - 44px) / 2);
+  }
+
+  .shell[data-fold-moving]:not([data-fold-to]) .tools {
+    inline-size: calc(var(--rail-open) - 2 * var(--space-3));
   }
 }
 
@@ -676,9 +845,17 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  .railSlot {
+    position: static;
+    block-size: auto;
+  }
+
+  .brand {
+    padding-inline: var(--space-1);
+  }
+
   /* The rail is only the phone header here: it takes the full width, folded or not. */
-  .rail,
-  .shell:has(.sidebar[data-folded]) .rail {
+  .rail {
     position: static;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -694,7 +871,8 @@
   .wordmark,
   .nextCard,
   .account,
-  .top .fold {
+  .fold,
+  .railEdge {
     display: none;
   }
 

@@ -14,6 +14,7 @@ import {
 import type { TargetAndTransition } from 'motion/react'
 import { motionTokens } from '../lib/motion-tokens'
 import { Tooltip } from '../tooltip/tooltip'
+import { ShortcutKeys } from '../kbd/kbd'
 import styles from './floating-button-group.module.css'
 
 export type FloatingButtonGroupVariant = 'muted' | 'floating'
@@ -33,7 +34,7 @@ export interface FloatingButtonGroupAction {
   disabled?: boolean
   /** Marks an action that switches a mode on, such as Present. Sets aria-pressed and keeps a quiet tint while on. */
   pressed?: boolean
-  /** A shortcut hint shown in the tooltip, such as "⌘Z". The component does not bind the key. */
+  /** A shortcut hint shown in the tooltip, such as "mod+z". The component does not bind the key. */
   shortcut?: string
   /** Other labels this item can switch to, such as ["Copied"] for Share. The button keeps the width of the widest, so a label change never moves anything. */
   reserveLabels?: readonly string[]
@@ -150,7 +151,7 @@ function TipContent({ label, shortcut }: { label: string; shortcut?: string }) {
   return (
     <span className={styles.tip}>
       {label}
-      {shortcut ? <kbd className={styles.kbd}>{shortcut}</kbd> : null}
+      {shortcut ? <ShortcutKeys shortcut={shortcut} size="sm" /> : null}
     </span>
   )
 }

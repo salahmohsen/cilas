@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page as browser, userEvent } from 'vitest/browser'
 
 import type { SessionViewResult } from '@/actions/load-session-view'
@@ -9,6 +9,8 @@ import {
   SessionLink,
   sessionTriggerProps,
 } from '@/components/space/session-drawer-host'
+import type { ActionSession } from '@/components/space/session-actions'
+import { SyllabusSessionActions } from '@/components/space/syllabus-session-actions'
 import { numberedSessions } from '@/lib/meetings'
 import type { SessionEdit } from '@/lib/session-edit'
 import type { Session } from '@/payload-types'
@@ -123,7 +125,7 @@ const page = async (locale: 'en' | 'ar' = 'en') =>
       <IntlProvider locale={locale}>
         <ScheduleActionsProvider actions={actions}>
           <SessionLink id="13" href="/en/spaces/course/probe?tab=syllabus&open=13">
-            {en.SpacePost.sessionOpen}
+            Open session 13
           </SessionLink>
           <SessionDrawerHost />
         </ScheduleActionsProvider>
@@ -132,6 +134,31 @@ const page = async (locale: 'en' | 'ar' = 'en') =>
   })
 
 const phone = () => browser.viewport(390, 844)
+
+const row = (extra: Partial<ActionSession> = {}) =>
+  ({
+    id: '13',
+    courseId: '1',
+    title: 'Reading the city',
+    number: 3,
+    cancelled: false,
+    canEdit: true,
+    spaceHref: '/en/spaces/course/probe',
+    posts: 3,
+    ...extra,
+  }) satisfies ActionSession
+
+const syllabus = async (locale: 'en' | 'ar', actionRow: ActionSession) =>
+  act(async () => {
+    router = renderWithBrowserNavigation(
+      <IntlProvider locale={locale}>
+        <ScheduleActionsProvider actions={actions}>
+          <SyllabusSessionActions session={actionRow} />
+          <SessionDrawerHost />
+        </ScheduleActionsProvider>
+      </IntlProvider>,
+    ).browser
+  })
 
 beforeAll(async () => {
   sessionTriggerProps.onPointerEnter()
@@ -156,7 +183,7 @@ describe('the session drawer', () => {
     await phone()
     await page(locale)
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: en.SpacePost.sessionOpen }))
+      fireEvent.click(screen.getByRole('link', { name: 'Open session 13' }))
     })
     const dialog = await screen.findByRole('dialog', { name: 'Reading the city' })
     const words = locale === 'ar' ? ar.SpacePost : en.SpacePost
@@ -208,7 +235,7 @@ describe('the session drawer', () => {
 
   it('opens on a click with the param, takes focus, closes on Escape, and gives focus back', async () => {
     await page()
-    const link = screen.getByRole('link', { name: en.SpacePost.sessionOpen })
+    const link = screen.getByRole('link', { name: 'Open session 13' })
     link.focus()
     await act(async () => {
       fireEvent.click(link)
@@ -349,6 +376,27 @@ describe('the session drawer’s Cancel session menu and course row', () => {
     expect(host.saves).toHaveLength(0)
   })
 
+  it.each([
+    ['another session through a close', ['?tab=syllabus', '?open=12'], '12'],
+    ['another session at once', ['?open=12'], '12'],
+    ['the same session through a close', ['?tab=syllabus', '?open=13'], '13'],
+  ])('drops the question when the history opens %s', async (_to, history, last) => {
+    host.view = async (id) => shown(Number(id), true)
+    window.history.replaceState(null, '', '?open=13')
+    await page()
+    await choose(await screen.findByRole('dialog'), en.SessionEdit.cancelSession)
+    await screen.findByRole('dialog', { name: en.SessionEdit.cancelSessionTitle })
+    for (const address of history) {
+      await act(async () => window.history.pushState(null, '', address))
+      if (address === '?tab=syllabus')
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+    }
+    await waitFor(() => expect(host.views.at(-1)![0]).toBe(last))
+    await screen.findByRole('button', { name: en.SessionEdit.edit })
+    expect(screen.queryByRole('dialog', { name: en.SessionEdit.cancelSessionTitle })).toBeNull()
+    expect(host.saves).toHaveLength(0)
+  })
+
   it('cancels through the one save path, offers the announcement, and reads the view again', async () => {
     host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
     host.save = async () => ({ ok: true, items: [], before: [], after: [] })
@@ -466,7 +514,7 @@ describe('the session drawer’s Edit form', () => {
     })
     fireEvent.click(within(dialog).getByRole('button', { name: en.SpacePost.sessionDrawerClose }))
     const ask = await screen.findByRole('dialog', { name: en.Spaces.calendarLeaveTitle })
-    expect(window.location.search).toBe('?open=13')
+    expect(window.location.search).toBe('?open=13&edit=1')
     fireEvent.click(within(ask).getByRole('button', { name: en.Spaces.calendarLeaveStay }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: en.Spaces.calendarLeaveTitle })).toBeNull(),
@@ -508,6 +556,62 @@ describe('the session drawer’s Edit form', () => {
     expect(host.views).toHaveLength(2)
   })
 
+  it('writes the address before a save and never after it, so Next does not load the page again', async () => {
+    const order: string[] = []
+    host.save = async () => {
+      order.push('save answers')
+      return { ok: true, items: [], before: [], after: [] }
+    }
+    const dialog = await openForm()
+    const record = () => void order.push(`address ${window.location.search}`)
+    const entries = (window as unknown as { navigation: EventTarget }).navigation
+    entries.addEventListener('currententrychange', record)
+    onTestFinished(() => entries.removeEventListener('currententrychange', record))
+    await save(dialog)
+    const edit = await within(dialog).findByRole('button', { name: en.SessionEdit.edit })
+    await waitFor(() => expect(edit).toHaveFocus())
+    expect(order).toEqual(['address ?open=13', 'save answers'])
+  })
+
+  it('stays closed when a save is refused after the reader has left the form', async () => {
+    const answer = deferred()
+    host.save = async () => {
+      await answer.promise
+      return { ok: false, error: { code: 'failed' } }
+    }
+    const dialog = await openForm()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: en.SessionEdit.title }), {
+      target: { value: 'Mine' },
+    })
+    await save(dialog)
+    fireEvent.click(within(dialog).getByRole('button', { name: en.SpacePost.sessionDrawerClose }))
+    const ask = await screen.findByRole('dialog', { name: en.Spaces.calendarLeaveTitle })
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole('button', { name: en.Spaces.calendarLeaveGo }))
+    })
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await act(async () => answer.resolve())
+    expect(window.location.search).toBe('')
+  })
+
+  it('stays on the view when a save is refused after Cancel left the form', async () => {
+    const answer = deferred()
+    host.save = async () => {
+      await answer.promise
+      return { ok: false, error: { code: 'failed' } }
+    }
+    const dialog = await openForm()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: en.SessionEdit.title }), {
+      target: { value: 'Mine' },
+    })
+    await save(dialog)
+    fireEvent.click(within(dialog).getByRole('button', { name: en.SessionEdit.cancel }))
+    await within(dialog).findByRole('button', { name: en.SessionEdit.edit })
+    await act(async () => answer.resolve())
+    expect(window.location.search).toBe('?open=13')
+    expect(within(dialog).queryByRole('textbox', { name: en.SessionEdit.title })).toBeNull()
+  })
+
   it('keeps the changes on a stale save and offers to reload', async () => {
     host.save = async () => ({
       ok: false,
@@ -522,6 +626,7 @@ describe('the session drawer’s Edit form', () => {
     ).toBeInTheDocument()
     expect(title).toHaveValue('Mine')
     expect(host.offers).toHaveLength(0)
+    expect(window.location.search).toBe('?open=13&edit=1')
   })
 
   it('shows materials and activities as cards named for assistive tech, ending with a + tile', async () => {
@@ -903,5 +1008,157 @@ describe('the session drawer’s Edit form', () => {
     await page()
     fireEvent.click(await screen.findByRole('button', { name: en.SpacePost.sessionDrawerRetry }))
     expect(await screen.findByRole('dialog', { name: 'Reading the city' })).toBeInTheDocument()
+  })
+})
+
+describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', (locale) => {
+  const words = locale === 'ar' ? ar : en
+  const edit = () => screen.queryByRole('button', { name: words.SessionEdit.edit })
+  const posts = () =>
+    screen.getByRole('link', { name: new RegExp(words.SpacePost.sessionDrawerViewPosts) })
+  const more = () => screen.queryByRole('button', { name: words.CalendarUi.moreActions })
+  const choose = async (name: string) => {
+    await userEvent.click(more()!)
+    await userEvent.click(await screen.findByRole('menuitem', { name }))
+  }
+
+  it('gives an editor Edit, View posts with their count, and the overflow menu', async () => {
+    await syllabus(locale, row())
+    expect(edit()).toBeVisible()
+    expect(posts()).toHaveAttribute('href', '/en/spaces/course/probe?session=13')
+    expect(posts()).toHaveTextContent(/\((3|٣)\)$/)
+    expect(more()).toBeVisible()
+  })
+
+  it.each([
+    ['Reading the city', 'Reading the city'],
+    [null, null],
+  ])('names its actions as the drawer’s heading does (title %s)', async (title, shownTitle) => {
+    await syllabus(locale, row({ title }))
+    const unit = locale === 'ar' ? 'الجلسة ٣' : 'Session 3'
+    expect(screen.getByRole('group', { name: shownTitle ?? unit })).toContainElement(edit())
+  })
+
+  it('has no box of its own: the buttons take the colour of the drawer’s box', async () => {
+    document.documentElement.style.setProperty('--surface-raised', 'rgb(1, 2, 3)')
+    onTestFinished(() => void document.documentElement.style.removeProperty('--surface-raised'))
+    await syllabus(locale, row())
+    const group = screen.getByRole('group', { name: 'Reading the city' })
+    const bar = getComputedStyle(group.closest('footer')!)
+    expect([bar.backgroundColor, bar.boxShadow, bar.borderTopStyle]).toEqual([
+      'rgba(0, 0, 0, 0)',
+      'none',
+      'none',
+    ])
+    expect(getComputedStyle(group).backgroundColor).toBe('rgb(1, 2, 3)')
+  })
+
+  it('gives a student View posts alone, with no count when there is none', async () => {
+    await syllabus(locale, row({ canEdit: false, posts: 0 }))
+    expect(posts()).toHaveTextContent(words.SpacePost.sessionDrawerViewPosts)
+    expect(posts().textContent).not.toMatch(/\(/)
+    expect(edit()).toBeNull()
+    expect(more()).toBeNull()
+  })
+
+  it('opens the drawer in edit mode from Edit, and gives focus back on close', async () => {
+    host.view = async (id) => shown(Number(id), true)
+    host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
+    await syllabus(locale, row())
+    const trigger = edit()!
+    await userEvent.click(trigger)
+    expect(window.location.search).toBe('?tab=syllabus&open=13&edit=1')
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('textbox', { name: words.SessionEdit.title })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  const goTo = async (move: 'back' | 'forward', search: string) => {
+    await act(async () => window.history[move]())
+    await waitFor(() => expect(window.location.search).toBe(search))
+  }
+  const drawerGone = () =>
+    waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+  const form = () => screen.queryByRole('textbox', { name: words.SessionEdit.title })
+  const editor = () => {
+    host.view = async (id) => shown(Number(id), true)
+    host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
+  }
+
+  it('comes back on the form after Back and Forward, when the form was on screen', async () => {
+    editor()
+    await syllabus(locale, row())
+    await userEvent.click(edit()!)
+    await screen.findByRole('textbox', { name: words.SessionEdit.title })
+    await goTo('back', '?tab=syllabus')
+    await drawerGone()
+    await goTo('forward', '?tab=syllabus&open=13&edit=1')
+    expect(await screen.findByRole('textbox', { name: words.SessionEdit.title })).toBeVisible()
+  })
+
+  it('comes back on the view after Back and Forward, when the form was closed first', async () => {
+    editor()
+    await syllabus(locale, row())
+    await userEvent.click(edit()!)
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('textbox', { name: words.SessionEdit.title })
+    await userEvent.click(within(dialog).getByRole('button', { name: words.SessionEdit.cancel }))
+    await waitFor(() => expect(form()).toBeNull())
+    expect(window.location.search).toBe('?tab=syllabus&open=13')
+    const again = await within(dialog).findByRole('button', { name: words.SessionEdit.edit })
+    await waitFor(() => expect(again).toHaveFocus())
+    await goTo('back', '?tab=syllabus')
+    await drawerGone()
+    await goTo('forward', '?tab=syllabus&open=13')
+    const reopened = await screen.findByRole('dialog')
+    await within(reopened).findByRole('button', { name: words.SessionEdit.edit })
+    expect(form()).toBeNull()
+  })
+
+  it('shows the view to a reader whose address asks for the form', async () => {
+    window.history.replaceState(null, '', '?tab=syllabus&open=13&edit=1')
+    await syllabus(locale, row({ canEdit: false }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('link', { name: words.SpacePost.sessionDrawerViewPosts })
+    expect(form()).toBeNull()
+  })
+
+  it('asks before a cancel, then saves it in place and reads the page again', async () => {
+    host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
+    await syllabus(locale, row())
+    await choose(words.SessionEdit.cancelSession)
+    const ask = await screen.findByRole('dialog', { name: words.SessionEdit.cancelSessionTitle })
+    expect(host.saves).toHaveLength(0)
+    await userEvent.click(
+      within(ask).getByRole('button', { name: words.SessionEdit.cancelSession }),
+    )
+    await waitFor(() => expect(router.refreshes).toBeGreaterThan(0))
+    expect(host.saves).toHaveLength(1)
+    expect(host.saves[0]![0].details).toEqual([
+      expect.objectContaining({
+        op: 'edit',
+        id: '13',
+        values: expect.objectContaining({ cancelled: true }),
+      }),
+    ])
+    expect(window.location.search).toBe('?tab=syllabus')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+  })
+
+  it('restores a cancelled session with no question', async () => {
+    host.edit = async () => ({
+      ok: true,
+      values: editValues({ cancelled: true }),
+      version: 'v1',
+    })
+    await syllabus(locale, row({ cancelled: true }))
+    await choose(words.SessionEdit.restoreSession)
+    await waitFor(() => expect(host.saves).toHaveLength(1))
+    expect(screen.queryByRole('dialog', { name: words.SessionEdit.cancelSessionTitle })).toBeNull()
+    expect(host.saves[0]![0].details).toEqual([
+      expect.objectContaining({ values: expect.objectContaining({ cancelled: false }) }),
+    ])
   })
 })

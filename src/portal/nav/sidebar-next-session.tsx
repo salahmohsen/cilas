@@ -1,20 +1,15 @@
-import Image from 'next/image'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { Payload } from 'payload'
 
 import { adminViewOf, type AdminView } from '@/access'
 import type { Locale } from '@/i18n/routing'
-import { cairoNoon, CAIRO } from '@/lib/cairo-day'
-import { localDigits } from '@/lib/digits'
-import { focalPointStyle } from '@/lib/media-image'
 import { parentRef } from '@/lib/space-ref'
 import type { SpaceSummary } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
-import { readerMeetings } from '@/portal/calendar/reader-meetings'
-import { upcoming } from '@/portal/home/upcoming'
+import { homeMeetings } from '@/portal/home/scope'
+import { upcomingGroup } from '@/portal/home/upcoming'
 
-import styles from './shell.module.css'
+import { SidebarNextCard } from './sidebar-next-card'
 
 const CALENDAR = '/spaces/calendar'
 
@@ -37,52 +32,19 @@ export async function SidebarNextSession({
 }) {
   const [t, meetings] = await Promise.all([
     getTranslations('Portal.nextSession'),
-    readerMeetings(payload, user, locale).catch((err: unknown) => {
+    homeMeetings(payload, user, locale).catch((err: unknown) => {
       payload.logger.error({ err }, 'portal sidebar: next session did not load')
       return null
     }),
   ])
   if (!meetings) return null
 
-  const next = upcoming(meetings, new Date())
-
-  if (!next) {
-    const view = adminViewOf(user) ?? 'student'
-    return (
-      <Link
-        href={`/${locale}${EMPTY_DESTINATION[view]}`}
-        className={styles.nextCard}
-        data-sidebar-next
-      >
-        <small>{t('empty')}</small>
-        <span>{t(view)}</span>
-      </Link>
-    )
-  }
-
-  const course = courses.find(({ space }) => parentRef(space)?.id === next.courseId)
-  const href = course?.href ?? `/${locale}${next.href ?? CALENDAR}`
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: CAIRO }).format(
-    cairoNoon(next.date),
-  )
-  const dateTime = next.start ? `${next.date}T${next.start}` : next.date
-  const schedule = next.start ? `${weekday} ${localDigits(next.start, locale)}` : weekday
-  return (
-    <Link
-      href={href}
-      className={styles.nextCard}
-      data-sidebar-next
-      data-session-cover={Boolean(next.cover) || undefined}
-    >
-      {next.cover && (
-        <Image src={next.cover.url} alt="" fill sizes="232px" style={focalPointStyle(next.cover)} />
-      )}
-      <span className={styles.nextCopy}>
-        <small>
-          {t('next')} · <time dateTime={dateTime}>{schedule}</time>
-        </small>
-        <bdi className={styles.nextTitle}>{next.sessionTitle ?? next.title}</bdi>
-      </span>
-    </Link>
-  )
+  const group = upcomingGroup(meetings, new Date(), locale)
+  const view = adminViewOf(user) ?? 'student'
+  const next = group?.[0]
+  const href = !next
+    ? `/${locale}${EMPTY_DESTINATION[view]}`
+    : (courses.find(({ space }) => parentRef(space)?.id === next.courseId)?.href ??
+      `/${locale}${next.href ?? CALENDAR}`)
+  return <SidebarNextCard group={group} href={href} empty={t(view)} locale={locale} />
 }

@@ -6,7 +6,7 @@ export const WEEK_HEADING_ID = 'home-week'
 
 export type WeekDay = { date: string; meetings: CalendarMeeting[] }
 
-/** The seven Cairo days of the week of `today`, from Saturday, each with the reader's own meetings and the public events that are not cancelled. */
+/** The seven Cairo days of the week of `today`, from Saturday, each with the meetings of Home's courses and the public events that are not cancelled. */
 export const weekAgenda = (
   own: readonly CalendarMeeting[],
   publicList: readonly CalendarMeeting[],

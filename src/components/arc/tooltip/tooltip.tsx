@@ -14,6 +14,25 @@ export interface TooltipProps {
   /** Pass both to open and close it yourself, as a trigger that also opens on a press must. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /**
+   * False when the content repeats what the trigger already tells assistive technology, such as its accessible name:
+   * the tooltip is then for the eyes only and does not describe the trigger, so nothing is read twice.
+   */
+  describes?: boolean
+  /**
+   * Opens only while a `[data-clip]` text of the trigger is cut off or hidden. Such a tooltip repeats text the trigger
+   * already holds, so it never describes the trigger.
+   */
+  clippedOnly?: boolean
+}
+
+/* Measured each time the tooltip would open, so a resize, a late font or a new layout never leaves a stale answer. */
+function isClipped(trigger: Element) {
+  return [trigger, ...trigger.querySelectorAll('[data-clip]')].some(
+    (text) =>
+      text.matches('[data-clip]') &&
+      (text.scrollWidth > text.clientWidth || text.scrollHeight > text.clientHeight + 1),
+  )
 }
 
 const DELAY = 250
@@ -125,7 +144,11 @@ export function Tooltip({
   side = 'top',
   open: controlled,
   onOpenChange,
+  describes = true,
+  clippedOnly = false,
 }: TooltipProps) {
+  const eyesOnly = clippedOnly || !describes
+  const trigger = useRef<HTMLButtonElement>(null)
   const isWarm = useSyncExternalStore(warmth.subscribe, warmth.get, () => false)
   // Controlled so the instant flag lands in the same render that mounts the content (Radix reports uncontrolled changes a frame late).
   const [internal, setOpen] = useState(false)
@@ -142,12 +165,15 @@ export function Tooltip({
         open={open}
         delayDuration={isWarm ? 0 : DELAY}
         onOpenChange={(next) => {
+          if (next && clippedOnly && !(trigger.current && isClipped(trigger.current))) return
           if (next) setInstant(warmth.get())
           setOpen(next)
           onOpenChange?.(next)
         }}
       >
-        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Trigger ref={trigger} asChild>
+          {children}
+        </TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             className={styles.tooltip}
@@ -155,6 +181,9 @@ export function Tooltip({
             side={side}
             sideOffset={8}
             collisionPadding={12}
+            aria-hidden={eyesOnly || undefined}
+            /* Radix describes the trigger by the content's id: with an empty one there is no description. */
+            {...(eyesOnly && { id: '' })}
           >
             {typeof content === 'string' || typeof content === 'number' ? (
               <TooltipText text={String(content)} />

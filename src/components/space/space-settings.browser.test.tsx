@@ -31,7 +31,6 @@ const mount = (
         aiButtons={stored}
         open={open}
         onOpenChange={(next) => changes.push(next)}
-        anchor={<span>anchor</span>}
         save={async (form) => {
           saved.push(form)
           await arrives

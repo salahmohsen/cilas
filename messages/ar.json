@@ -1078,7 +1078,6 @@
     "aiButtonsHint": "عند الإيقاف تختفي في هذه المساحة فقط.",
     "aiButtonsSiteOff": "أوقف أحد المشرفين أزرار الدراسة مع الذكاء الاصطناعي في الموقع كله.",
     "all": "الكل",
-    "membersLabel": "الأعضاء",
     "tabsLabel": "أقسام المساحة",
     "announcements": "الإعلانات",
     "save": "حفظ",
@@ -1089,6 +1088,9 @@
     "posting_fellows_only": "المشرفون فقط ينشرون ويعلّقون",
     "saveSettings": "احفظ الإعدادات",
     "about": "حول",
+    "menu": "قائمة المساحة",
+    "studyPartner": "ادرس مع شريك من الذكاء الاصطناعي",
+    "studyPartnerHint": "يفتح الشريك مع موجّه دراسة لهذا المقرر.",
     "aboutSpace": "حول هذه المساحة",
     "howPosting": "كيف يعمل النشر",
     "privacy": "الخصوصية والقواعد",
@@ -1139,12 +1141,10 @@
     "noSyllabusHint": "تظهر الجلسات هنا عندما تُضاف إلى المقرر.",
     "events": "الفعاليات",
     "sessionPostCount": "{count, plural, zero {لا منشورات} one {منشور واحد} two {منشوران} few {{count, number, digits} منشورات} many {{count, number, digits} منشورًا} other {{count, number, digits} منشور}}",
-    "sessionPostsSee": "{count, plural, zero {لا منشورات عن هذه الجلسة} one {عرض المنشور عن هذه الجلسة} two {عرض المنشورين عن هذه الجلسة} few {عرض {count, number, digits} منشورات عن هذه الجلسة} many {عرض {count, number, digits} منشورًا عن هذه الجلسة} other {عرض {count, number, digits} منشور عن هذه الجلسة}}",
     "nextSession": "الجلسة القادمة",
     "place": "المكان",
     "openInMaps": "افتح في الخرائط",
     "placeMap": "خريطة {name}",
-    "spaceActions": "إجراءات المساحة",
     "introLockTitle": "تُفتح بقية المنشورات بعد أن تعرّف بنفسك",
     "introLockHint": "علّق على منشور التعريف أعلاه لتقرأ بقية هذه المساحة وتشارك فيها.",
     "introLockAction": "اكتب تعريفك",
@@ -1347,8 +1347,8 @@
     "scheduleGone": "لم تعد الجلسات التي يذكرها هذا الجدول ضمن الدورة، أو لم تعد تلتقي في أسابيعه.",
     "sessionList": "الجلسات",
     "sessionBlocks": "الكتل والجلسات",
-    "composeHint": "اكتب @ لتذكر أحدًا.",
-    "composeHintCourse": "اكتب @ لتذكر أحدًا. تكتب عن جلسة؟ اذكرها بـ # ليبقى منشورك معها.",
+    "composeHint": "اكتب <key>@</key> لتذكر أحدًا.",
+    "composeHintCourse": "اكتب <key>@</key> لتذكر أحدًا. تكتب عن جلسة؟ اذكرها بـ <key>#</key> ليبقى منشورك معها.",
     "saveError_intro": "علّق على منشور التعريف أولًا. تُفتح بقية هذه المساحة بعد ذلك.",
     "saveError_intro_post": "يبقى منشور التعريف مفتوحًا: لا يمكن قفله أو حذفه.",
     "voteTapSingle": "اضغط على خيار لتصوّت. اضغط على اختيارك مرة أخرى لتسحبه.",
@@ -1383,8 +1383,7 @@
     "sheetHeight": "ارتفاع اللوحة {percent} بالمئة",
     "sessionDrawerTimes": "المواعيد بتوقيت القاهرة",
     "sessionDrawerViewPosts": "عرض المنشورات",
-    "sessionDrawerCourse": "المقرر",
-    "sessionOpen": "فتح الجلسة"
+    "sessionDrawerCourse": "المقرر"
   },
   "SpaceComment": {
     "write": "علِّق",
@@ -1716,6 +1715,7 @@
   },
   "Portal": {
     "nextSession": {
+      "sameTime": "{count, plural, zero {لا جلسات أخرى في الوقت نفسه} one {جلسة أخرى في الوقت نفسه} two {جلستان أخريان في الوقت نفسه} few {{shown} جلسات أخرى في الوقت نفسه} many {{shown} جلسة أخرى في الوقت نفسه} other {{shown} جلسة أخرى في الوقت نفسه}}",
       "next": "التالي",
       "empty": "لا جلسات بعد",
       "admin": "افتح التقويم",
@@ -1762,9 +1762,7 @@
         "light": "فاتح",
         "dark": "داكن",
         "system": "حسب النظام"
-      },
-      "shortcutOff": "إيقاف اختصار الشريط الجانبي",
-      "shortcutOn": "تشغيل اختصار الشريط الجانبي"
+      }
     },
     "sheet": {
       "close": "إغلاق",
@@ -1778,9 +1776,7 @@
       "fold": "طي الشريط الجانبي",
       "unfold": "توسيع الشريط الجانبي",
       "folded": "تم طي الشريط الجانبي",
-      "unfolded": "تم توسيع الشريط الجانبي",
-      "shortcutIsOn": "اختصار الشريط الجانبي مفعّل",
-      "shortcutIsOff": "اختصار الشريط الجانبي متوقف"
+      "unfolded": "تم توسيع الشريط الجانبي"
     },
     "status": {
       "draft": "مسودة",
@@ -1924,6 +1920,11 @@
       "greetingName": "مرحبًا، <person>{name}</person>.",
       "loading": "جارٍ تحميل الصفحة الرئيسية",
       "nextSession": "الجلسة القادمة",
+      "nextInCilas": "القادم في سيلاس",
+      "moreAtOnce": "{count, plural, zero {لا جلسات أخرى} one {جلسة أخرى} two {جلستان أخريان} few {{shown} جلسات أخرى} many {{shown} جلسة أخرى} other {{shown} جلسة أخرى}}",
+      "needsEmptyHint": "تظهر هنا المهام التي تنتظرك.",
+      "latestEmpty": "لا جديد بعد",
+      "latestEmptyHint": "تظهر هنا الردود والمراجعات والقرارات.",
       "sessionNumber": "الجلسة {number, number, digits}",
       "noSession": "لا توجد جلسات بعد",
       "browseSpaces": "تصفّح المساحات",
@@ -1936,10 +1937,12 @@
         "community": "مجتمع",
         "cohort": "دفعة",
         "course": "مقرر",
-        "archived": "مقرر مؤرشف"
+        "archived": "مؤرشف"
       },
       "activeAgo": "آخر نشاط {time}",
       "noPosts": "لا منشورات بعد",
+      "panelOpening": "جارٍ الفتح…",
+      "panelFailed": "تعذّر الفتح. حاول مرة أخرى.",
       "noSpaces": "تظهر مقرراتك ودفعاتك هنا بعد انضمامك إليها.",
       "openInbox": "افتح الوارد",
       "week": {
@@ -1955,7 +1958,9 @@
         "title": "هذا الأسبوع",
         "count": "{count, plural, zero {، لا مواعيد} one {، موعد واحد} two {، موعدان} few {، {shown} مواعيد} many {، {shown} موعدًا} other {، {shown} موعد}}",
         "emptyDay": "لا جلسات ولا فعاليات في هذا اليوم.",
-        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع."
+        "emptyDayHint": "اختر يومًا آخر، أو افتح التقويم.",
+        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع.",
+        "emptyWeekHint": "تظهر هنا الجلسات والفعاليات عند إضافتها إلى التقويم."
       }
     },
     "inbox": {

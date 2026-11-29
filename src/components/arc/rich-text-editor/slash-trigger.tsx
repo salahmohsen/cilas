@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import type { BlockType, SessionSuggestion, Slash } from './rich-text-editor'
+import { Kbd, KbdGroup } from '../kbd/kbd'
 import styles from './rich-text-editor.module.css'
 
 /** A row of any menu: a block to apply, a member to mention, or a session to name or place. */
@@ -562,7 +563,15 @@ export function SlashPanel({
                   <span className={styles.slashLabel}>
                     {item.person ? `@${item.label}` : item.label}
                   </span>
-                  {item.hint && <kbd className={styles.slashHint}>{item.hint}</kbd>}
+                  {item.hint && (
+                    <KbdGroup>
+                      {Array.from(item.hint, (key, index) => (
+                        <Kbd key={index} size="sm">
+                          {key}
+                        </Kbd>
+                      ))}
+                    </KbdGroup>
+                  )}
                 </>
               )}
             </li>

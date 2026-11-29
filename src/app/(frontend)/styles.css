@@ -3635,22 +3635,8 @@ h3 {
   }
   .site-search-keys {
     display: inline-flex;
-    gap: 2px;
   }
 }
-.site-search-keys kbd {
-  display: inline-grid;
-  min-width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding-inline: 5px;
-  background: var(--background);
-  color: var(--text-muted);
-  font: 500 11px/1 var(--font-body);
-}
-
 /* Language and theme sit in the bar on wide headers and in the menu sheet on
    narrow ones, so a phone's bar keeps search, notifications, account, Apply
    and the menu. The header is the size container (Arc's site-header). */

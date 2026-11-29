@@ -1,7 +1,6 @@
 'use client'
 
 import { startTransition, useState } from 'react'
-import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
@@ -36,7 +35,7 @@ export function SpaceSettings({
   aiButtons,
   open,
   onOpenChange,
-  anchor,
+  onCloseAutoFocus,
   save,
 }: {
   space: number
@@ -56,8 +55,8 @@ export function SpaceSettings({
   aiButtons?: { space: boolean; site: boolean }
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The space head's button group: its Settings segment opens this, but a segment is not a Radix trigger. */
-  anchor: ReactNode
+  /** Where focus goes once the dialog or sheet is gone: it has no trigger of its own. */
+  onCloseAutoFocus?: (event: Event) => void
   /** Saves the settings, as the space settings action does */
   save: (form: FormData) => Promise<SpacesWriteState>
 }) {
@@ -197,7 +196,6 @@ export function SpaceSettings({
   const title = t('settingsForModerator')
   return (
     <>
-      {anchor}
       {narrow ? (
         <BottomSheet
           title={title}
@@ -205,6 +203,7 @@ export function SpaceSettings({
           open={open}
           onOpenChange={onOpenChange}
           closeLabel={t('closeSettings')}
+          onCloseAutoFocus={onCloseAutoFocus}
         >
           <div className={styles.settingsSheet}>
             {fields}
@@ -213,7 +212,12 @@ export function SpaceSettings({
         </BottomSheet>
       ) : (
         <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogContent chrome={false} title={title} className={styles.settingsDialog}>
+          <DialogContent
+            chrome={false}
+            title={title}
+            className={styles.settingsDialog}
+            onCloseAutoFocus={onCloseAutoFocus}
+          >
             <div className={styles.settingsPanel}>
               <div className={styles.settingsHead}>
                 <h2 className={styles.settingsTitle} aria-hidden="true">

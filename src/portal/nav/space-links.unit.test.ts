@@ -14,6 +14,7 @@ const row = (kind: Space['kind'], id: number, overrides: Partial<SpaceSummary> =
     lastActivity: null,
     archived: false,
     cover: null,
+    courseSlug: null,
     ...overrides,
   }) satisfies SpaceSummary
 

@@ -3260,6 +3260,225 @@
     }
   },
   {
+    "entity": "collection:sessions",
+    "field": "*",
+    "rules": {
+      "create": "createSession#28b95dd8",
+      "read": "throughRelation(course,readTiers(ownsVia(fellows),drafts))#1af94745",
+      "readVersions": "isAdmin#b15b4fe4",
+      "update": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
+      "delete": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
+      "unlock": "payload:defaultUnlock"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "course",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "adminOnlyField#e1eb4a50"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "cancelled",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "title",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "meetings",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "meetings.date",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "meetings.start_time",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "meetings.end_time",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "meetings.id",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "delivery",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "description",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography.type",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography.title",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography.href",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography.note",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "bibliography.id",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "activities",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "activities.kind",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "activities.description",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "activities.id",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "position",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "updatedAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:sessions",
+    "field": "createdAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
     "entity": "collection:programmes",
     "field": "*",
     "rules": {
@@ -7263,225 +7482,6 @@
   },
   {
     "entity": "collection:redirects",
-    "field": "createdAt",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "*",
-    "rules": {
-      "create": "createSession#28b95dd8",
-      "read": "throughRelation(course,readTiers(ownsVia(fellows),drafts))#1af94745",
-      "readVersions": "isAdmin#b15b4fe4",
-      "update": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
-      "delete": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
-      "unlock": "payload:defaultUnlock"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "course",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "adminOnlyField#e1eb4a50"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "cancelled",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "title",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "meetings",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "meetings.date",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "meetings.start_time",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "meetings.end_time",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "meetings.id",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "delivery",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "description",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography.type",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography.title",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography.href",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography.note",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "bibliography.id",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "activities",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "activities.kind",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "activities.description",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "activities.id",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "position",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
-    "field": "updatedAt",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:sessions",
     "field": "createdAt",
     "rules": {
       "create": "open",

@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import type { CalendarMeeting } from '@/lib/calendar'
 
-import { upcoming } from './upcoming'
+import { upcomingGroup } from './upcoming'
+
+const upcoming = (meetings: CalendarMeeting[], now: Date) => upcomingGroup(meetings, now, 'en')?.[0]
 
 const meeting = (key: string, date: string, start?: string, cancelled?: true) =>
-  ({ key, date, start, cancelled }) as CalendarMeeting
+  ({ key, title: key, date, start, cancelled }) as CalendarMeeting
+
+const timed = (title: string, start?: string, end?: string, date = '2034-01-11') =>
+  ({ key: title, title, date, start, end }) as CalendarMeeting
 
 const cairo1800 = new Date('2034-01-10T16:00:00Z')
 
@@ -48,5 +53,62 @@ describe('upcoming', () => {
 
   it('gives nothing for no meeting', () => {
     expect(upcoming([], cairo1800)).toBeUndefined()
+  })
+})
+
+describe('the meetings at the same time as the next one', () => {
+  const group = (meetings: CalendarMeeting[]) =>
+    upcomingGroup(meetings, cairo1800, 'en')?.map(({ key }) => key)
+
+  it('takes every meeting that overlaps the next one, by start and then title', () => {
+    expect(
+      group([
+        timed('Weaving', '18:00', '20:00'),
+        timed('Studio', '19:59', '21:00'),
+        timed('After', '20:00', '22:00'),
+      ]),
+    ).toEqual(['Weaving', 'Studio'])
+  })
+
+  it('measures against the meeting it shows first when two share the next start', () => {
+    expect(
+      group([
+        timed('Weaving', '18:00', '20:00'),
+        timed('Archive', '18:00', '19:00'),
+        timed('Studio', '19:59', '21:00'),
+      ]),
+    ).toEqual(['Archive', 'Weaving'])
+  })
+
+  it('measures against the next meeting, not against one that overlaps it', () => {
+    expect(
+      group([
+        timed('Next', '18:00', '19:00'),
+        timed('Long', '18:30', '22:00'),
+        timed('Later', '20:00', '21:00'),
+      ]),
+    ).toEqual(['Next', 'Long'])
+  })
+
+  it('groups a meeting with no end time only on the same start', () => {
+    expect(
+      group([timed('Open', '18:00'), timed('Same', '18:00', '19:00'), timed('Inside', '18:30')]),
+    ).toEqual(['Open', 'Same'])
+    expect(group([timed('Long', '18:00', '22:00'), timed('Open', '19:00')])).toEqual(['Long'])
+    expect(group([timed('All day'), timed('Also all day'), timed('Evening', '19:00')])).toEqual([
+      'All day',
+      'Also all day',
+    ])
+  })
+
+  it('leaves out another day, a cancelled meeting and one that has started', () => {
+    expect(
+      group([
+        timed('Started', '17:00', '20:00', '2034-01-10'),
+        timed('Tonight', '19:00', '21:00', '2034-01-10'),
+        { ...timed('Off', '19:00', '21:00', '2034-01-10'), cancelled: true },
+        timed('Tomorrow', '19:00', '21:00'),
+      ]),
+    ).toEqual(['Tonight'])
   })
 })

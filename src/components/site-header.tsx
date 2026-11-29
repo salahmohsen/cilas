@@ -1,7 +1,7 @@
 'use client'
 
 import { ACCOUNT_PATH } from '@/lib/account-path'
-import { BRIDGE_PATH } from '@/lib/paths'
+import { BRIDGE_COVER, BRIDGE_PATH } from '@/lib/paths'
 
 import {
   BookOpen,
@@ -128,7 +128,7 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
         description: t('study.featureDescription'),
         href: href(BRIDGE_PATH),
         image: {
-          src: '/assets/images/bridge-studio-drawing.webp',
+          src: BRIDGE_COVER,
           alt: t('study.featureImageAlt'),
         },
       },

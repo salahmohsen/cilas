@@ -187,7 +187,7 @@ test.describe('session drawer', () => {
     await unlock?.()
   })
 
-  test('the Calendar tab, the Syllabus tab and a schedule block open the same drawer', async () => {
+  test('the Calendar tab and a schedule block open the same drawer, and a syllabus row its form', async () => {
     await page.goto(`${spacePath}?tab=calendar`)
     await block().click()
     await expect(drawer()).toBeVisible()
@@ -222,12 +222,14 @@ test.describe('session drawer', () => {
     expect(param()).toBeNull()
 
     await page.goto(`${spacePath}?tab=syllabus`)
-    const opener = page.getByRole('link', { name: 'Open session' }).first()
-    const fromSyllabus = await openFrom(opener)
+    await expect(page.getByRole('link', { name: 'Open session' })).toHaveCount(0)
+    const edit = page.getByRole('button', { name: 'Edit session' }).first()
+    await edit.click()
+    await expect(drawer().getByRole('textbox').first()).toBeVisible({ timeout: 60_000 })
     expect(page.url()).toContain('tab=syllabus')
     await page.keyboard.press('Escape')
     await expect(drawer()).toHaveCount(0)
-    await expect(opener).toBeFocused()
+    await expect(edit).toBeFocused()
 
     await page.goto(`${spacePath}/posts/${post}`)
     const fromSchedule = await openFrom(block())
@@ -236,7 +238,6 @@ test.describe('session drawer', () => {
     await expect(drawer()).toHaveCount(0)
     await expect(block()).toBeFocused()
 
-    expect(fromSyllabus).toBe(fromCalendar)
     expect(fromSchedule).toBe(fromCalendar)
   })
 })

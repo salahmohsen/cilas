@@ -149,7 +149,7 @@ test.describe('portal Home and Inbox', () => {
                 portal.needs.heading,
               )
               await expect(nextSession(page).getByRole('heading')).toHaveText(
-                portal.home.nextSession,
+                role === 'admin' ? portal.home.nextInCilas : portal.home.nextSession,
               )
               await expect(yourSpaces(page).getByRole('heading')).toHaveText(portal.home.spaces)
               await expect(latestSection(page).getByRole('heading')).toHaveText(
@@ -157,14 +157,17 @@ test.describe('portal Home and Inbox', () => {
               )
               const rooms = [fixture.world.course.path, fixture.world.otherCourse.path]
               if (role === 'admin') {
-                await expect(nextSession(page).getByText(portal.home.noSession)).toBeVisible()
+                await expect(nextSession(page).locator('time').first()).toBeVisible()
                 const fixtureIds = Object.values(fixture.needs.adminWaiting).flat()
                 expect(await totalOf(page)).toBeGreaterThanOrEqual(fixtureIds.length)
               } else {
                 const upcoming = nextSession(page).getByRole('link', { name: /Portal e2e session/ })
-                await expect(upcoming).toBeVisible()
-                expect(rooms.map((path) => localePath(path, locale))).toContain(
-                  await upcoming.getAttribute('href'),
+                await expect(upcoming).toHaveCount(2)
+                const hrefs = await upcoming.evaluateAll((links) =>
+                  links.map((link) => link.getAttribute('href')),
+                )
+                expect(hrefs.toSorted()).toEqual(
+                  rooms.map((path) => localePath(path, locale)).toSorted(),
                 )
                 const own =
                   role === 'fellow'
@@ -341,24 +344,6 @@ test.describe('portal Home and Inbox', () => {
       })
     }
 
-    for (const locale of LOCALES)
-      for (const viewport of Object.values(WIDTHS)) {
-        test(`an admin with no session gets Open the calendar, and it opens /spaces/calendar (${locale} ${viewport.width})`, async ({
-          browser,
-        }) => {
-          await inContext(browser, { viewport, reader: 'admin' }, async (page) => {
-            await page.goto(homePath(locale))
-            await nextSession(page)
-              .getByRole('link', { name: portalOf(locale).home.openCalendar })
-              .click()
-            await expect(page).toHaveURL((url) => url.pathname === `/${locale}/spaces/calendar`)
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-              MESSAGES[locale].Calendar.title,
-            )
-          })
-        })
-      }
-
     test('more than five rows group by kind and keep the same total', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'admin' }, async (page) => {
         await page.goto(inboxPath('en'))
@@ -405,7 +390,12 @@ test.describe('portal Home and Inbox', () => {
         const targets = [
           page.locator('a[href="#main"]'),
           page.locator('main [data-needs] li:first-child a'),
-          nextSession(page).getByRole('link', { name: /Portal e2e session/ }),
+          nextSession(page)
+            .getByRole('link', { name: /Portal e2e session/ })
+            .first(),
+          nextSession(page)
+            .getByRole('link', { name: /Portal e2e session/ })
+            .last(),
           page.locator('main #home-spaces + div [role="region"]'),
           page.locator('main #home-spaces + div li:first-child a'),
           page.locator('main [data-latest] li:first-child a'),
@@ -1028,5 +1018,29 @@ test.describe('portal Home and Inbox', () => {
               await context.close()
             }
           })
+  })
+
+  test.describe('a space tile’s menu', () => {
+    test('opens About on Home, with the address unchanged (student en)', async ({ browser }) => {
+      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
+        await page.goto(homePath('en'))
+        const address = page.url()
+        const tile = yourSpaces(page).locator('li a').first()
+        await tile.click({ button: 'right' })
+        await page.getByRole('menuitem', { name: MESSAGES.en.Spaces.about, exact: true }).click()
+        const about = page.getByRole('dialog', { name: MESSAGES.en.Spaces.about, exact: true })
+        await expect(about).toBeVisible()
+        await expect(
+          about.getByRole('heading', { name: MESSAGES.en.Spaces.aboutSpace }),
+        ).toBeVisible()
+        await expect(
+          about.getByRole('button', { name: MESSAGES.en.Spaces.howPosting }),
+        ).toBeVisible()
+        expect(page.url()).toBe(address)
+        await page.keyboard.press('Escape')
+        await expect(about).toBeHidden()
+        await expect(tile).toBeFocused()
+      })
+    })
   })
 })

@@ -1,0 +1,72 @@
+/* White text over a cover, as the Your spaces tiles and a space page's header draw it. */
+
+/*
+ * A cover surface shows no edge of its own. Forced colours draw this clear outline, so its edge still shows there.
+ * The surface is positioned, isolates its layers, and sets --cover-radius and --cover-ground.
+ */
+.edge {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+/*
+ * The dark that shows until the picture does. It stays 3px inside: both edges are smoothed over a pixel or so, and
+ * any nearer it shows through the picture's, as a dark line round a light picture on a light page.
+ */
+.edge::after {
+  position: absolute;
+  z-index: -3;
+  inset: 3px;
+  border-radius: calc(var(--cover-radius) - 3px);
+  background: var(--cover-ground);
+  content: '';
+}
+
+/*
+ * The picture stops half a pixel inside the surface's rounded edge. Chrome smooths that edge once for each layer,
+ * so a picture that reached it showed through the half-covering scrim as a light rim. Give it to an element that
+ * holds the picture alone and never scales, in an `.edge` surface.
+ */
+.picture {
+  clip-path: inset(0.5px round calc(var(--cover-radius) - 0.5px));
+}
+
+/* The cover itself, or without one a dark patterned ground, so the white text still reads. */
+.ground:not(:has(img)) {
+  background:
+    radial-gradient(120% 90% at 15% 10%, oklch(42% 0 0), transparent 60%),
+    repeating-linear-gradient(135deg, oklch(30% 0 0) 0 10px, oklch(27% 0 0) 10px 20px);
+}
+
+/* Darkest at the bottom, where the title sits, and clear at the top. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    oklch(0% 0 0 / 0.94) 0%,
+    oklch(0% 0 0 / 0.86) 34%,
+    oklch(0% 0 0 / 0.6) 56%,
+    oklch(0% 0 0 / 0.2) 78%,
+    transparent 100%
+  );
+}
+
+@media (prefers-contrast: more) {
+  .scrim {
+    background: oklch(0% 0 0 / 0.85);
+  }
+}
+
+.ink {
+  color: oklch(98% 0 0);
+  text-shadow: 0 1px 2px oklch(0% 0 0 / 0.6);
+}
+
+/* A blurred dark glass that keeps white text at 4.5:1 or more, also over a white cover. */
+.glass {
+  background: oklch(0% 0 0 / 0.55);
+  color: oklch(100% 0 0);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}

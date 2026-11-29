@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from 'react'
 
+import { Kbd } from '@/components/arc/kbd/kbd'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -542,9 +543,9 @@ function SearchQueryBar({
           bare
           placeholder={placeholder ?? t('placeholder')}
           hint={
-            <kbd className="hidden size-6 items-center justify-center rounded-lg border border-border bg-muted/30 px-3 text-sm text-muted-foreground sm:inline-flex">
-              /
-            </kbd>
+            <span className="hidden sm:inline-flex">
+              <Kbd size="sm">/</Kbd>
+            </span>
           }
           value={query}
           onValueChange={onQueryChange}
@@ -595,12 +596,9 @@ function SearchQueryBar({
       >
         <X width={20} height={20} aria-hidden="true" className="md:hidden" />
         <span className="hidden md:inline">{t('close')}</span>
-        <kbd
-          aria-hidden="true"
-          className="hidden h-6 items-center rounded-md border border-border bg-muted/30 px-1.5 font-sans text-xs text-muted-foreground md:inline-flex"
-        >
-          Esc
-        </kbd>
+        <span aria-hidden="true" className="hidden md:inline-flex">
+          <Kbd size="sm">Esc</Kbd>
+        </span>
       </button>
     </div>
   )
