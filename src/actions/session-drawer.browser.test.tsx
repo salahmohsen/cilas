@@ -968,9 +968,7 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
     expect(window.location.search).toBe('?tab=syllabus&open=13')
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('textbox', { name: words.SessionEdit.title })
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: words.SpacePost.sessionDrawerClose }),
-    )
+    await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
     expect(document.activeElement).toBe(trigger)
   })
