@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
@@ -122,6 +122,14 @@ describe.each([
     mount(<RichTextEditor aria-label="Body" defaultMarkdown="Some words here" />)
     await userEvent.click(screen.getByText('Some words here'))
     await userEvent.keyboard('{Control>}a{/Control}')
+    await waitFor(
+      () =>
+        expect(
+          parseFloat(document.querySelector<HTMLElement>('[role="toolbar"]')!.style.width),
+        ).toBeGreaterThan(1),
+      { timeout: 5000 },
+    )
+    // WARNING: the editor can size its toolbar and keep it hidden until it renders again, as here after one more key.
     await userEvent.keyboard('{Shift>}{ArrowLeft}{/Shift}')
     const bold = await screen.findByRole('button', { name: 'Bold' }, { timeout: 5000 })
     expect(bold).not.toHaveAttribute('title')
