@@ -10,10 +10,10 @@ import { UndoAllBar } from '@/portal/pending/undo-all-bar'
 
 import { AccountMenu } from './account-menu'
 import { BottomBar } from './bottom-bar'
-import { FoldButton } from './fold-button'
 import { FoldProvider } from './fold-state'
 import { NavCountsProvider } from './nav-counts'
 import type { PortalNavItem } from './portal-nav'
+import { Rail } from './rail'
 import styles from './shell.module.css'
 import { Sidebar } from './sidebar'
 import type { SpaceLink } from './space-links'
@@ -45,14 +45,14 @@ export async function PortalShell({
           </a>
           <LiveRegion />
           <div className={styles.shell} data-page="spaces" data-portal-shell>
-            <div className={styles.rail} data-portal-rail>
-              <header className={styles.top}>
+            <Rail
+              brand={
                 <Link href="/" className={styles.brand} aria-label={wordmark}>
                   <CilasLogo className={styles.logo} height={32} width={19} />
                   <span className={styles.wordmark}>{wordmark}</span>
                 </Link>
-                <FoldButton />
-              </header>
+              }
+            >
               <Sidebar items={nav} spaces={spaces} />
               <footer className={styles.footer}>
                 <Suspense fallback={null}>{nextSession}</Suspense>
@@ -65,7 +65,7 @@ export async function PortalShell({
                   <SiteNotifications />
                 </div>
               </footer>
-            </div>
+            </Rail>
             <main className={styles.main}>
               <div id="main" tabIndex={-1} className={`${styles.content} mx-auto w-full max-w-300`}>
                 {children}

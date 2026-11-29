@@ -24,6 +24,7 @@ import type {
 } from 'motion/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
+import { band, clamp, project, velocityOf } from './gesture'
 import styles from './resizable-panels.module.css'
 
 /** One pane of a `ResizablePanels` group. It only carries configuration; the group renders it. */
@@ -78,20 +79,11 @@ type Drag = {
 }
 
 const DEFAULT_MIN = 80
-/** How far in px a pane can be pulled past a limit before it stops giving. */
-const STRETCH = 44
 /** Keyboard steps in px; Shift takes the larger one. */
 const STEP = 16,
   BIG_STEP = 64
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-/** Past a limit every pixel costs more, like pulling against elastic. */
-const rubber = (overshoot: number) => (overshoot * STRETCH * 0.55) / (STRETCH + 0.55 * overshoot)
-const band = (value: number, lo: number, hi: number) =>
-  value < lo ? lo - rubber(lo - value) : value > hi ? hi + rubber(value - hi) : value
 /** A collapsible pane snaps closed once the pointer is this far below its minimum. */
 const collapseAt = (min: number) => min - Math.max(min * 0.5, 40)
-/** Short momentum projection, used only to decide whether a flick collapses or restores a pane. */
-const project = (velocity: number, rate = 0.99) => ((velocity / 1000) * rate) / (1 - rate)
 const toShares = (values: number[]) => {
   const total = values.reduce((sum, value) => sum + value, 0) || 1
   return values.map((value) => (value / total) * 100)
@@ -112,16 +104,6 @@ const tabEnter = {
   opacity: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] },
   filter: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] },
 } as const
-
-function velocityOf(samples: [number, number][], now: number) {
-  const recent = samples.filter(([time]) => now - time <= 90)
-  const first = recent[0],
-    last = recent[recent.length - 1]
-  if (!first || !last || recent.length < 2 || now - last[0] > 50) return 0
-  const [firstTime, firstX] = first,
-    [lastTime, lastX] = last
-  return lastTime > firstTime ? (lastX - firstX) / ((lastTime - firstTime) / 1000) : 0
-}
 
 /** Carries a pane's configuration into `ResizablePanels`. Rendered on its own it shows its children unchanged. */
 export function ResizablePanel({ children }: ResizablePanelProps) {

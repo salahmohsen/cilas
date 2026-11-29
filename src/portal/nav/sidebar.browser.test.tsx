@@ -88,7 +88,9 @@ const renderSidebar = ({
     <IntlProvider locale={locale}>
       <FoldProvider folded={folded} accountId={7}>
         <div data-page="spaces">
-          <FoldButton />
+          <div style={{ position: 'relative', inlineSize: 300, blockSize: 100 }}>
+            <FoldButton />
+          </div>
           <div style={box && { display: 'flex', inlineSize: box.width, blockSize: box.height }}>
             {withCounts ? <NavCountsProvider>{sidebar}</NavCountsProvider> : sidebar}
           </div>
@@ -138,8 +140,8 @@ describe('Sidebar', () => {
     const space = screen.getByRole('link', { name: /^Other course/ })
     const names = [home, space].map((link) => link.textContent)
     expect(space).toHaveAccessibleName('Other course, more than 9 unread posts')
-    await userEvent.click(screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ }))
-    expect(screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ })).toHaveAttribute(
+    await userEvent.click(screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ }))
+    expect(screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     )

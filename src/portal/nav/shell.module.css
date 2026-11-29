@@ -15,7 +15,16 @@
   transform: none;
 }
 
+/* How far the sidebar is folded: 0 open, 1 folded. The rail's width and the space covers' corners read this one value, so they move together, in a transition and under a drag. A browser without @property switches both at once. */
+@property --rail-fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .shell {
+  --rail-fold: 0;
+  transition: --rail-fold var(--portal-duration) var(--ease-standard);
   /* A public header can leave an inline value on the root after navigation. */
   --site-header-height: 0px;
   --portal-sticky-inset: var(--space-4);
@@ -25,31 +34,44 @@
   background: var(--surface-muted);
 }
 
-.rail {
+/* The rail stays on screen inside this slot. The slot, not the rail, is the fold tab's containing block, so the rail's clip leaves the tab alone. */
+.railSlot {
   position: sticky;
   inset-block-start: 0;
+  z-index: 20;
+  align-self: start;
+  block-size: 100dvh;
+}
+
+.rail {
+  /* WARNING: rail-drag.ts reads these two widths. */
+  --rail-open: 16rem;
+  --rail-folded: 5rem;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  inline-size: 16rem;
-  block-size: 100dvh;
+  inline-size: calc(var(--rail-open) + (var(--rail-folded) - var(--rail-open)) * var(--rail-fold));
+  block-size: 100%;
   min-inline-size: 0;
   padding: var(--space-3);
   /* The nav scrolls between the fixed brand and footer. */
   overflow: hidden;
-  transition: inline-size var(--portal-duration) var(--ease-standard);
 }
 
 /* Folded: a column of icons and round covers; names stay as hidden text and tooltips. */
-.shell:has(.sidebar[data-folded]) .rail {
-  inline-size: 5rem;
+.shell:has(.sidebar[data-folded]) {
+  --rail-fold: 1;
+}
+
+/* A drag, and the spring after it, set the progress by hand. */
+.shell[data-sizing] {
+  transition: none;
 }
 
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   min-inline-size: 0;
 }
 
@@ -59,7 +81,8 @@
   gap: var(--space-2);
   min-inline-size: 0;
   min-block-size: 44px;
-  padding-inline: var(--space-1);
+  /* Centres the 19px logo in the folded rail, so it holds its place when the rail folds. */
+  padding-inline: 1.125rem;
   border-radius: var(--radius-control);
   color: var(--foreground);
 }
@@ -220,8 +243,8 @@
 
 .main {
   min-inline-size: 0;
+  /* The fold tab crosses this gap, so it starts at the page edge. */
   margin: var(--space-2);
-  margin-inline-start: 0;
   padding: var(--space-6);
   padding-block-end: calc(var(--space-6) + var(--pending-bar-block-size, 0px));
   border-radius: var(--radius-surface);
@@ -243,35 +266,80 @@
   min-inline-size: 0;
 }
 
-.top .fold {
-  display: inline-grid;
-  place-items: center;
+/* A tab of the rail's ground on the rail edge, centred on the viewport. The button is the 44px hit area; 10px of it reaches back into the rail's padding. */
+.fold {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% - 10px);
+  z-index: 1;
+  display: block;
   inline-size: 44px;
-  min-inline-size: 44px;
   block-size: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
+  background: none;
   color: var(--text-secondary);
   cursor: pointer;
+  touch-action: none;
+  translate: 0 -50%;
 }
 
-.top .fold:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-  color: var(--foreground);
+.fold:focus-visible {
+  outline: none;
 }
 
-.chevron {
-  transition: rotate var(--portal-duration) var(--ease-standard);
+.foldTab {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 10px;
+  inline-size: 20px;
+  border-radius: 12px;
 }
 
-:global([dir='rtl']) .chevron {
+.fold:focus-visible .foldTab {
+  outline: 2px solid var(--focus-outline, var(--foreground));
+  outline-offset: 2px;
+}
+
+.foldTab > svg {
+  display: block;
+  fill: var(--surface-muted);
+}
+
+/* The part of the tab over the page: the chevron centres in it by layout. */
+.foldIcon {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 12px;
+}
+
+:global([dir='rtl']) .fold svg {
   scale: -1 1;
 }
 
-.shell:has(.sidebar[data-folded]) .chevron {
-  rotate: 180deg;
+@media (hover: hover) {
+  .fold:hover {
+    color: var(--foreground);
+  }
+}
+
+@media (forced-colors: active) {
+  .foldTab > svg {
+    stroke: CanvasText;
+  }
+}
+
+/* The rail edge drags too: a strip across the gap, for pointers only. */
+.railEdge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
 }
 
 .sidebar[data-folded] .label,
@@ -284,13 +352,20 @@
   white-space: nowrap;
 }
 
-.sidebar[data-folded] .cover {
-  overflow: visible;
-  border-radius: var(--radius-pill);
+/* The rounded square turns into a circle as the rail folds. The clamp holds both ends while a drag stretches past them. */
+.sidebar .cover {
+  --cover-fold: clamp(0, var(--rail-fold), 1);
+  border-radius: calc(
+    var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
+  );
 }
 
-.sidebar[data-folded] .cover img {
-  border-radius: var(--radius-pill);
+.sidebar .cover img {
+  border-radius: inherit;
+}
+
+.sidebar[data-folded] .cover {
+  overflow: visible;
 }
 
 .sidebar[data-folded] .count {
@@ -421,10 +496,11 @@
 }
 
 .cover {
+  --cover-size: 40px;
   position: relative;
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--cover-size);
+  block-size: var(--cover-size);
   overflow: hidden;
   border-radius: var(--radius-inner);
   background: var(--surface-muted);
@@ -597,7 +673,6 @@
 
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
-  .shell:has(.sidebar[data-folded]) .top,
   .shell:has(.sidebar[data-folded]) .tools {
     flex-direction: column;
   }
@@ -682,9 +757,17 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  .railSlot {
+    position: static;
+    block-size: auto;
+  }
+
+  .brand {
+    padding-inline: var(--space-1);
+  }
+
   /* The rail is only the phone header here: it takes the full width, folded or not. */
-  .rail,
-  .shell:has(.sidebar[data-folded]) .rail {
+  .rail {
     position: static;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -700,7 +783,8 @@
   .wordmark,
   .nextCard,
   .account,
-  .top .fold {
+  .fold,
+  .railEdge {
     display: none;
   }
 

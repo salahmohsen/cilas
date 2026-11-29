@@ -1773,10 +1773,10 @@
       "height": "Sheet at {percent} percent height"
     },
     "fold": {
-      "fold": "Fold sidebar",
-      "unfold": "Unfold sidebar",
-      "folded": "Sidebar folded",
-      "unfolded": "Sidebar unfolded"
+      "fold": "Collapse sidebar",
+      "unfold": "Expand sidebar",
+      "folded": "Sidebar collapsed",
+      "unfolded": "Sidebar expanded"
     },
     "status": {
       "draft": "Draft",

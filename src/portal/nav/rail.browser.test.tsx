@@ -1,0 +1,290 @@
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+
+import '../../components/arc/foundation.css'
+import '../theme/tokens.css'
+import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { emulateMedia } from '../../../testing/media.test-utils'
+import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-utils'
+import { centerOf, mouse } from '../../../testing/pointer.test-utils'
+import { LiveRegion } from '../feedback/announce'
+import { FoldProvider } from './fold-state'
+import type { PortalNavItem } from './portal-nav'
+import { Rail } from './rail'
+import styles from './shell.module.css'
+import { Sidebar } from './sidebar'
+import { spaceRow } from './space-link.test-utils'
+
+const HOME: PortalNavItem = {
+  key: 'home',
+  labelKey: 'nav.home',
+  group: 'top',
+  href: '/spaces',
+  icon: 'home',
+  external: false,
+}
+
+const OPEN = 256
+const FOLDED = 80
+
+const LANGUAGES = [
+  { locale: 'en', dir: 'ltr', toward: -1 },
+  { locale: 'ar', dir: 'rtl', toward: 1 },
+] as const
+
+type Language = (typeof LANGUAGES)[number]
+
+const renderShell = ({ locale, dir }: Language, folded = false) => {
+  document.documentElement.dir = dir
+  return renderWithBrowserNavigation(
+    <IntlProvider locale={locale}>
+      <LiveRegion />
+      <FoldProvider folded={folded} accountId={7}>
+        <div className={styles.shell} data-page="spaces" data-portal-shell>
+          <Rail
+            brand={
+              <a href="#brand" className={styles.brand}>
+                CILAS
+              </a>
+            }
+          >
+            <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
+          </Rail>
+          <main className={styles.main}>
+            <h1>Home</h1>
+          </main>
+        </div>
+      </FoldProvider>
+    </IntlProvider>,
+  )
+}
+
+const tab = () => document.querySelector<HTMLElement>('[data-portal-fold]')!
+const edge = () => document.querySelector<HTMLElement>('[data-portal-rail-edge]')!
+const rail = () => document.querySelector<HTMLElement>('[data-portal-rail]')!
+const railWidth = () => rail().getBoundingClientRect().width
+const expanded = () => tab().getAttribute('aria-expanded')
+
+const shell = () => document.querySelector<HTMLElement>('[data-portal-shell]')!
+const handSet = () => shell().style.getPropertyValue('--rail-fold')
+const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
+const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
+
+const ROUNDED = 8
+const CIRCLE = 20
+
+const settled = (width: number) =>
+  waitFor(
+    () => {
+      expect(railWidth()).toBeCloseTo(width, 0)
+      expect(handSet()).toBe('')
+      expect(shell().getAnimations()).toHaveLength(0)
+    },
+    { timeout: 5000 },
+  )
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
+
+const dragBy = async (target: Element, dx: number, { flick = false, release = true } = {}) => {
+  const start = centerOf(target)
+  const since = Date.now()
+  await mouse.down(start, since)
+  for (let step = 1; step <= 4; step++)
+    await mouse.move({ x: start.x + (dx * step) / 4, y: start.y }, since + step * 8)
+  const end = { x: start.x + dx, y: start.y }
+  const letGo = since + (flick ? 40 : 300)
+  if (!flick) await mouse.move(end, letGo - 10)
+  await frame()
+  if (release) await mouse.up(end, letGo)
+  return end
+}
+
+const clearCookies = () => {
+  for (const pair of document.cookie.split(';')) {
+    const name = pair.split('=')[0]!.trim()
+    if (name) document.cookie = `${name}=; Path=/; Max-Age=0`
+  }
+}
+
+beforeEach(async () => {
+  await emulatePlatform('Linux')
+  await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+  await page.viewport(1200, 700)
+})
+
+afterEach(async () => {
+  cleanup()
+  clearCookies()
+  document.documentElement.removeAttribute('dir')
+  await resetPlatform()
+})
+
+describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
+  const { locale, toward } = language
+  const words = messagesOf[locale].Portal.fold
+
+  it('sits outside the rail on its edge, centred on the viewport, with a 44px target', async () => {
+    renderShell(language)
+    const box = tab().getBoundingClientRect()
+    expect(box.width).toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, 0)
+    const shape = tab().querySelector('svg')!.getBoundingClientRect()
+    const side = rail().getBoundingClientRect()
+    expect(shape.width).toBe(20)
+    if (toward < 0) expect(shape.left).toBeCloseTo(side.right, 0)
+    else expect(shape.right).toBeCloseTo(side.left, 0)
+    const main = document.querySelector('main')!.getBoundingClientRect()
+    expect(toward < 0 ? main.left - side.right : side.left - main.right).toBeCloseTo(8, 0)
+    const visible = { x: shape.left + shape.width / 2, y: shape.top + shape.height / 2 }
+    expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
+  })
+
+  it('leaves the brand row with no button', () => {
+    renderShell(language)
+    expect(document.querySelector('[data-portal-brand-row] button')).toBeNull()
+  })
+
+  it('a click toggles, writes the cookie, announces, and moves the tab with the edge', async () => {
+    renderShell(language)
+    const before = tab().getBoundingClientRect().left
+    await userEvent.click(tab())
+    expect(expanded()).toBe('false')
+    expect(tab()).toHaveAccessibleName(words.unfold)
+    expect(document.cookie).toContain('portal-folded-7=1')
+    await waitFor(() =>
+      expect(document.querySelector('[data-portal-live]')).toHaveTextContent(words.folded),
+    )
+    await settled(FOLDED)
+    expect(tab().getBoundingClientRect().left - before).toBeCloseTo((OPEN - FOLDED) * toward, 0)
+  })
+
+  it('keeps the logo and the nav icon where they are across a fold', async () => {
+    renderShell(language)
+    const marks = () =>
+      [
+        document.querySelector('[data-portal-brand-row] a')!,
+        screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home }).firstElementChild!,
+      ].map((element) => {
+        const box = element.getBoundingClientRect()
+        return toward < 0 ? box.left : box.right
+      })
+    const open = marks()
+    await userEvent.click(tab())
+    await settled(FOLDED)
+    expect(marks()).toEqual(open)
+  })
+
+  it('follows the pointer one to one while dragged', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it('resists past its widest', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), -100 * toward, { release: false })
+    expect(railWidth()).toBeGreaterThan(OPEN)
+    expect(railWidth()).toBeLessThan(OPEN + 44)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
+  it.each([
+    ['the tab', tab],
+    ['the rail edge', edge],
+  ])('a drag of %s past the middle folds, and back past it unfolds', async (_name, handle) => {
+    renderShell(language)
+    await dragBy(handle(), 120 * toward)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+    expect(document.cookie).toContain('portal-folded-7=1')
+    await dragBy(handle(), -120 * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+    expect(document.cookie).not.toContain('portal-folded-7')
+  })
+
+  it('a short slow drag springs back', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+  })
+
+  it('a short flick decides', async () => {
+    renderShell(language)
+    await dragBy(tab(), 40 * toward, { flick: true })
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+  })
+
+  it('a press on the rail edge with no movement toggles', async () => {
+    renderShell(language)
+    const point = centerOf(edge())
+    await mouse.down({ ...point, y: 40 })
+    await mouse.up({ ...point, y: 40 })
+    await waitFor(() => expect(expanded()).toBe('false'))
+  })
+
+  it('with reduced motion, letting go snaps at once', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    expect(handSet()).toBe('')
+    expect(railWidth()).toBe(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+  })
+
+  it('turns the space cover from a rounded square into a circle with the fold', async () => {
+    renderShell(language)
+    expect(radiusOf(cover())).toBe(ROUNDED)
+    await userEvent.click(tab())
+    await waitFor(() => {
+      expect(radiusOf(cover())).toBeGreaterThan(ROUNDED)
+      expect(radiusOf(cover())).toBeLessThan(CIRCLE)
+    })
+    await settled(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+    expect(radiusOf(cover().querySelector('img') ?? cover())).toBe(CIRCLE)
+  })
+
+  it('keeps the cover’s corners in step with the dragged edge', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 88 * toward, { release: false })
+    expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo((ROUNDED + CIRCLE) / 2, 0)
+    await mouse.up(end)
+  })
+
+  it('with reduced motion, a click changes width and corners at once', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await userEvent.click(tab())
+    await frame()
+    expect(railWidth()).toBe(FOLDED)
+    expect(radiusOf(cover())).toBe(CIRCLE)
+  })
+
+  it('the fold key still works after a drag', async () => {
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    await settled(FOLDED)
+    tab().blur()
+    await userEvent.keyboard('{Control>}\\{/Control}')
+    await waitFor(() => expect(expanded()).toBe('true'))
+  })
+
+  it('a keyboard press after a drag still toggles', async () => {
+    renderShell(language)
+    await dragBy(tab(), 120 * toward)
+    await settled(FOLDED)
+    tab().focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(expanded()).toBe('true'))
+  })
+})

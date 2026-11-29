@@ -10,15 +10,23 @@ const frameOffset = () => {
   }
 }
 
-const send = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number) => {
+type Point = { x: number; y: number }
+
+const send = (
+  type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
+  { x, y }: Point,
+  at?: number,
+) => {
   const offset = frameOffset()
   return cdp().send('Input.dispatchMouseEvent', {
     type,
     x: x * offset.scale + offset.x,
     y: y * offset.scale + offset.y,
-    button: type === 'mouseMoved' ? 'none' : 'left',
+    // WARNING: a move that names no button makes Chrome drop the pointer capture of a held drag.
+    button: 'left',
     buttons: type === 'mouseReleased' ? 0 : 1,
     clickCount: type === 'mouseMoved' ? 0 : 1,
+    ...(at === undefined ? {} : { timestamp: at / 1000 }),
   })
 }
 
@@ -27,10 +35,11 @@ export const centerOf = (element: Element) => {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
 }
 
+/** `at` dates the event in epoch ms, so a gesture's speed does not depend on how busy the machine is. */
 export const mouse = {
-  down: (point: { x: number; y: number }) => send('mousePressed', point.x, point.y),
-  move: (point: { x: number; y: number }) => send('mouseMoved', point.x, point.y),
-  up: (point: { x: number; y: number }) => send('mouseReleased', point.x, point.y),
+  down: (point: Point, at?: number) => send('mousePressed', point, at),
+  move: (point: Point, at?: number) => send('mouseMoved', point, at),
+  up: (point: Point, at?: number) => send('mouseReleased', point, at),
 }
 
 export const visibleCenterOf = (element: Element) => {

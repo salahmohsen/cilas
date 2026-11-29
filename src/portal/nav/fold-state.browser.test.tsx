@@ -28,7 +28,9 @@ const renderFold = (locale: 'en' | 'ar' = 'en') =>
       <LiveRegion />
       <FoldProvider folded={false} accountId={7}>
         <div data-page="spaces">
-          <FoldButton />
+          <div style={{ position: 'relative', inlineSize: 300, blockSize: 100 }}>
+            <FoldButton />
+          </div>
           <input aria-label="probe" />
           <Sidebar items={[]} spaces={[]} />
         </div>
@@ -36,7 +38,7 @@ const renderFold = (locale: 'en' | 'ar' = 'en') =>
     </IntlProvider>,
   )
 
-const fold = () => screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ })
+const fold = () => screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
 const arabicFold = () => screen.getByRole('button', { name: messagesOf.ar.Portal.fold.fold })
 const region = () => document.querySelector('[data-portal-live]')!
 const sidebar = () => document.querySelector('nav')!.parentElement!
@@ -61,11 +63,11 @@ describe('FoldProvider', () => {
     expect(fold()).toHaveAttribute('aria-expanded', 'false')
     expect(sidebar()).toHaveAttribute('data-folded')
     expect(document.cookie).toContain('portal-folded-7=1')
-    await waitFor(() => expect(region()).toHaveTextContent('Sidebar folded'))
+    await waitFor(() => expect(region()).toHaveTextContent('Sidebar collapsed'))
     await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'true')
     expect(document.cookie).not.toContain('portal-folded-7')
-    await waitFor(() => expect(region()).toHaveTextContent('Sidebar unfolded'))
+    await waitFor(() => expect(region()).toHaveTextContent('Sidebar expanded'))
   })
 
   it('on an Apple keyboard Command folds and Ctrl does not', async () => {
@@ -95,15 +97,6 @@ describe('FoldProvider', () => {
     expect(fold()).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('a click folds and announces nothing', async () => {
-    await page.viewport(1440, 800)
-    renderFold()
-    await userEvent.click(fold())
-    expect(fold()).toHaveAttribute('aria-expanded', 'false')
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    expect(region()).toHaveTextContent('')
-  })
-
   it.each([
     ['Linux', 'Control+\\'],
     ['macOS', 'Meta+\\'],
@@ -116,7 +109,7 @@ describe('FoldProvider', () => {
   })
 
   it.each([
-    ['en', 'ltr', 'Fold sidebar'],
+    ['en', 'ltr', 'Collapse sidebar'],
     ['ar', 'rtl', messagesOf.ar.Portal.fold.fold],
   ] as const)('the tooltip is the label and its caps alone (%s)', async (locale, dir, label) => {
     await page.viewport(1440, 800)
@@ -137,6 +130,6 @@ describe('FoldProvider', () => {
     renderFold()
     document.body.focus()
     await userEvent.keyboard(FOLD_KEYS)
-    expect(fold()).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('[data-portal-fold]')).toHaveAttribute('aria-expanded', 'true')
   })
 })

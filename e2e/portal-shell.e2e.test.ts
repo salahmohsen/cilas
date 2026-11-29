@@ -479,8 +479,8 @@ test.describe('portal shell', () => {
         await expect(foldButton(page)).toHaveAttribute('aria-expanded', 'false')
         expect(
           await page
-            .locator('[data-portal-rail]')
-            .evaluate((rail) => rail.getAnimations({ subtree: true }).length),
+            .locator('[data-portal-shell]')
+            .evaluate((shell) => shell.getAnimations({ subtree: true }).length),
         ).toBe(0)
       } finally {
         await context.close()
@@ -560,13 +560,16 @@ test.describe('portal shell', () => {
     for (const locale of LOCALES) {
       const portal = MESSAGES[locale].Portal
 
-      test(`the trigger is at the inline end of the brand row (${locale})`, async ({ browser }) => {
+      test(`the trigger is a tab on the rail edge, outside the brand row (${locale})`, async ({
+        browser,
+      }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
           await page.goto(localePath('/en/spaces', locale))
           const button = foldIn(page)
           await expect(button).toHaveCount(1)
           await expect(page.locator('main [data-portal-fold]')).toHaveCount(0)
           await expect(page.locator('main > :first-child')).toHaveAttribute('id', 'main')
+          await expect(page.locator('[data-portal-brand-row] button')).toHaveCount(0)
           await expect(button).toHaveAccessibleName(portal.fold.fold)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await expect(button).toHaveAttribute('aria-keyshortcuts', FOLD_ARIA_KEY)
@@ -577,16 +580,22 @@ test.describe('portal shell', () => {
               target,
             ),
           ).toBe(true)
-          const row = (await page.locator('[data-portal-rail] header').boundingBox())!
+          const edgeOf = async () => {
+            const rail = (await page.locator('[data-portal-rail]').boundingBox())!
+            const shape = (await button.locator('svg').first().boundingBox())!
+            return locale === 'en'
+              ? shape.x - (rail.x + rail.width)
+              : rail.x - (shape.x + shape.width)
+          }
+          expect(Math.abs(await edgeOf())).toBeLessThanOrEqual(1)
           const box = (await button.boundingBox())!
-          if (locale === 'en')
-            expect(Math.abs(box.x + box.width - (row.x + row.width))).toBeLessThanOrEqual(1)
-          else expect(Math.abs(box.x - row.x)).toBeLessThanOrEqual(1)
+          expect(Math.abs(box.y + box.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(1)
           await button.hover()
           await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.fold} Ctrl\\`)
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           await expect(button).toHaveAccessibleName(portal.fold.unfold)
+          await expect.poll(edgeOf).toBeLessThanOrEqual(1)
           await button.blur()
           await button.focus()
           await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.unfold} Ctrl\\`)
@@ -642,7 +651,7 @@ test.describe('portal shell', () => {
         })
       })
 
-      test(`the key announces, the click does not (${locale})`, async ({ browser }) => {
+      test(`the key and the click both announce (${locale})`, async ({ browser }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
           await page.goto(localePath('/en/spaces', locale))
           await focusMain(page)
@@ -656,9 +665,10 @@ test.describe('portal shell', () => {
           const button = foldIn(page)
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
-          await expect(live(page)).toHaveText('')
+          await expect(live(page)).toHaveText(portal.fold.folded)
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'true')
+          await expect(live(page)).toHaveText(portal.fold.unfolded)
         })
       })
 
@@ -742,8 +752,8 @@ test.describe('portal shell', () => {
               await expect
                 .poll(() =>
                   page
-                    .locator('[data-portal-rail]')
-                    .evaluate((rail) => rail.getAnimations({ subtree: true }).length),
+                    .locator('[data-portal-shell]')
+                    .evaluate((shell) => shell.getAnimations({ subtree: true }).length),
                 )
                 .toBe(0)
               await region(page, locale).evaluate((el) => el.scrollTo({ top: 0 }))
@@ -1347,6 +1357,7 @@ test.describe('portal shell', () => {
           chevron[locale] = await page
             .locator('[data-portal-rail] header [data-portal-fold]')
             .locator('svg')
+            .last()
             .evaluate((svg) => `${getComputedStyle(svg).transform} ${getComputedStyle(svg).scale}`)
         })
       expect(chevron.ar).not.toBe(chevron.en)

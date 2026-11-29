@@ -27,8 +27,8 @@ export const useFold = (): Fold => {
 /**
  * Owns whether the sidebar is folded (the server reads the cookie, so the
  * first paint is right) and the fold key, which folds from anywhere on the
- * page that is not a text field, menu or dialog. Only the key announces:
- * a click changes `aria-expanded`, which a screen reader already reads.
+ * page that is not a text field, menu or dialog. A click, a drag and the key
+ * all go through `toggle`, so each writes the cookie and announces.
  */
 export function FoldProvider({
   folded: foldedAtLoad,
@@ -45,6 +45,7 @@ export function FoldProvider({
   const toggle = () => {
     writeFold(accountId, !folded)
     setFolded(!folded)
+    announce(t(folded ? 'fold.unfolded' : 'fold.folded'))
   }
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const context = {
@@ -55,7 +56,6 @@ export function FoldProvider({
     if (!isFoldKey(event, context)) return
     event.preventDefault()
     toggle()
-    announce(t(folded ? 'fold.unfolded' : 'fold.folded'))
   })
 
   useEffect(() => {
