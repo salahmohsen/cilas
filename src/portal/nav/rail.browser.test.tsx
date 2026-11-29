@@ -483,6 +483,22 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await settled(OPEN)
   })
 
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('%s on the fold button waits while the pointer holds the rail', async (_name, keys) => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    tab().focus()
+    await userEvent.keyboard(keys)
+    await frame()
+    expect(expanded()).toBe('true')
+    expect(moving()).toBe('drag')
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+  })
+
   it('the fold key still works after a drag', async () => {
     renderShell(language)
     await dragBy(tab(), 120 * toward)

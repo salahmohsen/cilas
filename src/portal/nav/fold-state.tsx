@@ -26,12 +26,15 @@ type Fold = {
   moving: FoldMoving | null
   /** Folded and still: the only time the rail takes its folded layout, with its words out of sight. */
   restingFolded: boolean
-  /** `velocity` is the pointer's, in progress per second, when a drag ends in a toggle. */
-  toggle: (velocity?: number) => void
+  /** A click or the fold key. It does nothing while a drag holds the rail. */
+  toggle: () => void
   /** Hands `progress` to the pointer. */
   drag: () => void
-  /** Springs back to the state as it is: after a drag that did not change it, or a press that stopped a spring. */
-  settle: (velocity?: number) => void
+  /**
+   * The pointer lets go: springs to `to`, folding or unfolding when that is a change. `velocity` is the pointer's, in
+   * progress per second. Also puts a spring back after a press that stopped it.
+   */
+  release: (to: boolean, velocity?: number) => void
 }
 
 const FoldContext = createContext<Fold | null>(null)
@@ -46,8 +49,9 @@ export const useFold = (): Fold => {
 /**
  * Owns whether the sidebar is folded (the server reads the cookie, so the
  * first paint is right) and the fold key, which folds from anywhere on the
- * page that is not a text field, menu or dialog. A click, a drag and the key
- * all go through `toggle`, so each writes the cookie and announces.
+ * page that is not a text field, menu or dialog. A click and the key go through
+ * `toggle`, which ends in `release` as a drag does, so each change writes the
+ * cookie and announces.
  */
 export function FoldProvider({
   folded: foldedAtLoad,
@@ -72,17 +76,23 @@ export function FoldProvider({
     setMoving(to ? 'closing' : 'opening')
     springFold(progress, to, velocity, () => setMoving(null))
   }
-  const toggle = (velocity = progress.getVelocity()) => {
-    writeFold(accountId, !folded)
-    setFolded(!folded)
-    announce(t(folded ? 'fold.unfolded' : 'fold.folded'))
-    glide(!folded, velocity)
+  const release = (to: boolean, velocity = 0) => {
+    if (to !== folded) {
+      writeFold(accountId, to)
+      setFolded(to)
+      announce(t(to ? 'fold.folded' : 'fold.unfolded'))
+    }
+    glide(to, velocity)
+  }
+  const toggle = () => {
+    // WARNING: while a drag holds the rail, only its release may start a spring, or two writers fight over it.
+    if (moving === 'drag') return
+    release(!folded, progress.getVelocity())
   }
   const drag = () => {
     progress.stop()
     setMoving('drag')
   }
-  const settle = (velocity = 0) => glide(folded, velocity)
   useEffect(() => () => progress.stop(), [progress])
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const context = {
@@ -92,8 +102,6 @@ export function FoldProvider({
     }
     if (!isFoldKey(event, context)) return
     event.preventDefault()
-    // WARNING: while a drag holds the rail, only its release may start a spring, or two writers fight over it.
-    if (moving === 'drag') return
     toggle()
   })
 
@@ -105,7 +113,7 @@ export function FoldProvider({
 
   const restingFolded = folded && moving === null
   return (
-    <FoldContext value={{ folded, progress, moving, restingFolded, toggle, drag, settle }}>
+    <FoldContext value={{ folded, progress, moving, restingFolded, toggle, drag, release }}>
       {children}
     </FoldContext>
   )

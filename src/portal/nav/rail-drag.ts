@@ -39,11 +39,11 @@ const progressAt = (width: number, { folded, open }: Widths) => (open - width) /
 /**
  * Drags the rail edge 1:1 between its two widths, with Arc ResizablePanels'
  * resistance and flick. It has no free width: letting go springs to an end,
- * with the pointer's velocity, and folds or unfolds through the same `toggle`
- * as a click and the fold key.
+ * with the pointer's velocity, and folds or unfolds as a click and the fold key
+ * do.
  */
 export function useRailDrag() {
-  const { folded, progress, toggle, drag: takeOver, settle } = useFold()
+  const { folded, progress, drag: takeOver, release } = useFold()
   const drag = useRef<Drag | null>(null)
   const dragged = useRef(false)
 
@@ -91,14 +91,12 @@ export function useRailDrag() {
     drag.current = null
     const { widths, direction } = current
     if (!current.moved) {
-      if (current.stopped) settle()
+      if (current.stopped) release(folded)
       return !cancelled
     }
     const velocity = cancelled ? 0 : velocityOf(current.samples, event.timeStamp) * direction
     const next = cancelled ? folded : snapsFolded(widthAt(current, event.clientX), velocity, widths)
-    const speed = -velocity / (widths.open - widths.folded)
-    if (next === folded) settle(speed)
-    else toggle(speed)
+    release(next, -velocity / (widths.open - widths.folded))
     return false
   }
 
