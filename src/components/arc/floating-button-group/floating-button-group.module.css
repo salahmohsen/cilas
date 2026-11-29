@@ -197,11 +197,6 @@
   gap: var(--space-3);
   white-space: nowrap;
 }
-.kbd {
-  font: inherit;
-  color: color-mix(in oklab, var(--background) 58%, var(--foreground));
-  font-variant-numeric: tabular-nums;
-}
 
 /* Side tooltips for a column match the library tooltip, rising a few pixels away from the rail instead of up. */
 .sideTip {

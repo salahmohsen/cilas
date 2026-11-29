@@ -130,6 +130,7 @@ export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
   return (
     <kbd
       ref={ref}
+      dir="ltr"
       {...props}
       className={[styles.kbd, className].filter(Boolean).join(' ')}
       data-size={size}

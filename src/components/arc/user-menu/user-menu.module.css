@@ -354,23 +354,7 @@
 }
 
 .keys {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 1px;
-  margin-left: auto;
-  color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  letter-spacing: 0;
-  opacity: 0.8;
-  font-variant-numeric: tabular-nums;
-}
-.key {
-  display: inline-block;
-  min-width: 1.05em;
-  font: inherit;
-  text-align: center;
+  margin-inline-start: auto;
 }
 
 .row {

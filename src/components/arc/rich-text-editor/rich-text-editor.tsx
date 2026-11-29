@@ -42,6 +42,8 @@ import {
   Unlink,
 } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
+import { ShortcutKeys } from '../kbd/kbd'
+import { Tooltip } from '../tooltip/tooltip'
 import styles from './rich-text-editor.module.css'
 import {
   GLIDE,
@@ -1103,17 +1105,29 @@ function ToolButton({
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      className={styles.tool}
-      aria-label={label}
-      aria-pressed={pressed}
-      title={shortcut ? `${label} (${shortcut})` : label}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onPress}
+    <Tooltip
+      content={
+        shortcut ? (
+          <span className={styles.toolTip}>
+            {label}
+            <ShortcutKeys shortcut={shortcut} size="sm" />
+          </span>
+        ) : (
+          label
+        )
+      }
     >
-      {children}
-    </button>
+      <button
+        type="button"
+        className={styles.tool}
+        aria-label={label}
+        aria-pressed={pressed}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onPress}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
 }
 
@@ -2344,7 +2358,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Bold"
                         pressed={formats.bold}
-                        shortcut="⌘B"
+                        shortcut="mod+b"
                         onPress={() => toggleMark('bold')}
                       >
                         <Bold {...icon} />
@@ -2352,7 +2366,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Italic"
                         pressed={formats.italic}
-                        shortcut="⌘I"
+                        shortcut="mod+i"
                         onPress={() => toggleMark('italic')}
                       >
                         <Italic {...icon} />
@@ -2360,7 +2374,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Strikethrough"
                         pressed={formats.strike}
-                        shortcut="⌘⇧X"
+                        shortcut="mod+shift+x"
                         onPress={() => toggleMark('strike')}
                       >
                         <Strikethrough {...icon} />
@@ -2368,7 +2382,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label="Inline code"
                         pressed={formats.code}
-                        shortcut="⌘E"
+                        shortcut="mod+e"
                         onPress={() => toggleMark('code')}
                       >
                         <Code {...icon} />
@@ -2376,7 +2390,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                       <ToolButton
                         label={formats.link ? 'Edit link' : 'Link'}
                         pressed={!!formats.link}
-                        shortcut="⌘K"
+                        shortcut="mod+k"
                         onPress={openLink}
                       >
                         <Link {...icon} />

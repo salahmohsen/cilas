@@ -19,6 +19,7 @@ import { ChevronDown, LoaderCircle, LogOut, Monitor, Moon, Sun, SunMoon } from '
 import { motionTokens } from '../lib/motion-tokens'
 import { ArcImage } from '../lib/arc-provider'
 import { ToastLayer } from '../toast-stack/toast-stack'
+import { Kbd, KbdGroup } from '../kbd/kbd'
 import styles from './user-menu.module.css'
 
 export type UserStatus = 'available' | 'busy' | 'away'
@@ -265,13 +266,13 @@ function Rise({ text, reduced }: { text: string; reduced: boolean }) {
 
 function Keys({ keys }: { keys: string[] }) {
   return (
-    <kbd className={styles.keys} aria-hidden="true">
+    <KbdGroup className={styles.keys} aria-hidden="true">
       {keys.map((key, index) => (
-        <kbd key={`${key}-${index}`} className={styles.key}>
+        <Kbd key={`${key}-${index}`} size="sm">
           {key}
-        </kbd>
+        </Kbd>
       ))}
-    </kbd>
+    </KbdGroup>
   )
 }
 

@@ -14,7 +14,7 @@ export interface RichFieldProps extends Omit<
   'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-invalid' | 'aria-required' | 'id'
 > {
   label: string
-  description?: string
+  description?: ReactNode
   error?: string
   /** A live count such as "120 of 500", read with the field. */
   counter?: ReactNode
