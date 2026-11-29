@@ -285,9 +285,10 @@
 
 .foldTab {
   position: absolute;
-  inset-block: 0;
+  inset-block-start: 8px;
   inset-inline-start: 10px;
-  inline-size: 20px;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 12px;
 }
 
@@ -308,7 +309,7 @@
   inset-inline-start: 8px;
   display: grid;
   place-items: center;
-  inline-size: 12px;
+  inline-size: 20px;
 }
 
 :global([dir='rtl']) .fold svg {

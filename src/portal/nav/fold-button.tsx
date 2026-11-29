@@ -17,9 +17,12 @@ import styles from './shell.module.css'
 export const foldButton = (): HTMLElement | null =>
   document.querySelector<HTMLElement>('[data-portal-fold]')
 
-/** The rail's own ground, 20 by 44: the first 8px cross the gap to the page, with rounded joins into it. */
+/**
+ * The rail's own ground, 28 by 28: the first 8px cross the gap to the page, with
+ * rounded joins into it, and the part over the page is a 20px square.
+ */
 const TAB_SHAPE =
-  'M0 0 L8 0 A4 4 0 0 0 12 4 L16 4 A4 4 0 0 1 20 8 L20 36 A4 4 0 0 1 16 40 L12 40 A4 4 0 0 0 8 44 L0 44 Z'
+  'M0 0 L8 0 A4 4 0 0 0 12 4 L24 4 A4 4 0 0 1 28 8 L28 20 A4 4 0 0 1 24 24 L12 24 A4 4 0 0 0 8 28 L0 28 Z'
 
 /**
  * Folds and unfolds the sidebar: a tab on the rail edge, and a strip along
@@ -65,7 +68,7 @@ export function FoldButton() {
           }}
         >
           <span className={styles.foldTab}>
-            <svg viewBox="0 0 20 44" width="20" height="44" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
               <path d={TAB_SHAPE} />
             </svg>
             <span className={styles.foldIcon}>

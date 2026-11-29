@@ -133,13 +133,38 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, 0)
     const shape = tab().querySelector('svg')!.getBoundingClientRect()
     const side = rail().getBoundingClientRect()
-    expect(shape.width).toBe(20)
+    expect([shape.width, shape.height]).toEqual([28, 28])
     if (toward < 0) expect(shape.left).toBeCloseTo(side.right, 0)
     else expect(shape.right).toBeCloseTo(side.left, 0)
     const main = document.querySelector('main')!.getBoundingClientRect()
     expect(toward < 0 ? main.left - side.right : side.left - main.right).toBeCloseTo(8, 0)
     const visible = { x: shape.left + shape.width / 2, y: shape.top + shape.height / 2 }
     expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
+  })
+
+  it('draws a square over the page, past the 8px gap, with the chevron in its middle', () => {
+    renderShell(language)
+    const svg = tab().querySelector('svg')!
+    const shape = svg.getBoundingClientRect()
+    const body = {
+      left: toward < 0 ? shape.left + 8 : shape.left,
+      top: shape.top + 4,
+      size: 20,
+    }
+    const filled = (x: number, y: number) =>
+      svg.querySelector('path')!.isPointInFill(new DOMPoint(x, y))
+    expect(
+      [
+        [18, 4.5],
+        [27.5, 14],
+        [18, 23.5],
+        [18, 3.5],
+        [18, 24.5],
+      ].map(([x, y]) => filled(x!, y!)),
+    ).toEqual([true, true, true, false, false])
+    const chevron = tab().querySelectorAll('svg')[1]!.getBoundingClientRect()
+    expect(chevron.left + chevron.width / 2).toBeCloseTo(body.left + body.size / 2, 0)
+    expect(chevron.top + chevron.height / 2).toBeCloseTo(body.top + body.size / 2, 0)
   })
 
   it('rings the visible tab on keyboard focus, not its wider target', async () => {
