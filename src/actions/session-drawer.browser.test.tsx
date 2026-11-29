@@ -594,6 +594,24 @@ describe('the session drawer’s Edit form', () => {
     expect(window.location.search).toBe('')
   })
 
+  it('stays on the view when a save is refused after Cancel left the form', async () => {
+    const answer = deferred()
+    host.save = async () => {
+      await answer.promise
+      return { ok: false, error: { code: 'failed' } }
+    }
+    const dialog = await openForm()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: en.SessionEdit.title }), {
+      target: { value: 'Mine' },
+    })
+    await save(dialog)
+    fireEvent.click(within(dialog).getByRole('button', { name: en.SessionEdit.cancel }))
+    await within(dialog).findByRole('button', { name: en.SessionEdit.edit })
+    await act(async () => answer.resolve())
+    expect(window.location.search).toBe('?open=13')
+    expect(within(dialog).queryByRole('textbox', { name: en.SessionEdit.title })).toBeNull()
+  })
+
   it('keeps the changes on a stale save and offers to reload', async () => {
     host.save = async () => ({
       ok: false,
