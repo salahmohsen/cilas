@@ -116,7 +116,8 @@ describe('FoldProvider', () => {
     document.documentElement.dir = dir
     renderFold(locale)
     await userEvent.hover(locale === 'en' ? fold() : arabicFold())
-    const tooltip = await screen.findByRole('tooltip')
+    const tooltip = await screen.findByRole('tooltip', { hidden: true })
+    expect(locale === 'en' ? fold() : arabicFold()).not.toHaveAttribute('aria-describedby')
     const caps = [...tooltip.querySelectorAll('kbd')]
     expect(caps.map((cap) => cap.textContent)).toEqual(['Ctrl', '\\'])
     expect(caps[0]!.getBoundingClientRect().left).toBeLessThan(

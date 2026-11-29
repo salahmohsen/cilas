@@ -160,6 +160,7 @@ describe('Sidebar', () => {
     await waitFor(() =>
       expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Other course'),
     )
+    expect(space).not.toHaveAttribute('aria-describedby')
     space.blur()
     await waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull())
     await userEvent.hover(screen.getByRole('link', { name: 'Home' }))

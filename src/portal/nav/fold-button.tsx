@@ -43,6 +43,8 @@ export function FoldButton() {
       />
       <Tooltip
         side={isRtl(locale) ? 'left' : 'right'}
+        // The button's name and its aria-keyshortcuts already say both.
+        describes={false}
         content={
           <span className={styles.foldTip}>
             {label} <ShortcutKeys shortcut={FOLD_SHORTCUT} size="sm" />

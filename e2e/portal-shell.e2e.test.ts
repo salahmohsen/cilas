@@ -590,14 +590,18 @@ test.describe('portal shell', () => {
           const box = (await button.boundingBox())!
           expect(Math.abs(box.y + box.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(1)
           await button.hover()
-          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.fold} Ctrl\\`)
+          await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(
+            `${portal.fold.fold} Ctrl\\`,
+          )
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           await expect(button).toHaveAccessibleName(portal.fold.unfold)
           await expect.poll(async () => Math.abs(await edgeOf())).toBeLessThanOrEqual(1)
           await button.blur()
           await button.focus()
-          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.unfold} Ctrl\\`)
+          await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(
+            `${portal.fold.unfold} Ctrl\\`,
+          )
           await page.setViewportSize(PHONE)
           await expect(button).toBeHidden()
         })

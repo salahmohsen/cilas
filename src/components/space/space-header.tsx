@@ -37,12 +37,10 @@ export function SpaceHeader({
       {menu}
       <div className={styles.headBottom}>
         <div className={styles.headTitleRow}>
-          <Tooltip content={<bdi>{title}</bdi>} clippedOnly>
-            <h1 className={styles.headTitle} data-clip>
-              <bdi>{title}</bdi>
-            </h1>
-          </Tooltip>
-          <Tooltip content={status}>
+          <h1 className={styles.headTitle}>
+            <bdi>{title}</bdi>
+          </h1>
+          <Tooltip content={status} describes={false}>
             <span
               className={styles.headStatus}
               role="img"

@@ -44,7 +44,7 @@ export function MembersPanel({
     : members
   return (
     <>
-      <Tooltip content={count}>
+      <Tooltip content={count} describes={false}>
         <button
           ref={button}
           type="button"

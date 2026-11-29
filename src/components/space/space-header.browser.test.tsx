@@ -117,11 +117,12 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
       expect(getComputedStyle(mark, '::before').backgroundColor).toBe(colour)
       expect(mark).toHaveAttribute('tabindex', '0')
       mark.focus()
-      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent(
         archived ? words.archived : words.open,
       )
+      expect(mark).not.toHaveAttribute('aria-describedby')
       mark.blur()
-      await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+      await waitFor(() => expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull())
     },
   )
 
@@ -137,6 +138,17 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(faces).toHaveFocus())
+  })
+
+  it('shows the member count in a tooltip that adds no second announcement', async () => {
+    mount()
+    const faces = screen.getByRole('button', { name: /5|٥/ })
+    faces.focus()
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent(
+      faces.getAttribute('aria-label')!,
+    )
+    expect(faces).not.toHaveAttribute('aria-describedby')
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('offers a member About alone, with no course page and no partners', async () => {
@@ -219,6 +231,16 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     },
   )
 
+  it('on a phone, returns focus to the menu button when the sheet closes with no choice', async () => {
+    await page.viewport(390, 844)
+    mount()
+    await userEvent.click(menuButton())
+    await screen.findByRole('dialog', { name: words.menu })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+    await waitFor(() => expect(menuButton()).toHaveFocus())
+  })
+
   it('on a phone, shows the menu in a sheet and drills in to the partners and back', async () => {
     await page.viewport(390, 844)
     mount({ studyPath: '/en/study/example' })
@@ -251,13 +273,13 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await waitFor(() => expect(header.getBoundingClientRect().height).toBe(320))
   })
 
-  it('cuts a long title after two lines, with the whole title in a tooltip', async () => {
+  it('cuts a long title after two lines, with no tooltip', async () => {
     const long = 'Seeing the unseen in the photographs of everyday life in Cairo '.repeat(4)
     mount({ title: long })
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading.scrollHeight).toBeGreaterThan(heading.clientHeight + 1)
-    await userEvent.hover(heading)
-    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent(long.trim())
+    expect(heading).toHaveTextContent(long.trim())
+    expect(heading).not.toHaveAttribute('data-state')
   })
 
   it('draws one flat layer with more contrast', async () => {
