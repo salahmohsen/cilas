@@ -24,7 +24,6 @@ import {
   useIsPresent,
   useMotionValue,
   useReducedMotion,
-  useTransform,
 } from 'motion/react'
 import type { Variants } from 'motion/react'
 import {
@@ -2185,12 +2184,14 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       tw = useMotionValue(0),
       th = useMotionValue(0)
     const shown = useRef(false)
-    /* Until a face has reported its size the surface has nothing to show, so it stays hidden rather than flashing a 1px dot. */
-    const toolbarVisibility = useTransform(tw, (width) => (width > 0 ? 'visible' : 'hidden'))
+    /* Until a face has reported its size the surface has nothing to show, so it stays hidden rather than flashing a 1px dot.
+       Portal patch: this is React state. A value derived from the width could miss its first change and leave the toolbar hidden. */
+    const [measured, setMeasured] = useState(false)
     const targetSize = useRef({ width: 0, height: 0 })
     const onFaceSize = useCallback(
       (width: number, height: number) => {
         targetSize.current = { width, height }
+        if (width > 0) setMeasured(true)
         if (!shown.current || reduced || tw.get() === 0) {
           tw.jump(width)
           th.jump(height)
@@ -2328,7 +2329,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 top: ty,
                 width: tw,
                 height: th,
-                visibility: toolbarVisibility,
+                visibility: measured ? 'visible' : 'hidden',
                 transformOrigin: bar.below ? '50% 0' : '50% 100%',
               }}
               initial={
