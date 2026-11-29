@@ -1,7 +1,7 @@
 'use client'
 
 import { Languages } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { useMemo } from 'react'
 
@@ -10,6 +10,7 @@ import { menuUser } from '@/components/menu-user'
 import { useOtherLanguage } from '@/components/site-controls'
 import { useSession } from '@/components/use-session'
 import { useRouter } from '@/i18n/navigation'
+import { isRtl } from '@/i18n/routing'
 import { usePortalSignOut } from '@/portal/pending/sign-out'
 
 import { useFold } from './fold-state'
@@ -30,6 +31,7 @@ export function AccountMenu(): React.JSX.Element | null {
   const { other, href } = useOtherLanguage()
   const { theme, setTheme } = useTheme()
   const session = useSession()
+  const locale = useLocale()
   const signOut = usePortalSignOut()
   const { folded } = useFold()
   const user = useMemo(() => (session ? menuUser(session) : null), [session])
@@ -38,6 +40,7 @@ export function AccountMenu(): React.JSX.Element | null {
     <UserMenu
       user={user}
       showName={!folded}
+      nameTooltip={isRtl(locale) ? 'left' : 'right'}
       align="center"
       showTheme
       theme={theme && THEMES.has(theme) ? (theme as ThemePreference) : 'system'}

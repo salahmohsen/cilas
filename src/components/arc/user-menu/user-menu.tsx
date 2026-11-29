@@ -20,6 +20,7 @@ import { motionTokens } from '../lib/motion-tokens'
 import { ArcImage } from '../lib/arc-provider'
 import { ToastLayer } from '../toast-stack/toast-stack'
 import { Kbd, KbdGroup } from '../kbd/kbd'
+import { Tooltip } from '../tooltip/tooltip'
 import styles from './user-menu.module.css'
 
 export type UserStatus = 'available' | 'busy' | 'away'
@@ -84,6 +85,8 @@ export interface UserMenuProps {
   align?: 'start' | 'center' | 'end'
   /** Shows the name and a chevron beside the avatar from 640px up. */
   showName?: boolean
+  /** The side of a tooltip that shows the whole name while the one on the trigger is cut off. None without it. */
+  nameTooltip?: 'left' | 'right'
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -357,6 +360,7 @@ export function UserMenu({
   signOutKeys,
   align = 'end',
   showName = false,
+  nameTooltip,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -860,37 +864,42 @@ export function UserMenu({
     </AnimatePresence>
   )
 
+  const button = (
+    <button
+      ref={setTriggerRef}
+      id={triggerId}
+      type="button"
+      className={[styles.trigger, className].filter(Boolean).join(' ')}
+      data-state={open ? 'open' : 'closed'}
+      data-name={showName || undefined}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={open ? menuId : undefined}
+      aria-label={`${account}, ${user.name}${showStatus ? `, ${statusLabel(status)}` : ''}`}
+      onClick={onTriggerClick}
+      onKeyDown={onTriggerKeyDown}
+    >
+      <Face user={user} status={showStatus ? status : undefined} size="sm" />
+      {showName && (
+        <>
+          <span className={styles.triggerName} dir="auto" data-clip={nameTooltip ? '' : undefined}>
+            {user.name}
+          </span>
+          <ChevronDown className={styles.chevron} size={16} strokeWidth={1.75} aria-hidden="true" />
+        </>
+      )}
+    </button>
+  )
+
   return (
     <span ref={rootRef} className={styles.root}>
-      <button
-        ref={setTriggerRef}
-        id={triggerId}
-        type="button"
-        className={[styles.trigger, className].filter(Boolean).join(' ')}
-        data-state={open ? 'open' : 'closed'}
-        data-name={showName || undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={`${account}, ${user.name}${showStatus ? `, ${statusLabel(status)}` : ''}`}
-        onClick={onTriggerClick}
-        onKeyDown={onTriggerKeyDown}
-      >
-        <Face user={user} status={showStatus ? status : undefined} size="sm" />
-        {showName && (
-          <>
-            <span className={styles.triggerName} dir="auto">
-              {user.name}
-            </span>
-            <ChevronDown
-              className={styles.chevron}
-              size={16}
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </>
-        )}
-      </button>
+      {nameTooltip ? (
+        <Tooltip content={user.name} side={nameTooltip} clippedOnly>
+          {button}
+        </Tooltip>
+      ) : (
+        button
+      )}
       {sheet
         ? createPortal(bottomSheet, document.body)
         : inline

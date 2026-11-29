@@ -26,3 +26,22 @@ describe('UserMenu trigger name', () => {
     expect(first.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right + 1)
   })
 })
+
+describe.each(['ltr', 'rtl'])('UserMenu name tooltip (%s)', (dir) => {
+  const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
+
+  it.each([
+    ['a cut-off name', 'portal-student-account-with-a-long-name@cilas.test', true],
+    ['a name that shows whole', 'Nour', false],
+  ] as const)('shows for %s only when it is cut off', async (_name, name, cut) => {
+    await page.viewport(1440, 800)
+    document.documentElement.setAttribute('dir', dir)
+    render(<UserMenu user={{ name, email: 'a@cilas.test' }} showName nameTooltip="right" />)
+    const trigger = screen.getByRole('button')
+    trigger.focus()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    if (cut) expect(tooltip()).toHaveTextContent(name)
+    else expect(tooltip()).toBeNull()
+    expect(trigger).not.toHaveAttribute('aria-describedby')
+  })
+})
