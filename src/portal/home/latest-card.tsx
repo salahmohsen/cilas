@@ -30,12 +30,14 @@ export function LatestCard({ rows }: { rows: StoredNotification[] }) {
           {openInbox}
         </>
       ) : (
-        <EmptyState
-          title={home('latestEmpty')}
-          description={home('latestEmptyHint')}
-          icon={<Bell width={24} height={24} strokeWidth={1.5} />}
-          action={openInbox}
-        />
+        <div className={styles.free}>
+          <EmptyState
+            title={home('latestEmpty')}
+            description={home('latestEmptyHint')}
+            icon={<Bell width={24} height={24} strokeWidth={1.5} />}
+            action={openInbox}
+          />
+        </div>
       )}
     </section>
   )

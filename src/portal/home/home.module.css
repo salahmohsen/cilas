@@ -64,6 +64,20 @@
   min-inline-size: 0;
 }
 
+/* An empty card's state sits in the middle of the room the card has left, also when a taller neighbour stretches it. */
+.slot > section:has(> .free) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.free {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .heading {
   margin: 0;
   font-size: 17px;

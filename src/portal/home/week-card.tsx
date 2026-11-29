@@ -71,7 +71,6 @@ export function WeekCard({
         { weekday: 'long', day: 'numeric', month: 'long' },
         cairoNoon(date),
       ),
-      empty: t('week.emptyDay'),
       rows: meetings.map(rowOf),
     } satisfies DayView
   })
@@ -92,8 +91,10 @@ export function WeekCard({
       <WeekDays
         days={days}
         today={today}
-        quiet={
-          emptyWeek ? { title: t('week.emptyWeek'), description: t('week.emptyWeekHint') } : null
+        empty={
+          emptyWeek
+            ? { title: t('week.emptyWeek'), description: t('week.emptyWeekHint') }
+            : { title: t('week.emptyDay'), description: t('week.emptyDayHint') }
         }
       />
     </section>

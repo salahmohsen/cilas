@@ -14,6 +14,7 @@ import { LatestCard } from './latest-card'
 import { NeedsCard } from './needs-card'
 import type { NextGroup } from './next-session'
 import { NextSessionCard } from './next-session-card'
+import homeStyles from './home.module.css'
 import { courseMarkOf } from './reach'
 import { SpacesCard } from './spaces-card'
 import { weekAgenda } from './week'
@@ -598,5 +599,25 @@ describe('This week', () => {
     wake('2034-10-14T09:00:00Z')
     expect(pressedDay()).toEqual([dayButtons()[4]])
     expect(currentDay()).toEqual([])
+  })
+})
+
+describe.each(['en', 'ar'] as const)('the empty Home cards (%s)', (locale) => {
+  const words = messagesOf[locale].Portal
+
+  const expectFreeRoom = (title: string) => {
+    const state = screen.getByRole('heading', { level: 3, name: title }).closest('section')!
+    expect(state.parentElement!.className).toBe(homeStyles.free)
+    expect(state.parentElement!.parentElement!.tagName).toBe('SECTION')
+  }
+
+  it('shows Needs you’s empty state there', () => {
+    renderWithIntl(<NeedsCard result={{ rows: [], failed: [] }} />, { locale })
+    expectFreeRoom(words.needs.empty)
+  })
+
+  it('shows Latest’s empty state there', () => {
+    renderWithIntl(<LatestCard rows={[]} />, { locale })
+    expectFreeRoom(words.home.latestEmpty)
   })
 })

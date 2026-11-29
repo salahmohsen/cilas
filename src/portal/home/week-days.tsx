@@ -31,7 +31,6 @@ export type DayView = {
   count: number
   countLabel: string
   listLabel: string
-  empty: string
   rows: RowView[]
 }
 
@@ -67,12 +66,12 @@ function DayCell({ day }: { day: DayView }) {
 export function WeekDays({
   days,
   today,
-  quiet,
+  empty,
 }: {
   days: DayView[]
   today: string
-  /** Said instead of a day's rows when the whole week has none. */
-  quiet: { title: string; description: string } | null
+  /** Said instead of the rows of a day with none: it names the day, or the week when the whole week has none. */
+  empty: { title: string; description: string }
 }) {
   const now = useSyncExternalStore(onReturn, cairoToday, () => today)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -130,14 +129,14 @@ export function WeekDays({
             </li>
           ))}
         </ul>
-      ) : quiet ? (
-        <EmptyState
-          title={quiet.title}
-          description={quiet.description}
-          icon={<CalendarDays width={24} height={24} strokeWidth={1.5} />}
-        />
       ) : (
-        <p className={styles.empty}>{shown.empty}</p>
+        <div className={styles.free}>
+          <EmptyState
+            title={empty.title}
+            description={empty.description}
+            icon={<CalendarDays width={24} height={24} strokeWidth={1.5} />}
+          />
+        </div>
       )}
     </>
   )
