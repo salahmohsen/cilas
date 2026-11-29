@@ -1,16 +1,49 @@
 import { cairoDay, cairoInstant } from '@/lib/cairo-day'
-import type { CalendarMeeting } from '@/lib/calendar'
+import { byTime, type CalendarMeeting } from '@/lib/calendar'
 
 /**
- * The first meeting that starts at or after `now`, in the order given. A
- * meeting with a start time is next by that instant, so one earlier today is
- * not. A meeting with no start time lasts its whole Cairo day.
+ * Whether a meeting is still ahead of `now`. A meeting with a start time is
+ * ahead until that instant, so one earlier today is not. A meeting with no
+ * start time lasts its whole Cairo day.
  */
-export const upcoming = (meetings: CalendarMeeting[], now: Date): CalendarMeeting | undefined => {
+const aheadOf = (now: Date) => {
   const today = cairoDay(now)
-  return meetings.find(({ cancelled, date, start }) => {
+  return ({ cancelled, date, start }: CalendarMeeting) => {
     if (cancelled) return false
     const instant = start ? cairoInstant(date, start) : null
     return instant ? new Date(instant) >= now : today !== null && date >= today
-  })
+  }
+}
+
+/** Whether `later`, which does not start before `first`, meets while `first` does. A meeting with no end time shares only its start. */
+const atTheSameTime = (first: CalendarMeeting, later: CalendarMeeting) =>
+  later.date === first.date &&
+  (later.start === first.start ||
+    Boolean(
+      first.start &&
+      first.end &&
+      later.start &&
+      later.end &&
+      later.start < first.end &&
+      later.end > first.start,
+    ))
+
+export type MeetingGroup = [CalendarMeeting, ...CalendarMeeting[]]
+
+/**
+ * The next meeting ahead of `now` and every other one at the same time as it,
+ * by start and then title. `meetings` is in date order.
+ */
+export const upcomingGroup = (
+  meetings: readonly CalendarMeeting[],
+  now: Date,
+  locale: string,
+): MeetingGroup | null => {
+  const ahead = meetings.filter(aheadOf(now))
+  const [next] = ahead
+  if (!next) return null
+  const [first, ...rest] = ahead
+    .filter((meeting) => atTheSameTime(next, meeting))
+    .sort((a, b) => byTime(a, b) || a.title.localeCompare(b.title, locale))
+  return [first!, ...rest]
 }

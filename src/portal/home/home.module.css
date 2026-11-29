@@ -251,6 +251,53 @@ a.hero::after {
   font-variant-numeric: tabular-nums;
 }
 
+.together {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.nextRows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each row has its own shade, so its text and focus ring keep their contrast over the light end of the scrim. */
+.nextRow {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: oklch(0% 0 0 / 0.55);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowClock {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.rowTitle {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.moreAtOnce {
+  align-self: flex-start;
+  padding-block: var(--space-1);
+  color: inherit;
+  font-size: 13px;
+  text-underline-offset: 4px;
+}
+
 .onDark {
   align-self: flex-start;
   border-color: transparent;
@@ -259,7 +306,8 @@ a.hero::after {
 }
 
 @media (hover: hover) {
-  a.hero:hover .sessionTitle {
+  a.hero:hover .sessionTitle,
+  a.nextRow:hover .rowTitle {
     text-decoration: underline;
   }
 

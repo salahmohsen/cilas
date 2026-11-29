@@ -10,6 +10,7 @@ import { calendarWorld, type CalendarWorld } from '../../../testing/portal-calen
 import { holdSpacesMode } from '../../../testing/portal.fixture'
 import { nextSession } from './next-session'
 import { homeCourseScope, homeMeetings } from './scope'
+import { upcomingGroup } from './upcoming'
 
 let payload: Payload
 const { track, cleanup } = createTracker()
@@ -56,13 +57,18 @@ describe('nextSession', () => {
       )
     }
     const user = await userOf(world.accounts.student.id)
-    expect(await nextSession(payload, user, 'en')).toMatchObject({ date: '2034-10-05' })
+    expect(await nextSession(payload, user, 'en')).toMatchObject([
+      { date: '2034-10-05' },
+      { date: '2034-10-05' },
+    ])
   })
 
   it('links a reader who has the room to the room', async () => {
     const user = await userOf(world.accounts.student.id)
-    const meeting = await nextSession(payload, user, 'en')
-    expect([world.course.path, world.otherCourse.path]).toContain(meeting?.href)
+    const group = await nextSession(payload, user, 'en')
+    expect(group?.map(({ href }) => href).toSorted()).toEqual(
+      [world.course.path, world.otherCourse.path].toSorted(),
+    )
   })
 
   it('returns null without a course', async () => {
@@ -70,9 +76,62 @@ describe('nextSession', () => {
   })
 
   it('gives an admin with no course the next session in CILAS', async () => {
-    const meeting = await nextSession(payload, await userOf(world.accounts.admin.id), 'en')
-    expect(meeting).not.toBeNull()
-    expect(meeting!.date <= '2034-10-05').toBe(true)
+    const group = await nextSession(payload, await userOf(world.accounts.admin.id), 'en')
+    expect(group).not.toBeNull()
+    expect(group![0].date <= '2034-10-05').toBe(true)
+  })
+
+  const meet = async (
+    course: number,
+    title: string,
+    meeting: { date: string; start_time?: string; end_time?: string },
+  ) =>
+    track(
+      'sessions',
+      await payload.create({
+        collection: 'sessions',
+        data: { course, title, meetings: [meeting] },
+        overrideAccess: true,
+      }),
+    )
+  const titlesFor = async (role: 'admin' | 'student') =>
+    (await nextSession(payload, await userOf(world.accounts[role].id), 'en'))?.map(
+      ({ sessionTitle }) => sessionTitle,
+    )
+  const adminTitlesOn = async (date: string) => {
+    const meetings = await homeMeetings(payload, await userOf(world.accounts.admin.id), 'en')
+    const onThatDay = meetings.filter((meeting) => meeting.date === date)
+    return upcomingGroup(onThatDay, new Date(), 'en')?.map(({ sessionTitle }) => sessionTitle)
+  }
+
+  it('groups the meetings that overlap the next one, from each reader’s scope', async () => {
+    const date = '2033-03-01'
+    const [first, second] = world.portalCourses
+    await meet(first, 'Opens', { date, start_time: '18:00', end_time: '20:00' })
+    await meet(second, 'Overlaps', { date, start_time: '19:00', end_time: '21:00' })
+    await meet(world.stranger.id, 'Elsewhere', { date, start_time: '19:30', end_time: '20:30' })
+    await meet(world.communityCourse.id, 'Follows', {
+      date,
+      start_time: '20:00',
+      end_time: '21:00',
+    })
+
+    expect(await adminTitlesOn(date)).toEqual(['Opens', 'Overlaps', 'Elsewhere'])
+    expect(await titlesFor('student')).toEqual(['Opens', 'Overlaps'])
+  })
+
+  it('groups all-day meetings, which have no end, with each other only', async () => {
+    const date = '2033-02-01'
+    const [first, second] = world.portalCourses
+    await meet(first, 'All day', { date })
+    await meet(second, 'Also all day', { date })
+    await meet(world.communityCourse.id, 'Evening', {
+      date,
+      start_time: '18:00',
+      end_time: '19:00',
+    })
+
+    expect((await titlesFor('student'))?.toSorted()).toEqual(['All day', 'Also all day'])
   })
 })
 

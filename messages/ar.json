@@ -1715,6 +1715,7 @@
   },
   "Portal": {
     "nextSession": {
+      "sameTime": "{count, plural, zero {لا جلسات أخرى في الوقت نفسه} one {جلسة أخرى في الوقت نفسه} two {جلستان أخريان في الوقت نفسه} few {{shown} جلسات أخرى في الوقت نفسه} many {{shown} جلسة أخرى في الوقت نفسه} other {{shown} جلسة أخرى في الوقت نفسه}}",
       "next": "التالي",
       "empty": "لا جلسات بعد",
       "admin": "افتح التقويم",
@@ -1920,6 +1921,7 @@
       "loading": "جارٍ تحميل الصفحة الرئيسية",
       "nextSession": "الجلسة القادمة",
       "nextInCilas": "القادم في سيلاس",
+      "moreAtOnce": "{count, plural, zero {لا جلسات أخرى} one {جلسة أخرى} two {جلستان أخريان} few {{shown} جلسات أخرى} many {{shown} جلسة أخرى} other {{shown} جلسة أخرى}}",
       "needsEmptyHint": "تظهر هنا المهام التي تنتظرك.",
       "latestEmpty": "لا جديد بعد",
       "latestEmptyHint": "تظهر هنا الردود والمراجعات والقرارات.",

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CalendarMeeting } from '@/lib/calendar'
 import { LiveRegion } from '@/portal/feedback/announce'
+import { SidebarNextCard } from '@/portal/nav/sidebar-next-card'
 import type { NeedRow } from '@/portal/needs/sources'
 
 import { messagesOf, renderWithIntl } from '../../../testing/intl.test-utils'
@@ -11,6 +12,7 @@ import { GreetingBoundary } from './greeting-boundary'
 import { HomeLoading } from './home-loading'
 import { LatestCard } from './latest-card'
 import { NeedsCard } from './needs-card'
+import type { NextGroup } from './next-session'
 import { NextSessionCard } from './next-session-card'
 import { courseMarkOf } from './reach'
 import { SpacesCard } from './spaces-card'
@@ -55,13 +57,16 @@ it('shows no total when a source failed and keeps the rows that loaded', () => {
 it('writes the Cairo wall-clock time with Arabic digits', () => {
   renderWithIntl(
     <NextSessionCard
-      session={{
-        title: 'دراسة',
-        sessionTitle: 'اللغة',
-        date: '2034-10-05',
-        start: '19:30',
-        href: '/ar/spaces/course/study',
-      }}
+      group={[
+        {
+          key: 'study',
+          title: 'دراسة',
+          sessionTitle: 'اللغة',
+          date: '2034-10-05',
+          start: '19:30',
+          href: '/ar/spaces/course/study',
+        },
+      ]}
       reach="own"
       view="student"
       browse={false}
@@ -87,7 +92,7 @@ it.each([
   'shows the next-session empty action for %s (can browse a community: %s)',
   (view, browse, label, href) => {
     renderWithIntl(
-      <NextSessionCard session={null} reach="own" view={view} browse={browse} locale="en" />,
+      <NextSessionCard group={null} reach="own" view={view} browse={browse} locale="en" />,
     )
     expect(screen.getByText('No sessions yet')).toBeVisible()
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
@@ -98,7 +103,7 @@ it.each([
 it('shows a session with no page to open as text, not a link', () => {
   renderWithIntl(
     <NextSessionCard
-      session={{ title: 'Studio', date: '2034-10-05', href: null }}
+      group={[{ key: 'one', title: 'Studio', date: '2034-10-05', href: null }]}
       reach="own"
       view="student"
       browse={false}
@@ -227,27 +232,115 @@ describe.each([
     ['cilas', 'nextInCilas'],
   ] as const)('titles the Next session tile for a %s reach', (reach, key) => {
     render(
-      <NextSessionCard session={null} reach={reach} view="admin" browse={false} locale={locale} />,
+      <NextSessionCard group={null} reach={reach} view="admin" browse={false} locale={locale} />,
     )
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(words.home[key])
   })
 
   it.each([
     ['no session', null],
-    ['a session with no cover', { title: 'Studio', date: '2034-10-05', href: null }],
-  ])('puts the Bridge picture behind %s', (_name, session) => {
+    [
+      'a session with no cover',
+      [{ key: 'one', title: 'Studio', date: '2034-10-05', href: null }] satisfies NextGroup,
+    ],
+  ])('puts the Bridge picture behind %s', (_name, group) => {
     const { container } = render(
-      <NextSessionCard
-        session={session}
-        reach="own"
-        view="student"
-        browse={false}
-        locale={locale}
-      />,
+      <NextSessionCard group={group} reach="own" view="student" browse={false} locale={locale} />,
     )
     expect(container.querySelector('img')!.getAttribute('src')).toContain(
       encodeURIComponent('/assets/images/bridge-studio-drawing.webp'),
     )
+  })
+})
+
+describe.each([
+  { locale: 'en', words: messagesOf.en.Portal, digit: (n: number) => String(n) },
+  { locale: 'ar', words: messagesOf.ar.Portal, digit: (n: number) => '٠١٢٣٤٥٦٧٨٩'[n]! },
+] as const)('sessions at the same time ($locale)', ({ locale, words, digit }) => {
+  const cover = { url: '/media/studio.webp', alt: '' }
+  const at = (key: string, start = '19:00') => ({
+    key,
+    title: `${key} course`,
+    sessionTitle: key,
+    date: '2034-10-05',
+    start,
+    cover,
+    href: `/${locale}/spaces/course/${key}`,
+  })
+  const tile = (group: NextGroup) =>
+    renderWithIntl(
+      <NextSessionCard group={group} reach="own" view="student" browse={false} locale={locale} />,
+      { locale },
+    ).container
+  const links = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'))
+  const times = (container: HTMLElement) =>
+    [...container.querySelectorAll('time[datetime*="T"]')].map((time) =>
+      time.getAttribute('datetime'),
+    )
+  const coverOf = (container: HTMLElement) =>
+    decodeURIComponent(container.querySelector('img')!.getAttribute('src')!)
+
+  it('gives one session the whole tile, over its own cover', () => {
+    const container = tile([at('studio')])
+    expect(screen.queryByRole('list')).toBeNull()
+    expect(links()).toEqual([`/${locale}/spaces/course/studio`])
+    expect(coverOf(container)).toContain(cover.url)
+  })
+
+  it('lists two under each other, each with its own link, over the Bridge picture', () => {
+    const container = tile([at('studio'), at('archive')])
+    const rows = within(screen.getByRole('list')).getAllByRole('listitem')
+    expect(rows.map((row) => within(row).getByRole('link').getAttribute('href'))).toEqual([
+      `/${locale}/spaces/course/studio`,
+      `/${locale}/spaces/course/archive`,
+    ])
+    expect(rows[0]).toHaveTextContent('studio course')
+    expect(coverOf(container)).toContain('/assets/images/bridge-studio-drawing.webp')
+    expect(coverOf(container)).not.toContain(cover.url)
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z'])
+    expect(within(screen.getByRole('list')).queryByText(/[:：]/u)).toBeNull()
+  })
+
+  it('says the time on each row when the starts differ', () => {
+    const container = tile([at('studio'), at('archive', '19:30')])
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:30:00.000Z'])
+    for (const row of screen.getAllByRole('listitem'))
+      expect(row.querySelector('time')).not.toBeNull()
+  })
+
+  it('shows three rows, then the rest as a link to that day in the Calendar', () => {
+    tile([at('a'), at('b'), at('c'), at('d'), at('e')])
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    const more = screen.getByRole('link', { name: new RegExp(locale === 'en' ? 'more' : 'أخريان') })
+    expect(more).toHaveAttribute('href', `/${locale}/spaces/calendar?view=day&date=2034-10-05`)
+  })
+
+  it('shows no such link for three', () => {
+    tile([at('a'), at('b'), at('c')])
+    expect(screen.getAllByRole('link')).toHaveLength(3)
+  })
+
+  it.each([0, 2])('counts %i others on the sidebar card, which opens the first', (others) => {
+    const [first, ...rest] = [at('studio'), at('archive'), at('weaving')].slice(0, others + 1)
+    renderWithIntl(
+      <SidebarNextCard
+        group={[
+          { ...first!, item: 'a', kind: 'course', type: 'lab' },
+          ...rest.map((row) => ({ ...row, item: row.key, kind: 'course' as const, type: 'lab' })),
+        ]}
+        href={first!.href}
+        empty="unused"
+        locale={locale}
+      />,
+      { locale },
+    )
+    const card = screen.getByRole('link')
+    expect(card).toHaveAttribute('href', `/${locale}/spaces/course/studio`)
+    expect(card).toHaveTextContent('studio')
+    expect(card).not.toHaveTextContent('archive')
+    const line = locale === 'en' ? `+${digit(2)} at the same time` : 'جلستان أخريان في الوقت نفسه'
+    expect(card.textContent!.includes(line)).toBe(others === 2)
+    expect(card).toHaveTextContent(words.nextSession.next)
   })
 })
 

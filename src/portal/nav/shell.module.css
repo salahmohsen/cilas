@@ -189,6 +189,10 @@
   font-weight: 500;
 }
 
+.nextAlso {
+  color: oklch(100% 0 0 / 0.82);
+}
+
 .shell:has(.sidebar[data-folded]) .nextCard {
   display: none;
 }

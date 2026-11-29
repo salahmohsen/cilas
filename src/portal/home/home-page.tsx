@@ -37,14 +37,14 @@ async function NeedsYou({ user, locale }: ReaderProps) {
 }
 
 async function Next({ payload, user, locale }: CardProps) {
-  const [session, { reach }] = await Promise.all([
+  const [group, { reach }] = await Promise.all([
     nextSession(payload, user, locale),
     homeCourseScope(payload, user),
   ])
-  const browse = !session && (await canBrowseSpaces(payload, user, locale))
+  const browse = !group && (await canBrowseSpaces(payload, user, locale))
   return (
     <NextSessionCard
-      session={session}
+      group={group}
       reach={reach}
       view={adminViewOf(user)}
       browse={browse}

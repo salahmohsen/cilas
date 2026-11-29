@@ -1715,6 +1715,7 @@
   },
   "Portal": {
     "nextSession": {
+      "sameTime": "{count, plural, one {+{shown} at the same time} other {+{shown} at the same time}}",
       "next": "Next",
       "empty": "No sessions yet",
       "admin": "Open the calendar",
@@ -1920,6 +1921,7 @@
       "loading": "Loading Home",
       "nextSession": "Next session",
       "nextInCilas": "Next in CILAS",
+      "moreAtOnce": "{count, plural, one {+{shown} more} other {+{shown} more}}",
       "needsEmptyHint": "Tasks that wait for you show here.",
       "latestEmpty": "Nothing new yet",
       "latestEmptyHint": "Replies, reviews and decisions show here.",

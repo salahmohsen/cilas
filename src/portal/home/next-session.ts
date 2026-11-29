@@ -8,12 +8,15 @@ import type { User } from '@/payload-types'
 
 import { homeMeetings } from './scope'
 import { sessionHref } from './session-link'
-import { upcoming } from './upcoming'
+import { upcomingGroup } from './upcoming'
 
 export type NextSession = Pick<
   CalendarMeeting,
-  'title' | 'session' | 'sessionTitle' | 'date' | 'start' | 'cover' | 'href'
+  'key' | 'title' | 'session' | 'sessionTitle' | 'date' | 'start' | 'cover' | 'href'
 >
+
+/** The next session, then every other one at the same time. */
+export type NextGroup = [NextSession, ...NextSession[]]
 
 /**
  * The reader's rooms, or null when they cannot be read. `mySpaces` is already
@@ -33,22 +36,19 @@ export async function nextSession(
   payload: Payload,
   user: User,
   locale: Locale,
-): Promise<NextSession | null> {
+): Promise<NextGroup | null> {
   const [meetings, rooms] = await Promise.all([
     homeMeetings(payload, user, locale),
     roomsOf(payload, user, locale),
   ])
-  const meeting = upcoming(meetings, new Date())
-  if (!meeting) return null
+  const group = upcomingGroup(meetings, new Date(), locale)
+  if (!group) return null
 
-  const { title, session, sessionTitle, date, start, cover } = meeting
-  return {
-    title,
-    session,
-    sessionTitle,
-    date,
-    start,
-    cover,
-    href: sessionHref(meeting, rooms, locale),
+  const shown = (meeting: CalendarMeeting): NextSession => {
+    const { key, title, session, sessionTitle, date, start, cover } = meeting
+    const href = sessionHref(meeting, rooms, locale)
+    return { key, title, session, sessionTitle, date, start, cover, href }
   }
+  const [first, ...others] = group
+  return [shown(first), ...others.map(shown)]
 }
