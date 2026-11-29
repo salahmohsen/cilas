@@ -17,6 +17,7 @@ import { ParticipationDialog } from './participation-dialog'
 import { useSpaceMenuEntries } from './space-menu-entries'
 import { SpaceSettings } from './space-settings'
 import { SheetMenu } from './space-sheet-menu'
+import { useSheetLabels } from './use-sheet-labels'
 import styles from './space.module.css'
 
 export type SettingsProps = Omit<
@@ -48,6 +49,8 @@ export function SpaceMenu({
   const t = useTranslations('Spaces')
   const locale = useLocale()
   const narrow = useNarrow()
+  const tSheet = useTranslations('Portal.sheet')
+  const sheetNames = { closeLabel: tSheet('close'), labels: useSheetLabels() }
   const [panel, setPanel] = useState<SpacePanel | null>(null)
   const [sheet, setSheet] = useState(false)
   const asked = useRef<SpacePanel | null>(null)
@@ -108,6 +111,7 @@ export function SpaceMenu({
           </button>
           <BottomSheet
             title={t('menu')}
+            {...sheetNames}
             fit
             open={sheet}
             onOpenChange={setSheet}
@@ -138,6 +142,7 @@ export function SpaceMenu({
       )}
       <BottomSheet
         title={t('about')}
+        {...sheetNames}
         detents={[0.6, 0.92]}
         open={panel === 'about'}
         onOpenChange={change('about')}

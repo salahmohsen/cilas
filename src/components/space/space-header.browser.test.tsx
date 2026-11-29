@@ -249,6 +249,28 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await waitFor(() => expect(menuButton()).toHaveFocus())
   })
 
+  it('on a phone, names the controls of the menu and About sheets in the page’s language', async () => {
+    await page.viewport(390, 844)
+    mount()
+    const { close } = messagesOf[locale].Portal.sheet
+    const { sheetExpand, sheetCollapse } = messagesOf[locale].SpacePost
+    const named = (sheet: HTMLElement) => {
+      expect(within(sheet).getByRole('button', { name: close })).toBeInTheDocument()
+      expect(
+        within(sheet).getByRole('button', {
+          name: (name) => name === sheetExpand || name === sheetCollapse,
+        }),
+      ).toBeInTheDocument()
+    }
+    await userEvent.click(menuButton())
+    const menu = await screen.findByRole('dialog', { name: words.menu })
+    named(menu)
+    await userEvent.click(within(menu).getByRole('button', { name: words.about }))
+    named(await screen.findByRole('dialog', { name: words.about }, { timeout: 5000 }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+  })
+
   it('on a phone, shows the menu in a sheet and drills in to the partners and back', async () => {
     await page.viewport(390, 844)
     mount({ studyPath: '/en/study/example' })

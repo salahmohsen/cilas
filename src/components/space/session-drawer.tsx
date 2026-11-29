@@ -23,6 +23,7 @@ import { useSessionActions } from './session-actions'
 import { useSessionName } from './session-chip'
 import styles from './space.module.css'
 import { useScheduleActions } from './schedule-actions'
+import { useSheetLabels } from './use-sheet-labels'
 
 const SessionForm = preloadable(() => import('./session-form').then((m) => m.SessionForm), {
   name: 'SessionForm',
@@ -72,6 +73,7 @@ export function SessionDrawer({
   const locale = useLocale()
   const router = useRouter()
   const phone = usePhone()
+  const sheetLabels = useSheetLabels()
   // While the drawer slides out, it keeps showing the session it closed on.
   const shown = useDrawerItem(id)
   const [loaded, setLoaded] = useState<{ id: string; result: SessionViewResult } | null>(null)
@@ -264,13 +266,7 @@ export function SessionDrawer({
         title={heading}
         description={t('sessionDrawerTimes')}
         closeLabel={t('sessionDrawerClose')}
-        labels={{
-          expand: t('sheetExpand'),
-          collapse: t('sheetCollapse'),
-          expanded: t('sheetExpanded'),
-          collapsed: t('sheetCollapsed'),
-          height: (percent) => t('sheetHeight', { percent }),
-        }}
+        labels={sheetLabels}
         onCloseAutoFocus={onCloseAutoFocus}
         // The form's footer needs the full height; the view opens lower.
         detents={isEditing ? [0.92] : [0.6, 0.92]}
