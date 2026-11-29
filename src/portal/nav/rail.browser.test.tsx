@@ -142,6 +142,16 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
   })
 
+  it('rings the visible tab on keyboard focus, not its wider target', async () => {
+    renderShell(language)
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(tab()).toHaveFocus()
+    expect(getComputedStyle(tab()).outlineWidth).toBe('0px')
+    const ring = getComputedStyle(tab().firstElementChild!)
+    expect([ring.outlineStyle, ring.outlineWidth]).toEqual(['solid', '2px'])
+  })
+
   it('leaves the brand row with no button', () => {
     renderShell(language)
     expect(document.querySelector('[data-portal-brand-row] button')).toBeNull()

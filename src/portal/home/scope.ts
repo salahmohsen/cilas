@@ -5,8 +5,8 @@ import { adminViewOf } from '@/access'
 import { getReaderCalendarItems } from '@/api/calendar.api'
 import type { Locale } from '@/i18n/routing'
 import type { CalendarMeeting } from '@/lib/calendar'
-import { readerCourseIds } from '@/lib/reader-courses'
 import type { User } from '@/payload-types'
+import { ownCourseIdsFor, readerMeetings } from '@/portal/calendar/reader-meetings'
 
 import type { HomeCourseScope } from './reach'
 
@@ -30,7 +30,7 @@ const readableCourseIds = async (payload: Payload, user: User): Promise<number[]
  */
 export const homeCourseScope = cache(
   async (payload: Payload, user: User): Promise<HomeCourseScope> => {
-    const ownCourseIds = await readerCourseIds(payload, user)
+    const ownCourseIds = await ownCourseIdsFor(payload, user)
     return adminViewOf(user) === 'admin'
       ? { reach: 'cilas', courseIds: await readableCourseIds(payload, user), ownCourseIds }
       : { reach: 'own', courseIds: ownCourseIds, ownCourseIds }
@@ -39,6 +39,11 @@ export const homeCourseScope = cache(
 
 /** The meetings of Home's courses, in date order. One read for each request: the shell and Home share it. */
 export const homeMeetings = cache(
-  async (payload: Payload, user: User, locale: Locale): Promise<CalendarMeeting[]> =>
-    getReaderCalendarItems(payload, locale, user, (await homeCourseScope(payload, user)).courseIds),
+  async (payload: Payload, user: User, locale: Locale): Promise<CalendarMeeting[]> => {
+    const { reach, courseIds } = await homeCourseScope(payload, user)
+    // WARNING: keep the own reach on readerMeetings, so the calendar page reads those courses once.
+    return reach === 'own'
+      ? readerMeetings(payload, user, locale)
+      : getReaderCalendarItems(payload, locale, user, courseIds)
+  },
 )
