@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { isFoldKey, type FoldKeyEvent } from './fold-key'
+import type { Platform } from '@/components/arc/kbd/kbd'
 
-const ON = { overlayOpen: () => false, wide: true, shortcutOn: true }
+const ON = { overlayOpen: () => false, wide: true, platform: 'other' as Platform }
 
 const mount = (html: string) => {
   const host = document.createElement('div')
@@ -15,15 +16,15 @@ const press = (
   target: EventTarget,
   overrides: Partial<FoldKeyEvent> = {},
   context: Partial<typeof ON> = {},
-) =>
-  isFoldKey(
+) => {
+  const mac = (context.platform ?? ON.platform) === 'mac'
+  return isFoldKey(
     {
-      key: '[',
-      code: 'BracketLeft',
+      code: 'Backslash',
       shiftKey: false,
       altKey: false,
-      ctrlKey: false,
-      metaKey: false,
+      ctrlKey: !mac,
+      metaKey: mac,
       repeat: false,
       isComposing: false,
       defaultPrevented: false,
@@ -32,54 +33,48 @@ const press = (
     },
     { ...ON, ...context },
   )
+}
 
 afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('isFoldKey', () => {
+describe.each(['mac', 'other'] as const)('isFoldKey on %s', (platform) => {
   it.each([
     ['a main', '<main tabindex="-1"></main>'],
     ['a link', '<a href="/x">x</a>'],
     ['a button', '<button>x</button>'],
     ['a checkbox', '<input type="checkbox" />'],
     ['a radio', '<input type="radio" />'],
-  ])('[ folds from %s', (_name, html) => {
-    expect(press(mount(html))).toBe(true)
+  ])('Mod+\\ folds from %s', (_name, html) => {
+    expect(press(mount(html), {}, { platform })).toBe(true)
   })
 
-  it('[ folds from the document', () => {
-    expect(press(document)).toBe(true)
-  })
-
-  it.each([
-    ['Windows AZERTY AltGr+5', { key: '[', code: 'Digit5', altKey: true, ctrlKey: true }],
-    ['macOS AZERTY Option+Shift+5', { key: '[', code: 'Digit5', altKey: true, shiftKey: true }],
-    ['macOS QWERTZ Option+5', { key: '[', code: 'Digit5', altKey: true }],
-    ['the Arabic layout', { key: 'ج', code: 'BracketLeft' }],
-  ])('the key folds on %s', (_name, overrides) => {
-    expect(press(mount('<main></main>'), overrides)).toBe(true)
+  it('Mod+\\ folds from the document', () => {
+    expect(press(document, {}, { platform })).toBe(true)
   })
 
   it.each([
-    ['Meta', { metaKey: true }],
-    ['Ctrl alone', { ctrlKey: true }],
-    ['Shift on the position path', { key: 'ج', shiftKey: true }],
-    ['Alt on the position path', { key: 'ج', altKey: true }],
-    ['Ctrl on the position path', { key: 'ج', ctrlKey: true }],
-    ['a dead key (AZERTY)', { key: 'Dead' }],
-    ['a Latin letter on that key (QWERTZ)', { key: 'ü' }],
+    ['no modifier', { ctrlKey: false, metaKey: false }],
+    ['both Ctrl and Command', { ctrlKey: true, metaKey: true }],
+    ['Shift too', { shiftKey: true }],
+    ['Alt too, as AltGr sends it', { altKey: true }],
+    ['another key', { code: 'BracketLeft' }],
     ['a held key', { repeat: true }],
     ['an IME composition', { isComposing: true }],
     ['a key a widget took', { defaultPrevented: true }],
-    ['another key', { key: ']', code: 'BracketRight' }],
-    ['a letter', { key: 'b', code: 'KeyB' }],
   ])('the key does nothing with %s', (_name, overrides) => {
-    expect(press(mount('<main></main>'), overrides)).toBe(false)
+    expect(press(mount('<main></main>'), overrides, { platform })).toBe(false)
   })
 
+  it('the other platform’s modifier does nothing', () => {
+    const mac = platform === 'mac'
+    expect(press(mount('<main></main>'), { ctrlKey: mac, metaKey: !mac }, { platform })).toBe(false)
+  })
+})
+
+describe('isFoldKey', () => {
   it.each([
-    ['the shortcut is off', { shortcutOn: false }],
     ['the layout is the phone layout', { wide: false }],
     ['a dialog or menu is open', { overlayOpen: () => true }],
   ])('the key does nothing when %s', (_name, context) => {
@@ -124,9 +119,9 @@ describe('isFoldKey', () => {
   })
 
   it.each([
-    ['another key', { key: 'b', code: 'KeyB' }],
-    ['a modifier', { key: 'Shift', code: 'ShiftLeft', shiftKey: true }],
-    ['Enter', { key: 'Enter', code: 'Enter' }],
+    ['another key', { code: 'KeyB' }],
+    ['a modifier', { code: 'ShiftLeft', shiftKey: true }],
+    ['the key with no modifier', { ctrlKey: false }],
   ])('the page is not searched for an open dialog on %s', (_name, overrides) => {
     let looked = 0
     press(mount('<main></main>'), overrides, {

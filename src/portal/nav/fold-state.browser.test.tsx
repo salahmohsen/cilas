@@ -1,14 +1,15 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
-import { IntlProvider } from '../../../testing/intl.test-utils'
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-utils'
 import { LiveRegion } from '../feedback/announce'
 import { FoldButton } from './fold-button'
-import { FoldProvider, useFold } from './fold-state'
+import { FoldProvider } from './fold-state'
 import { Sidebar } from './sidebar'
 
 const clearCookies = () => {
@@ -18,23 +19,16 @@ const clearCookies = () => {
   }
 }
 
-function ShortcutSwitch() {
-  const { shortcutOn, setShortcutOn } = useFold()
-  return (
-    <button type="button" onClick={() => setShortcutOn(!shortcutOn)}>
-      {shortcutOn ? 'turn off' : 'turn on'}
-    </button>
-  )
-}
+const FOLD_KEYS = '{Control>}\\{/Control}'
+const APPLE_FOLD_KEYS = '{Meta>}\\{/Meta}'
 
-const renderFold = () =>
+const renderFold = (locale: 'en' | 'ar' = 'en') =>
   renderWithBrowserNavigation(
-    <IntlProvider locale="en">
+    <IntlProvider locale={locale}>
       <LiveRegion />
       <FoldProvider folded={false} accountId={7}>
         <div data-page="spaces">
           <FoldButton />
-          <ShortcutSwitch />
           <input aria-label="probe" />
           <Sidebar items={[]} spaces={[]} />
         </div>
@@ -43,36 +37,61 @@ const renderFold = () =>
   )
 
 const fold = () => screen.getByRole('button', { name: /^(Fold|Unfold) sidebar$/ })
+const arabicFold = () => screen.getByRole('button', { name: messagesOf.ar.Portal.fold.fold })
 const region = () => document.querySelector('[data-portal-live]')!
 const sidebar = () => document.querySelector('nav')!.parentElement!
 
-afterEach(() => {
+beforeEach(async () => {
+  await emulatePlatform('Linux')
+})
+
+afterEach(async () => {
   cleanup()
   clearCookies()
-  localStorage.clear()
+  document.documentElement.removeAttribute('dir')
+  await resetPlatform()
 })
 
 describe('FoldProvider', () => {
-  it('[ on the page folds, writes the cookie and announces; a second [ unfolds', async () => {
+  it('Ctrl+\\ on the page folds, writes the cookie and announces; a second press unfolds', async () => {
     await page.viewport(1440, 800)
     renderFold()
     document.body.focus()
-    await userEvent.keyboard('[[')
+    await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'false')
     expect(sidebar()).toHaveAttribute('data-folded')
     expect(document.cookie).toContain('portal-folded-7=1')
     await waitFor(() => expect(region()).toHaveTextContent('Sidebar folded'))
-    await userEvent.keyboard('[[')
+    await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'true')
     expect(document.cookie).not.toContain('portal-folded-7')
     await waitFor(() => expect(region()).toHaveTextContent('Sidebar unfolded'))
   })
 
-  it('[ in an input changes nothing', async () => {
+  it('on an Apple keyboard Command folds and Ctrl does not', async () => {
+    await emulatePlatform('macOS')
+    await page.viewport(1440, 800)
+    renderFold()
+    document.body.focus()
+    await userEvent.keyboard(FOLD_KEYS)
+    expect(fold()).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.keyboard(APPLE_FOLD_KEYS)
+    expect(fold()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('a bare backslash and [ change nothing', async () => {
+    await page.viewport(1440, 800)
+    renderFold()
+    document.body.focus()
+    await userEvent.keyboard('\\[[')
+    expect(fold()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('the fold key in an input changes nothing', async () => {
     await page.viewport(1440, 800)
     renderFold()
     screen.getByRole('textbox', { name: 'probe' }).focus()
-    await userEvent.keyboard('[[')
+    await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'true')
   })
 
@@ -85,35 +104,39 @@ describe('FoldProvider', () => {
     expect(region()).toHaveTextContent('')
   })
 
-  it('the button names its key and its target', () => {
+  it.each([
+    ['Linux', 'Control+\\'],
+    ['macOS', 'Meta+\\'],
+  ] as const)('on %s the button names %s as its key, and its target', async (platform, keys) => {
+    await emulatePlatform(platform)
     renderFold()
-    expect(fold()).toHaveAttribute('aria-keyshortcuts', '[')
+    expect(fold()).toHaveAttribute('aria-keyshortcuts', keys)
     expect(fold()).toHaveAttribute('aria-controls', 'portal-nav')
     expect(document.getElementById('portal-nav')?.tagName).toBe('NAV')
   })
 
-  it('with the shortcut off, [ does nothing, and a new mount keeps it off', async () => {
+  it.each([
+    ['en', 'ltr', 'Fold sidebar'],
+    ['ar', 'rtl', messagesOf.ar.Portal.fold.fold],
+  ] as const)('the tooltip is the label and its caps alone (%s)', async (locale, dir, label) => {
     await page.viewport(1440, 800)
-    renderFold()
-    await userEvent.click(screen.getByRole('button', { name: 'turn off' }))
-    expect(fold()).not.toHaveAttribute('aria-keyshortcuts')
-    document.body.focus()
-    await userEvent.keyboard('[[')
-    expect(fold()).toHaveAttribute('aria-expanded', 'true')
-    expect(localStorage.getItem('portal-shortcut-off-7')).toBe('1')
-    cleanup()
-    renderFold()
-    await screen.findByRole('button', { name: 'turn on' })
-    document.body.focus()
-    await userEvent.keyboard('[[')
-    expect(fold()).toHaveAttribute('aria-expanded', 'true')
+    document.documentElement.dir = dir
+    renderFold(locale)
+    await userEvent.hover(locale === 'en' ? fold() : arabicFold())
+    const tooltip = await screen.findByRole('tooltip')
+    const caps = [...tooltip.querySelectorAll('kbd')]
+    expect(caps.map((cap) => cap.textContent)).toEqual(['Ctrl', '\\'])
+    expect(caps[0]!.getBoundingClientRect().left).toBeLessThan(
+      caps[1]!.getBoundingClientRect().left,
+    )
+    await waitFor(() => expect(tooltip.textContent).toBe(`${label} Ctrl\\`))
   })
 
   it('the key does nothing in the phone layout', async () => {
     await page.viewport(390, 800)
     renderFold()
     document.body.focus()
-    await userEvent.keyboard('[[')
+    await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'true')
   })
 })

@@ -552,6 +552,8 @@ test.describe('portal shell', () => {
         (cookie) => cookie.name === `portal-folded-${world.accounts.fellow.id}`,
       )
     const live = (page: Page) => page.locator('[data-portal-live]')
+    const FOLD_KEY = 'Control+Backslash'
+    const FOLD_ARIA_KEY = 'Control+\\'
     const focusMain = (page: Page) => page.locator('main > #main').focus()
 
     for (const locale of LOCALES) {
@@ -566,7 +568,7 @@ test.describe('portal shell', () => {
           await expect(page.locator('main > :first-child')).toHaveAttribute('id', 'main')
           await expect(button).toHaveAccessibleName(portal.fold.fold)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
-          await expect(button).toHaveAttribute('aria-keyshortcuts', '[')
+          await expect(button).toHaveAttribute('aria-keyshortcuts', FOLD_ARIA_KEY)
           const target = await button.getAttribute('aria-controls')
           expect(
             await page.evaluate(
@@ -580,31 +582,29 @@ test.describe('portal shell', () => {
             expect(Math.abs(box.x + box.width - (row.x + row.width))).toBeLessThanOrEqual(1)
           else expect(Math.abs(box.x - row.x)).toBeLessThanOrEqual(1)
           await button.hover()
-          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.fold} [`, {
-            useInnerText: true,
-          })
+          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.fold} Ctrl\\`)
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           await expect(button).toHaveAccessibleName(portal.fold.unfold)
           await button.blur()
           await button.focus()
-          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.unfold} [`, {
-            useInnerText: true,
-          })
+          await expect(page.getByRole('tooltip')).toHaveText(`${portal.fold.unfold} Ctrl\\`)
           await page.setViewportSize(PHONE)
           await expect(button).toBeHidden()
         })
       })
 
-      test(`[ folds from the main and not from an input (${locale})`, async ({ browser }) => {
+      test(`the fold key folds from the main and not from an input (${locale})`, async ({
+        browser,
+      }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
           await page.goto(localePath('/en/spaces', locale))
           const button = foldIn(page)
           await focusMain(page)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           expect(await foldCookie(page)).toBe(true)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           expect(await foldCookie(page)).toBe(false)
           await page.locator('main > #main').evaluate((main) => {
@@ -615,11 +615,11 @@ test.describe('portal shell', () => {
           })
           for (const probe of await page.locator('[data-probe]').all()) {
             await probe.focus()
-            await page.keyboard.press('BracketLeft')
+            await page.keyboard.press(FOLD_KEY)
             await expect(button).toHaveAttribute('aria-expanded', 'true')
           }
           await openAccountMenu(page, locale)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await page.keyboard.press('Escape')
           await expect(page.getByRole('menu')).toHaveCount(0)
@@ -630,13 +630,13 @@ test.describe('portal shell', () => {
             )
           })
           await focusMain(page)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await page.evaluate(() => document.querySelector('[data-probe-dialog]')?.remove())
           await portalNavOf(page, locale)
             .getByRole('link', { name: portal.nav.home, exact: true })
             .focus()
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(button).toHaveAttribute('aria-expanded', 'false')
         })
       })
@@ -645,9 +645,9 @@ test.describe('portal shell', () => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
           await page.goto(localePath('/en/spaces', locale))
           await focusMain(page)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(live(page)).toHaveText(portal.fold.folded)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           await expect(live(page)).toHaveText(portal.fold.unfolded)
         })
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
@@ -666,7 +666,7 @@ test.describe('portal shell', () => {
           await page.goto(localePath('/en/spaces', locale))
           await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
           await focusMain(page)
-          await page.keyboard.press('BracketLeft')
+          await page.keyboard.press(FOLD_KEY)
           expect(await foldCookie(page)).toBe(false)
           await expect(live(page)).toHaveText('')
         })
@@ -689,37 +689,6 @@ test.describe('portal shell', () => {
           expect(
             await page.evaluate(() => document.activeElement?.hasAttribute('data-portal-fold')),
           ).toBe(false)
-        })
-      })
-
-      test(`the shortcut turns off (${locale})`, async ({ browser }) => {
-        await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
-          const button = foldIn(page)
-          const item = (name: string) => page.getByRole('menuitem', { name, exact: true })
-          await accountButton(page, locale).click()
-          await item(portal.account.shortcutOff).click()
-          await expect(live(page)).toHaveText(portal.fold.shortcutIsOff)
-          await expect(page.getByRole('menu')).toHaveCount(0)
-          await focusMain(page)
-          await page.keyboard.press('BracketLeft')
-          await expect(button).toHaveAttribute('aria-expanded', 'true')
-          await openAccountMenu(page, locale)
-          await expect(item(portal.account.shortcutOn)).toBeVisible()
-          await page.keyboard.press('Escape')
-          await expect(page.getByRole('menu')).toHaveCount(0)
-          await page.reload()
-          await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-          await focusMain(page)
-          await page.keyboard.press('BracketLeft')
-          await expect(button).toHaveAttribute('aria-expanded', 'true')
-          await accountButton(page, locale).click()
-          await item(portal.account.shortcutOn).click()
-          await expect(live(page)).toHaveText(portal.fold.shortcutIsOn)
-          await expect(page.getByRole('menu')).toHaveCount(0)
-          await focusMain(page)
-          await page.keyboard.press('BracketLeft')
-          await expect(button).toHaveAttribute('aria-expanded', 'false')
         })
       })
     }
@@ -1578,7 +1547,7 @@ test.describe('portal shell', () => {
           await expect(sheet).toHaveCount(0)
           const focused = page.locator('[data-portal-rail] header [data-portal-fold]')
           await expect(focused).toBeFocused()
-          await expect(focused).toHaveAttribute('aria-keyshortcuts', '[')
+          await expect(focused).toHaveAttribute('aria-keyshortcuts', FOLD_ARIA_KEY)
         })
       })
 

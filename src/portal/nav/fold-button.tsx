@@ -4,10 +4,12 @@ import { ChevronLeft } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Button } from '@/components/arc/button/button'
+import { ShortcutKeys, usePlatform } from '@/components/arc/kbd/kbd'
 import { Tooltip } from '@/components/arc/tooltip/tooltip'
 import { isRtl } from '@/i18n/routing'
 
 import { PORTAL_NAV_ID } from './fold'
+import { FOLD_ARIA_KEYS, FOLD_SHORTCUT } from './fold-key'
 import { useFold } from './fold-state'
 import styles from './shell.module.css'
 
@@ -19,19 +21,16 @@ export const foldButton = (): HTMLElement | null =>
 export function FoldButton() {
   const t = useTranslations('Portal')
   const locale = useLocale()
-  const { folded, toggle, shortcutOn } = useFold()
+  const { folded, toggle } = useFold()
+  const platform = usePlatform()
   const label = t(folded ? 'fold.unfold' : 'fold.fold')
   return (
     <Tooltip
       side={isRtl(locale) ? 'left' : 'right'}
       content={
-        shortcutOn ? (
-          <span>
-            {label} <bdi dir="ltr">[</bdi>
-          </span>
-        ) : (
-          label
-        )
+        <span className={styles.foldTip}>
+          {label} <ShortcutKeys shortcut={FOLD_SHORTCUT} size="sm" />
+        </span>
       }
     >
       <Button
@@ -40,7 +39,7 @@ export function FoldButton() {
         className={styles.fold}
         aria-expanded={!folded}
         aria-controls={PORTAL_NAV_ID}
-        aria-keyshortcuts={shortcutOn ? '[' : undefined}
+        aria-keyshortcuts={FOLD_ARIA_KEYS[platform]}
         aria-label={label}
         data-portal-fold
         onClick={toggle}
