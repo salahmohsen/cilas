@@ -92,6 +92,8 @@ export function FoldProvider({
     }
     if (!isFoldKey(event, context)) return
     event.preventDefault()
+    // WARNING: while a drag holds the rail, only its release may start a spring, or two writers fight over it.
+    if (moving === 'drag') return
     toggle()
   })
 

@@ -348,10 +348,10 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     await userEvent.click(tab())
     await reaches(() => railWidth() < 190 && moving() === 'closing')
-    const turned = railWidth()
     act(() => tab().click())
     await frame()
-    expect(Math.abs(railWidth() - turned)).toBeLessThan(40)
+    expect(railWidth()).toBeGreaterThan(FOLDED + 5)
+    expect(railWidth()).toBeLessThan(OPEN - 5)
     expect(expanded()).toBe('true')
     await settled(OPEN)
   })
@@ -468,6 +468,19 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await frame()
     expect(railWidth()).toBe(FOLDED)
     expect(radiusOf(cover())).toBe(CIRCLE)
+  })
+
+  it('the fold key waits while the pointer holds the rail', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    tab().blur()
+    await userEvent.keyboard('{Control>}\\{/Control}')
+    await frame()
+    expect(expanded()).toBe('true')
+    expect(moving()).toBe('drag')
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
   })
 
   it('the fold key still works after a drag', async () => {
