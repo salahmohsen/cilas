@@ -39,11 +39,11 @@ export const upcomingGroup = (
   now: Date,
   locale: string,
 ): MeetingGroup | null => {
-  const ahead = meetings.filter(aheadOf(now))
-  const [next] = ahead
-  if (!next) return null
-  const [first, ...rest] = ahead
-    .filter((meeting) => atTheSameTime(next, meeting))
+  const ahead = meetings
+    .filter(aheadOf(now))
     .sort((a, b) => byTime(a, b) || a.title.localeCompare(b.title, locale))
-  return [first!, ...rest]
+  const [next, ...later] = ahead
+  if (!next) return null
+  // The group is measured against the meeting it shows first.
+  return [next, ...later.filter((meeting) => atTheSameTime(next, meeting))]
 }

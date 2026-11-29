@@ -64,11 +64,20 @@ describe('the meetings at the same time as the next one', () => {
     expect(
       group([
         timed('Weaving', '18:00', '20:00'),
-        timed('Archive', '18:00', '19:00'),
         timed('Studio', '19:59', '21:00'),
         timed('After', '20:00', '22:00'),
       ]),
-    ).toEqual(['Archive', 'Weaving', 'Studio'])
+    ).toEqual(['Weaving', 'Studio'])
+  })
+
+  it('measures against the meeting it shows first when two share the next start', () => {
+    expect(
+      group([
+        timed('Weaving', '18:00', '20:00'),
+        timed('Archive', '18:00', '19:00'),
+        timed('Studio', '19:59', '21:00'),
+      ]),
+    ).toEqual(['Archive', 'Weaving'])
   })
 
   it('measures against the next meeting, not against one that overlaps it', () => {
