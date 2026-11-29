@@ -63,9 +63,11 @@ export function MembersPanel({
             />
           ))}
           {members.length > FACES && (
-            <span className={`${styles.headMoreFaces} ${coverStyles.glass}`} dir="ltr">
-              +{localDigits(members.length - FACES, localeOf(locale))}
-            </span>
+            <span
+              className={`${styles.headMoreFaces} ${coverStyles.glass}`}
+              dir="ltr"
+              data-rest={`+${localDigits(members.length - FACES, localeOf(locale))}`}
+            />
           )}
         </button>
       </Tooltip>

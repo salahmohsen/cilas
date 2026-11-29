@@ -3061,6 +3061,11 @@ button.rsvpCell {
   margin-inline-start: -8px;
 }
 
+/* The tally is drawn, like the faces beside it: as page text, a name of "5 members" would not hold it (WCAG 2.5.3). */
+.headMoreFaces::after {
+  content: attr(data-rest);
+}
+
 .headMoreFaces {
   display: grid;
   place-items: center;
