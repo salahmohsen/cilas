@@ -2917,10 +2917,12 @@ button.rsvpCell {
   --poster-paper: oklch(20% 0 0);
   --focus-outline: var(--poster-ink);
 
+  --cover-radius: var(--radius-panel);
+
   position: relative;
   isolation: isolate;
   block-size: 300px;
-  border-radius: var(--radius-panel);
+  border-radius: var(--cover-radius);
   background: oklch(16% 0 0);
 }
 

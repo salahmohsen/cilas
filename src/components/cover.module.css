@@ -1,5 +1,20 @@
 /* White text over a cover, as the Your spaces tiles and a space page's header draw it. */
 
+/* A cover surface shows no edge of its own. Forced colours draw this clear outline, so its edge still shows there. */
+.edge {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+/*
+ * The picture stops half a pixel inside the surface's rounded edge. Chrome smooths that edge once for each layer,
+ * so a picture that reached it showed through the half-covering scrim as a light rim. Give it to an element that
+ * holds the picture alone and never scales, in a surface that sets --cover-radius to its own radius.
+ */
+.picture {
+  clip-path: inset(0.5px round calc(var(--cover-radius) - 0.5px));
+}
+
 /* The cover itself, or without one a dark patterned ground, so the white text still reads. */
 .ground:not(:has(img)) {
   background:

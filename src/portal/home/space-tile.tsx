@@ -45,8 +45,12 @@ export function SpaceTile({
   return (
     <ContextMenu label={t('menu')} items={entries} dir={isRtl(locale) ? 'rtl' : 'ltr'}>
       <Tooltip content={<bdi>{space.label}</bdi>} clippedOnly>
-        <Link href={space.href} className={`${styles.spaceCard} ${cover.ink}`}>
-          <SpaceCover src={space.cover} sizes="232px" className={`${styles.art} ${cover.ground}`} />
+        <Link href={space.href} className={`${styles.spaceCard} ${cover.ink} ${cover.edge}`}>
+          <SpaceCover
+            src={space.cover}
+            sizes="232px"
+            className={`${styles.art} ${cover.ground} ${cover.picture}`}
+          />
           <span className={`${cover.scrim} ${styles.shade}`} aria-hidden="true" />
           <span className={styles.info}>
             <span className={styles.spaceName} data-clip>

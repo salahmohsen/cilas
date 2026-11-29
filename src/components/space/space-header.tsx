@@ -29,9 +29,16 @@ export function SpaceHeader({
   const t = useTranslations('Spaces')
   const status = t(archived ? 'archived' : 'open')
   return (
-    <header className={`${styles.spaceHead} ${coverStyles.ink}`}>
+    <header className={`${styles.spaceHead} ${coverStyles.ink} ${coverStyles.edge}`}>
       <span className={`${styles.headCover} ${coverStyles.ground}`} aria-hidden="true">
-        <Image src={cover} alt="" fill priority sizes="(min-width: 90rem) 86rem, 100vw" />
+        <Image
+          src={cover}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 90rem) 86rem, 100vw"
+          className={coverStyles.picture}
+        />
         <span className={coverStyles.scrim} />
       </span>
       {menu}

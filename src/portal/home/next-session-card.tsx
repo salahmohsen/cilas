@@ -5,6 +5,7 @@ import type { AdminView } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { calendarQuery } from '@/components/calendar/calendar-url'
+import coverStyles from '@/components/cover.module.css'
 import { cairoInstant, cairoNoon } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
 import { focalPointStyle } from '@/lib/media-image'
@@ -177,15 +178,14 @@ export function NextSessionCard({
   const action = !view ? null : view === 'student' && browse ? BROWSE_SPACES : EMPTY_ACTIONS[view]
   const sole = group?.length === 1 ? group[0] : null
   return (
-    <section aria-labelledby="home-next-session" className={styles.next}>
+    <section aria-labelledby="home-next-session" className={`${styles.next} ${coverStyles.edge}`}>
       <SpaceCover
         src={sole?.cover?.url ?? BRIDGE_COVER}
         sizes="(min-width: 1240px) 640px, 100vw"
-        className={styles.nextCover!}
+        className={`${styles.nextCover} ${coverStyles.picture}`}
         imageStyle={sole?.cover && focalPointStyle(sole.cover)}
-      >
-        <span className={styles.scrim} />
-      </SpaceCover>
+      />
+      <span className={styles.scrim} aria-hidden="true" />
       <h2 id="home-next-session" className={styles.chip}>
         {t(TITLE[reach])}
       </h2>

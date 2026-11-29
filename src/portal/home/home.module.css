@@ -135,6 +135,7 @@
   --poster-ink: oklch(100% 0 0);
   --poster-paper: oklch(20% 0 0);
   --focus-outline: var(--poster-ink);
+  --cover-radius: var(--radius-surface);
 
   position: relative;
   isolation: isolate;
@@ -147,8 +148,7 @@
   min-inline-size: 0;
   overflow: hidden;
   padding: var(--space-6);
-  border: 1px solid oklch(100% 0 0 / 0.14);
-  border-radius: var(--radius-surface);
+  border-radius: var(--cover-radius);
   background: oklch(27% 0 0);
   color: oklch(100% 0 0);
 }
@@ -166,6 +166,7 @@
 /* The prototype's two gradients: darkest at the reading start and along the bottom, where the text sits. */
 .scrim {
   position: absolute;
+  z-index: -1;
   inset: 0;
   background:
     linear-gradient(to right, oklch(0% 0 0 / 0.82), oklch(0% 0 0 / 0.5) 55%, oklch(0% 0 0 / 0.2)),
@@ -384,9 +385,10 @@ a.hero::after {
   flex: 1;
   align-content: end;
   min-inline-size: 0;
+  --cover-radius: var(--radius-panel);
   block-size: 236px;
   overflow: hidden;
-  border-radius: var(--radius-panel);
+  border-radius: var(--cover-radius);
   background: oklch(24% 0 0);
 }
 

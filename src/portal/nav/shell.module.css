@@ -111,6 +111,7 @@
 /* A small card over a cover, the session's own or the Bridge default, in both themes. */
 .nextCard {
   --next-card-padding: var(--space-3);
+  --cover-radius: var(--radius-inner);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -119,8 +120,7 @@
   min-block-size: 7rem;
   overflow: hidden;
   padding: var(--next-card-padding);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-inner);
+  border-radius: var(--cover-radius);
   background: oklch(20% 0 0);
   color: white;
   line-height: 1.3;

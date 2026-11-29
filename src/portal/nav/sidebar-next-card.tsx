@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
+import coverStyles from '@/components/cover.module.css'
 import type { Locale } from '@/i18n/routing'
 import { cairoNoon, CAIRO } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
@@ -33,12 +34,13 @@ export function SidebarNextCard({
       cairoNoon(next.date),
     )
   return (
-    <Link href={href} className={styles.nextCard} data-sidebar-next>
+    <Link href={href} className={`${styles.nextCard} ${coverStyles.edge}`} data-sidebar-next>
       <Image
         src={next?.cover?.url ?? BRIDGE_COVER}
         alt=""
         fill
         sizes="232px"
+        className={coverStyles.picture}
         style={next?.cover && focalPointStyle(next.cover)}
       />
       {next ? (
