@@ -1,5 +1,6 @@
 'use client'
 
+import { useMotionValue, type MotionValue } from 'motion/react'
 import { useTranslations } from 'next-intl'
 import { createContext, use, useEffect, useEffectEvent, useState } from 'react'
 
@@ -9,10 +10,28 @@ import { announce } from '@/portal/feedback/announce'
 import { WIDE } from './breakpoint'
 import { writeFold } from './fold'
 import { isFoldKey, overlayOpen } from './fold-key'
+import { springFold } from './fold-motion'
+
+/** What moves the rail right now: a spring toward an end, or the pointer. */
+export type FoldMoving = 'opening' | 'closing' | 'drag'
 
 type Fold = {
   folded: boolean
-  toggle: () => void
+  /**
+   * The one value the rail's width, its covers' corners, the fold tab's place
+   * and the reveal of its words all follow: 0 open, 1 folded. A drag may carry
+   * it a little past either end.
+   */
+  progress: MotionValue<number>
+  moving: FoldMoving | null
+  /** Folded and still: the only time the rail takes its folded layout, with its words out of sight. */
+  restingFolded: boolean
+  /** `velocity` is the pointer's, in progress per second, when a drag ends in a toggle. */
+  toggle: (velocity?: number) => void
+  /** Hands `progress` to the pointer. */
+  drag: () => void
+  /** Springs back to the state as it is: after a drag that did not change it, or a press that stopped a spring. */
+  settle: (velocity?: number) => void
 }
 
 const FoldContext = createContext<Fold | null>(null)
@@ -42,11 +61,29 @@ export function FoldProvider({
   const t = useTranslations('Portal')
   const platform = usePlatform()
   const [folded, setFolded] = useState(foldedAtLoad)
-  const toggle = () => {
+  const progress = useMotionValue(foldedAtLoad ? 1 : 0)
+  const [moving, setMoving] = useState<FoldMoving | null>(null)
+  const glide = (to: boolean, velocity: number) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      progress.jump(to ? 1 : 0)
+      setMoving(null)
+      return
+    }
+    setMoving(to ? 'closing' : 'opening')
+    springFold(progress, to, velocity, () => setMoving(null))
+  }
+  const toggle = (velocity = progress.getVelocity()) => {
     writeFold(accountId, !folded)
     setFolded(!folded)
     announce(t(folded ? 'fold.unfolded' : 'fold.folded'))
+    glide(!folded, velocity)
   }
+  const drag = () => {
+    progress.stop()
+    setMoving('drag')
+  }
+  const settle = (velocity = 0) => glide(folded, velocity)
+  useEffect(() => () => progress.stop(), [progress])
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const context = {
       overlayOpen: () => overlayOpen(document),
@@ -64,5 +101,10 @@ export function FoldProvider({
     return () => document.removeEventListener('keydown', listener)
   }, [])
 
-  return <FoldContext value={{ folded, toggle }}>{children}</FoldContext>
+  const restingFolded = folded && moving === null
+  return (
+    <FoldContext value={{ folded, progress, moving, restingFolded, toggle, drag, settle }}>
+      {children}
+    </FoldContext>
+  )
 }

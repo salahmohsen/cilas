@@ -752,18 +752,9 @@ test.describe('portal shell', () => {
             if (folded) {
               await foldIn(page).click()
               await expect(foldIn(page)).toHaveAttribute('aria-expanded', 'false')
-              await expect
-                .poll(() =>
-                  page
-                    .locator('[data-portal-shell]')
-                    .evaluate(
-                      (shell) =>
-                        shell
-                          .getAnimations({ subtree: true })
-                          .filter(({ playState }) => playState === 'running').length,
-                    ),
-                )
-                .toBe(0)
+              await expect(page.locator('[data-portal-shell]')).not.toHaveAttribute(
+                'data-fold-moving',
+              )
               await region(page, locale).evaluate((el) => el.scrollTo({ top: 0 }))
             }
             const before = await metrics(page, locale)

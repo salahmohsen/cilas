@@ -61,7 +61,7 @@ describe('FoldProvider', () => {
     document.body.focus()
     await userEvent.keyboard(FOLD_KEYS)
     expect(fold()).toHaveAttribute('aria-expanded', 'false')
-    expect(sidebar()).toHaveAttribute('data-folded')
+    await waitFor(() => expect(sidebar()).toHaveAttribute('data-folded'))
     expect(document.cookie).toContain('portal-folded-7=1')
     await waitFor(() => expect(region()).toHaveTextContent('Sidebar collapsed'))
     await userEvent.keyboard(FOLD_KEYS)

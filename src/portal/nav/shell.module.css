@@ -15,16 +15,14 @@
   transform: none;
 }
 
-/* How far the sidebar is folded: 0 open, 1 folded. The rail's width and the space covers' corners read this one value, so they move together, in a transition and under a drag. A browser without @property switches both at once. */
-@property --rail-fold {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
-
+/*
+ * `--rail-fold` is how far the sidebar is folded: 0 open, 1 folded. FoldShell
+ * writes it from the one motion value (fold-state.tsx), and everything that
+ * moves with the rail reads it. No CSS transition runs beside that spring.
+ */
 .shell {
-  --rail-fold: 0;
-  transition: --rail-fold var(--portal-duration) var(--ease-standard);
+  /* 1 or -1: the reading direction, for the words' slide from the rail's start. */
+  --reveal-toward: 1;
   /* A public header can leave an inline value on the root after navigation. */
   --site-header-height: 0px;
   --portal-sticky-inset: var(--space-4);
@@ -59,14 +57,85 @@
   overflow: hidden;
 }
 
-/* Folded: a column of icons and round covers; names stay as hidden text and tooltips. */
-.shell:has(.sidebar[data-folded]) {
-  --rail-fold: 1;
+/*
+ * While the rail moves, its rows keep the open layout, so no name reflows
+ * frame by frame, and each is cut to the width the rail has now, with its own
+ * round end. `[data-folded]` marks only a folded rail at rest, so the folded
+ * layout below never applies in motion.
+ */
+.shell[data-fold-moving] .nav .row {
+  --row-clip: calc((var(--rail-open) - var(--rail-folded)) * clamp(0, var(--rail-fold), 1));
+  flex: none;
+  box-sizing: border-box;
+  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+  clip-path: inset(0 var(--row-clip) 0 0 round var(--radius-control));
 }
 
-/* A drag, and the spring after it, set the progress by hand. */
-.shell[data-sizing] {
-  transition: none;
+:global([dir='rtl']) .shell[data-fold-moving] .nav .row {
+  clip-path: inset(0 0 0 var(--row-clip) round var(--radius-control));
+}
+
+/* A cut row still takes its whole width: the list must not scroll sideways to it. */
+.shell[data-fold-moving] .nav .list {
+  overflow-x: clip;
+}
+
+:global([dir='rtl']) .shell {
+  --reveal-toward: -1;
+}
+
+/*
+ * The words come in with the rail, from 4px toward its start (--distance-micro)
+ * out of a 2px blur (--blur-small). `--reveal` runs 0 to 1 as the rail opens
+ * past a group's `--reveal-from`: on the 400ms spring each group starts about
+ * 10ms after the one before, and the last is in at about 300ms.
+ */
+.shell[data-fold-moving] .wordmark {
+  --reveal-from: 0.3;
+}
+
+.shell[data-fold-moving] .nav .label {
+  --reveal-from: 0.36;
+}
+
+.shell[data-fold-moving] .heading {
+  --reveal-from: 0.42;
+}
+
+.shell[data-fold-moving] .account button[aria-haspopup='menu'] > :not(:first-child) {
+  --reveal-from: 0.46;
+}
+
+.shell[data-fold-moving] .nextCard {
+  --reveal-from: 0.5;
+}
+
+.shell[data-fold-moving]
+  :is(
+    .wordmark,
+    .nav .label,
+    .heading,
+    .account button[aria-haspopup='menu'] > :not(:first-child),
+    .nextCard
+  ) {
+  --reveal: clamp(0, calc((1 - var(--rail-fold) - var(--reveal-from)) / 0.4), 1);
+  opacity: var(--reveal);
+  translate: calc((var(--reveal) - 1) * 4px * var(--reveal-toward)) 0;
+  filter: blur(calc((1 - var(--reveal)) * 2px));
+}
+
+/* A close gets out of the way: every word fades at once, in the first 30% of the way, with no slide or blur. */
+.shell[data-fold-moving='closing']
+  :is(
+    .wordmark,
+    .nav .label,
+    .heading,
+    .account button[aria-haspopup='menu'] > :not(:first-child),
+    .nextCard
+  ) {
+  opacity: clamp(0, calc((0.3 - var(--rail-fold)) / 0.3), 1);
+  translate: none;
+  filter: none;
 }
 
 .top {
@@ -92,9 +161,10 @@
 }
 
 .wordmark {
+  flex: none;
   font-size: var(--text-xs);
   line-height: 1.15;
-  white-space: pre-line;
+  white-space: pre;
 }
 
 .shell:has(.sidebar[data-folded]) .wordmark {
@@ -111,6 +181,9 @@
 /* A small card over a cover, the session's own or the Bridge default, in both themes. */
 .nextCard {
   --next-card-padding: var(--space-3);
+  /* Its open width, also while the rail moves, so its words never reflow. */
+  flex: none;
+  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
   --cover-radius: var(--radius-inner);
   position: relative;
   isolation: isolate;
@@ -225,14 +298,14 @@
   max-inline-size: 100%;
 }
 
+/* The start padding puts the avatar in the middle of the folded rail, in the rows' icon column, open or folded. */
 .account button[aria-haspopup='menu'] {
-  padding-inline: var(--space-1) var(--space-2);
+  padding-inline: var(--space-3) var(--space-2);
   border-radius: var(--radius-control);
 }
 
 .shell:has(.sidebar[data-folded]) .account button[aria-haspopup='menu'] {
-  justify-content: center;
-  padding-inline: var(--space-1);
+  padding-inline-end: var(--space-3);
 }
 
 .main {
@@ -337,8 +410,7 @@
   touch-action: none;
 }
 
-.sidebar[data-folded] .label,
-.sidebar[data-folded] .heading {
+.sidebar[data-folded] .label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -414,6 +486,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Folded, the heading keeps its line, so no row below it moves down or up when the rail starts to move. */
+.sidebar[data-folded] .heading {
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
 }
 
 .heading {

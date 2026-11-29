@@ -4,13 +4,15 @@ import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
+import { UserMenu } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-utils'
 import { centerOf, mouse } from '../../../testing/pointer.test-utils'
 import { LiveRegion } from '../feedback/announce'
-import { FoldProvider } from './fold-state'
+import { FoldShell } from './fold-shell'
+import { FoldProvider, useFold } from './fold-state'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
 import styles from './shell.module.css'
@@ -36,26 +38,37 @@ const LANGUAGES = [
 
 type Language = (typeof LANGUAGES)[number]
 
+function Account() {
+  const { restingFolded } = useFold()
+  return (
+    <div className={styles.account}>
+      <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
+    </div>
+  )
+}
+
 const renderShell = ({ locale, dir }: Language, folded = false) => {
   document.documentElement.dir = dir
   return renderWithBrowserNavigation(
     <IntlProvider locale={locale}>
       <LiveRegion />
       <FoldProvider folded={folded} accountId={7}>
-        <div className={styles.shell} data-page="spaces" data-portal-shell>
+        <FoldShell>
           <Rail
             brand={
               <a href="#brand" className={styles.brand}>
-                CILAS
+                <svg width="19" height="32" aria-hidden="true" />
+                <span className={styles.wordmark}>CILAS</span>
               </a>
             }
           >
             <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
+            <Account />
           </Rail>
           <main className={styles.main}>
             <h1>Home</h1>
           </main>
-        </div>
+        </FoldShell>
       </FoldProvider>
     </IntlProvider>,
   )
@@ -68,7 +81,7 @@ const railWidth = () => rail().getBoundingClientRect().width
 const expanded = () => tab().getAttribute('aria-expanded')
 
 const shell = () => document.querySelector<HTMLElement>('[data-portal-shell]')!
-const handSet = () => shell().style.getPropertyValue('--rail-fold')
+const moving = () => shell().dataset.foldMoving
 const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
@@ -79,8 +92,7 @@ const settled = (width: number) =>
   waitFor(
     () => {
       expect(railWidth()).toBeCloseTo(width, 0)
-      expect(handSet()).toBe('')
-      expect(shell().getAnimations()).toHaveLength(0)
+      expect(moving()).toBeUndefined()
     },
     { timeout: 5000 },
   )
@@ -208,20 +220,120 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(tab().getBoundingClientRect().left - before).toBeCloseTo((OPEN - FOLDED) * toward, 0)
   })
 
-  it('keeps the logo and the nav icon where they are across a fold', async () => {
+  const startOf = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return toward < 0 ? box.left : box.right
+  }
+  const homeRow = () => screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home })
+  const homeLabel = () => homeRow().querySelector<HTMLElement>(`.${styles.label}`)!
+  const wordmark = () => document.querySelector<HTMLElement>(`.${styles.wordmark}`)!
+  const iconColumn = () =>
+    [
+      document.querySelector('[data-portal-brand-row] svg')!,
+      homeRow().firstElementChild!,
+      cover(),
+      screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!,
+    ].map(startOf)
+  const reaches = (test: () => boolean) =>
+    waitFor(() => expect(test()).toBe(true), { interval: 5, timeout: 2000 })
+
+  it('keeps the logo, the icons, the covers and the avatar in one column, open, folded and in motion', async () => {
     renderShell(language)
-    const marks = () =>
-      [
-        document.querySelector('[data-portal-brand-row] a')!,
-        screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home }).firstElementChild!,
-      ].map((element) => {
-        const box = element.getBoundingClientRect()
-        return toward < 0 ? box.left : box.right
-      })
-    const open = marks()
+    const open = iconColumn()
     await userEvent.click(tab())
+    await reaches(() => railWidth() < 200 && railWidth() > 100)
+    expect(iconColumn()).toEqual(open)
     await settled(FOLDED)
-    expect(marks()).toEqual(open)
+    expect(iconColumn()).toEqual(open)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() > 120 && railWidth() < 220)
+    expect(iconColumn()).toEqual(open)
+    await settled(OPEN)
+    expect(iconColumn()).toEqual(open)
+  })
+
+  it('lays the rows out once at the open width while it moves, cut to the rail', async () => {
+    renderShell(language)
+    const width = homeRow().getBoundingClientRect().width
+    const label = homeLabel().getBoundingClientRect().width
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 180 && moving() === 'closing')
+    expect(homeRow().getBoundingClientRect().width).toBeCloseTo(width, 0)
+    expect(homeLabel().getBoundingClientRect().width).toBeCloseTo(label, 0)
+    const [, endInset, , startInset] = getComputedStyle(homeRow())
+      .clipPath.replace(/^inset\(| round.*$/g, '')
+      .split(' ')
+      .map(parseFloat)
+    expect(toward < 0 ? endInset : startInset).toBeGreaterThan(40)
+  })
+
+  it('takes the words out first and without a slide on a close', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < FOLDED + 0.6 * (OPEN - FOLDED) && moving() === 'closing')
+    for (const words of [homeLabel(), wordmark()]) {
+      const style = getComputedStyle(words)
+      expect([style.opacity, style.translate, style.filter]).toEqual(['0', 'none', 'none'])
+    }
+  })
+
+  it('brings the words in with the rail, from its start side, on an open', async () => {
+    renderShell(language, true)
+    await userEvent.click(tab())
+    await reaches(() => {
+      const style = getComputedStyle(homeLabel())
+      const slide = parseFloat(style.translate)
+      return (
+        moving() === 'opening' &&
+        Number(style.opacity) > 0 &&
+        Number(style.opacity) < 1 &&
+        Math.sign(slide) === toward &&
+        Math.abs(slide) <= 4
+      )
+    })
+    await settled(OPEN)
+    const style = getComputedStyle(homeLabel())
+    expect([style.opacity, style.filter]).toEqual(['1', 'none'])
+  })
+
+  it('does not let the list scroll sideways while its rows are cut', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 180 && moving() === 'closing')
+    const viewport = homeRow().closest<HTMLElement>('ul')!.parentElement!
+    expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth + 1)
+  })
+
+  it('shows no half-cut words at rest folded', async () => {
+    renderShell(language, true)
+    expect(homeLabel().getBoundingClientRect().width).toBeLessThanOrEqual(1)
+    expect(getComputedStyle(wordmark()).display).toBe('none')
+    expect(homeRow()).toHaveAccessibleName(messagesOf[locale].Portal.nav.home)
+  })
+
+  it('turns back from where it is on a click in mid-motion, with no jump', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => railWidth() < 190 && moving() === 'closing')
+    const point = centerOf(tab())
+    await mouse.down(point)
+    await mouse.up(point)
+    const turned = railWidth()
+    await frame()
+    expect(Math.abs(railWidth() - turned)).toBeLessThan(40)
+    expect(expanded()).toBe('true')
+    await settled(OPEN)
+  })
+
+  it('never passes the folded width on its way to it, not even after a hard flick', async () => {
+    renderShell(language)
+    const widths: number[] = []
+    await dragBy(tab(), 150 * toward, { flick: true })
+    await reaches(() => {
+      widths.push(railWidth())
+      return moving() === undefined
+    })
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(FOLDED - 0.5)
   })
 
   it('follows the pointer one to one while dragged', async () => {
@@ -282,7 +394,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     renderShell(language)
     await dragBy(tab(), 120 * toward)
-    expect(handSet()).toBe('')
+    expect(moving()).toBeUndefined()
     expect(railWidth()).toBe(FOLDED)
     expect(radiusOf(cover())).toBe(CIRCLE)
   })
@@ -329,7 +441,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   it('a click while the rail still springs back toggles it to its full new width', async () => {
     renderShell(language)
     await dragBy(tab(), 40 * toward)
-    expect(handSet()).not.toBe('')
+    expect(moving()).toBe('opening')
     const point = centerOf(tab())
     await mouse.down(point)
     await mouse.up(point)

@@ -1,10 +1,7 @@
 'use client'
 
-import { animate, type AnimationPlaybackControls } from 'motion/react'
-import { useEffect, useRef, type PointerEvent } from 'react'
-import { flushSync } from 'react-dom'
+import { useRef, type PointerEvent } from 'react'
 
-import { motionTokens } from '@/components/arc/motion-tokens'
 import { band, project, velocityOf } from '@/components/arc/resizable-panels/gesture'
 
 import { useFold } from './fold-state'
@@ -17,10 +14,10 @@ type Drag = {
   startWidth: number
   /** 1 when the pointer moves right to widen the rail, -1 on a right-to-left page. */
   direction: 1 | -1
-  rail: HTMLElement
-  shell: HTMLElement
   widths: Widths
   moved: boolean
+  /** The press stopped a spring, which must go on once the press ends. */
+  stopped: boolean
   samples: [number, number][]
 }
 
@@ -36,51 +33,35 @@ const widthsOf = (rail: HTMLElement): Widths => {
 const snapsFolded = (width: number, velocity: number, { folded, open }: Widths) =>
   width + project(velocity) < (folded + open) / 2
 
-/** Sets the one fold progress that the rail's width and the covers' corners follow (shell.module.css). */
-const hand = (shell: HTMLElement, width: number, { folded, open }: Widths) => {
-  shell.dataset.sizing = ''
-  shell.style.setProperty('--rail-fold', String((open - width) / (open - folded)))
-}
-
-/** Gives the progress back to CSS. The reflow keeps the CSS transition from running from the hand-set value. */
-const release = (shell: HTMLElement) => {
-  shell.style.removeProperty('--rail-fold')
-  void shell.offsetWidth
-  delete shell.dataset.sizing
-}
+/** The fold progress at a rail width: 0 at the open width, 1 at the folded one. */
+const progressAt = (width: number, { folded, open }: Widths) => (open - width) / (open - folded)
 
 /**
  * Drags the rail edge 1:1 between its two widths, with Arc ResizablePanels'
- * resistance, flick and spring. It has no free width: letting go folds or
- * unfolds through the same `toggle` as a click and the fold key.
+ * resistance and flick. It has no free width: letting go springs to an end,
+ * with the pointer's velocity, and folds or unfolds through the same `toggle`
+ * as a click and the fold key.
  */
 export function useRailDrag() {
-  const { folded, toggle } = useFold()
+  const { folded, progress, toggle, drag: takeOver, settle } = useFold()
   const drag = useRef<Drag | null>(null)
-  const spring = useRef<AnimationPlaybackControls | null>(null)
   const dragged = useRef(false)
-
-  useEffect(() => () => spring.current?.stop(), [])
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     dragged.current = false
     const rail = event.currentTarget.closest<HTMLElement>('[data-portal-rail]')
-    const shell = rail?.closest<HTMLElement>('[data-portal-shell]')
-    if (!rail || !shell || drag.current || event.button !== 0) return
-    spring.current?.stop()
+    if (!rail || drag.current || event.button !== 0) return
+    const stopped = progress.isAnimating()
+    progress.stop()
     event.currentTarget.setPointerCapture(event.pointerId)
-    const startWidth = rail.getBoundingClientRect().width
-    const widths = widthsOf(rail)
-    hand(shell, startWidth, widths)
     drag.current = {
       pointer: event.pointerId,
       startX: event.clientX,
-      startWidth,
+      startWidth: rail.getBoundingClientRect().width,
       direction: getComputedStyle(rail).direction === 'rtl' ? -1 : 1,
-      rail,
-      shell,
-      widths,
+      widths: widthsOf(rail),
       moved: false,
+      stopped,
       samples: [[event.timeStamp, event.clientX]],
     }
   }
@@ -91,10 +72,14 @@ export function useRailDrag() {
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return
-    if (!current.moved && Math.abs(event.clientX - current.startX) < 2) return
-    current.moved = dragged.current = true
-    const { folded: lo, open: hi } = current.widths
-    hand(current.shell, band(widthAt(current, event.clientX), lo, hi), current.widths)
+    if (!current.moved) {
+      if (Math.abs(event.clientX - current.startX) < 2) return
+      current.moved = dragged.current = true
+      takeOver()
+    }
+    const { widths } = current
+    const width = band(widthAt(current, event.clientX), widths.folded, widths.open)
+    progress.set(progressAt(width, widths))
     current.samples.push([event.timeStamp, event.clientX])
     if (current.samples.length > 16) current.samples.shift()
   }
@@ -104,29 +89,16 @@ export function useRailDrag() {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return false
     drag.current = null
-    const { rail, shell, widths, direction } = current
+    const { widths, direction } = current
     if (!current.moved) {
-      release(shell)
+      if (current.stopped) settle()
       return !cancelled
     }
     const velocity = cancelled ? 0 : velocityOf(current.samples, event.timeStamp) * direction
     const next = cancelled ? folded : snapsFolded(widthAt(current, event.clientX), velocity, widths)
-    // WARNING: flush the new state into the DOM before CSS takes the progress back.
-    if (next !== folded) flushSync(toggle)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      release(shell)
-      return false
-    }
-    spring.current = animate(
-      rail.getBoundingClientRect().width,
-      next ? widths.folded : widths.open,
-      {
-        ...motionTokens.spring.smooth,
-        velocity,
-        onUpdate: (width) => hand(shell, width, widths),
-        onComplete: () => release(shell),
-      },
-    )
+    const speed = -velocity / (widths.open - widths.folded)
+    if (next === folded) settle(speed)
+    else toggle(speed)
     return false
   }
 

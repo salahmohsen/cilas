@@ -33,13 +33,13 @@ export function AccountMenu(): React.JSX.Element | null {
   const session = useSession()
   const locale = useLocale()
   const signOut = usePortalSignOut()
-  const { folded } = useFold()
+  const { restingFolded } = useFold()
   const user = useMemo(() => (session ? menuUser(session) : null), [session])
   if (!user) return null
   return (
     <UserMenu
       user={user}
-      showName={!folded}
+      showName={!restingFolded}
       nameTooltip={isRtl(locale) ? 'left' : 'right'}
       align="center"
       showTheme

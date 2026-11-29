@@ -10,6 +10,7 @@ import { UndoAllBar } from '@/portal/pending/undo-all-bar'
 
 import { AccountMenu } from './account-menu'
 import { BottomBar } from './bottom-bar'
+import { FoldShell } from './fold-shell'
 import { FoldProvider } from './fold-state'
 import { NavCountsProvider } from './nav-counts'
 import type { PortalNavItem } from './portal-nav'
@@ -44,7 +45,7 @@ export async function PortalShell({
             {t('shell.skip')}
           </a>
           <LiveRegion />
-          <div className={styles.shell} data-page="spaces" data-portal-shell>
+          <FoldShell>
             <Rail
               brand={
                 <Link href="/" className={styles.brand} aria-label={wordmark}>
@@ -73,7 +74,7 @@ export async function PortalShell({
             </main>
             <UndoAllBar />
             <BottomBar items={nav} spaces={spaces} />
-          </div>
+          </FoldShell>
         </PendingProvider>
       </NavCountsProvider>
     </FoldProvider>

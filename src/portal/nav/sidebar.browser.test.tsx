@@ -337,6 +337,7 @@ describe('Sidebar rows', () => {
       await userEvent.click(
         screen.getByRole('button', { name: messagesOf[locale].Portal.fold.fold }),
       )
+      await waitFor(() => expect(row.closest('[data-folded]')).not.toBeNull())
       row.focus()
       await waitFor(() => expect(tooltip()).toHaveTextContent(short))
       expect(row.isConnected).toBe(true)

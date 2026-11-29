@@ -25,10 +25,10 @@ export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: Spa
   const locale = useLocale()
   const pathname = usePathname() ?? ''
   const spacesId = useId()
-  const { folded } = useFold()
+  const { restingFolded } = useFold()
   const side = isRtl(locale) ? 'left' : 'right'
   return (
-    <div className={styles.sidebar} data-folded={folded || undefined}>
+    <div className={styles.sidebar} data-folded={restingFolded || undefined}>
       <nav id={PORTAL_NAV_ID} aria-label={t('nav.label')} className={styles.nav}>
         <ScrollArea
           fade={0}
