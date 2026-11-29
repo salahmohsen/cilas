@@ -376,6 +376,27 @@ describe('the session drawer’s Cancel session menu and course row', () => {
     expect(host.saves).toHaveLength(0)
   })
 
+  it.each([
+    ['another session through a close', ['?tab=syllabus', '?open=12'], '12'],
+    ['another session at once', ['?open=12'], '12'],
+    ['the same session through a close', ['?tab=syllabus', '?open=13'], '13'],
+  ])('drops the question when the history opens %s', async (_to, history, last) => {
+    host.view = async (id) => shown(Number(id), true)
+    window.history.replaceState(null, '', '?open=13')
+    await page()
+    await choose(await screen.findByRole('dialog'), en.SessionEdit.cancelSession)
+    await screen.findByRole('dialog', { name: en.SessionEdit.cancelSessionTitle })
+    for (const address of history) {
+      await act(async () => window.history.pushState(null, '', address))
+      if (address === '?tab=syllabus')
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+    }
+    await waitFor(() => expect(host.views.at(-1)![0]).toBe(last))
+    await screen.findByRole('button', { name: en.SessionEdit.edit })
+    expect(screen.queryByRole('dialog', { name: en.SessionEdit.cancelSessionTitle })).toBeNull()
+    expect(host.saves).toHaveLength(0)
+  })
+
   it('cancels through the one save path, offers the announcement, and reads the view again', async () => {
     host.edit = async () => ({ ok: true, values: editValues(), version: 'v1' })
     host.save = async () => ({ ok: true, items: [], before: [], after: [] })

@@ -118,12 +118,6 @@ export function SessionDrawer({
       ? titleOf({ n: result.session.number, title: result.session.session.title ?? null })
       : name
 
-  // Another session, or a close by any way: no form holds changes any more.
-  useEffect(() => {
-    setUnsaved(null)
-    setHeld(false)
-  }, [id])
-
   const actions = useSessionActions({
     session:
       result?.ok === true
@@ -144,6 +138,14 @@ export function SessionDrawer({
       setRound((n) => n + 1)
     },
   })
+
+  // Another session, or a close by any way: no form holds changes any more, and no question stands.
+  const { dropQuestion } = actions
+  useEffect(() => {
+    setUnsaved(null)
+    setHeld(false)
+    dropQuestion()
+  }, [id, dropQuestion])
 
   /** The form was left for the view, so focus goes back to Edit once the view shows. */
   const leftForm = useRef(false)

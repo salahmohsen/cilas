@@ -2,7 +2,7 @@
 
 import { MessagesSquare, Pencil } from 'lucide-react'
 import { useLocale, useMessages, useTranslations } from 'next-intl'
-import { useRef, useState, useMemo } from 'react'
+import { useCallback, useRef, useState, useMemo } from 'react'
 
 import { Alert } from '@/components/arc/alert/alert'
 import type { CalendarAction } from '@/components/calendar/ui/block-details'
@@ -74,8 +74,10 @@ export function useSessionActions({
     text,
   })
   const cancellation = useSessionCancellation({ locale, text, offer: offering.offer })
-  /** Asking whether to cancel the session. */
-  const [asking, setAsking] = useState(false)
+  /** The id of the session the reader is asked about cancelling. */
+  const [askingAbout, setAskingAbout] = useState<string | null>(null)
+  const asking = askingAbout !== null && askingAbout === session?.id
+  const dropQuestion = useCallback(() => setAskingAbout(null), [])
   const group = useRef<HTMLElement>(null)
   const segment = (key: string) => group.current?.querySelector<HTMLElement>(`[data-key="${key}"]`)
   /** The overflow segment, where focus goes back from the menu's question. */
@@ -133,7 +135,7 @@ export function useSessionActions({
                     menu: true as const,
                     danger: true,
                     preload: ConfirmDialog.preload,
-                    run: () => setAsking(true),
+                    run: () => setAskingAbout(session.id),
                   },
             ]
           : []),
@@ -143,6 +145,7 @@ export function useSessionActions({
   return {
     text,
     offering,
+    dropQuestion,
     /** The Edit segment, where focus goes back from the form. */
     editSegment: () => segment('edit') ?? null,
     bar: (className: string) =>
@@ -170,9 +173,9 @@ export function useSessionActions({
             safe={te('keepSession')}
             danger={te('cancelSession')}
             closeLabel={te('cancelSessionClose')}
-            onSafe={() => setAsking(false)}
+            onSafe={dropQuestion}
             onDanger={() => {
-              setAsking(false)
+              dropQuestion()
               void setCancelled(true)
             }}
             returnFocus={() => more()?.focus()}
