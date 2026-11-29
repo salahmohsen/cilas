@@ -20,6 +20,14 @@ GitHub branch protection is unavailable for this private repository on its
 current plan. CI gates production deployments, but does not prevent a maintainer
 from merging a failing pull request or deploying manually.
 
+The Docker build gets only one real secret: `DATABASE_URL`, held in Dokploy's
+"Build-time Secrets" (a BuildKit secret mount, used by the migration and
+`pnpm run build` steps). Dokploy's "Build-time Arguments" hold only non-secret
+and `NEXT_PUBLIC_*` values, because build arguments show in `ps` and in the
+image metadata. `PAYLOAD_SECRET`, the R2 keys and `TYPESENSE_API_KEY` are
+runtime-only: the build uses fixed placeholders. Never add them as build
+arguments.
+
 Both runtime and Docker build settings use `R2_REGION=auto`. The public origin is
 `https://cilas.salahmohsen.com` in production. Preview runtime and build settings
 use `https://${{DOKPLOY_DEPLOY_URL}}`, which Dokploy expands to each generated host.
