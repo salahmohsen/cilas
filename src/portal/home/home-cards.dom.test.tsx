@@ -124,6 +124,7 @@ const studio = {
   archived: false,
   kind: 'community',
   lastActivity: null,
+  menu: { moderator: false, coursePage: null, studyPath: null },
 } as const
 
 it('uses the capped unread number and speaks it as part of the space name', () => {

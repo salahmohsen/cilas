@@ -85,6 +85,8 @@ export type SpaceSummary = {
   archived: boolean
   /** The cover image of the course or the programme; null for a community */
   cover: string | null
+  /** A course space's course, by its slug; null for the other kinds */
+  courseSlug: string | null
 }
 
 /** The cover of a community space, which has no course or programme to lend one. */
@@ -268,6 +270,7 @@ const readMySpaces = async (
       lastActivity,
       archived: archivedNow(s, ref?.collection === 'courses' ? courseRowOf.get(ref.id) : null),
       cover: coverOf(parent),
+      courseSlug: s.kind === 'course' ? (parent?.slug ?? null) : null,
     }
     if (s.kind === 'community') communities.push(summary)
     else if (s.kind === 'cohort') cohorts.push(summary)

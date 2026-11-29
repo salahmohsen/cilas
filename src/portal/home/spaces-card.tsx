@@ -4,14 +4,19 @@ import Link from 'next/link'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { Locale } from '@/i18n/routing'
+import type { SpaceMenuFacts } from '@/lib/space-menu'
 import type { SpaceKind } from '@/lib/spaces'
 import type { SpaceLink } from '@/portal/nav/space-links'
 import styles from './home.module.css'
 import { SpaceList } from './space-list'
 import { SpaceTile } from './space-tile'
 
-/** One tile of "Your spaces": the nav row's data, what the space is, and when it last had a post. */
-export type SpaceCardData = SpaceLink & { kind: SpaceKind; lastActivity: string | null }
+/** One tile of "Your spaces": the nav row's data, what the space is, when it last had a post, and what its menu offers. */
+export type SpaceCardData = SpaceLink & {
+  kind: SpaceKind
+  lastActivity: string | null
+  menu: SpaceMenuFacts
+}
 
 /** "Your spaces": one row of cards that scrolls sideways, from the reading start. */
 export function SpacesCard({

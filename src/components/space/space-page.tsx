@@ -31,6 +31,7 @@ import { RichTextScope } from '@/components/rich-text-scope'
 import { profileMessages } from '@/components/profile/load-messages'
 import { readProfile } from '@/lib/profile'
 import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
+import { spaceMenuPages } from '@/lib/space-menu'
 import { cairoDay } from '@/lib/cairo-day'
 import { calendarContext } from '@/lib/calendar-context'
 import { canEditCourseSessions } from '@/lib/calendar-sources'
@@ -443,11 +444,10 @@ export async function SpacePage({
     />
   )
 
-  const coursePage = course ? detailPath('courses', String(course.slug), locale) : null
+  const menuPages = spaceMenuPages(course ? String(course.slug) : null, showAi, locale)
   const menu = (
     <ConnectedSpaceMenu
-      coursePage={coursePage}
-      studyPath={showAi ? coursePage : null}
+      {...menuPages}
       rail={rail}
       participation={numbers}
       now={renderedAt}

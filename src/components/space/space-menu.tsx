@@ -1,44 +1,33 @@
 'use client'
 
-import {
-  ArrowUpRight,
-  BookOpen,
-  ChartColumn,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  Info,
-  Settings,
-  Sparkles,
-} from 'lucide-react'
-import Link from 'next/link'
+import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
-import { DropdownMenu, type DropdownItem } from '@/components/arc/dropdown-menu/dropdown-menu'
+import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
 import coverStyles from '@/components/cover.module.css'
-import { useStudyPartners } from '@/components/study-with-ai'
 import { isRtl } from '@/i18n/routing'
+import { SPACE_PANEL_PARAM, spacePanelOf, type SpacePanel } from '@/lib/space-menu'
 import type { Participation } from '@/lib/spaces-data'
 import { useNarrow } from '@/lib/use-narrow'
 
 import { ParticipationDialog } from './participation-dialog'
+import { useSpaceMenuEntries } from './space-menu-entries'
 import { SpaceSettings } from './space-settings'
 import { SheetMenu } from './space-sheet-menu'
 import styles from './space.module.css'
 
-type Panel = 'about' | 'participation' | 'settings'
 export type SettingsProps = Omit<
   ComponentProps<typeof SpaceSettings>,
   'open' | 'onOpenChange' | 'onCloseAutoFocus'
 >
 
 /**
- * The space's one menu: About, the moderators' participation and settings, the
- * course page, and the study partners in a submenu. A phone shows the same
- * entries in a sheet. A panel opens once the menu is gone, and closing it
- * returns focus to the menu button.
+ * The space's one menu (`useSpaceMenuEntries`). A phone shows the same entries
+ * in a sheet. A panel opens once the menu is gone, or when the address asks
+ * for it, and closing it returns focus to the menu button.
  */
 export function SpaceMenu({
   coursePage,
@@ -57,19 +46,17 @@ export function SpaceMenu({
   settings: SettingsProps | null
 }) {
   const t = useTranslations('Spaces')
-  const tp = useTranslations('Participation')
   const locale = useLocale()
   const narrow = useNarrow()
-  const partners = useStudyPartners('course', studyPath ?? '')
-  const [panel, setPanel] = useState<Panel | null>(null)
+  const [panel, setPanel] = useState<SpacePanel | null>(null)
   const [sheet, setSheet] = useState(false)
-  const asked = useRef<Panel | null>(null)
+  const asked = useRef<SpacePanel | null>(null)
   const button = useRef<HTMLButtonElement>(null)
 
-  const ask = (next: Panel) => () => {
+  const ask = (next: SpacePanel) => () => {
     asked.current = next
   }
-  const change = (name: Panel) => (open: boolean) => setPanel(open ? name : null)
+  const change = (name: SpacePanel) => (open: boolean) => setPanel(open ? name : null)
   /** Neither a panel nor the phone's sheet has a trigger of its own, so focus comes back to the menu button. */
   const focusButton = (event: Event) => {
     event.preventDefault()
@@ -82,46 +69,24 @@ export function SpaceMenu({
     asked.current = null
   }
 
-  const entries: DropdownItem[] = [
-    { label: t('about'), icon: <Info size={17} />, onSelect: ask('about') },
-    ...(participation
-      ? [{ label: tp('title'), icon: <ChartColumn size={17} />, onSelect: ask('participation') }]
-      : []),
-    ...(settings
-      ? [
-          {
-            label: t('settingsForModerator'),
-            icon: <Settings size={17} />,
-            onSelect: ask('settings'),
-          },
-        ]
-      : []),
-    ...(coursePage
-      ? [
-          {
-            label: t('coursePage'),
-            icon: <BookOpen size={17} />,
-            render: <Link href={coursePage} />,
-          },
-        ]
-      : []),
-    ...(studyPath
-      ? [
-          {
-            label: t('studyPartner'),
-            icon: <Sparkles size={17} />,
-            separatorBefore: true,
-            hint: t('studyPartnerHint'),
-            items: partners.map((partner) => ({
-              label: partner.label,
-              icon: partner.icon,
-              trailing: <ArrowUpRight size={14} />,
-              onSelect: partner.open,
-            })),
-          },
-        ]
-      : []),
-  ]
+  const entries = useSpaceMenuEntries({
+    moderator: Boolean(participation && settings),
+    coursePage,
+    studyPath,
+    panel: (name) => ({ onSelect: ask(name) }),
+  })
+
+  // A menu on another page, such as a Home tile's, asks for a panel in the address.
+  const params = useSearchParams()
+  const wanted = spacePanelOf(params.get(SPACE_PANEL_PARAM))
+  const mayOpen = wanted === 'about' || Boolean(participation && settings)
+  useEffect(() => {
+    if (!wanted) return
+    if (mayOpen) setPanel(wanted)
+    const url = new URL(window.location.href)
+    url.searchParams.delete(SPACE_PANEL_PARAM)
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  }, [wanted, mayOpen])
 
   const className = `${styles.headMenu} ${coverStyles.glass}`
   const glyph = <Ellipsis size={20} aria-hidden="true" />

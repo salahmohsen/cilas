@@ -25,6 +25,7 @@ import { nextSession, roomsOf } from './next-session'
 import { NextSessionCard } from './next-session-card'
 import { courseMarkOf } from './reach'
 import { homeCourseScope, homeMeetings } from './scope'
+import { spaceMenuFacts } from './space-menu-facts'
 import { SpacesCard } from './spaces-card'
 import { weekAgenda } from './week'
 import { WeekCard } from './week-card'
@@ -65,12 +66,13 @@ async function YourSpaces({ payload, user, locale }: CardProps) {
     mySpaces(payload, user, locale),
     getTranslations('Spaces'),
   ])
+  const menus = await spaceMenuFacts(payload, user, spaces, locale)
   const summaries = new Map(
     [...spaces.communities, ...spaces.cohorts, ...spaces.courses].map((row) => [row.space.id, row]),
   )
   const cards = spaceLinks(spaces, words('community')).map((link) => {
     const { space, lastActivity } = summaries.get(link.id)!
-    return { ...link, kind: space.kind, lastActivity }
+    return { ...link, kind: space.kind, lastActivity, menu: menus.get(link.id)! }
   })
   return <SpacesCard spaces={cards} student={adminViewOf(user) === 'student'} locale={locale} />
 }

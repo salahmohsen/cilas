@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
@@ -9,6 +9,7 @@ import coverStyles from '@/components/cover.module.css'
 import type { PersonCard } from '@/lib/space-members'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithNavigation } from '../../../testing/navigation.test-utils'
 import { MembersPanel } from './members-panel'
@@ -65,9 +66,9 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     title?: string
   } & Partial<ComponentProps<typeof SpaceMenu>>
 
-  const mount = ({ archived = false, title = 'Studio', ...menu }: Props = {}) => {
+  const header = ({ archived = false, title = 'Studio', ...menu }: Props) => {
     document.documentElement.dir = dir
-    return renderWithNavigation(
+    return (
       <IntlProvider locale={locale}>
         <div style={{ padding: 24 }}>
           <SpaceHeader
@@ -88,8 +89,15 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
             }
           />
         </div>
-      </IntlProvider>,
+      </IntlProvider>
     )
+  }
+  const mount = (props: Props = {}) => renderWithNavigation(header(props))
+  const mountAt = (search: string, props: Props = {}) => {
+    const before = window.location.href
+    onTestFinished(() => window.history.replaceState(null, '', before))
+    window.history.replaceState(null, '', search)
+    renderWithBrowserNavigation(header(props))
   }
 
   const menuButton = () => screen.getByRole('button', { name: words.menu })
@@ -259,6 +267,25 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     expect(within(sheet).queryByRole('button', { name: partnerNames[0] })).toBeNull()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
+  })
+
+  it.each([
+    ['about', () => words.about],
+    ['participation', () => messagesOf[locale].Participation.title],
+    ['settings', () => words.settingsForModerator],
+  ])('opens %s when the address asks, and drops the ask from it', async (panel, label) => {
+    mountAt(`?tab=syllabus&panel=${panel}`, {
+      participation: { rows: [], weeks: [] },
+      settings,
+    })
+    await screen.findByRole('dialog', { name: label() }, { timeout: 5000 })
+    await waitFor(() => expect(window.location.search).toBe('?tab=syllabus'))
+  })
+
+  it('opens no moderator panel for a member whose address asks for one', async () => {
+    mountAt('?panel=settings')
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps one height while the cover loads, and its height per width', async () => {

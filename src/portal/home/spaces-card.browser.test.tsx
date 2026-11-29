@@ -23,6 +23,7 @@ const tileData = (overrides: Partial<SpaceCardData> = {}) =>
     ...spaceRow({ label: 'Studio', cover: PICTURE }),
     kind: 'course',
     lastActivity: null,
+    menu: { moderator: false, coursePage: null, studyPath: null },
     ...overrides,
   }) satisfies SpaceCardData
 
@@ -223,5 +224,103 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
     await overSpaces()
     await nextFrame()
     expect(getComputedStyle(trackOf(container)).display).toBe('none')
+  })
+})
+
+describe.each(LANGUAGES)('a space tile’s context menu ($locale)', ({ locale, dir }) => {
+  const words = messagesOf[locale].Spaces
+  const course = '/en/study/studio'
+  const member = { moderator: false, coursePage: course, studyPath: null }
+  const moderator = { moderator: true, coursePage: course, studyPath: course }
+
+  const mount = (menu: SpaceCardData['menu']) => {
+    document.documentElement.dir = dir
+    renderWithIntl(
+      <div style={{ inlineSize: 600, paddingInline: 300 }}>
+        <SpacesCard
+          spaces={[tileData({ href: '/en/spaces/course/studio', menu })]}
+          student={false}
+          locale={locale}
+        />
+      </div>,
+      { locale },
+    )
+    return tileOf()
+  }
+  const rows = () => screen.getAllByRole('menuitem').map((row) => row.textContent)
+  const shut = () => waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+  it.each([
+    ['a right click', (tile: Element) => userEvent.click(tile, { button: 'right' })],
+    ['Shift+F10', () => userEvent.keyboard('{Shift>}{F10}{/Shift}')],
+    ['the context menu key', () => userEvent.keyboard('{ContextMenu}')],
+  ])('opens on %s, and Escape gives focus back to the tile', async (_how, ask) => {
+    const tile = mount(member)
+    tile.focus()
+    await ask(tile)
+    expect(await screen.findByRole('menu')).toHaveAccessibleName(words.menu)
+    await userEvent.keyboard('{Escape}')
+    await shut()
+    await waitFor(() => expect(tile).toHaveFocus())
+  })
+
+  it('offers a member About and the course page, as links to them', async () => {
+    const tile = mount(member)
+    await userEvent.click(tile, { button: 'right' })
+    await screen.findByRole('menu')
+    expect(rows()).toEqual([words.about, words.coursePage])
+    expect(screen.getByRole('menuitem', { name: words.about })).toHaveAttribute(
+      'href',
+      '/en/spaces/course/studio?panel=about',
+    )
+    expect(screen.getByRole('menuitem', { name: words.coursePage })).toHaveAttribute('href', course)
+  })
+
+  it('offers a moderator the panels too, and the study partners in a submenu on the far side', async () => {
+    const tile = mount(moderator)
+    await userEvent.click(tile, { button: 'right' })
+    await screen.findByRole('menu')
+    expect(rows()).toEqual([
+      words.about,
+      messagesOf[locale].Participation.title,
+      words.settingsForModerator,
+      words.coursePage,
+      words.studyPartner,
+    ])
+    expect(screen.getByRole('menuitem', { name: words.settingsForModerator })).toHaveAttribute(
+      'href',
+      '/en/spaces/course/studio?panel=settings',
+    )
+    screen.getByRole('menuitem', { name: words.studyPartner }).focus()
+    await userEvent.keyboard(dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}')
+    await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(2))
+    await waitFor(() => {
+      const [parent, child] = screen.getAllByRole('menu').map(rect)
+      if (dir === 'ltr') expect(child!.left).toBeGreaterThanOrEqual(parent!.right - 1)
+      else expect(child!.right).toBeLessThanOrEqual(parent!.left + 1)
+    })
+  })
+
+  it('opens at the pointer', async () => {
+    const tile = mount(member)
+    await userEvent.click(tile, { button: 'right', position: { x: 60, y: 40 } })
+    const menu = await screen.findByRole('menu')
+    const at = { x: rect(tile).left + 60, y: rect(tile).top + 40 }
+    await waitFor(() => {
+      expect(Math.abs((dir === 'rtl' ? rect(menu).right : rect(menu).left) - at.x)).toBeLessThan(12)
+      expect(Math.abs(rect(menu).top - at.y)).toBeLessThan(12)
+    })
+  })
+
+  it('leaves a plain click to the link', async () => {
+    const tile = mount(member)
+    let followed = false
+    tile.addEventListener('click', (event) => {
+      followed = !event.defaultPrevented
+      event.preventDefault()
+    })
+    await userEvent.click(tile)
+    expect(followed).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

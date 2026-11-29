@@ -36,6 +36,11 @@ export interface DropdownMenuProps {
   trigger?: ReactElement
   /** The menu's direction: it sets which side a submenu opens on and which arrow key opens it. */
   dir?: 'ltr' | 'rtl'
+  /** Which edge of the trigger the menu lines up with. */
+  align?: 'start' | 'end'
+  /** Pass both to open and close it yourself, as a context menu must. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   /** Runs as focus is about to go back to the trigger; `preventDefault` keeps it where it is. */
   onCloseAutoFocus?: (event: Event) => void
 }
@@ -200,6 +205,9 @@ export function DropdownMenu({
   iconOnly = false,
   trigger,
   dir,
+  align = 'end',
+  open: controlled,
+  onOpenChange,
   onCloseAutoFocus,
 }: DropdownMenuProps) {
   const reduced = useReducedMotion()
@@ -232,11 +240,13 @@ export function DropdownMenu({
   return (
     <DropdownPrimitive.Root
       dir={dir}
+      open={controlled}
       onOpenChange={(open) => {
         if (open) {
           window.clearTimeout(clearTimer.current)
           setHighlight(null)
         }
+        onOpenChange?.(open)
       }}
     >
       {trigger ? (
@@ -266,7 +276,7 @@ export function DropdownMenu({
         <DropdownPrimitive.Content
           className={styles.menu}
           sideOffset={6}
-          align="end"
+          align={align}
           collisionPadding={12}
           loop
           onCloseAutoFocus={onCloseAutoFocus}
