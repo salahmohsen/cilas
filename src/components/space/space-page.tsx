@@ -7,8 +7,6 @@ import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
-import Image from 'next/image'
-import type { CSSProperties } from 'react'
 
 import { personOf } from '@/access'
 import type { FilterChip, FilterField } from '@/components/arc/filter-toolbar/filter-toolbar'
@@ -32,8 +30,6 @@ import { RichTextField } from '@/components/RichTextField'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { profileMessages } from '@/components/profile/load-messages'
 import { readProfile } from '@/lib/profile'
-import { StudyWithAI } from '@/components/study-with-ai'
-import { AIInstructions } from '@/components/ai-instructions'
 import { aiButtonsOn, hasAiButtons } from '@/lib/ai-buttons'
 import { cairoDay } from '@/lib/cairo-day'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
@@ -72,8 +68,8 @@ import { PINNED_CARDS, PinnedCards, pinnedOrder } from './pinned-cards'
 import { NextSession } from './next-session'
 import { sessionContextOf } from './session-block'
 import { CHECKLIST_COOKIE, OnboardingChecklist } from './onboarding-checklist'
-import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
-import { ConnectedSpaceHeadActions } from './connected-space-head-actions'
+import { ConnectedSpaceMenu } from './connected-space-menu'
+import { SpaceHeader } from './space-header'
 import { spacePeopleCards } from '@/lib/space-people'
 import { SpaceRail } from './space-rail'
 import { StickyRail } from './sticky-rail'
@@ -129,7 +125,6 @@ export async function SpacePage({
   const [
     t,
     tp,
-    ts,
     tf,
     feed,
     state,
@@ -143,7 +138,6 @@ export async function SpacePage({
   ] = await Promise.all([
     getTranslations('Spaces'),
     getTranslations('SpacePost'),
-    getTranslations('Share'),
     getTranslations('Spaces.filters'),
     spaceFeed(payload, user, space, lang),
     memberState(payload, user, space.id),
@@ -448,10 +442,11 @@ export async function SpacePage({
     />
   )
 
-  const actions = (
-    <ConnectedSpaceHeadActions
-      cell={!course}
-      coursePage={course ? detailPath('courses', String(course.slug), locale) : null}
+  const coursePage = course ? detailPath('courses', String(course.slug), locale) : null
+  const menu = (
+    <ConnectedSpaceMenu
+      coursePage={coursePage}
+      studyPath={showAi ? coursePage : null}
       rail={rail}
       participation={numbers}
       now={renderedAt}
@@ -477,65 +472,13 @@ export async function SpacePage({
 
   const content = (
     <div className={`${styles.page}`}>
-      <header className="poster-frame">
-        {/* The poster card of the open-for-registration list: the cover, a panel with the status,
-            the title and a line under it, then a strip of cells. */}
-        <article
-          className={`poster ${styles.head}`}
-          data-layout="0"
-          data-separate-label="true"
-          style={{ '--poster-color': POSTER_COLORS[0] } as CSSProperties}
-        >
-          <div className="poster-body">
-            <div className="poster-image">
-              <Image
-                src={cover ?? COMMUNITY_COVER}
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 90rem) 53rem, (min-width: 48rem) 62vw, 100vw"
-              />
-            </div>
-            <div className="poster-panel">
-              <p className="poster-label" dir="auto">
-                {feed.archived ? t('archived') : t('open')}
-              </p>
-              <div className="poster-heading">
-                <div className="poster-title" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-                  <h1 className={styles.headTitle}>
-                    <bdi>{title}</bdi>
-                  </h1>
-                </div>
-                <div className={`poster-credit ${styles.headCredit}`} dir="auto">
-                  <span>{t('membersCount', { count: cards.length })}</span>
-                  <MembersPanel members={cards} viewerId={viewerPerson} />
-                </div>
-                {!course && actions}
-              </div>
-            </div>
-          </div>
-          {course && (
-            <div className="poster-strip">
-              {showAi && (
-                <div
-                  className={`poster-meta ${styles.headAi} ${moderator ? '' : styles.headAiPaper}`}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {ts('ai')}
-                    <AIInstructions />
-                  </span>
-                  <StudyWithAI
-                    kind="course"
-                    path={detailPath('courses', String(course.slug), locale)}
-                    size="sm"
-                  />
-                </div>
-              )}
-              {actions}
-            </div>
-          )}
-        </article>
-      </header>
+      <SpaceHeader
+        title={title}
+        cover={cover ?? COMMUNITY_COVER}
+        archived={feed.archived}
+        members={<MembersPanel members={cards} viewerId={viewerPerson} />}
+        menu={menu}
+      />
       {/* The Calendar tab takes the full width: its side panel's Up next stands in for the rail. */}
       <div className={styles.layout} data-wide={view === 'calendar' ? '' : undefined}>
         <div className={styles.feed}>

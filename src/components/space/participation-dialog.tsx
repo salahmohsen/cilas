@@ -23,11 +23,13 @@ export function ParticipationDialog({
   now,
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: {
   data: Participation
   now: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const t = useTranslations('Participation')
   const ts = useTranslations('Spaces')
@@ -123,6 +125,7 @@ export function ParticipationDialog({
   ) : (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         title={t('title')}
         description={t('description')}
         className={styles.wideDialog}

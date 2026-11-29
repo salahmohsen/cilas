@@ -2,24 +2,27 @@
 
 import { personAvatarSeed } from '@/lib/avatar'
 
-import { useDeferredValue, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useDeferredValue, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { Avatar } from '@/components/arc/avatar/avatar'
-import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import { SearchField } from '@/components/arc/search-field/search-field'
+import { Tooltip } from '@/components/arc/tooltip/tooltip'
+import coverStyles from '@/components/cover.module.css'
+import { localeOf } from '@/i18n/routing'
+import { localDigits } from '@/lib/digits'
 
 import { PersonHover } from './person-hover'
 import type { PersonCard } from '@/lib/space-members'
 import styles from './space.module.css'
 
-/** Faces in the head before the "+N" that opens the full list. */
-const FACES = 5
+/** Faces on the button before the "+N". */
+const FACES = 3
 
 /**
- * Who belongs (spec §1), in the space's head: a few faces, each with its card,
- * and the full list in a drawer. Members see names and photos only, never email (spec §1, People).
+ * Who belongs (spec §1), in the space's head: a few faces on one button that
+ * opens the full list in a drawer. Members see names and photos only, never email (spec §1, People).
  */
 export function MembersPanel({
   members,
@@ -30,6 +33,9 @@ export function MembersPanel({
   viewerId: number | null
 }) {
   const t = useTranslations('Spaces')
+  const locale = useLocale()
+  const button = useRef<HTMLButtonElement>(null)
+  const count = t('membersCount', { count: members.length })
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const needle = useDeferredValue(query).trim().toLocaleLowerCase()
@@ -38,28 +44,39 @@ export function MembersPanel({
     : members
   return (
     <>
-      <div className={styles.headMeta}>
-        <AvatarGroup
-          members={members.map((m) => ({
-            id: m.id,
-            fallbackSeed: personAvatarSeed(m.id),
-            name: m.name,
-            src: m.photo ?? undefined,
-          }))}
-          max={FACES}
-          size="sm"
-          label={t('membersLabel')}
-          wrap={(member, face) => {
-            const person = members.find((m) => m.id === member.id)
-            return person ? <PersonHover person={person}>{face}</PersonHover> : face
-          }}
-          onOverflowClick={() => setOpen(true)}
-        />
-      </div>
+      <Tooltip content={count}>
+        <button
+          ref={button}
+          type="button"
+          className={styles.headFaces}
+          aria-label={count}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {members.slice(0, FACES).map((member) => (
+            <Avatar
+              key={member.id}
+              fallbackSeed={personAvatarSeed(member.id)}
+              name={member.name}
+              src={member.photo ?? undefined}
+              size="sm"
+            />
+          ))}
+          {members.length > FACES && (
+            <span className={`${styles.headMoreFaces} ${coverStyles.glass}`} dir="ltr">
+              +{localDigits(members.length - FACES, localeOf(locale))}
+            </span>
+          )}
+        </button>
+      </Tooltip>
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent
           title={t('members')}
-          description={t('membersCount', { count: members.length })}
+          description={count}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            button.current?.focus()
+          }}
         >
           <div className={styles.column}>
             <SearchField
