@@ -41,7 +41,8 @@ export type CalendarWorld = Awaited<ReturnType<typeof portalWorld>> & {
   event: { id: number; title: string }
 }
 
-const course = async (payload: Payload, track: Track, options: CourseOptions) => {
+/** A course with its one session on `day`, and its space when it is published. */
+export const calendarCourse = async (payload: Payload, track: Track, options: CourseOptions) => {
   const title = uniq(options.title)
   const session = uniq(`${options.title} session`)
   const data = {
@@ -131,7 +132,7 @@ export const calendarWorld = async (payload: Payload, track: Track) => {
   const cycle = Number(relId(first.cycle))
   const make = (
     options: Omit<CourseOptions, 'fellow' | 'status' | 'cycle'> & Partial<CourseOptions>,
-  ) => course(payload, track, { fellow: teacher, status: 'published', cycle, ...options })
+  ) => calendarCourse(payload, track, { fellow: teacher, status: 'published', cycle, ...options })
   const communityCourse = await make({
     title: 'Calendar community',
     tier: 'community',
