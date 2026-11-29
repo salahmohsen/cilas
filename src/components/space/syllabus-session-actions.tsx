@@ -19,7 +19,7 @@ export function SyllabusSessionActions({ session }: { session: ActionSession }) 
   return (
     <div {...sessionTriggerProps}>
       {actions.alerts}
-      {actions.bar(`${styles.sessionDrawerActions} ${styles.sessionRowActions}`)}
+      {actions.bar(styles.sessionRowActions!)}
       {actions.dialogs}
     </div>
   )

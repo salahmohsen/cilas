@@ -3226,9 +3226,16 @@ button.rsvpCell {
   margin-block-start: var(--space-2);
 }
 
-/* In a syllabus row the links follow the session's text, as the posts link did. */
+/*
+ * In a syllabus row the bar follows the session's text with no box of its own:
+ * the buttons take the colour of the drawer's box, so they stand out from the row.
+ */
 .sessionRowActions {
   margin-block-start: var(--space-3);
+}
+
+.sessionRowActions [role='group'] {
+  background: var(--surface-raised);
 }
 
 /* The leave question's two buttons, Stay first. */

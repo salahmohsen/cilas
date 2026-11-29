@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page as browser, userEvent } from 'vitest/browser'
 
 import type { SessionViewResult } from '@/actions/load-session-view'
@@ -959,6 +959,20 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
     await syllabus(locale, row({ title }))
     const unit = locale === 'ar' ? 'الجلسة ٣' : 'Session 3'
     expect(screen.getByRole('group', { name: shownTitle ?? unit })).toContainElement(edit())
+  })
+
+  it('has no box of its own: the buttons take the colour of the drawer’s box', async () => {
+    document.documentElement.style.setProperty('--surface-raised', 'rgb(1, 2, 3)')
+    onTestFinished(() => void document.documentElement.style.removeProperty('--surface-raised'))
+    await syllabus(locale, row())
+    const group = screen.getByRole('group', { name: 'Reading the city' })
+    const bar = getComputedStyle(group.closest('footer')!)
+    expect([bar.backgroundColor, bar.boxShadow, bar.borderTopStyle]).toEqual([
+      'rgba(0, 0, 0, 0)',
+      'none',
+      'none',
+    ])
+    expect(getComputedStyle(group).backgroundColor).toBe('rgb(1, 2, 3)')
   })
 
   it('gives a student View posts alone, with no count when there is none', async () => {
