@@ -23,7 +23,14 @@ import {
   type PortalRole,
   type StorageState,
 } from '../testing/portal.fixture'
-import { axeOver, known, mailOff, navName } from '../testing/portal-e2e.test-utils'
+import {
+  adminApi,
+  axeOver,
+  known,
+  mailOff,
+  navName,
+  type AdminApi,
+} from '../testing/portal-e2e.test-utils'
 
 type Viewport = { width: number; height: number }
 
@@ -730,12 +737,10 @@ test.describe('portal Home and Inbox', () => {
 
   test.describe('This week', () => {
     const { track: trackWeek, cleanup: cleanupWeek } = createTracker()
-    const today = cairoDay(new Date())!
-    const first = weekStart(today)
-    const week = Array.from({ length: 7 }, (_, offset) => addDays(first, offset))
-    const second = today === first ? addDays(today, 1) : first
-    const todayAt = week.indexOf(today)
-    const secondAt = week.indexOf(second)
+    let today: string
+    let second: string
+    let todayAt: number
+    let secondAt: number
     const titles = {
       today: uniq('Week today'),
       second: uniq('Week second'),
@@ -743,17 +748,16 @@ test.describe('portal Home and Inbox', () => {
     }
     const made: string[] = []
     let loner: StorageState
-    let token: string
-
-    const asAdmin = (path: string, method: 'PATCH' | 'DELETE', data?: object) =>
-      fetch(`${baseURL}/api/${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', authorization: `JWT ${token}` },
-        body: data && JSON.stringify(data),
-      })
+    let admin: AdminApi
 
     test.beforeAll(async ({ browser }) => {
       test.setTimeout(300_000)
+      today = cairoDay(new Date())!
+      const first = weekStart(today)
+      const week = Array.from({ length: 7 }, (_, offset) => addDays(first, offset))
+      second = today === first ? addDays(today, 1) : first
+      todayAt = week.indexOf(today)
+      secondAt = week.indexOf(second)
       const space = await payload.findByID({
         collection: 'spaces',
         id: fixture.world.course.space,
@@ -813,27 +817,9 @@ test.describe('portal Home and Inbox', () => {
         await context.close()
       }
 
-      const { email, password } = fixture.world.accounts.admin
-      const signedIn = await fetch(`${baseURL}/api/users/login`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      token = ((await signedIn.json()) as { token: string }).token
-      const saved = await asAdmin(`events/${event.id}?locale=en`, 'PATCH', {
-        title: titles.event,
-      })
-      expect(saved.ok).toBe(true)
-      for (const locale of LOCALES)
-        await expect
-          .poll(
-            async () =>
-              (
-                await (await fetch(`${baseURL}/${locale}/calendar?view=week&date=${today}`)).text()
-              ).includes(slug),
-            { timeout: 60_000 },
-          )
-          .toBe(true)
+      admin = await adminApi(baseURL, fixture.world.accounts.admin)
+      await admin.revalidateEvent(event.id, titles.event)
+      await admin.waitForPublicCalendar(slug, today)
     })
 
     test.afterAll(async () => {
@@ -841,7 +827,7 @@ test.describe('portal Home and Inbox', () => {
       try {
         for (const path of made) {
           try {
-            const response = await asAdmin(path, 'DELETE')
+            const response = await admin.call(path, 'DELETE')
             expect(response.ok, `${path} returned ${response.status}`).toBe(true)
           } catch (cause) {
             failures.push(new Error(`DELETE ${path} failed`, { cause }))

@@ -5,7 +5,7 @@ import config from '../src/payload.config.js'
 import { login } from '../testing/login.test-utils'
 import { createTracker, uniq } from '../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../testing/portal-calendar.fixture'
-import { axeOver, known } from '../testing/portal-e2e.test-utils'
+import { adminApi, axeOver, known, type AdminApi } from '../testing/portal-e2e.test-utils'
 import {
   holdSpacesMode,
   inContext as inContextAt,
@@ -35,14 +35,7 @@ let world: CalendarWorld
 let spaces: Awaited<ReturnType<typeof holdSpacesMode>>
 let baseURL: string | undefined
 const states = {} as Record<PortalRole, StorageState>
-let token: string
-
-const asAdmin = (path: string, method: 'PATCH' | 'DELETE', data?: object) =>
-  fetch(`${baseURL}/api/${path}`, {
-    method,
-    headers: { 'content-type': 'application/json', authorization: `JWT ${token}` },
-    body: data && JSON.stringify(data),
-  })
+let admin: AdminApi
 
 const inContext = (
   browser: Browser,
@@ -110,38 +103,20 @@ test.describe('portal calendar', () => {
         await context.close()
       }
     }
-    const { email, password } = world.accounts.admin
-    const signedIn = await fetch(`${baseURL}/api/users/login`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    token = ((await signedIn.json()) as { token: string }).token
-    const saved = await asAdmin(`events/${world.event.id}?locale=en`, 'PATCH', {
-      title: world.event.title,
-    })
-    expect(saved.ok).toBe(true)
+    admin = await adminApi(baseURL, world.accounts.admin)
+    await admin.revalidateEvent(world.event.id, world.event.title)
     const { slug } = await payload.findByID({
       collection: 'events',
       id: world.event.id,
       depth: 0,
       overrideAccess: true,
     })
-    for (const locale of LOCALES)
-      await expect
-        .poll(
-          async () =>
-            (
-              await (await fetch(`${baseURL}/${locale}/calendar?view=week&date=2034-10-08`)).text()
-            ).includes(String(slug)),
-          { timeout: 60_000 },
-        )
-        .toBe(true)
+    await admin.waitForPublicCalendar(String(slug), '2034-10-08')
   })
 
   test.afterAll(async () => {
     try {
-      expect((await asAdmin(`events/${world.event.id}`, 'DELETE')).ok).toBe(true)
+      expect((await admin.call(`events/${world.event.id}`, 'DELETE')).ok).toBe(true)
     } finally {
       try {
         await cleanup(payload)
