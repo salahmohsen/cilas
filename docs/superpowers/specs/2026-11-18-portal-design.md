@@ -631,8 +631,9 @@ The code changes for withdraw:
 
 ```
 review-events
-  collection     'articles' | 'courses' | 'publications'
-  doc            the document id, indexed
+  article        articles, or null
+  course         courses, or null
+  publication    publications, or null (exactly one of the three is set)
   version        the id of the version that the move created
   from, to       review states
   request        'changes' | 'removal' | null
@@ -1016,11 +1017,11 @@ The audit snapshot matches.
 
 The owner creates each migration with `migrate:create` and reviews it before it runs. The Dockerfile applies migrations on deploy.
 
-| Id  | Change                                                                                                                                                                                                                  | Phase |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| M1  | New `review-events` collection: `doc` and `version` as integers, an index on `(collection, doc)`, `actor` nullable with `ON DELETE SET NULL`, and the `payload_locked_documents_rels` column that `migrate:create` adds | 2     |
-| M2  | `space-preferences.checklist_hidden_at`, and the drop of the four unused step columns of `space-visits`                                                                                                                 | 6     |
-| M3  | Notification kind enum adds `withdrawn`                                                                                                                                                                                 | 2     |
+| Id  | Change                                                                                                                                                                                                                                                                                                                      | Phase |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| M1  | New `review-events` collection: `article`, `course` and `publication` as nullable foreign keys with `ON DELETE CASCADE` (one index each, and a CHECK that exactly one is set), `version` as a number, `actor` nullable with `ON DELETE SET NULL`, and the `payload_locked_documents_rels` column that `migrate:create` adds | 2     |
+| M2  | `space-preferences.checklist_hidden_at`, and the drop of the four unused step columns of `space-visits`                                                                                                                                                                                                                     | 6     |
+| M3  | Notification kind enum adds `withdrawn`                                                                                                                                                                                                                                                                                     | 2     |
 
 No migration: the phase 0 access fixes, `users.access.admin`, the course `onApprove`, the route groups, the session lock (D2), the fellow projection (D12), the `withdraw` move (D3), the `request` and Discard changes, and the Participants page (D18).
 

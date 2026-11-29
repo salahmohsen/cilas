@@ -7,7 +7,9 @@ type RawTable = Parameters<SchemaHook>[0]['adapter']['rawTables'][string]
 /**
  * Payload gives every relationship `ON DELETE set null`, which a required one
  * (a NOT NULL column) can never carry out. Those become `restrict`, except the
- * columns here, whose row goes with its parent. List a column only when the
+ * columns here, whose row goes with its parent. A column listed here cascades
+ * even when it may be null (one of several parent columns, of which a CHECK
+ * allows exactly one, so `set null` would fail). List a column only when the
  * parent owns the row and deleting it needs no collection hook: the database
  * runs none, so a row with storage objects, search entries or other cleanup
  * stays `restrict` and the app deletes it first.
@@ -28,6 +30,9 @@ const CASCADE = new Set([
   'space_votes.post_id',
   'space_votes.space_id',
   'form_submissions_result_enrollment_outcomes.enrollment_id',
+  'review_events.article_id',
+  'review_events.course_id',
+  'review_events.publication_id',
 ])
 
 /** A raw table holds a foreign key on its column, or (in array tables) in its own list. */
@@ -45,8 +50,9 @@ export const requiredForeignKeys: SchemaHook = ({ adapter, schema }) => {
   const unused = new Set(CASCADE)
   for (const table of Object.values(adapter.rawTables))
     for (const { column, key } of keysOf(table)) {
-      if (!column.notNull || key.onDelete !== 'set null') continue
-      key.onDelete = unused.delete(`${table.name}.${column.name}`) ? 'cascade' : 'restrict'
+      if (key.onDelete !== 'set null') continue
+      if (unused.delete(`${table.name}.${column.name}`)) key.onDelete = 'cascade'
+      else if (column.notNull) key.onDelete = 'restrict'
     }
   if (unused.size) throw new Error(`No required foreign key for: ${[...unused].sort().join(', ')}`)
   return schema

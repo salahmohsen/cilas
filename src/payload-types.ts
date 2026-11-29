@@ -73,6 +73,7 @@ export interface Config {
     enrollments: Enrollment;
     memberships: Membership;
     courses: Course;
+    sessions: Session;
     programmes: Programme;
     cycles: Cycle;
     places: Place;
@@ -90,7 +91,6 @@ export interface Config {
     governance: Governance;
     media: Media;
     redirects: Redirect;
-    sessions: Session;
     'submission-files': SubmissionFile;
     notifications: Notification;
     'review-events': ReviewEvent;
@@ -140,6 +140,7 @@ export interface Config {
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
+    sessions: SessionsSelect<false> | SessionsSelect<true>;
     programmes: ProgrammesSelect<false> | ProgrammesSelect<true>;
     cycles: CyclesSelect<false> | CyclesSelect<true>;
     places: PlacesSelect<false> | PlacesSelect<true>;
@@ -157,7 +158,6 @@ export interface Config {
     governance: GovernanceSelect<false> | GovernanceSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
-    sessions: SessionsSelect<false> | SessionsSelect<true>;
     'submission-files': SubmissionFilesSelect<false> | SubmissionFilesSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'review-events': ReviewEventsSelect<false> | ReviewEventsSelect<true>;
@@ -2767,8 +2767,9 @@ export interface Notification {
  */
 export interface ReviewEvent {
   id: number;
-  collection: 'articles' | 'courses' | 'publications';
-  doc: number;
+  article?: (number | null) | Article;
+  course?: (number | null) | Course;
+  publication?: (number | null) | Publication;
   version?: number | null;
   from: 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
   to: 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
@@ -3301,6 +3302,10 @@ export interface PayloadLockedDocument {
         value: number | Course;
       } | null)
     | ({
+        relationTo: 'sessions';
+        value: number | Session;
+      } | null)
+    | ({
         relationTo: 'programmes';
         value: number | Programme;
       } | null)
@@ -3367,10 +3372,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
-      } | null)
-    | ({
-        relationTo: 'sessions';
-        value: number | Session;
       } | null)
     | ({
         relationTo: 'submission-files';
@@ -4033,6 +4034,44 @@ export interface CoursesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sessions_select".
+ */
+export interface SessionsSelect<T extends boolean = true> {
+  course?: T;
+  cancelled?: T;
+  title?: T;
+  meetings?:
+    | T
+    | {
+        date?: T;
+        start_time?: T;
+        end_time?: T;
+        id?: T;
+      };
+  delivery?: T;
+  description?: T;
+  bibliography?:
+    | T
+    | {
+        type?: T;
+        title?: T;
+        href?: T;
+        note?: T;
+        id?: T;
+      };
+  activities?:
+    | T
+    | {
+        kind?: T;
+        description?: T;
+        id?: T;
+      };
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "programmes_select".
  */
 export interface ProgrammesSelect<T extends boolean = true> {
@@ -4691,44 +4730,6 @@ export interface RedirectsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sessions_select".
- */
-export interface SessionsSelect<T extends boolean = true> {
-  course?: T;
-  cancelled?: T;
-  title?: T;
-  meetings?:
-    | T
-    | {
-        date?: T;
-        start_time?: T;
-        end_time?: T;
-        id?: T;
-      };
-  delivery?: T;
-  description?: T;
-  bibliography?:
-    | T
-    | {
-        type?: T;
-        title?: T;
-        href?: T;
-        note?: T;
-        id?: T;
-      };
-  activities?:
-    | T
-    | {
-        kind?: T;
-        description?: T;
-        id?: T;
-      };
-  position?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "submission-files_select".
  */
 export interface SubmissionFilesSelect<T extends boolean = true> {
@@ -4768,8 +4769,9 @@ export interface NotificationsSelect<T extends boolean = true> {
  * via the `definition` "review-events_select".
  */
 export interface ReviewEventsSelect<T extends boolean = true> {
-  collection?: T;
-  doc?: T;
+  article?: T;
+  course?: T;
+  publication?: T;
   version?: T;
   from?: T;
   to?: T;

@@ -7740,7 +7740,7 @@
   },
   {
     "entity": "collection:review-events",
-    "field": "collection",
+    "field": "article",
     "rules": {
       "create": "open",
       "read": "open",
@@ -7749,7 +7749,16 @@
   },
   {
     "entity": "collection:review-events",
-    "field": "doc",
+    "field": "course",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:review-events",
+    "field": "publication",
     "rules": {
       "create": "open",
       "read": "open",

@@ -281,7 +281,7 @@ const discardThenRestore = async (who: User, collection: 'articles' | 'courses',
 const historyOf = async (id: number) => {
   const { docs } = await payload.find({
     collection: 'review-events',
-    where: { collection: { equals: 'articles' }, doc: { equals: id } },
+    where: { article: { equals: id } },
     depth: 0,
     pagination: false,
     overrideAccess: true,

@@ -92,10 +92,10 @@ import * as migration_20261114_072207_drop_course_timing_fields from './20261114
 import * as migration_20261124_173506_portal_withdrawn_kind from './20261124_173506_portal_withdrawn_kind';
 import * as migration_20261125_142440_space_display_name_stored from './20261125_142440_space_display_name_stored';
 import * as migration_20261125_163025_ai_buttons_switches from './20261125_163025_ai_buttons_switches';
-import * as migration_20261125_163745_portal_review_events from './20261125_163745_portal_review_events';
 import * as migration_20261126_021043_space_visits_cascade from './20261126_021043_space_visits_cascade';
 import * as migration_20261128_194721_payload_394_enrollment_outcome_fk_name from './20261128_194721_payload_394_enrollment_outcome_fk_name';
 import * as migration_20261128_223402_required_fk_actions from './20261128_223402_required_fk_actions';
+import * as migration_20261129_222218_portal_review_events from './20261129_222218_portal_review_events';
 
 export const migrations = [
   {
@@ -569,11 +569,6 @@ export const migrations = [
     name: '20261125_163025_ai_buttons_switches',
   },
   {
-    up: migration_20261125_163745_portal_review_events.up,
-    down: migration_20261125_163745_portal_review_events.down,
-    name: '20261125_163745_portal_review_events',
-  },
-  {
     up: migration_20261126_021043_space_visits_cascade.up,
     down: migration_20261126_021043_space_visits_cascade.down,
     name: '20261126_021043_space_visits_cascade',
@@ -586,6 +581,11 @@ export const migrations = [
   {
     up: migration_20261128_223402_required_fk_actions.up,
     down: migration_20261128_223402_required_fk_actions.down,
-    name: '20261128_223402_required_fk_actions'
+    name: '20261128_223402_required_fk_actions',
+  },
+  {
+    up: migration_20261129_222218_portal_review_events.up,
+    down: migration_20261129_222218_portal_review_events.down,
+    name: '20261129_222218_portal_review_events'
   },
 ];

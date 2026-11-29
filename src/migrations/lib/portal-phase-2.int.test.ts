@@ -28,7 +28,9 @@ describe('review-events: migrations', () => {
        where table_schema = 'public' and table_name = 'review_events'`,
     )
     expect(columns).toEqual(expect.arrayContaining([
-      { column_name: 'doc', data_type: 'numeric', is_nullable: 'NO' },
+      { column_name: 'article_id', data_type: 'integer', is_nullable: 'YES' },
+      { column_name: 'course_id', data_type: 'integer', is_nullable: 'YES' },
+      { column_name: 'publication_id', data_type: 'integer', is_nullable: 'YES' },
       { column_name: 'version', data_type: 'numeric', is_nullable: 'YES' },
       { column_name: 'actor_id', data_type: 'integer', is_nullable: 'YES' },
     ]))
@@ -37,8 +39,9 @@ describe('review-events: migrations', () => {
       "select indexdef from pg_indexes where schemaname = 'public' and tablename = 'review_events'",
     )
     expect(indexes.map(({ indexdef }) => indexdef)).toEqual(expect.arrayContaining([
-      expect.stringMatching(/\(collection, doc\)$/),
-      expect.stringMatching(/\(doc\)$/),
+      expect.stringMatching(/\(article_id\)$/),
+      expect.stringMatching(/\(course_id\)$/),
+      expect.stringMatching(/\(publication_id\)$/),
     ]))
 
     const { rows: foreignKeys } = await pool.query(
@@ -49,5 +52,27 @@ describe('review-events: migrations', () => {
       confdeltype: 'n',
       definition: expect.stringMatching(/^FOREIGN KEY \(actor_id\) REFERENCES users\(id\)/),
     })
+    for (const [column, parent] of [
+      ['article_id', 'articles'],
+      ['course_id', 'courses'],
+      ['publication_id', 'publications'],
+    ]) {
+      expect(foreignKeys).toContainEqual({
+        confdeltype: 'c',
+        definition: expect.stringMatching(
+          new RegExp(`^FOREIGN KEY \\(${column}\\) REFERENCES ${parent}\\(id\\)`),
+        ),
+      })
+    }
+  })
+
+  it('a history row names exactly one document', async () => {
+    const { rows } = await scratch.payload.db.pool.query<{ definition: string }>(
+      `select pg_get_constraintdef(oid) as definition
+       from pg_constraint where conrelid = 'public.review_events'::regclass and contype = 'c'`,
+    )
+    expect(rows.map(({ definition }) => definition)).toContainEqual(
+      expect.stringMatching(/num_nonnulls\(article_id, course_id, publication_id\) = 1/),
+    )
   })
 })

@@ -1,7 +1,6 @@
 import pg from 'pg'
 import type { CollectionSlug, Payload, Where } from 'payload'
 
-import { REVIEWED } from '../src/lib/reviewed-collections'
 import type { User } from '../src/payload-types'
 
 export const RUN = crypto.randomUUID().slice(0, 8)
@@ -105,14 +104,6 @@ export const createTracker = () => {
     if (accounts.length)
       for (const [collection, field] of ACCOUNT_ROWS)
         await deleteWhere(collection, { [field]: { in: accounts } })
-    // WARNING: a history row stays when its document is deleted, so the tracker removes it.
-    for (const { collection } of REVIEWED) {
-      const docs = tracked.get(collection)
-      if (!docs) continue
-      await deleteWhere('review-events', {
-        and: [{ collection: { equals: collection } }, { doc: { in: docs } }],
-      })
-    }
     for (const collection of [...DELETE_ORDER, ...rest]) {
       for (const id of [...(tracked.get(collection) ?? [])].reverse()) {
         await payload

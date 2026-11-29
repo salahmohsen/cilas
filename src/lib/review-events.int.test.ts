@@ -95,7 +95,7 @@ const moveArticle = (id: number, user: User, status: ReviewState, review_note?: 
 const eventsOf = async (id: number) => {
   const { docs } = await payload.find({
     collection: 'review-events',
-    where: { collection: { equals: 'articles' }, doc: { equals: id } },
+    where: { article: { equals: id } },
     sort: ['at', 'id'],
     depth: 0,
     pagination: false,
@@ -579,25 +579,137 @@ describe('review-events: history', () => {
     expect(snapshots).not.toContain(rows[0]!.version)
   })
 
-  it('a spec cleanup removes the history rows of the documents it deletes', async () => {
-    const spec = createTracker()
-    const id = await trustedWrites(payload, spec.track).create('articles', {
-      title: uniq('review-event-cleanup'),
-      slug: uniq('review-event-cleanup'),
-      authors: [owner.person],
-      tier: 'owner',
-      review: { status: 'draft' },
-    })
-    await moveArticle(id, owner, 'submitted')
-    const rows = () =>
-      payload.count({
-        collection: 'review-events',
-        where: { collection: { equals: 'articles' }, doc: { equals: id } },
-      })
-    expect(await rows()).toEqual({ totalDocs: 1 })
+  describe('a document delete', () => {
+    const historyCount = (field: 'article' | 'course' | 'publication', id: number) =>
+      payload
+        .count({ collection: 'review-events', where: { [field]: { equals: id } } })
+        .then(({ totalDocs }) => totalDocs)
 
-    await spec.cleanup(payload)
-    expect(await rows()).toEqual({ totalDocs: 0 })
+    const draftCourse = async () => {
+      const place = track(
+        'places',
+        await payload.create({
+          collection: 'places',
+          data: { name: 'Review place', slug: uniq('review-place'), city: uniq('Reviewville') },
+          overrideAccess: true,
+        }),
+      ).id
+      const cycle = track(
+        'cycles',
+        await payload.create({
+          collection: 'cycles',
+          data: { season: 'spring', start_year: 2037, place, start_date: '2037-03-04' },
+          overrideAccess: true,
+        }),
+      ).id
+      return trustedWrites(payload, track).create('courses', {
+        title: uniq('review-event-course'),
+        slug: uniq('review-event-course'),
+        course_type: 'THEMATIC',
+        tier: 'owner',
+        cycle,
+        fellows: [Number(owner.person)],
+        review: { status: 'draft' },
+      })
+    }
+
+    const draftPublication = async () =>
+      track(
+        'publications',
+        await payload.create({
+          collection: 'publications',
+          data: {
+            title: uniq('review-event-publication'),
+            slug: uniq('review-event-publication'),
+            kind: 'other',
+            review: { status: 'draft' },
+          },
+          overrideAccess: true,
+        }),
+      ).id
+
+    const submit = (collection: 'courses' | 'publications', id: number) =>
+      payload.update({
+        collection,
+        id,
+        data: { _status: 'draft', review: { status: 'submitted' } } as never,
+        overrideAccess: true,
+      })
+
+    it('removes the history of an article, a course and a publication, and no other', async () => {
+      const article = await draftArticle('review-event-cascade-article')
+      const keptArticle = await draftArticle('review-event-cascade-kept')
+      const course = await draftCourse()
+      const publication = await draftPublication()
+      await moveArticle(article, owner, 'submitted')
+      await moveArticle(keptArticle, owner, 'submitted')
+      await submit('courses', course)
+      await submit('publications', publication)
+      expect([
+        await historyCount('article', article),
+        await historyCount('course', course),
+        await historyCount('publication', publication),
+      ]).toEqual([1, 1, 1])
+
+      await payload.delete({ collection: 'articles', id: article, overrideAccess: true })
+      await payload.delete({ collection: 'courses', id: course, overrideAccess: true })
+      await payload.delete({ collection: 'publications', id: publication, overrideAccess: true })
+
+      expect([
+        await historyCount('article', article),
+        await historyCount('course', course),
+        await historyCount('publication', publication),
+      ]).toEqual([0, 0, 0])
+      expect(await historyCount('article', keptArticle)).toBe(1)
+    })
+
+    it('removes the history of every document in a bulk delete', async () => {
+      const first = await draftArticle('review-event-bulk-delete-first')
+      const second = await draftArticle('review-event-bulk-delete-second')
+      const kept = await draftArticle('review-event-bulk-delete-kept')
+      for (const id of [first, second, kept]) await moveArticle(id, owner, 'submitted')
+
+      const { errors } = await payload.delete({
+        collection: 'articles',
+        where: { id: { in: [first, second] } },
+        overrideAccess: true,
+      })
+
+      expect(errors).toEqual([])
+      expect(
+        await Promise.all([first, second, kept].map((id) => historyCount('article', id))),
+      ).toEqual([0, 0, 1])
+    })
+
+    it('keeps the history of a deleted actor, with no actor', async () => {
+      const member = await account(payload, track, 'student', 'history-leaver')
+      const leaver = await payload.findByID({ collection: 'users', id: member.id, depth: 0 })
+      const id = await draftArticle('review-event-actor-delete')
+      await payload.update({
+        collection: 'articles',
+        id,
+        data: { authors: [Number(owner.person), Number(leaver.person)] },
+        depth: 0,
+      })
+      await moveArticle(id, leaver, 'submitted')
+      expect(await eventsOf(id)).toMatchObject([{ actor: leaver.id }])
+
+      await payload.delete({ collection: 'users', id: leaver.id, overrideAccess: true })
+
+      expect(await eventsOf(id)).toMatchObject([{ from: 'draft', to: 'submitted', actor: null }])
+    })
+
+    it('keeps the history when only the versions are deleted', async () => {
+      const id = await draftArticle('review-event-versions-delete')
+      await moveArticle(id, owner, 'submitted')
+
+      await payload.db.deleteVersions({
+        collection: 'articles',
+        where: { parent: { equals: id } },
+      })
+
+      expect(await historyCount('article', id)).toBe(1)
+    })
   })
 
   it('an admin cannot create, change or delete a row through REST', async () => {
@@ -628,5 +740,118 @@ describe('review-events: history', () => {
 
     expect([created.status, changed.status, deleted.status]).toEqual([403, 403, 403])
     expect(await eventsOf(id)).toMatchObject([{ id: row!.id, note: null }])
+  })
+
+  it('a bulk update refuses a review move and writes no row; one document at a time still moves', async () => {
+    const first = await draftArticle('review-event-bulk-first')
+    const second = await draftArticle('review-event-bulk-second')
+    for (const id of [first, second]) await moveArticle(id, owner, 'submitted')
+    const before = [...(await eventsOf(first)), ...(await eventsOf(second))].length
+
+    await expect(
+      payload.update({
+        collection: 'articles',
+        where: { id: { in: [first, second] } },
+        data: { _status: 'published', review: { status: 'approved' } },
+        user: admin,
+        overrideAccess: false,
+        depth: 0,
+      }),
+    ).rejects.toMatchObject({ status: 400 })
+
+    expect([...(await eventsOf(first)), ...(await eventsOf(second))]).toHaveLength(before)
+    for (const id of [first, second]) {
+      expect(
+        await payload.findByID({ collection: 'articles', id, depth: 0, draft: true }),
+      ).toMatchObject({ _status: 'draft', review: { status: 'submitted' } })
+    }
+
+    const rows = await rowsAddedBy(first, () => moveArticle(first, admin, 'approved'))
+    expect(rows).toMatchObject([{ from: 'submitted', to: 'approved', actor: admin.id }])
+  })
+
+  it('a bulk update that sends no review move still works for an admin', async () => {
+    const id = await draftArticle('review-event-bulk-plain')
+    const title = uniq('bulk-retitled')
+    await payload.update({
+      collection: 'articles',
+      where: { id: { equals: id } },
+      data: { title },
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+    expect(await payload.findByID({ collection: 'articles', id, depth: 0 })).toMatchObject({
+      title,
+    })
+    expect(await eventsOf(id)).toEqual([])
+  })
+
+  it('a restore with a projection is refused', async () => {
+    const id = await draftArticle('review-event-restore-select')
+    await moveArticle(id, owner, 'submitted')
+    const version = await latestVersionOf(id)
+
+    await expect(
+      payload.restoreVersion({
+        collection: 'articles',
+        id: version.id,
+        select: { title: true },
+        user: admin,
+        overrideAccess: false,
+        depth: 0,
+      }),
+    ).rejects.toMatchObject({ status: 400 })
+    expect(await eventsOf(id)).toHaveLength(1)
+  })
+
+  it('an Unpublish keeps the earlier version even when that version is stamped ahead of the clock', async () => {
+    const id = await liveCopyAt('approved')
+    await autosave(id, uniq('draft-ahead'))
+    const original = await latestVersionOf(id)
+    await payload.db.pool.query('UPDATE "_articles_v" SET updated_at = $1 WHERE id = $2', [
+      new Date(Date.now() + 3_600_000).toISOString(),
+      original.id,
+    ])
+
+    await patchArticle(id, adminToken, 'unpublishAllLocales=true', { _status: 'draft' })
+
+    const kept = await payload.findVersionByID({
+      collection: 'articles',
+      id: original.id,
+      depth: 0,
+    })
+    expect(kept.version).toEqual(original.version)
+  })
+
+  it('a removed author reads no history when two versions tie as latest', async () => {
+    const id = await draftArticle('review-event-tied-latest')
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { authors: [Number(owner.person), Number(other.person)] },
+      depth: 0,
+    })
+    await moveArticle(id, owner, 'submitted')
+    const older = await latestVersionOf(id)
+    expect(await reviewHistoryFor(payload, 'articles', id, other, 'en')).toHaveLength(1)
+
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { authors: [Number(owner.person)] },
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const newer = await latestVersionOf(id)
+    expect(newer.id).not.toBe(older.id)
+    await payload.db.pool.query(
+      'UPDATE "_articles_v" SET latest = true, updated_at = $1 WHERE id = $2',
+      [newer.updatedAt, older.id],
+    )
+
+    expect(await reviewHistoryFor(payload, 'articles', id, other, 'en')).toEqual([])
+    expect(await reviewHistoryFor(payload, 'articles', id, owner, 'en')).toHaveLength(1)
   })
 })

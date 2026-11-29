@@ -6,6 +6,7 @@ import type { Person, User } from '@/payload-types'
 import { relation, relId } from './relation'
 import type { ReviewRequest, ReviewState } from './review'
 import type { ReviewedCollection } from './reviewed-fields'
+import { REVIEW_EVENT_FIELD } from './reviewed-collections'
 
 export type ReviewHistoryRow = {
   at: string
@@ -16,16 +17,32 @@ export type ReviewHistoryRow = {
   actorName: string | null
 }
 
+/**
+ * Whether `user` reads the document's latest version. Two rows can both be
+ * flagged latest when their timestamps tie, so the newest one is found
+ * first and only that one is checked against the user's access.
+ */
 const readsLatestVersion = async (
   payload: Payload,
   collection: ReviewedCollection,
   id: number,
   user: User,
 ) => {
+  const {
+    docs: [latest],
+  } = await payload.findVersions({
+    collection,
+    where: { parent: { equals: id }, latest: { equals: true } },
+    sort: ['-updatedAt', '-id'],
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (!latest) return false
   try {
     const { docs } = await payload.findVersions({
       collection,
-      where: { parent: { equals: id }, latest: { equals: true } },
+      where: { id: { equals: latest.id } },
       limit: 1,
       depth: 0,
       user,
@@ -68,7 +85,7 @@ export const reviewHistoryFor = async (
   if (!(await readsLatestVersion(payload, collection, id, user))) return []
   const { docs: events } = await payload.find({
     collection: 'review-events',
-    where: { and: [{ collection: { equals: collection } }, { doc: { equals: id } }] },
+    where: { [REVIEW_EVENT_FIELD[collection]]: { equals: id } },
     sort: ['at', 'id'],
     depth: 0,
     pagination: false,

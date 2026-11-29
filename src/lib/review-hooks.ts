@@ -9,7 +9,7 @@ import type {
 import { documentHref, type DocumentTarget } from '@/lib/document-href'
 import { requireRowLock, rowIdOf } from '@/lib/row-lock'
 import { relId } from '@/lib/relation'
-import { REVIEWED } from '@/lib/reviewed-collections'
+import { REVIEWED, REVIEW_EVENT_FIELD } from '@/lib/reviewed-collections'
 import { toPersonIds } from '@/lib/fellow-role'
 import { isAdminUser, personOf } from '@/access'
 import {
@@ -56,6 +56,21 @@ const reviewContext = (req: PayloadRequest): ReviewWrite =>
     sentRequest: null,
     sentNote: null,
   }) as ReviewWrite
+
+/**
+ * A review move is one document at a time. A bulk update reads every document
+ * before it writes any, so it could decide on a state an owner has changed
+ * since, and the history would keep that decision. So a bulk write may not
+ * send a review status or a publish.
+ */
+const refuseBulkMove = (data: Doc | undefined) => {
+  if (data?.review?.status || data?._status === 'published') {
+    throw new APIError(
+      'A review move is one document at a time. Approve, return or withdraw each document on its own.',
+      400,
+    )
+  }
+}
 
 const allowedRequest = (value: unknown): ReviewRequest | null =>
   REVIEW_REQUESTS.find((request) => request === value) ?? null
@@ -106,6 +121,10 @@ const recordDraftSave: CollectionBeforeOperationHook = async ({
     return args
   }
   // WARNING: the review hooks read `review` from the written doc, so a write returns the whole doc.
+  // Payload read a restore's `select` before this hook, so a restore cannot lose it here.
+  if (operation === 'restoreVersion' && (args as { select?: unknown }).select) {
+    throw new APIError('Restore a version in full: it takes no `select`.', 400)
+  }
   delete (args as { select?: unknown }).select
   const trusted = !req.user || isAdminUser(req.user)
   // Access refuses a write with no user and no override, so it queues on no row lock.
@@ -153,8 +172,9 @@ const recordDraftSave: CollectionBeforeOperationHook = async ({
     context.autosave = false
     return args
   }
-  if (operation === 'update' && write.id === undefined && !trusted) {
-    throw new APIError('Edit one document at a time.', 403)
+  if (operation === 'update' && write.id === undefined) {
+    if (!trusted) throw new APIError('Edit one document at a time.', 403)
+    refuseBulkMove(write.data)
   }
   if (operation === 'update' && write.id !== undefined) {
     const rowId = rowIdOf(write.id)
@@ -308,7 +328,10 @@ const keepLatestVersion =
       req,
     })
     if (!latest) return data
-    const now = new Date().toISOString()
+    // WARNING: the copy must sort after the original, or Payload overwrites the original.
+    const now = new Date(
+      Math.max(Date.now(), new Date(latest.updatedAt).getTime() + 1),
+    ).toISOString()
     await req.payload.db.createVersion({
       collectionSlug: collection,
       parent: originalDoc.id,
@@ -347,8 +370,7 @@ const recordReviewEvent =
     await req.payload.create({
       collection: 'review-events',
       data: {
-        collection,
-        doc: doc.id,
+        [REVIEW_EVENT_FIELD[collection]]: doc.id,
         version: version ? Number(version.id) : null,
         from,
         to,
