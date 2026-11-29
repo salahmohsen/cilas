@@ -81,8 +81,9 @@ export const spaceContentGroups = (c: SpaceContentCounts): DeleteGroup[] => [
 /**
  * The spaces collection's beforeDelete: removes everything that hangs on the
  * space so its row can go. Previews share the production database and can
- * serve this code before the visit foreign key cascades. Other child rows
- * hold `space_id NOT NULL` with `ON DELETE set null`. Runs inside the
+ * serve this code before the foreign keys cascade or restrict
+ * (src/lib/foreign-keys.ts). Posts, comments and files restrict, because only
+ * their hooks clean up storage and search. Runs inside the
  * delete's transaction (`req`); files go one at a time so their storage
  * objects go with them, and the collections' own hooks clear private-search
  * entries. A course or cohort space is refused unless its course or programme
@@ -208,10 +209,9 @@ export const countPostContent = async (
 const KEEP_REPLIES = 'postDeleteKeepsReplies'
 
 /**
- * The space-posts collection's beforeDelete. Child rows hold `post_id NOT
- * NULL` under `ON DELETE set null`, so the database refuses a bare delete
- * while any comment, vote or RSVP is left. Runs inside the delete's
- * transaction (`req`); files go one at a time so their storage objects go
+ * The space-posts collection's beforeDelete. A comment's `post_id` restricts
+ * the delete, so the database refuses a bare one while any comment is left.
+ * Runs inside the delete's transaction (`req`); files go one at a time so their storage objects go
  * with them. An admin's delete takes the comments too; a member's
  * (deletePostKeepingReplies) is refused while one exists, before anything goes.
  */

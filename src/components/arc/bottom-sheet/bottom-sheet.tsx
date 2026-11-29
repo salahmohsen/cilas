@@ -694,6 +694,7 @@ function Sheet({
             viewportClassName={styles.body}
             viewportRef={bodyRef}
             viewportTabIndex={-1}
+            scrollLabel={title}
             onWheel={bodyWheel}
             onFocus={bodyFocus}
           >

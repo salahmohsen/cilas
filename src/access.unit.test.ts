@@ -501,11 +501,11 @@ describe('own account rows', () => {
 
   it('ownAccountWhere matches the account, or none without a user', () => {
     expect(ownAccountWhere(user(['member']))).toEqual(own)
-    expect(ownAccountWhere(null)).toEqual({ account: { equals: null } })
+    expect(ownAccountWhere(null)).toEqual({ account: { equals: 0 } })
   })
 
   it('ownAccountRows gives an anonymous reader no rows', () => {
-    expect(run(ownAccountRows, null)).toEqual({ account: { equals: null } })
+    expect(run(ownAccountRows, null)).toEqual({ account: { equals: 0 } })
     expect(run(ownAccountRows, user(['member']))).toEqual(own)
   })
 
@@ -517,7 +517,7 @@ describe('own account rows', () => {
   it('adminOrOwnAccountRows gives an admin every row and a member their own', () => {
     expect(run(adminOrOwnAccountRows, user(['admin']))).toBe(true)
     expect(run(adminOrOwnAccountRows, user(['member']))).toEqual(own)
-    expect(run(adminOrOwnAccountRows, null)).toEqual({ account: { equals: null } })
+    expect(run(adminOrOwnAccountRows, null)).toEqual({ account: { equals: 0 } })
   })
 })
 

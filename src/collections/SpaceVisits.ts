@@ -1,4 +1,3 @@
-import type { PostgresAdapterArgs } from '@payloadcms/db-postgres'
 import type { CollectionConfig } from 'payload'
 
 import { nobody, ownAccountRows, signedInOwnAccountRows } from '@/access'
@@ -7,20 +6,6 @@ const visitOwners = [
   { name: 'account', relationTo: 'users' },
   { name: 'space', relationTo: 'spaces' },
 ] as const
-
-/** A last visit and its checklist belong to both the account and the space. */
-export const cascadeSpaceVisits: NonNullable<PostgresAdapterArgs['beforeSchemaInit']>[number] = ({
-  adapter,
-  schema,
-}) => {
-  const columns = adapter.rawTables.space_visits.columns
-  for (const { name } of visitOwners) {
-    const reference = columns[name]?.reference
-    if (!reference) throw new Error(`Missing space_visits foreign key for ${name}`)
-    reference.onDelete = 'cascade'
-  }
-  return schema
-}
 
 /**
  * Per account and space (spec §2 first steps, spec's "new posts since the

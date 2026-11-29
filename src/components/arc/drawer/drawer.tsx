@@ -217,6 +217,7 @@ export function DrawerContent({
         orientation="both"
         viewportClassName={styles.body}
         viewportTabIndex={-1}
+        scrollLabel={title}
       >
         {children}
       </ScrollArea>

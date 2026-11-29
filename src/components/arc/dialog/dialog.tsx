@@ -180,6 +180,7 @@ export function DialogContent({
         orientation="both"
         viewportClassName={styles.viewport}
         viewportTabIndex={bare && chrome ? 0 : -1}
+        scrollLabel={title}
       >
         {inner}
       </ScrollArea>

@@ -23,6 +23,10 @@
 .viewport::-webkit-scrollbar {
   display: none;
 }
+/* Portal patch: the root clips its overflow, so the focus ring is drawn inside the viewport. */
+.root > .viewport:focus-visible {
+  --focus-outline-offset: -2px;
+}
 .root[data-orientation='vertical'] > .viewport {
   overflow-x: hidden;
   overflow-y: auto;
