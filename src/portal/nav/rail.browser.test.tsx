@@ -368,6 +368,16 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(document.cookie).not.toContain('portal-folded-7')
   })
 
+  it('comes to rest when a slow drag lets go exactly on an end', async () => {
+    renderShell(language)
+    await dragBy(tab(), (OPEN - FOLDED) * toward)
+    await settled(FOLDED)
+    expect(expanded()).toBe('false')
+    await dragBy(tab(), -(OPEN - FOLDED) * toward)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
+  })
+
   it('a short slow drag springs back', async () => {
     renderShell(language)
     await dragBy(tab(), 40 * toward)
