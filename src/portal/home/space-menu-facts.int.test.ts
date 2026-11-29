@@ -42,12 +42,9 @@ const menusFor = async (role: 'admin' | 'fellow' | 'student') => {
     const mine = await mySpaces(payload, user, 'en')
     return { mine, menus: await spaceMenuFacts(payload, user, mine, 'en') }
   })
-  const community = result.mine.communities.find(
-    ({ space }) => result.menus.has(space.id) && space.kind === 'community',
-  )!
   return {
     course: result.menus.get(world.course.space)!,
-    community: result.menus.get(community.space.id)!,
+    community: result.menus.get(result.mine.communities[0]!.space.id)!,
   }
 }
 

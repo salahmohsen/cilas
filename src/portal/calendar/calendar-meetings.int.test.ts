@@ -5,7 +5,7 @@ import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
 import { runInRequest } from '../../../testing/next-request.test-utils'
-import { createTracker } from '../../../testing/payload.fixture'
+import { createTracker, uniq } from '../../../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../../../testing/portal-calendar.fixture'
 import { holdSpacesMode } from '../../../testing/portal.fixture'
 import { calendarMeetings } from './calendar-meetings'
@@ -21,12 +21,23 @@ beforeAll(async () => {
   spaces = await holdSpacesMode(payload)
   await spaces.set('on')
   world = await calendarWorld(payload, track)
+  const { id: person } = await payload.create({
+    collection: 'people',
+    data: { name: 'Calendar admin', slug: uniq('calendar-admin') },
+    overrideAccess: true,
+  })
+  await payload.update({
+    collection: 'users',
+    id: world.accounts.admin.id,
+    data: { person },
+    overrideAccess: true,
+  })
   track(
     'enrollments',
     await payload.create({
       collection: 'enrollments',
       data: {
-        person: world.accounts.admin.person!,
+        person,
         course: world.communityCourse.id,
         status: 'accepted',
         source: 'admin',
