@@ -72,7 +72,13 @@ export function FoldButton() {
               <path d={TAB_SHAPE} />
             </svg>
             <span className={styles.foldIcon}>
-              <ChevronIcon pointing="right" state={!folded} size={16} viewBox="6 6 12 12" />
+              <ChevronIcon
+                pointing="right"
+                state={!folded}
+                size={12}
+                strokeWidth={2}
+                viewBox="6 6 12 12"
+              />
             </span>
           </span>
         </button>

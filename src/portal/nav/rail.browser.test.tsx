@@ -185,14 +185,17 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(body.height).toBeLessThanOrEqual(1.4 * body.width)
     const left = toward < 0 ? shape.left + 8 : shape.left
     const top = shape.top + 4
-    const chevron = tab().querySelectorAll('svg')[1]!.getBoundingClientRect()
-    expect([chevron.width, chevron.height]).toEqual([16, 16])
+    const icon = tab().querySelectorAll('svg')[1]!
+    const chevron = icon.getBoundingClientRect()
+    expect([chevron.width, chevron.height]).toEqual([12, 12])
+    const strokePx = Number(icon.getAttribute('stroke-width')) * (12 / icon.viewBox.baseVal.width)
+    expect(strokePx).toBe(2)
     expect(chevron.left).toBeGreaterThanOrEqual(left)
     expect(chevron.right).toBeLessThanOrEqual(left + body.width)
     expect(chevron.top).toBeGreaterThanOrEqual(top)
     expect(chevron.bottom).toBeLessThanOrEqual(top + body.height)
-    expect(chevron.left + 8).toBeCloseTo(left + body.width / 2, 0)
-    expect(chevron.top + 8).toBeCloseTo(top + body.height / 2, 0)
+    expect(chevron.left + 6).toBeCloseTo(left + body.width / 2, 0)
+    expect(chevron.top + 6).toBeCloseTo(top + body.height / 2, 0)
     const target = tab().getBoundingClientRect()
     expect(shape.left).toBeGreaterThanOrEqual(target.left)
     expect(shape.right).toBeLessThanOrEqual(target.right)
