@@ -1,15 +1,9 @@
 import { isAdminUser, personOf } from '@/access'
+import { inTransaction } from '@/lib/in-transaction'
 import { relId } from '@/lib/relation'
 import { requireRowLock } from '@/lib/row-lock'
 
-import {
-  APIError,
-  commitTransaction,
-  initTransaction,
-  killTransaction,
-  type PayloadHandler,
-  type PayloadRequest,
-} from 'payload'
+import { APIError, type PayloadHandler, type PayloadRequest } from 'payload'
 
 import { env } from '@/env'
 import { localeOf, type Locale } from '@/i18n/routing'
@@ -487,13 +481,10 @@ const decide =
     const id = Number(req.routeParams?.id)
     if (!Number.isInteger(id))
       return Response.json({ error: 'No such submission.' }, { status: 404 })
-    const owns = await initTransaction(req)
     let done: Done | null
     try {
-      done = await run(req)
-      if (owns) await commitTransaction(req)
+      done = await inTransaction(req, () => run(req))
     } catch (error) {
-      if (owns) await killTransaction(req)
       if (error instanceof APIError)
         return Response.json({ error: error.message }, { status: error.status })
       throw error
