@@ -62,4 +62,15 @@ describe('ReviewHistory', () => {
     renderWithIntl(<ReviewHistory rows={[{ ...rows[0]!, request: 'removal' }]} open locale="en" />)
     expect(document.querySelector('li')!.textContent).toContain('asking to remove it')
   })
+
+  it('a decision on a removal request does not say the decider asked for removal', () => {
+    renderWithIntl(
+      <ReviewHistory
+        rows={[{ ...rows[1]!, to: 'approved', request: 'removal', actorName: 'Admin' }]}
+        open
+        locale="en"
+      />,
+    )
+    expect(document.querySelector('li')!.textContent).not.toContain('asking to remove it')
+  })
 })

@@ -76,18 +76,36 @@ const stringsOf = (value: unknown, yesNo: (answer: boolean) => string): string[]
     .flatMap(([, item]) => stringsOf(item, yesNo))
 }
 
+/** One applicant question: what is asked, the kind of answer, and whether it is required. */
+const questionText = (block: unknown, required: string): string => {
+  if (typeof block !== 'object' || block === null) return ''
+  const { label, name, blockType, required: must } = block as Record<string, unknown>
+  const asked = [label, name].find(
+    (part): part is string => typeof part === 'string' && part !== '',
+  )
+  if (!asked) return ''
+  return [asked, typeof blockType === 'string' ? blockType : '', must === true ? required : '']
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /** A reviewed field as text: its parts joined, or '' when there is nothing to show. */
 export const valueText = (
   field: string,
   value: unknown,
-  yesNo: (answer: boolean) => string,
+  words: { yesNo: (answer: boolean) => string; required: string },
 ): string => {
+  const { yesNo, required } = words
+  if (field === 'applicant_questions' && Array.isArray(value))
+    return value
+      .map((block) => questionText(block, required))
+      .filter(Boolean)
+      .join('; ')
   const parts =
     field === 'meta' && typeof value === 'object' && value !== null
-      ? [
-          (value as { title?: unknown }).title,
-          (value as { description?: unknown }).description,
-        ].flatMap((part) => stringsOf(part, yesNo))
+      ? ['title', 'description', 'image'].flatMap((key) =>
+          stringsOf((value as Record<string, unknown>)[key], yesNo),
+        )
       : stringsOf(value, yesNo)
   return parts.join(', ')
 }
@@ -106,11 +124,11 @@ export function ReviewedRows({
   doc: object
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.document')
-  const yesNo = (answer: boolean) => t(answer ? 'yes' : 'no')
+  const words = { yesNo: (answer: boolean) => t(answer ? 'yes' : 'no'), required: t('required') }
   const rows = SHOWN_AS_ROWS[collection]
     .map((field) => ({
       field,
-      text: valueText(field, (doc as Record<string, unknown>)[field], yesNo),
+      text: valueText(field, (doc as Record<string, unknown>)[field], words),
     }))
     .filter(({ text }) => text !== '')
   if (rows.length === 0) return null

@@ -127,6 +127,15 @@ describe('review-events: readDocument', () => {
     expect(await read(owner, 'articles', id)).not.toBeNull()
   })
 
+  it('an owner added only in the latest draft of a never-published article reads it', async () => {
+    const id = await draftArticle('read-doc-added')
+    expect(await read(other, 'articles', id)).toBeNull()
+
+    await writes().edit('articles', id, { authors: [Number(owner.person), Number(other.person)] })
+
+    expect(await read(other, 'articles', id)).toMatchObject({ key: 'draft', main: { id } })
+  })
+
   it('a student gets null for a course of someone else', async () => {
     const id = await courseOf('read-doc-course', [fellow])
 

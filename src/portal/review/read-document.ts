@@ -45,7 +45,8 @@ export const readDocument = async <C extends ReviewedCollection>(
     const shown = { req, depth: 2, locale, fallbackLocale: otherLocale(locale) } as const
     const version = await readableLatestVersion(payload, collection, id, user, shown)
     if (!version) return null
-    const gated = { user, overrideAccess: false, req } as const
+    // WARNING: the latest copy decided access above; main-row authors can lag it, so read main ungated.
+    const mainRead = { req, overrideAccess: true } as const
     const main = await payload.findByID({
       collection,
       id,
@@ -53,11 +54,11 @@ export const readDocument = async <C extends ReviewedCollection>(
       joins: false as never,
       disableErrors: true,
       ...shown,
-      ...gated,
+      ...mainRead,
     })
     if (!main) return null
 
-    const everyLocale = { ...gated, depth: 0, locale: 'all' } as const
+    const everyLocale = { ...mainRead, depth: 0, locale: 'all' } as const
     const mainAll = await payload.findByID({
       collection,
       id,

@@ -27,7 +27,9 @@ const FILLED: Record<ReviewedCollection, Record<string, unknown>> = {
     teaching_languages: ['en', 'ar'],
     language_note: 'Mixed',
     syllabus_tentative: true,
-    applicant_questions: [{ question: 'Why?' }],
+    applicant_questions: [
+      { name: 'motivation', label: 'Why apply?', blockType: 'text', required: true },
+    ],
     cover_image: { filename: 'cover.jpg' },
     meta: { title: 'M' },
   },
@@ -65,7 +67,7 @@ describe('ReviewedRows', () => {
     renderWithIntl(<ReviewedRows collection="courses" doc={FILLED.courses as unknown as Course} />)
     expect(screen.getByText('Sub')).toBeInTheDocument()
     expect(screen.getByText('Mixed')).toBeInTheDocument()
-    expect(screen.getByText('Why?')).toBeInTheDocument()
+    expect(screen.getByText('Why apply? · text · Required')).toBeInTheDocument()
     expect(screen.getByText('Yes')).toBeInTheDocument()
   })
 
@@ -76,6 +78,16 @@ describe('ReviewedRows', () => {
     expect(screen.getByText('A cover')).toBeInTheDocument()
     expect(screen.getByText('Mona')).toBeInTheDocument()
     expect(screen.getByText('Meta title, Meta text')).toBeInTheDocument()
+  })
+
+  it('an image-only search listing still shows a row', () => {
+    renderWithIntl(
+      <ReviewedRows
+        collection="articles"
+        doc={{ meta: { image: { alt: 'Share card' } } } as unknown as Article}
+      />,
+    )
+    expect(screen.getByText('Share card')).toBeInTheDocument()
   })
 
   it('leaves an empty value out, and renders nothing when every row is empty', () => {

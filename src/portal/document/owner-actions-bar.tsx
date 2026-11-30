@@ -13,11 +13,9 @@ import type { OwnerMoveInput } from './owner-actions'
 import { MOVE_OF, OWNER_BUTTONS, type OwnerButton } from './owner-buttons'
 import { RestoreLine } from './restore-line'
 
-type Line =
-  | { kind: 'decided' }
-  | { kind: 'refused' }
-  | { kind: 'busy' }
-  | { kind: 'discarded'; restoreFrom: number | null }
+type Problem = 'decided' | 'refused' | 'busy'
+/** What Restore needs after a discard. It lives apart from `Problem`, so a failed Restore keeps it. */
+type Discarded = { restoreFrom: number | null }
 
 /**
  * The owner's moves on one document. Every button has the same inline size, so
@@ -44,7 +42,9 @@ export function OwnerActionsBar({
   const discardToast = useRef<string | null>(null)
   const seen = useRef(statusKey)
   const [working, setWorking] = useState<OwnerButton | 'restore' | null>(null)
-  const [line, setLine] = useState<Line | null>(null)
+  const inFlight = useRef(false)
+  const [problem, setProblem] = useState<Problem | null>(null)
+  const [discarded, setDiscarded] = useState<Discarded | null>(null)
   const buttons = OWNER_BUTTONS[statusKey]
 
   useEffect(() => {
@@ -57,18 +57,23 @@ export function OwnerActionsBar({
   }, [statusKey])
 
   const run = async (which: OwnerButton | 'restore', input: OwnerMove) => {
+    // The toast Restore and the inline Restore share this guard, so only one move runs.
+    if (inFlight.current) return
+    inFlight.current = true
     setWorking(which)
     try {
       const result = await act({ collection, id, ...input })
       if (!result.ok) {
-        setLine({ kind: result.reason === 'decided' ? 'decided' : result.reason })
+        setProblem(result.reason)
+        if (result.reason === 'decided') setDiscarded(null)
         wantsFocus.current = result.reason === 'decided'
         return
       }
       wantsFocus.current = true
+      setProblem(null)
       if (input.move === 'discard') {
         const restoreFrom = result.restoreFrom ?? null
-        setLine({ kind: 'discarded', restoreFrom })
+        setDiscarded({ restoreFrom })
         discardToast.current = toast({
           type: 'success',
           title: t('discarded'),
@@ -79,18 +84,19 @@ export function OwnerActionsBar({
       } else {
         if (input.move === 'restore' && discardToast.current) dismiss(discardToast.current)
         discardToast.current = null
-        setLine(null)
+        setDiscarded(null)
       }
     } catch {
-      setLine({ kind: 'refused' })
+      setProblem('refused')
     } finally {
+      inFlight.current = false
       setWorking(null)
     }
   }
 
   const restore = (from: number) => run('restore', { move: 'restore', from })
 
-  if (buttons.length === 0 && !line) return null
+  if (buttons.length === 0 && !problem && !discarded) return null
   return (
     <div className={styles.actions} ref={box} role="group" aria-label={t('actions')}>
       {buttons.length > 0 && (
@@ -111,20 +117,22 @@ export function OwnerActionsBar({
           ))}
         </div>
       )}
-      {line?.kind === 'discarded' && (
+      {discarded && (
         <RestoreLine
           busy={working === 'restore'}
-          onRestore={line.restoreFrom === null ? null : () => void restore(line.restoreFrom!)}
+          onRestore={
+            discarded.restoreFrom === null ? null : () => void restore(discarded.restoreFrom!)
+          }
         />
       )}
-      {line?.kind === 'decided' && (
+      {problem === 'decided' && (
         <p role="status" className={styles.line}>
           {t('decided')}
         </p>
       )}
-      {(line?.kind === 'refused' || line?.kind === 'busy') && (
+      {(problem === 'refused' || problem === 'busy') && (
         <p role="alert" className={styles.line}>
-          {t(line.kind)}
+          {t(problem)}
         </p>
       )}
     </div>

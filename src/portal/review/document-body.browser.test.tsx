@@ -36,7 +36,8 @@ describe('DocumentBody', () => {
         {tall}
       </BodyClamp>,
     )
-    const clamp = view.container.querySelector<HTMLElement>('[data-tall]')!.parentElement!
+    const clamp =
+      view.container.querySelector<HTMLElement>('[data-tall]')!.parentElement!.parentElement!
     await expect.poll(() => clamp.getBoundingClientRect().height).toBe(320)
     const button = view.getByRole('button', { name: 'Show more' })
     expect(button).toHaveAttribute('aria-expanded', 'false')
@@ -54,6 +55,18 @@ describe('DocumentBody', () => {
     )
     await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
     expect(view.queryByRole('button')).toBeNull()
+  })
+
+  it('Show more appears when a short body grows past the clamp later', async () => {
+    const view = render(
+      <BodyClamp showMore="Show more" showLess="Show less">
+        <div data-grow style={{ blockSize: 320 }} />
+      </BodyClamp>,
+    )
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
+    expect(view.queryByRole('button')).toBeNull()
+    view.container.querySelector<HTMLElement>('[data-grow]')!.style.blockSize = '900px'
+    await expect.poll(() => view.queryByRole('button', { name: 'Show more' })).not.toBeNull()
   })
 
   it('an Arabic value has dir rtl and lang ar', () => {

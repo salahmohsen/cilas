@@ -10,11 +10,14 @@ import { OwnerActionsBar } from './owner-actions-bar'
 
 afterEach(cleanup)
 
-const setup = (statusKey: StatusKey, result: OwnerMoveResult = { ok: true }) => {
+const setup = (
+  statusKey: StatusKey,
+  result: OwnerMoveResult | ((input: { move: string }) => Promise<OwnerMoveResult>) = { ok: true },
+) => {
   const calls: unknown[] = []
-  const action = async (input: unknown) => {
+  const action = async (input: { move: string }) => {
     calls.push(input)
-    return result
+    return typeof result === 'function' ? result(input) : result
   }
   const tree = (key: StatusKey) => (
     <IntlProvider>
@@ -98,6 +101,48 @@ describe('OwnerActionsBar', () => {
     expect(document.querySelector('[data-restore-line]')).toBeNull()
     await waitFor(() => expect(screen.queryByText('Your changes were discarded.')).toBeNull())
     expect(screen.queryByRole('button', { name: 'Restore them' })).toBeNull()
+    expect(calls.filter((call) => (call as { move: string }).move === 'restore')).toHaveLength(1)
+  })
+
+  it('a failed Restore keeps the Restore button, and a second try can succeed', async () => {
+    let restores = 0
+    const { calls, again } = setup('published_unsent', async ({ move }) =>
+      move === 'discard'
+        ? { ok: true, restoreFrom: 41 }
+        : ++restores === 1
+          ? { ok: false, reason: 'busy' }
+          : { ok: true },
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Discard my changes' }))
+    await act(async () => {})
+    again('published')
+    const line = () => document.querySelector<HTMLElement>('[data-restore-line]')!
+    fireEvent.click(within(line()).getByRole('button', { name: 'Restore them' }))
+    await act(async () => {})
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(within(line()).getByRole('button', { name: 'Restore them' }))
+    await act(async () => {})
+    expect(document.querySelector('[data-restore-line]')).toBeNull()
+    expect(calls.filter((call) => (call as { move: string }).move === 'restore')).toHaveLength(2)
+  })
+
+  it('the toast Restore and the line Restore run one restore between them', async () => {
+    let release: (result: OwnerMoveResult) => void = () => {}
+    const { calls, again } = setup('published_unsent', ({ move }) =>
+      move === 'discard'
+        ? Promise.resolve({ ok: true, restoreFrom: 41 })
+        : new Promise<OwnerMoveResult>((resolve) => (release = resolve)),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Discard my changes' }))
+    await act(async () => {})
+    again('published')
+    const [toastRestore] = screen
+      .getAllByRole('button', { name: 'Restore them' })
+      .filter((button) => !button.closest('[data-restore-line]'))
+    fireEvent.click(document.querySelector<HTMLElement>('[data-restore-line] button')!)
+    fireEvent.click(toastRestore!)
+    release({ ok: true })
+    await act(async () => {})
     expect(calls.filter((call) => (call as { move: string }).move === 'restore')).toHaveLength(1)
   })
 

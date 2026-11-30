@@ -73,6 +73,7 @@ test.describe('portal document pages', () => {
           admin: world.accounts.admin,
         }
         const states = {} as Record<Reader, StorageState>
+        setups.set(worldKey(locale, viewport), { world, states })
         for (const reader of READERS) {
           const context = await browser.newContext({ baseURL })
           try {
@@ -86,7 +87,6 @@ test.describe('portal document pages', () => {
             await context.close()
           }
         }
-        setups.set(worldKey(locale, viewport), { world, states })
       }
   })
 

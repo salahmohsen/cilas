@@ -13,6 +13,7 @@ mockNetwork(resendInbox().handler, ...localServices)
 
 let payload: Payload
 let world: ReviewWorld
+let cleaned = false
 
 beforeAll(async () => {
   payload = await getPayload({ config })
@@ -21,6 +22,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!payload) return
+  if (world && !cleaned) await world.cleanup()
   await payload.destroy()
 })
 
@@ -77,6 +79,7 @@ describe('reviewWorld', () => {
 
   it('cleans up after itself', async () => {
     await world.cleanup()
+    cleaned = true
     const { totalDocs } = await payload.count({
       collection: 'courses',
       where: { id: { equals: world.course.id } },

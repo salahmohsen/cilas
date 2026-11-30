@@ -53,11 +53,16 @@ export function ReviewHistory({
                 {when(row.at)}
               </time>
               <p className={styles.what}>
-                {t(row.request === 'removal' ? 'history.moveRemoval' : 'history.move', {
-                  actor: row.actorName ?? t('history.unknownActor'),
-                  from: t(STATE_WORD[row.from]),
-                  to: t(STATE_WORD[row.to]),
-                })}
+                {t(
+                  row.to === 'submitted' && row.request === 'removal'
+                    ? 'history.moveRemoval'
+                    : 'history.move',
+                  {
+                    actor: row.actorName ?? t('history.unknownActor'),
+                    from: t(STATE_WORD[row.from]),
+                    to: t(STATE_WORD[row.to]),
+                  },
+                )}
               </p>
               {row.note && (
                 <p className={styles.noteText} dir="auto">

@@ -1,6 +1,7 @@
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { ResolvedRichTextField } from '@/components/resolved-rich-text-field'
+import { RichTextScope } from '@/components/rich-text-scope'
 import { footnotesOf } from '@/lib/footnotes'
 import { plainText } from '@/lib/plaintext'
 import type { Reader } from '@/lib/reader'
@@ -36,6 +37,7 @@ export function DocumentBody<C extends ReviewedCollection>({
 }): React.JSX.Element {
   const t = useTranslations('Portal.document')
   const tArticle = useTranslations('Article')
+  const locale = useLocale()
 
   let body: React.ReactNode = null
   if (collection === 'articles') {
@@ -56,7 +58,12 @@ export function DocumentBody<C extends ReviewedCollection>({
       )
     }
   } else if (collection === 'courses') {
-    body = <CourseBody course={doc as Course} sessions={sessions} />
+    // The public page gives the course the same scope, so a reference in the description reads alike.
+    body = (
+      <RichTextScope data={doc} locale={locale} user={user}>
+        <CourseBody course={doc as Course} sessions={sessions} />
+      </RichTextScope>
+    )
   }
 
   return (

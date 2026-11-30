@@ -8,7 +8,9 @@ import styles from './review.module.css'
  * Holds a long body to 320 px with a Show more button. The clamp is by height
  * (a body is blocks, not lines), so it is own code beside the Arc parts. The
  * clip is CSS, so the text is in the first render and in find-in-page. The
- * button shows only when the body is taller than the clamp. Labels come from
+ * button shows only when the body is taller than the clamp. The box clips and
+ * an uncapped inner wrapper is what the observer watches, because a box held at
+ * 320 px does not change size when its content grows. Labels come from
  * the server: this file reads no messages.
  */
 export function BodyClamp({
@@ -23,14 +25,17 @@ export function BodyClamp({
   const [expanded, setExpanded] = useState(false)
   const [tall, setTall] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
   const id = useId()
 
   useEffect(() => {
     const node = box.current
-    if (!node) return
-    const measure = () => setTall(node.scrollHeight > node.clientHeight + 1 || expanded)
+    const content = inner.current
+    if (!node || !content) return
+    const measure = () => setTall(content.offsetHeight > node.clientHeight + 1 || expanded)
     measure()
     const observer = new ResizeObserver(measure)
+    observer.observe(content)
     observer.observe(node)
     return () => observer.disconnect()
   }, [expanded])
@@ -38,7 +43,7 @@ export function BodyClamp({
   return (
     <div className={styles.clampBox}>
       <div ref={box} id={id} className={styles.clamp} data-expanded={expanded || undefined}>
-        {children}
+        <div ref={inner}>{children}</div>
       </div>
       {tall && (
         <button

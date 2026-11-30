@@ -34,6 +34,7 @@ export const inContext = async (
     baseURL: string | undefined
     viewport: { width: number; height: number }
     state?: StorageState
+    colorScheme?: 'light' | 'dark'
   },
   run: (page: Page) => Promise<void>,
 ) => {
@@ -41,6 +42,7 @@ export const inContext = async (
     baseURL: options.baseURL,
     viewport: options.viewport,
     storageState: options.state,
+    colorScheme: options.colorScheme,
   })
   try {
     await run(await context.newPage())
