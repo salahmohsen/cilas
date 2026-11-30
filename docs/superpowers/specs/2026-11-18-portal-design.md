@@ -245,7 +245,7 @@ Access rules are the gate. REST, GraphQL and `/api/mcp` stay open, so every port
 - **Gated read.** For collections with real access rules (articles, courses, sessions, enrollments, notifications, media, people): the Local API with `user` and `overrideAccess: false`. The calendar actions already do this (`src/actions/save-schedule-edits.ts:47-48`, `src/lib/calendar-sources.ts:296-302`).
 - **Projection.** For data that the access rules do not let the reader read, one module reads with `overrideAccess: true`, filters by viewer and drops fields. No second projection of the same data exists.
   - `form-submissions` (`src/payload.config.ts:357`): `applicantsFor` and `searchApplicants` in `src/forms/applicants.ts`. The board calls `applicantsFor`. The palette calls `searchApplicants`.
-  - `review-events`: `reviewHistoryFor(collection, id, user)` in `src/lib/review-history.ts`. It gates on the version access, not on a read of the document, because any member reads a published document (`readTiers`, `src/access.ts:262-284`). It first runs `findVersions({ where: { parent: { equals: id } }, limit: 1, user, overrideAccess: false })`. The version access lets only admins and owners through (`readVersions: isAdminOrOwn(owned, { versions: true })`, `Articles.ts:50`, `Courses.ts:124`). If that read finds a version, it returns the events as `{ at, from, to, note, actorName }`, with no user relation. Otherwise it returns nothing.
+  - `review-events`: `reviewHistoryFor(collection, id, user)` in `src/lib/review-history.ts`. It gates on the version access, not on a read of the document, because any member reads a published document (`readTiers`, `src/access.ts:262-284`). Only a current owner (the latest version lists them) or an admin reads the history. It first runs `findVersions({ where: { parent: { equals: id }, latest: { equals: true } }, limit: 1, user, overrideAccess: false })`. The version access lets only admins and owners through (`readVersions: isAdminOrOwn(owned, { versions: true })`, `Articles.ts:50`, `Courses.ts:124`). Without `latest`, any old version that lists the reader passes, and a removed author keeps the history. An author who is removed in a copy that is not approved yet loses it at once. If that read finds a version, it returns the events as `{ at, from, to, note, actorName }`, with no user relation. Otherwise it returns nothing.
   - `people` for the Participants page: `participantsFor(course, user)` in `src/portal/participants/`. A person made for an accepted applicant is hidden by default (`People.ts:42-50`, `visible` with `defaultValue: false`), and `readPeople` lets a fellow read only visible people (`src/access.ts:99-104`). The function first reads the course with a gated read and requires `isAdminUser(user)` or the reader's person in `course.fellows`. Otherwise it returns not found, because `readEnrollments` also lets a fellow read their own enrollments as a student (`src/access.ts:198-204`). Then it reads the course's enrollments with a gated read as `user`, and reads `people` with `overrideAccess: true` for those person ids only. It returns `{ enrollment, name, photo, status, hasAssessment }`.
 
 `getReviewQueue` reads with `overrideAccess: true` (`review-queue.ts:31`). Every portal caller checks that the reader is an admin before it calls it.
@@ -631,8 +631,9 @@ The code changes for withdraw:
 
 ```
 review-events
-  collection     'articles' | 'courses' | 'publications'
-  doc            the document id, indexed
+  article        articles, or null
+  course         courses, or null
+  publication    publications, or null (exactly one of the three is set)
   version        the id of the version that the move created
   from, to       review states
   request        'changes' | 'removal' | null
@@ -1016,11 +1017,11 @@ The audit snapshot matches.
 
 The owner creates each migration with `migrate:create` and reviews it before it runs. The Dockerfile applies migrations on deploy.
 
-| Id  | Change                                                                                                                                                                                                                  | Phase |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| M1  | New `review-events` collection: `doc` and `version` as integers, an index on `(collection, doc)`, `actor` nullable with `ON DELETE SET NULL`, and the `payload_locked_documents_rels` column that `migrate:create` adds | 2     |
-| M2  | `space-preferences.checklist_hidden_at`, and the drop of the four unused step columns of `space-visits`                                                                                                                 | 6     |
-| M3  | Notification kind enum adds `withdrawn`                                                                                                                                                                                 | 2     |
+| Id  | Change                                                                                                                                                                                                                                                                                                                      | Phase |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| M1  | New `review-events` collection: `article`, `course` and `publication` as nullable foreign keys with `ON DELETE CASCADE` (one index each, and a CHECK that exactly one is set), `version` as a number, `actor` nullable with `ON DELETE SET NULL`, and the `payload_locked_documents_rels` column that `migrate:create` adds | 2     |
+| M2  | `space-preferences.checklist_hidden_at`, and the drop of the four unused step columns of `space-visits`                                                                                                                                                                                                                     | 6     |
+| M3  | Notification kind enum adds `withdrawn`                                                                                                                                                                                                                                                                                     | 2     |
 
 No migration: the phase 0 access fixes, `users.access.admin`, the course `onApprove`, the route groups, the session lock (D2), the fellow projection (D12), the `withdraw` move (D3), the `request` and Discard changes, and the Participants page (D18).
 

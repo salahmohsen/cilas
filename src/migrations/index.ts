@@ -95,6 +95,7 @@ import * as migration_20261125_163025_ai_buttons_switches from './20261125_16302
 import * as migration_20261126_021043_space_visits_cascade from './20261126_021043_space_visits_cascade';
 import * as migration_20261128_194721_payload_394_enrollment_outcome_fk_name from './20261128_194721_payload_394_enrollment_outcome_fk_name';
 import * as migration_20261128_223402_required_fk_actions from './20261128_223402_required_fk_actions';
+import * as migration_20261129_222218_portal_review_events from './20261129_222218_portal_review_events';
 
 export const migrations = [
   {
@@ -580,6 +581,11 @@ export const migrations = [
   {
     up: migration_20261128_223402_required_fk_actions.up,
     down: migration_20261128_223402_required_fk_actions.down,
-    name: '20261128_223402_required_fk_actions'
+    name: '20261128_223402_required_fk_actions',
+  },
+  {
+    up: migration_20261129_222218_portal_review_events.up,
+    down: migration_20261129_222218_portal_review_events.down,
+    name: '20261129_222218_portal_review_events'
   },
 ];
