@@ -74,7 +74,7 @@ const decide = async (
   if (
     !latest ||
     review?.status !== 'submitted' ||
-    Date.parse(latest.updatedAt) > Date.parse(commit.updatedAt)
+    Date.parse(latest.updatedAt) !== Date.parse(commit.updatedAt)
   ) {
     throw new Refusal(409, { error: 'stale' })
   }
@@ -83,6 +83,9 @@ const decide = async (
   if (!move.ok) throw new Refusal(400, { error: move.message, field: move.field })
 
   const approved = commit.to === 'approved'
+  const hasTier = payload.collections[collection].config.flattenedFields.some(
+    ({ name }) => name === 'tier',
+  )
   const cycle = approved && collection === 'courses' ? commit.cycle : null
   if (
     cycle !== null &&
@@ -108,7 +111,7 @@ const decide = async (
     depth: 0,
     data: {
       review: { status: commit.to, review_note: commit.note },
-      ...(approved && commit.tier ? { tier: commit.tier } : {}),
+      ...(approved && hasTier && commit.tier ? { tier: commit.tier } : {}),
       ...(cycle === null ? {} : { cycle }),
     },
     ...as,

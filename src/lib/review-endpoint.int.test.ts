@@ -1,5 +1,5 @@
 import { getPayload, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -272,7 +272,7 @@ describe('review-events: the review endpoint', () => {
     expect(await mainRow('courses', id)).toMatchObject({ _status: 'published', tier: 'public' })
   })
 
-  it('approves a publication', async () => {
+  it('approves a publication, with no tier in the write', async () => {
     const id = track(
       'publications',
       await payload.create({
@@ -289,7 +289,13 @@ describe('review-events: the review endpoint', () => {
     ).id
 
     const body = await bodyFor('publications', id, 'approved', { tier: 'public' })
+    const update = vi.spyOn(payload, 'update')
     expect(await answerOf(await send('publications', id, body))).toEqual(OK)
+
+    const [written] = update.mock.calls.find(([args]) => args.collection === 'publications') ?? []
+    update.mockRestore()
+    expect(written?.data).toHaveProperty('review')
+    expect(written?.data).not.toHaveProperty('tier')
 
     expect(await mainRow('publications', id)).toMatchObject({ _status: 'published' })
   })
@@ -435,6 +441,14 @@ describe('review-events: the review endpoint', () => {
       expect(response.status).toBe(400)
     })
 
+    it('a GET to the path is not served', async () => {
+      const response = await rest('GET', `articles/${id}/review`, {
+        token: adminToken,
+        headers: { Origin: siteOrigin() },
+      })
+      expect(response.status).toBe(404)
+    })
+
     it('left the submission as it was', async () => {
       expect(await reviewOf(id)).toMatchObject({ status: 'submitted' })
       expect(await adminDecisions(id)).toEqual([])
@@ -499,6 +513,36 @@ describe('review-events: the review endpoint', () => {
 
     expect(await answerOf(await send('articles', id, body))).toEqual(STALE)
     expect(await publicRead(id)).toBeNull()
+  })
+
+  it('an updatedAt later than the current copy gets 409 and nothing publishes', async () => {
+    const id = await submitted(uniq('Endpoint future'))
+    const { updatedAt } = await currentCopy('articles', id)
+
+    for (const later of [
+      new Date(Date.parse(updatedAt) + 1).toISOString(),
+      '2099-01-01T00:00:00Z',
+    ]) {
+      expect(
+        await answerOf(await send('articles', id, { to: 'approved', updatedAt: later })),
+        later,
+      ).toEqual(STALE)
+    }
+
+    expect(await publicRead(id)).toBeNull()
+    expect(await adminDecisions(id)).toEqual([])
+  })
+
+  it('the current updatedAt in another ISO form is accepted', async () => {
+    const id = await submitted(uniq('Endpoint ISO offset'))
+    const { updatedAt } = await currentCopy('articles', id)
+    const shifted = new Date(Date.parse(updatedAt) + 2 * 3_600_000)
+      .toISOString()
+      .replace('Z', '+02:00')
+
+    expect(
+      await answerOf(await send('articles', id, { to: 'approved', updatedAt: shifted })),
+    ).toEqual(OK)
   })
 
   it('the same commit sent twice returns 200 both times and sends one email', async () => {
