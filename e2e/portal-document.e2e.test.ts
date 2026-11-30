@@ -16,7 +16,7 @@ import {
   type PortalAccount,
   type StorageState,
 } from '../testing/portal.fixture'
-import { axeOver, known } from '../testing/portal-e2e.test-utils'
+import { axeOver, gotoLive, known } from '../testing/portal-e2e.test-utils'
 import { reviewWorld, type ReviewWorld } from '../testing/review.fixture'
 
 type Reader = 'student' | 'fellow' | 'stranger' | 'admin'
@@ -215,11 +215,8 @@ test.describe('portal document pages', () => {
                 if (message.type() === 'error') errors.push(message.text())
               })
               page.on('pageerror', (error) => errors.push(error.message))
-              await page.goto(path)
+              await gotoLive(page, path)
               await expect(banner(page)).toBeVisible()
-              await page.waitForFunction(() =>
-                Object.keys(document).some((key) => key.startsWith('__reactContainer$')),
-              )
               expect(errors, `${reader} ${path}`).toEqual([])
             })
         })
@@ -256,6 +253,7 @@ test.describe('portal document pages', () => {
                 browser,
                 reader,
                 async (page) => {
+                  await page.emulateMedia({ reducedMotion: 'reduce' })
                   await page.goto(path)
                   await expect(banner(page)).toBeVisible()
                   const allowed = known(path, ROLE_OF[reader], locale, viewport.width)

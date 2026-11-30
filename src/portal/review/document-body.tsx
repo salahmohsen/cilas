@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl'
 
+import { ArticleFootnotes } from '@/components/article/article-footnotes'
 import { ResolvedRichTextField } from '@/components/resolved-rich-text-field'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { footnotesOf } from '@/lib/footnotes'
@@ -44,15 +45,30 @@ export function DocumentBody<C extends ReviewedCollection>({
     const text = (doc as Article).body
     if (text) {
       const dir = textDirection(plainText({ data: text }))
+      const footnotes = footnotesOf(text)
+      const textLocale = dir === 'rtl' ? 'ar' : 'en'
       body = (
-        <div dir={dir} lang={dir === 'rtl' ? 'ar' : 'en'}>
+        <div dir={dir} lang={textLocale}>
           <ResolvedRichTextField
             className="article-prose"
             data={text}
             footnoteLabel={tArticle('footnote')}
-            footnoteLocale={dir === 'rtl' ? 'ar' : 'en'}
-            footnotes={footnotesOf(text)}
+            footnoteLocale={textLocale}
+            footnotes={footnotes}
             user={user}
+          />
+          <ArticleFootnotes
+            backLabel={tArticle('backToText')}
+            footnotes={footnotes}
+            locale={textLocale}
+            renderNote={(f) => (
+              <ResolvedRichTextField
+                className="article-prose article-prose--notes"
+                data={f.note}
+                user={user}
+              />
+            )}
+            title={tArticle('footnotes')}
           />
         </div>
       )

@@ -116,6 +116,13 @@ const helpText = (description: unknown): string =>
     ? plainText({ data: description as { root: unknown } }).trim()
     : ''
 
+/** The image a question asks about: its alt or file name, or the hidden text when the reader may not read it. */
+const imageText = (image: unknown, words: Words): string => {
+  const found: Found = { names: [], hidden: 0 }
+  collect(image, words.yesNo, found)
+  return found.hidden > 0 ? words.notVisible(found.hidden) : found.names.join(', ')
+}
+
 /** The choice labels of a question, or '' when it has none. */
 const choicesText = (options: unknown): string =>
   Array.isArray(options)
@@ -143,6 +150,7 @@ const questionText = (block: unknown, words: Words): string => {
     typeof blockType === 'string' ? words.option('blockType', blockType) : '',
     must === true ? words.required : '',
     choicesText(question.options),
+    imageText(question.image, words),
     typeof minWords === 'number' && minWords > 0 ? words.minWords(minWords) : '',
     Array.isArray(accept) ? accept.filter((kind) => typeof kind === 'string').join(', ') : '',
     typeof maxSizeMB === 'number' && maxSizeMB > 0 ? words.maxSize(maxSizeMB) : '',
@@ -195,6 +203,16 @@ export const valueText = (field: string, value: unknown, words: Words): string =
 }
 
 /**
+ * The course body draws the fellows it can read as cards. A fellow the reader
+ * may not read arrives as a bare id and no card shows it, so the row counts
+ * those the same way every other relation does.
+ */
+const hasHiddenFellows = (doc: object): boolean => {
+  const { fellows } = doc as { fellows?: unknown }
+  return Array.isArray(fellows) && fellows.some((fellow) => typeof fellow === 'number')
+}
+
+/**
  * The reviewed fields no body draws, as label and value rows. A value is text:
  * a media file by its alt or file name, a relation by its title or name, a
  * list by its items. An empty value is left out, and with no rows there is no
@@ -220,7 +238,11 @@ export function ReviewedRows({
     notVisible: (n) => t('notVisible', { n }),
     moreNotVisible: (names, n) => t('moreNotVisible', { names, n }),
   }
-  const rows = SHOWN_AS_ROWS[collection]
+  const fields =
+    collection === 'courses' && hasHiddenFellows(doc)
+      ? [...SHOWN_AS_ROWS[collection], 'fellows']
+      : SHOWN_AS_ROWS[collection]
+  const rows = fields
     .map((field) => ({
       field,
       text: valueText(field, (doc as Record<string, unknown>)[field], words),

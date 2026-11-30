@@ -192,4 +192,41 @@ describe('ReviewedRows', () => {
     expect(screen.getByText('الألمانية')).toBeInTheDocument()
     expect(screen.getByText('مدقق لغوي, Mona, not_a_role, Sam')).toBeInTheDocument()
   })
+
+  it('a course fellow the reader cannot read counts as hidden, and a readable one is not lost', () => {
+    renderWithIntl(
+      <ReviewedRows
+        collection="courses"
+        doc={{ fellows: [{ name: 'Mona' }, 4242] } as unknown as Course}
+      />,
+    )
+    expect(screen.getByText('Mona, and 1 more not visible to you')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\d{3,}/)
+    cleanup()
+    renderWithIntl(
+      <ReviewedRows
+        collection="courses"
+        doc={{ fellows: [{ name: 'Mona' }], subtitle: 'Sub' } as unknown as Course}
+      />,
+    )
+    expect(document.querySelector('[data-field="fellows"]')).toBeNull()
+  })
+
+  it("shows an applicant question's image by its alt, its file name, or as hidden", () => {
+    const ask = (image: unknown) =>
+      ({
+        applicant_questions: [{ name: 'q', label: 'Look', blockType: 'textarea', image }],
+      }) as unknown as Course
+    renderWithIntl(<ReviewedRows collection="courses" doc={ask({ alt: 'A map', id: 7 })} />)
+    expect(screen.getByText('Look · Long answer · A map')).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="courses" doc={ask({ filename: 'map.png' })} />)
+    expect(screen.getByText('Look · Long answer · map.png')).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="courses" doc={ask(4242)} />)
+    expect(screen.getByText('Look · Long answer · 1 item not visible to you')).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="courses" doc={ask(null)} />)
+    expect(screen.getByText('Look · Long answer')).toBeInTheDocument()
+  })
 })

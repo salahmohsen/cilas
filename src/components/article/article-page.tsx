@@ -55,6 +55,7 @@ import { excerptOf, publicationOf, readingMinutes, repeatsOpening, yearOf } from
 import { localDigits } from '@/lib/digits'
 import { siteAiButtons } from '@/lib/ai-buttons'
 import { editableIn } from '@/lib/editable'
+import { ArticleFootnotes } from '@/components/article/article-footnotes'
 import { footnotesOf } from '@/lib/footnotes'
 import { mediaImage } from '@/lib/media-image'
 import { absoluteUrl, articleSchema, breadcrumbSchema } from '@/lib/schema'
@@ -495,36 +496,19 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
               ) : (
                 <p className="opacity-60">—</p>
               )}
-              {/* Footnotes written in the editor, numbered as marked in the text. */}
-              {footnotes.length > 0 && (
-                <section
-                  aria-labelledby="footnotes-title"
-                  className="mt-10 border-t border-border pt-6"
-                >
-                  <h2 className="mb-4 text-base font-medium" id="footnotes-title">
-                    {t('footnotes')}
-                  </h2>
-                  <ol className="article-footnotes">
-                    {footnotes.map((f) => (
-                      // dir="auto": the number sits on the side where the note starts.
-                      <li dir="auto" id={`fn-${f.number}`} key={f.id}>
-                        <a
-                          aria-label={`${t('backToText')} (${localDigits(f.number, contentLocale)})`}
-                          className="footnote-number"
-                          href={`#fnref-${f.number}`}
-                        >
-                          {localDigits(f.number, contentLocale)}
-                        </a>
-                        <RichTextField
-                          user={user}
-                          className="article-prose article-prose--notes"
-                          data={f.note}
-                        />
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
+              <ArticleFootnotes
+                backLabel={t('backToText')}
+                footnotes={footnotes}
+                locale={contentLocale}
+                renderNote={(f) => (
+                  <RichTextField
+                    user={user}
+                    className="article-prose article-prose--notes"
+                    data={f.note}
+                  />
+                )}
+                title={t('footnotes')}
+              />
               {notes && (
                 <div className="mt-6">
                   <ArticleNotes title={t('notes', { count: noteCount })}>
