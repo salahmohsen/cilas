@@ -29,3 +29,32 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+
+/* The back link to the review row, above the header. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 44px;
+  margin-block-end: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+:global([dir='rtl']) .back svg {
+  transform: scaleX(-1);
+}
+
+/* Edit and View on the site, at the end of the header row. */
+.headerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
