@@ -5,7 +5,7 @@ import type { FieldChange, ReviewDiff } from '@/lib/review-diff'
 import styles from './review.module.css'
 
 /** Reviewed fields whose label is not among the owner page's `document.field` labels. */
-const DIFF_FIELDS: ReadonlySet<string> = new Set([
+export const DIFF_FIELDS: ReadonlySet<string> = new Set([
   'title',
   'body',
   'description',

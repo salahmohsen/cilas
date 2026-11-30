@@ -355,6 +355,12 @@
 }
 
 @media (width < 700px) {
+  /* On a phone the page scrolls, so the pane's scroller must not be one: the decision bar sticks to the screen. */
+  .paneColumn.paneColumn,
+  .paneColumn.paneColumn > .paneViewport.paneViewport {
+    overflow: visible;
+  }
+
   .review[data-review-view='list'] .paneColumn,
   .review[data-review-view='pane'] .listColumn {
     display: none;

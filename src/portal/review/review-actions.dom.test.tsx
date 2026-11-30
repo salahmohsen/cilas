@@ -138,6 +138,15 @@ describe('ReviewActions', () => {
     expect(browser.visits.at(-1)?.href).toBe('/en/spaces/review/articles/2')
   })
 
+  it('a focus request survives the page mounting again', async () => {
+    setup()
+    press('Approve and publish')
+    expect(link(2)).toHaveFocus()
+    cleanup()
+    renderInPortal(<Harness />)
+    expect(link(2)).toHaveFocus()
+  })
+
   it('Undo restores the note and selects and focuses the row', async () => {
     const view = setup()
     fireEvent.change(screen.getByRole('textbox', { name: /Note to the owner/ }), {

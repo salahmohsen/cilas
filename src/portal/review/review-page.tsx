@@ -6,7 +6,6 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { isAdminUser } from '@/access'
-import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -15,8 +14,10 @@ import { REVIEWED } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { PortalEmptyState } from '@/portal/feedback/empty-state'
 
+import { HeadingFocus } from './heading-focus'
 import { reviewPane } from './pane-data'
 import { reviewKey, reviewPath } from './review-key'
+import { ReviewLayout } from './review-layout'
 import { ReviewList } from './review-list'
 import { ReviewPaneView } from './review-pane'
 import { reviewRows } from './review-rows'
@@ -59,8 +60,8 @@ export async function ReviewPage({
   const pane = shown ? await reviewPane(payload, user, shown, locale) : null
   if (target && !pane) notFound()
   const selected = shown ? reviewKey(shown.collection, shown.id) : null
-  return (
-    <div className={styles.review} data-review-view={target ? 'pane' : 'list'}>
+  const head = (
+    <>
       {target && (
         <Link href="/spaces/review" className={styles.back} data-review-back>
           <ChevronLeft size={16} aria-hidden="true" className={styles.backIcon} />
@@ -70,43 +71,44 @@ export async function ReviewPage({
       <h1 className={styles.heading} tabIndex={-1} data-review-heading>
         {t('title')}
       </h1>
-      {rows.length === 0 && !pane ? (
+      <HeadingFocus />
+    </>
+  )
+  if (rows.length === 0 && !pane) {
+    return (
+      <div className={styles.review} data-review-view="list">
+        {head}
         <PortalEmptyState title={t('empty.title')} body={t('empty.body')} />
-      ) : (
-        <div className={styles.columns}>
-          <ScrollArea
-            className={styles.listColumn}
-            viewportTabIndex={-1}
-            scrollLabel={t('listLabel')}
-            data-review-column="list"
-          >
-            {rows.length > 0 ? (
-              <ReviewList rows={rows} selected={selected} now={new Date()} locale={locale} />
-            ) : (
-              <p className={styles.empty}>{t('empty.title')}</p>
-            )}
-          </ScrollArea>
-          <ScrollArea
-            className={styles.paneColumn}
-            viewportClassName={styles.paneViewport}
-            viewportTabIndex={-1}
-            scrollLabel={t('pane')}
-            data-review-column="pane"
-          >
-            {pane && (
-              <ReviewPaneView
-                key={reviewKey(pane.collection, pane.id)}
-                pane={pane}
-                user={user}
-                rows={rows.map((row) => ({
-                  key: reviewKey(row.collection, row.id),
-                  path: reviewPath(row.collection, row.id),
-                }))}
-              />
-            )}
-          </ScrollArea>
-        </div>
-      )}
-    </div>
+      </div>
+    )
+  }
+  return (
+    <ReviewLayout
+      view={target ? 'pane' : 'list'}
+      listLabel={t('listLabel')}
+      paneLabel={t('pane')}
+      list={
+        rows.length > 0 ? (
+          <ReviewList rows={rows} selected={selected} now={new Date()} locale={locale} />
+        ) : (
+          <p className={styles.empty}>{t('empty.title')}</p>
+        )
+      }
+      pane={
+        pane && (
+          <ReviewPaneView
+            key={reviewKey(pane.collection, pane.id)}
+            pane={pane}
+            user={user}
+            rows={rows.map((row) => ({
+              key: reviewKey(row.collection, row.id),
+              path: reviewPath(row.collection, row.id),
+            }))}
+          />
+        )
+      }
+    >
+      {head}
+    </ReviewLayout>
   )
 }

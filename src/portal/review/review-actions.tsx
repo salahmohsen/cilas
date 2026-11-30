@@ -15,7 +15,8 @@ import { usePending, usePendingItem, usePendingStore } from '@/portal/pending/pe
 import {
   draftOf,
   refusalOf,
-  requestRowFocus,
+  HEADING_FOCUS,
+  requestFocus,
   saveDraft,
   setRefusal,
   subscribeRefusals,
@@ -177,7 +178,7 @@ export function ReviewActions({
       key,
       label: pane.title,
       toastLine: (n) => tPending(line as 'approving', { n }),
-      focus: () => requestRowFocus(key),
+      focus: () => requestFocus(key),
       request: {
         url: `/api/${collection}/${pane.id}/review`,
         body: {
@@ -194,10 +195,10 @@ export function ReviewActions({
     const others = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))]
     const nextRow = others.find((row) => !pending.getView(row.key))
     if (nextRow) {
-      requestRowFocus(nextRow.key)
+      requestFocus(nextRow.key)
       router.push(nextRow.path)
     } else {
-      document.querySelector<HTMLElement>('[data-review-heading]')?.focus()
+      requestFocus(HEADING_FOCUS)
       router.push('/spaces/review')
     }
     // The toast is up now; its own reading comes first, then how many rows are left.

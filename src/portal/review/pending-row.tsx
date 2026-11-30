@@ -1,14 +1,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { useRouter } from '@/i18n/navigation'
 import { PendingRing } from '@/portal/pending/pending-ring'
 import { usePendingStore, usePendingItem } from '@/portal/pending/pending-provider'
 
-import { clearDraft, requestRowFocus, setRefusal, takeRowFocus } from './review-drafts'
+import { clearDraft, focusToken, requestFocus, setRefusal, takeFocus } from './review-drafts'
 import styles from './review.module.css'
 
 /** Rows undone in one commit (Undo all) select one pane: the first decided. */
@@ -41,7 +41,6 @@ export function PendingRow({
   const view = usePendingItem(itemKey)
   const router = useRouter()
   const [, tick] = useState(0)
-  const row = useRef<HTMLLIElement>(null)
   const state = view?.state
   const refusalField =
     view?.result && typeof view.result === 'object' && 'field' in view.result
@@ -61,8 +60,7 @@ export function PendingRow({
   }, [state, store])
 
   useEffect(() => {
-    if (takeRowFocus(itemKey))
-      row.current?.querySelector<HTMLElement>('[data-review-link]')?.focus()
+    if (takeFocus(itemKey)) focusToken(itemKey)
   })
 
   useEffect(() => {
@@ -90,7 +88,7 @@ export function PendingRow({
       }
       const [first] = batch
       // The first decided row comes back selected, and takes focus when its pane shows.
-      requestRowFocus(first!.key)
+      requestFocus(first!.key)
       first!.push(first!.path)
     })
     // The view changes only when the item does.
@@ -106,12 +104,15 @@ export function PendingRow({
     if (state === 'pending') return item?.toastLine?.(n) ?? t('decision', { n })
     if (state === 'committing') return tReview('sending')
     if (state === 'failed') return t(view.status === 403 ? 'signInAgain' : 'notSaved')
-    return t('emailSent')
+    const emailed =
+      view.result && typeof view.result === 'object' && 'emailed' in view.result
+        ? view.result.emailed
+        : undefined
+    return t(emailed === null ? 'decided' : emailed === false ? 'emailFailed' : 'emailSent')
   })()
 
   return (
     <li
-      ref={row}
       className={styles.row}
       aria-busy={line ? true : undefined}
       data-selected={selected || undefined}

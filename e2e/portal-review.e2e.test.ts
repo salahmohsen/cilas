@@ -159,6 +159,16 @@ test.describe('To review', () => {
         await expect(page.locator('[data-review-heading]')).toHaveText(t('review.title'))
       }
 
+      const undoDecision = async (page: Page, row: Locator) => {
+        if (phone)
+          await page
+            .getByRole('region', { name: new RegExp(`^${MESSAGES[locale].Notifications.label}`) })
+            .getByRole('button', { name: t('pending.undo'), exact: true })
+            .first()
+            .click()
+        else await row.getByRole('button', { name: t('pending.undo'), exact: true }).click()
+      }
+
       test.describe(`To review (${at})`, () => {
         test(`the build's undo window is 1500 ms (${at})`, async ({ browser }) => {
           const doc = article(4)
@@ -167,9 +177,7 @@ test.describe('To review', () => {
             await move(page, 'approve').click()
             const ring = ringOf(rowOf(page, doc.collection, doc.id))
             await expect(ring).toHaveAttribute('data-undo-ms', String(UNDO_MS))
-            await rowOf(page, doc.collection, doc.id)
-              .getByRole('button', { name: t('pending.undo'), exact: true })
-              .click()
+            await undoDecision(page, rowOf(page, doc.collection, doc.id))
             await expect(rowOf(page, doc.collection, doc.id)).not.toHaveAttribute('aria-busy')
           })
         })
@@ -299,7 +307,7 @@ test.describe('To review', () => {
               await expect.poll(focusedKey).toMatch(/^review:/)
               expect(await focusedKey()).not.toBe(keyOf(doc.collection, doc.id))
             }
-            await row.getByRole('button', { name: t('pending.undo'), exact: true }).click()
+            await undoDecision(page, row)
             await expect(row).not.toHaveAttribute('aria-busy')
             await page.waitForURL(`**${reviewPath(locale, doc)}`)
             if (!phone) await expect(linkOf(page, doc.collection, doc.id)).toBeFocused()
@@ -390,9 +398,7 @@ test.describe('To review', () => {
             const leftAt = log.find((entry) => entry.text === left)
             expect(toastAt, JSON.stringify(log)).toBeDefined()
             expect(leftAt!.at - toastAt!.at).toBeGreaterThanOrEqual(450)
-            await rowOf(page, doc.collection, doc.id)
-              .getByRole('button', { name: t('pending.undo'), exact: true })
-              .click()
+            await undoDecision(page, rowOf(page, doc.collection, doc.id))
           })
         })
 
@@ -513,7 +519,12 @@ test.describe('To review', () => {
           test(`Sign out during the window commits first (${at})`, async ({ browser }) => {
             const doc = article(3)
             const portal = MESSAGES[locale].Portal
-            await inContext(browser, 'admin', async (page) => {
+            await inContextAt(browser, { baseURL, viewport }, async (page) => {
+              await login({
+                page,
+                user: setup().world.accounts.admin,
+                next: reviewPath(locale, doc),
+              })
               const order: string[] = []
               page.on('response', (response) => {
                 if (response.url().includes(`/api/articles/${doc.id}/review`)) order.push('review')
@@ -549,9 +560,36 @@ test.describe('To review', () => {
             const ring = ringOf(row)
             await expect(ring).toHaveText(/\d/)
             await expect(ring.locator('svg')).toHaveCount(0)
-            await row.getByRole('button', { name: t('pending.undo'), exact: true }).click()
+            await undoDecision(page, row)
           })
         })
+
+        if (!phone)
+          test(`a decision made on the list route moves focus to the next row (${at})`, async ({
+            browser,
+          }) => {
+            await inContext(browser, 'admin', async (page) => {
+              await open(page)
+              const title = page.locator('[data-review-pane-title]')
+              await expect(title).toBeVisible()
+              const key = await page
+                .locator('[data-review-list] [aria-current="true"]')
+                .getAttribute('data-review-link')
+              const doc = {
+                collection: key!.split(':')[1] as Collection,
+                id: Number(key!.split(':')[2]),
+              }
+              const first = page.locator('[data-review-actions] [data-review-move]').first()
+              await first.click()
+              await page.waitForURL((url) => !url.pathname.endsWith('/spaces/review'))
+              const focusedKey = () =>
+                page.evaluate(() => document.activeElement?.getAttribute('data-review-link') ?? '')
+              await expect.poll(focusedKey).toMatch(/^review:/)
+              expect(await focusedKey()).not.toBe(key)
+              await undoDecision(page, rowOf(page, doc.collection, doc.id))
+              await expect(rowOf(page, doc.collection, doc.id)).not.toHaveAttribute('aria-busy')
+            })
+          })
 
         test(`Undo all brings two items back and focuses the first (${at})`, async ({
           browser,
@@ -625,9 +663,11 @@ test.describe('To review', () => {
             await page.keyboard.press('Enter')
             const row = rowOf(page, doc.collection, doc.id)
             await expect(row).toHaveAttribute('aria-busy', 'true')
-            const undo = row.getByRole('button', { name: t('pending.undo'), exact: true })
-            await undo.focus()
-            await page.keyboard.press('Escape')
+            if (phone) await undoDecision(page, row)
+            else {
+              await row.getByRole('button', { name: t('pending.undo'), exact: true }).focus()
+              await page.keyboard.press('Escape')
+            }
             await expect(row).not.toHaveAttribute('aria-busy')
           })
         })
@@ -635,36 +675,27 @@ test.describe('To review', () => {
         if (phone)
           test(`a modal from another route pauses the item (${at})`, async ({ browser }) => {
             const doc = article(4)
+            const portal = MESSAGES[locale].Portal
             await inContext(browser, 'admin', async (page) => {
+              let early = false
+              let sheetOpen = false
+              const isCommit = (request: { url(): string; method(): string }) =>
+                request.url().includes(`/api/articles/${doc.id}/review`) &&
+                request.method() === 'POST'
               await open(page, doc)
+              const nav = page.getByRole('navigation', { name: portal.nav.label, exact: true })
+              const sheet = page.getByRole('dialog', { name: portal.nav.more, exact: true })
+              const sent = page.waitForRequest(isCommit, { timeout: 15_000 })
+              page.on('request', (request) => {
+                if (isCommit(request) && !early) early = !sheetOpen
+              })
               await move(page, 'approve').click()
-              await page.waitForURL((url) => !url.pathname.endsWith(reviewPath(locale, doc)))
-              await page
-                .getByRole('navigation', { name: MESSAGES[locale].Portal.nav.label, exact: true })
-                .getByRole('link', { name: MESSAGES[locale].Portal.nav.home, exact: true })
-                .click()
-              await page.waitForURL(`**/${locale}/spaces`)
-              const sheet = await (async () => {
-                await page
-                  .getByRole('navigation', { name: MESSAGES[locale].Portal.nav.label, exact: true })
-                  .getByRole('button', { name: MESSAGES[locale].Portal.nav.more, exact: true })
-                  .click()
-                const dialog = page.getByRole('dialog', {
-                  name: MESSAGES[locale].Portal.nav.more,
-                  exact: true,
-                })
-                await expect(dialog).toBeVisible()
-                return dialog
-              })()
-              const sends = (timeout: number) =>
-                page.waitForRequest(
-                  (request) =>
-                    request.url().includes(`/api/articles/${doc.id}/review`) &&
-                    request.method() === 'POST',
-                  { timeout },
-                )
-              await expect(sends(2000)).rejects.toThrow()
-              const sent = sends(10_000)
+              await nav.getByRole('link', { name: portal.nav.home, exact: true }).click()
+              await nav.getByRole('button', { name: portal.nav.more, exact: true }).click()
+              await expect(sheet).toBeVisible()
+              sheetOpen = true
+              expect(early, 'the commit left before the sheet opened').toBe(false)
+              await expect(page.waitForRequest(isCommit, { timeout: 2000 })).rejects.toThrow()
               await page.keyboard.press('Escape')
               await expect(sheet).toHaveCount(0)
               await sent

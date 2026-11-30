@@ -102,7 +102,7 @@ export function ReviewPaneView({
   return (
     <article className={styles.pane} aria-label={t('review.pane')} data-review-pane>
       <header className={styles.paneHeader}>
-        <h2 className={styles.paneTitle}>
+        <h2 className={styles.paneTitle} tabIndex={-1} data-review-pane-title>
           <bdi>{title}</bdi>
         </h2>
         {pane.byline.length > 0 && <p className={styles.byline}>{format.list(pane.byline)}</p>}

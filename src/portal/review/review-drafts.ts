@@ -41,26 +41,44 @@ export const subscribeRefusals = (listener: () => void) => {
   }
 }
 
-let wanted: string | null = null
+/** The token of a focus request that is not a row: the page heading. */
+export const HEADING_FOCUS = 'review:heading'
 
-const linkOf = (key: string) =>
-  document.querySelector<HTMLElement>(`[data-review-link="${CSS.escape(key)}"]`)
+let wanted: { token: string; at: number } | null = null
+/** A request that no render picked up within this time is dropped, so it never steals focus later. */
+const REQUEST_MS = 3000
 
-/**
- * Asks for focus on a row's title link. It lands now when the row is on the
- * page, else when that row next renders (`takeRowFocus`), which is how a focus
- * request survives the route change that mounts the list again.
- */
-export const requestRowFocus = (key: string): void => {
-  wanted = key
-  const link = linkOf(key)
-  link?.focus()
-  if (link && document.activeElement === link) wanted = null
+const FALLBACK = '[data-review-pane-title]'
+
+/** Moves focus to the target of `token` when it is on the page. True when it landed. */
+export const focusToken = (token: string): boolean => {
+  const selector =
+    token === HEADING_FOCUS ? '[data-review-heading]' : `[data-review-link="${CSS.escape(token)}"]`
+  for (const candidate of [selector, FALLBACK]) {
+    const target = document.querySelector<HTMLElement>(candidate)
+    target?.focus()
+    if (target && document.activeElement === target) return true
+    if (token === HEADING_FOCUS) return false
+  }
+  return false
 }
 
-/** True once for the row that was asked to take focus. */
-export const takeRowFocus = (key: string): boolean => {
-  if (wanted !== key) return false
+/**
+ * Asks for focus on a row's title link (or the page heading). It lands now when
+ * the target is on the page, and again when the target next renders
+ * (`takeFocus`): a route change that mounts the page anew drops the focus that
+ * landed first. On a phone the list is hidden, so a row falls back to the
+ * pane's title.
+ */
+export const requestFocus = (token: string): void => {
+  wanted = { token, at: Date.now() }
+  focusToken(token)
+}
+
+/** True once for the token that was asked to take focus, while the request is fresh. */
+export const takeFocus = (token: string): boolean => {
+  if (wanted?.token !== token) return false
+  const fresh = Date.now() - wanted.at < REQUEST_MS
   wanted = null
-  return true
+  return fresh
 }
