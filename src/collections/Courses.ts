@@ -118,6 +118,7 @@ export const propagateFellowRole: CollectionAfterChangeHook<Course> = async ({
 
 /** A fellow submits a course; an admin approves (publishes) it, asks for changes or declines. */
 const courseNoun = 'course' as const
+
 /** On approval a course takes the admin's tier, else `public`: never `owner`, which hides its page. */
 const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
