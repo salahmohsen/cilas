@@ -30,6 +30,7 @@
     "migration/raw/",
     "migration/extracted/",
     "migration/**/*.json",
-    "seed/data/"
+    "seed/data/",
+    "src/**/*.snap.html"
   ]
 }
