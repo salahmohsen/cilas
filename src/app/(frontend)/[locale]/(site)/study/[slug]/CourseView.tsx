@@ -1,18 +1,15 @@
 import Image from 'next/image'
 import { COVER_SIZES, CoverImage } from '@/components/cover-image'
-import { personAvatarSeed } from '@/lib/avatar'
 import { listSeparator } from '@/lib/locale-format'
 import { detailPath } from '@/lib/paths'
 import { isRelation as isObject } from '@/lib/relation'
 import {
   ArrowLeft,
-  ArrowRight,
   CalendarDays,
   Clock,
   Languages,
   ListOrdered,
   MapPin,
-  MessageSquareText,
   type LucideIcon,
 } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
@@ -20,19 +17,11 @@ import React from 'react'
 
 import { formatTime, formatTimeRange, toMinutes } from '@/components/calendar/ui/calendar-time'
 import { AIInstructions } from '@/components/ai-instructions'
-import { InViewTitle } from '@/components/arc/in-view-title/in-view-title'
-import {
-  CourseSyllabus,
-  MATERIAL_ICONS,
-  MATERIAL_ORDER,
-  MaterialList,
-  syllabusOf,
-} from '@/components/course/course-syllabus'
-import { courseLanguage, textOf } from '@/lib/course-language'
+import { MATERIAL_ICONS, MATERIAL_ORDER, syllabusOf } from '@/components/course/course-syllabus'
+import { fellowsOf, languageOf } from '@/lib/course-language'
+import { CourseBody } from './CourseBody'
 import { EditorFields, labelOf } from '@/components/editor-fields'
-import { AvatarFallback } from '@/components/arc/lib/avatar-fallback'
-import { ContributorRows, photoOf } from '@/components/person/contributors'
-import { RichTextField } from '@/components/RichTextField'
+import { ContributorRows } from '@/components/person/contributors'
 import { SEASON_ICONS } from '@/components/season-icon'
 import { ShareBar } from '@/components/share-bar'
 import { SideCard, SideCardApply, SideCardSection } from '@/components/side-card'
@@ -47,9 +36,8 @@ import { contributionLabel } from '@/lib/pricing'
 import { courseRegistration } from '@/lib/registration'
 import { firstDay, summary } from '@/lib/meetings'
 import { weekdayName } from '@/lib/meeting-text'
-import { textDirection } from '@/lib/text-direction'
 import { courseTypeKey } from '@/fields/course-type'
-import type { Course, Media, Person, Place, Session } from '@/payload-types'
+import type { Course, Media, Place, Session } from '@/payload-types'
 
 import { RegisterBar } from '@/components/course/RegisterBar'
 import { newTab } from '@/lib/new-tab'
@@ -111,9 +99,8 @@ export const CourseView: React.FC<{
         .join(listSeparator(locale))
     : null
   const typeLabel = tf(courseTypeKey(course.course_type))
-  const fellows = (course.fellows ?? []).filter(isObject<Person>)
-  const dir = courseLanguage(course) === 'ar' ? 'rtl' : 'ltr'
-  const lang = dir === 'rtl' ? 'ar' : 'en'
+  const fellows = fellowsOf(course)
+  const { dir, lang } = languageOf(course)
 
   const syllabus = syllabusOf(sessions)
   const meetings = syllabus.flatMap((s) => s.meetings)
@@ -234,133 +221,6 @@ export const CourseView: React.FC<{
         ]
       : []),
   ]
-
-  const note = course.facilitator_note?.trim()
-  const noteDir = note ? textDirection(note) : 'ltr'
-  const noteHead = (
-    <span className="fellow-card-hazard-head">
-      <span className="fellow-card-hazard-icon">
-        <MessageSquareText aria-hidden size={18} strokeWidth={1.75} />
-      </span>
-      <span className="fellow-card-hazard-label">{t('note')}</span>
-    </span>
-  )
-  const noteQuote = note ? (
-    <blockquote className="fellow-card-quote" dir={noteDir} lang={noteDir === 'rtl' ? 'ar' : 'en'}>
-      {note.split(/\n\s*\n/).map((p, i) => (
-        <p className="whitespace-pre-line" key={i}>
-          {p}
-        </p>
-      ))}
-    </blockquote>
-  ) : null
-  const noteInCard = fellows.length === 1
-  const cardColors = (index: number) =>
-    ({ '--poster-color': POSTER_COLORS[index % POSTER_COLORS.length] }) as React.CSSProperties
-  const fellowsSection =
-    fellows.length || note ? (
-      <section aria-labelledby="course-teachers" className="mt-12" {...pe('fellows')}>
-        <h2 className="course-heading" id="course-teachers">
-          {t('whoTeaches')}
-        </h2>
-        {fellows.length ? (
-          <ul className="fellow-cards">
-            {fellows.map((person, index) => {
-              const hasBio = Boolean(textOf(person.bio).trim())
-              const photo = photoOf(person)
-              return (
-                <li className="fellow-card-frame" key={person.id}>
-                  {/* The registration poster's look: ink rules, paper cells and
-                      one palette colour per card (docs/content-driven-card-layouts.md). */}
-                  <article
-                    aria-labelledby={`fellow-${person.id}`}
-                    className="fellow-card"
-                    style={cardColors(index)}
-                  >
-                    <div className="fellow-card-body">
-                      <Link
-                        aria-hidden
-                        className="fellow-card-photo"
-                        href={detailPath('people', String(person.slug))}
-                        tabIndex={-1}
-                      >
-                        {photo ? (
-                          <Image
-                            width={
-                              typeof person.photo === 'object' ? person.photo?.width || 800 : 800
-                            }
-                            height={
-                              typeof person.photo === 'object' ? person.photo?.height || 600 : 600
-                            }
-                            sizes="auto, (min-width: 72rem) 18rem, (min-width: 64rem) calc(100vw - 28.5rem), (min-width: 48rem) 18rem, calc(100vw - 2rem)"
-                            alt=""
-                            loading="lazy"
-                            src={photo}
-                            style={focalPointStyle(
-                              typeof person.photo === 'object' ? person.photo : undefined,
-                            )}
-                          />
-                        ) : (
-                          <AvatarFallback seed={personAvatarSeed(person.id)} aria-hidden />
-                        )}
-                      </Link>
-                      <div className="fellow-card-main">
-                        <div className="fellow-card-panel">
-                          <Link
-                            className="fellow-card-name-link"
-                            href={detailPath('people', String(person.slug))}
-                          >
-                            <div className="fellow-card-name" dir={textDirection(person.name)}>
-                              <InViewTitle
-                                as="h3"
-                                inheritColor
-                                id={`fellow-${person.id}`}
-                                once={false}
-                                text={person.name}
-                                variant="line"
-                              />
-                            </div>
-                            <ArrowRight
-                              aria-hidden
-                              className="fellow-card-arrow"
-                              size={20}
-                              strokeWidth={1.75}
-                            />
-                          </Link>
-                        </div>
-                        {hasBio ? (
-                          <div className="fellow-card-bio" dir="auto">
-                            <RichTextField className="grid gap-3 [&_p]:m-0" data={person.bio} />
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                    {note && noteInCard ? (
-                      <figure className="fellow-card-note" {...pe('facilitator_note')}>
-                        <figcaption className="fellow-card-hazard">{noteHead}</figcaption>
-                        {noteQuote}
-                      </figure>
-                    ) : null}
-                  </article>
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
-        {note && !noteInCard ? (
-          <div className="fellow-card-frame mt-4">
-            <figure
-              className="fellow-card fellow-card-note"
-              style={cardColors(fellows.length)}
-              {...pe('facilitator_note')}
-            >
-              <figcaption className="fellow-card-hazard">{noteHead}</figcaption>
-              {noteQuote}
-            </figure>
-          </div>
-        ) : null}
-      </section>
-    ) : null
 
   // The side column as one card (docs/content-driven-card-layouts.md, side
   // card): status, price and apply; the facts; who teaches; the materials;
@@ -556,58 +416,7 @@ export const CourseView: React.FC<{
             {sideCard(false)}
           </div>
 
-          {course.epigraph ? (
-            <div className="article-prose mt-10" {...pe('epigraph')}>
-              <blockquote>
-                <p dir="auto">{course.epigraph}</p>
-              </blockquote>
-            </div>
-          ) : null}
-
-          {course.description ? (
-            <section aria-labelledby="course-about" className="mt-10">
-              <h2 className="course-heading" id="course-about">
-                {t('about')}
-              </h2>
-              <div dir={dir} lang={lang} {...pe('description')}>
-                <RichTextField className="article-prose mt-4" data={course.description} />
-              </div>
-            </section>
-          ) : null}
-
-          {course.content_warning ? (
-            <p
-              className="mt-6 border-s-2 border-foreground ps-4 text-sm"
-              role="note"
-              {...pe('content_warning')}
-            >
-              <span className="font-medium">{t('contentWarning')}</span> {course.content_warning}
-            </p>
-          ) : null}
-
-          {fellowsSection}
-
-          {syllabus.length ? (
-            <div className="mt-12">
-              <CourseSyllabus
-                variant="transparent"
-                course={course}
-                editable={editable}
-                sessions={syllabus}
-              />
-            </div>
-          ) : null}
-
-          {course.bibliography?.length || editable ? (
-            <section aria-labelledby="course-bibliography" className="mt-12">
-              <h2 className="course-heading" id="course-bibliography">
-                {t('bibliography')}
-              </h2>
-              <div className="mt-4">
-                <MaterialList items={course.bibliography ?? []} path="bibliography" pe={pe} />
-              </div>
-            </section>
-          ) : null}
+          <CourseBody course={course} sessions={sessions} editable={editable} />
           <section
             aria-labelledby="course-share"
             className="mt-12 grid gap-3 border-t border-border pt-6 lg:hidden"

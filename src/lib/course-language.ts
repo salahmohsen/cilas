@@ -1,4 +1,5 @@
 import { isRelation as isObject } from '@/lib/relation'
+import type { Course, Person } from '@/payload-types'
 
 /** Every text in a rich-text tree, joined. */
 export const textOf = (node: unknown): string => {
@@ -32,3 +33,13 @@ export const courseLanguage = (course: {
   directionOf(`${course.title} ${course.subtitle ?? ''} ${textOf(course.description)}`) === 'rtl'
     ? 'ar'
     : 'en'
+
+/** The direction and `lang` of a course's own text. */
+export const languageOf = (course: Parameters<typeof courseLanguage>[0]) => {
+  const lang = courseLanguage(course)
+  return { lang, dir: lang === 'ar' ? ('rtl' as const) : ('ltr' as const) }
+}
+
+/** The fellows of a course that were read as people, not as ids. */
+export const fellowsOf = (course: Pick<Course, 'fellows'>) =>
+  (course.fellows ?? []).filter(isObject<Person>)
