@@ -70,6 +70,12 @@ const announcements = (page: Page) =>
     const log: { at: number; text: string }[] = []
     const last = new WeakMap<Element, string>()
     ;(window as unknown as { __live: typeof log }).__live = log
+    try {
+      sessionStorage.setItem(
+        '__documents',
+        String(Number(sessionStorage.getItem('__documents')) + 1),
+      )
+    } catch {}
     const record = () => {
       for (const node of document.querySelectorAll('[role="status"], [aria-live]')) {
         const text = node.textContent?.trim() ?? ''
@@ -83,6 +89,12 @@ const announcements = (page: Page) =>
       characterData: true,
     })
   })
+
+const overheard = (page: Page) =>
+  page.evaluate(() => ({
+    texts: (window as unknown as { __live: { text: string }[] }).__live.map((entry) => entry.text),
+    documents: Number(sessionStorage.getItem('__documents')),
+  }))
 
 const heard = (page: Page) =>
   page.evaluate(() =>
@@ -400,8 +412,8 @@ test.describe('To review', () => {
             const toast = t('pending.approving', { n: Math.ceil(UNDO_MS / 1000) })
             const left = t('review.left', { n: before - 1 })
             await expect
-              .poll(async () => (await heard(page)).some((e) => e.text === left))
-              .toBe(true)
+              .poll(() => overheard(page))
+              .toMatchObject({ texts: expect.arrayContaining([left]) })
             const log = await heard(page)
             const toastAt = log.find((entry) => entry.text.includes(toast))
             const leftAt = log.find((entry) => entry.text === left)
