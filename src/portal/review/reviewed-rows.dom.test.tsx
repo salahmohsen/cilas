@@ -71,6 +71,45 @@ describe('ReviewedRows', () => {
     expect(screen.getByText('Yes')).toBeInTheDocument()
   })
 
+  it("shows a question's choices, help text and limits, so a changed choice shows", () => {
+    const question = (second: string) =>
+      ({
+        applicant_questions: [
+          {
+            name: 'day',
+            label: 'Which day?',
+            blockType: 'radio',
+            options: [
+              { label: 'Friday', value: 'fri' },
+              { label: second, value: 'sat' },
+            ],
+            description: {
+              root: {
+                type: 'root',
+                version: 1,
+                children: [
+                  {
+                    type: 'paragraph',
+                    version: 1,
+                    children: [{ type: 'text', version: 1, text: 'Pick one.' }],
+                  },
+                ],
+              },
+            },
+          },
+          { name: 'bio', label: 'About you', blockType: 'textarea', minWords: 50 },
+        ],
+      }) as unknown as Course
+    renderWithIntl(<ReviewedRows collection="courses" doc={question('Saturday')} />)
+    expect(
+      screen.getByText(/Which day\? · One choice · Friday, Saturday · Pick one\./),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/About you · Long answer · At least 50 words/)).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="courses" doc={question('Sunday')} />)
+    expect(screen.getByText(/Friday, Sunday/)).toBeInTheDocument()
+  })
+
   it('writes a media alt, a relation name and the meta title and description', () => {
     renderWithIntl(
       <ReviewedRows collection="articles" doc={FILLED.articles as unknown as Article} />,

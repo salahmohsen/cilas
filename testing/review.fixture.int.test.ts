@@ -22,8 +22,11 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!payload) return
-  if (world && !cleaned) await world.cleanup()
-  await payload.destroy()
+  try {
+    if (world && !cleaned) await world.cleanup()
+  } finally {
+    await payload.destroy()
+  }
 })
 
 const keyOf = async (collection: 'articles' | 'courses', id: number) => {

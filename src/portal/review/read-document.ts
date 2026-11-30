@@ -83,9 +83,11 @@ export const readDocument = async <C extends ReviewedCollection>(
         read: 'full',
       }),
     )
+    // The document gate above already admitted this reader (a fellow of the latest copy
+    // included), so read the sessions as the gated caller, not through the main course's fellows.
     const sessions =
       collection === 'courses'
-        ? ((await getCourseSessions(payload, [id], { locale, reader: user, req })).get(id) ?? [])
+        ? ((await getCourseSessions(payload, [id], { locale, reader: 'all', req })).get(id) ?? [])
         : []
     const history = await reviewRowsIn(payload, req, collection, id, locale)
     return {

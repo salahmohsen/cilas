@@ -82,7 +82,7 @@ export function OwnerActionsBar({
           }),
         })
       } else {
-        if (input.move === 'restore' && discardToast.current) dismiss(discardToast.current)
+        if (discardToast.current) dismiss(discardToast.current)
         discardToast.current = null
         setDiscarded(null)
       }

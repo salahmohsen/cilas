@@ -102,16 +102,38 @@ export const OPTION_FIELDS: ReadonlySet<string> = new Set([
 type Words = {
   yesNo: (answer: boolean) => string
   required: string
+  minWords: (n: number) => string
+  maxSize: (n: number) => string
   /** The translated label of a select value, or the value when it has none. */
   option: (field: string, value: string) => string
   notVisible: (n: number) => string
   moreNotVisible: (names: string, n: number) => string
 }
 
-/** One applicant question: what is asked, the kind of answer, and whether it is required. */
+/** The help text of a question as plain text, or '' when it has none. */
+const helpText = (description: unknown): string =>
+  typeof description === 'object' && description !== null && 'root' in description
+    ? plainText({ data: description as { root: unknown } }).trim()
+    : ''
+
+/** The choice labels of a question, or '' when it has none. */
+const choicesText = (options: unknown): string =>
+  Array.isArray(options)
+    ? options
+        .map((option) => (option as { label?: unknown } | null)?.label)
+        .filter((label): label is string => typeof label === 'string' && label !== '')
+        .join(', ')
+    : ''
+
+/**
+ * One applicant question: what is asked, the kind of answer, whether it is
+ * required, then its choices, answer limits and help text when it has them, so
+ * a change to any of them shows in the review.
+ */
 const questionText = (block: unknown, words: Words): string => {
   if (typeof block !== 'object' || block === null) return ''
-  const { label, name, blockType, required: must } = block as Record<string, unknown>
+  const question = block as Record<string, unknown>
+  const { label, name, blockType, required: must, minWords, maxSizeMB, accept } = question
   const asked = [label, name].find(
     (part): part is string => typeof part === 'string' && part !== '',
   )
@@ -120,6 +142,11 @@ const questionText = (block: unknown, words: Words): string => {
     asked,
     typeof blockType === 'string' ? words.option('blockType', blockType) : '',
     must === true ? words.required : '',
+    choicesText(question.options),
+    typeof minWords === 'number' && minWords > 0 ? words.minWords(minWords) : '',
+    Array.isArray(accept) ? accept.filter((kind) => typeof kind === 'string').join(', ') : '',
+    typeof maxSizeMB === 'number' && maxSizeMB > 0 ? words.maxSize(maxSizeMB) : '',
+    helpText(question.description),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -165,6 +192,8 @@ export function ReviewedRows({
   const words: Words = {
     yesNo: (answer) => t(answer ? 'yes' : 'no'),
     required: t('required'),
+    minWords: (n) => t('minWords', { n }),
+    maxSize: (n) => t('maxSize', { n }),
     option: (field, value) => {
       const key = `option.${field}.${value}` as 'option.kind.other'
       return t.has(key) ? t(key) : value

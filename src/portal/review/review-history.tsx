@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import type { Locale } from '@/i18n/routing'
@@ -42,7 +43,10 @@ export function ReviewHistory({
     })
   return (
     <details open={open} className={styles.history} data-review-history>
-      <summary className={styles.summary}>{t('history.summary', { n: rows.length })}</summary>
+      <summary className={styles.summary}>
+        <ChevronDown className={styles.chevron} width={16} height={16} aria-hidden="true" />
+        {t('history.summary', { n: rows.length })}
+      </summary>
       {rows.length === 0 ? (
         <p className={styles.empty}>{t('history.empty')}</p>
       ) : (

@@ -190,6 +190,31 @@ describe('review-events: readDocument', () => {
     expect(result?.sessions.map(({ title }) => title)).toEqual(['Session 0', 'Session 1'])
   })
 
+  it('a fellow added only in the latest draft gets the sessions, a non-owner gets null', async () => {
+    const id = await courseOf('read-doc-added-fellow', [fellow])
+    track(
+      'sessions',
+      await payload.create({
+        collection: 'sessions',
+        data: {
+          course: id,
+          title: 'Added fellow session',
+          meetings: [{ date: '2035-04-01', start_time: '10:00', end_time: '12:00' }],
+        },
+        overrideAccess: true,
+      }),
+    )
+    expect(await read(otherFellow, 'courses', id)).toBeNull()
+
+    await writes().edit('courses', id, {
+      fellows: [Number(fellow.person), Number(otherFellow.person)],
+    })
+
+    const result = await read(otherFellow, 'courses', id)
+    expect(result?.sessions.map(({ title }) => title)).toEqual(['Added fellow session'])
+    expect(await read(owner, 'courses', id)).toBeNull()
+  })
+
   it('a document with no version row reads as not found', async () => {
     const id = await draftArticle('read-doc-no-version')
     await payload.db.pool.query('DELETE FROM "_articles_v" WHERE parent_id = $1', [id])

@@ -56,11 +56,33 @@
 .summary {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-block-size: 44px;
   cursor: pointer;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+}
+
+/* The disclosure marker: points to the end when closed, down when open. */
+.chevron {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform 150ms ease;
+}
+
+:global([dir='rtl']) .chevron {
+  transform: rotate(90deg);
+}
+
+.history[open] > .summary > .chevron {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
 
 .empty {

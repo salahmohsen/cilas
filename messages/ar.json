@@ -2029,6 +2029,8 @@
       "yes": "نعم",
       "no": "لا",
       "required": "مطلوب",
+      "minWords": "{n, plural, one {كلمة واحدة} two {كلمتان} few {# كلمات} many {# كلمة} other {# كلمة}} على الأقل",
+      "maxSize": "حتى {n} ميغابايت",
       "details": "التفاصيل",
       "actions": "خطواتك",
       "withdraw": "سحب",

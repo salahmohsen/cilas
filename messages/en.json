@@ -2029,6 +2029,8 @@
       "yes": "Yes",
       "no": "No",
       "required": "Required",
+      "minWords": "At least {n, plural, one {1 word} other {# words}}",
+      "maxSize": "Up to {n} MB",
       "details": "Details",
       "actions": "Your moves",
       "withdraw": "Withdraw",

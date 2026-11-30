@@ -16,10 +16,20 @@ let worlds = 0
  * as the copy it saw). Everything is tracked: `cleanup()` deletes it.
  */
 export const reviewWorld = async (payload: Payload) => {
+  const tracker = createTracker()
+  try {
+    return await buildWorld(payload, tracker)
+  } catch (error) {
+    await tracker.cleanup(payload).catch(() => undefined)
+    throw error
+  }
+}
+
+const buildWorld = async (payload: Payload, tracker: ReturnType<typeof createTracker>) => {
   const world = `w${(worlds += 1)}`
   const own = (base: string) => uniq(`${base}-${world}`)
   const slugOf = (label: string) => own(`review-${label}`)
-  const { track, cleanup } = createTracker()
+  const { track, cleanup } = tracker
   const { create, edit, submit } = trustedWrites(payload, track)
 
   const admin = await account(payload, track, 'admin', `review-admin-${world}`)
