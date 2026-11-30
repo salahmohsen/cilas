@@ -3,6 +3,7 @@ import { APIError, createLocalReq, NotFound, type Payload, type PayloadRequest }
 import type { User } from '@/payload-types'
 
 import { inTransaction } from './in-transaction'
+import { latestVersionOf } from './latest-version'
 import { dataForLocale, type SplitBlock, type SplitField } from './locale-split'
 import { requireRowLock } from './row-lock'
 import { relId } from './relation'
@@ -76,25 +77,6 @@ const writeEveryLocale = async (
   }
 }
 
-/** The newest copy of a document, every locale. `access` is a gated read or `overrideAccess: true`. */
-const latestCopy = async (
-  payload: Payload,
-  collection: ReviewedCollection,
-  id: number,
-  access: Record<string, unknown>,
-) => {
-  const { docs } = await payload.findVersions({
-    collection,
-    where: { parent: { equals: id }, latest: { equals: true } },
-    sort: '-updatedAt',
-    limit: 1,
-    depth: 0,
-    locale: 'all',
-    ...access,
-  })
-  return docs[0]
-}
-
 const discard = async (
   req: PayloadRequest,
   user: User,
@@ -110,7 +92,7 @@ const discard = async (
     draft: false,
     ...as,
   })) as unknown as Record<string, unknown>
-  const latest = await latestCopy(payload, collection, id, as)
+  const latest = await latestVersionOf(payload, collection, id, as)
   const copy = latest?.version as unknown as
     | { review?: { status?: string | null } | null }
     | undefined
@@ -157,7 +139,10 @@ const decidedByAdmin = async (payload: Payload, { collection, id }: Target) => {
     draft: false,
     ...read,
   })) as unknown as ReviewedDoc
-  const version = await latestCopy(payload, collection, id, { overrideAccess: true })
+  const version = await latestVersionOf(payload, collection, id, {
+    locale: 'all',
+    overrideAccess: true,
+  })
   const latest = version ? ({ ...version.version, id } as unknown as ReviewedDoc) : null
   const key = statusOf(statusInputOf({ collection, main, latest, read: 'full' }), () => undefined)
   return waitsOn(key) !== 'admin'
