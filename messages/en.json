@@ -2000,6 +2000,64 @@
         "paused": "{label}. Undo. {n, plural, one {{n, number, digits} second left} other {{n, number, digits} seconds left}}. Timer paused.",
         "undo": "{label}. Undo."
       }
+    },
+    "banner": {
+      "title": "Review status",
+      "note": "Latest note"
+    },
+    "history": {
+      "summary": "History ({n, number, digits})",
+      "label": "Review history",
+      "empty": "No review moves yet.",
+      "move": "{actor} moved it from {from} to {to}",
+      "moveRemoval": "{actor} moved it from {from} to {to}, asking to remove it",
+      "unknownActor": "Someone"
+    },
+    "document": {
+      "edit": "Edit",
+      "viewOnSite": "View on the site",
+      "backToReview": "To review",
+      "untitled": "Untitled",
+      "metaTitle": "{title} — CILAS",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "yes": "Yes",
+      "no": "No",
+      "details": "Details",
+      "actions": "Your moves",
+      "withdraw": "Withdraw",
+      "withdrawChanges": "Withdraw changes",
+      "requestRemoval": "Request removal",
+      "discard": "Discard my changes",
+      "restore": "Restore them",
+      "discarded": "Your changes were discarded.",
+      "decided": "An admin decided this while you withdrew it.",
+      "refused": "Not saved. Reload the page and try again.",
+      "busy": "Someone else is saving this. Try again in a moment.",
+      "field": {
+        "cover_image": "Cover image",
+        "requested_tier": "Requested tier",
+        "authors": "Authors",
+        "credits": "Credits",
+        "translation": "Translation",
+        "tags": "Tags",
+        "related_articles": "Related articles",
+        "meta": "Search listing",
+        "subtitle": "Subtitle",
+        "course_type": "Type",
+        "location": "Location",
+        "teaching_languages": "Teaching languages",
+        "language_note": "Language note",
+        "syllabus_tentative": "Syllabus is tentative",
+        "applicant_questions": "Applicant questions",
+        "intro": "Introduction",
+        "kind": "Kind",
+        "articles": "Articles",
+        "editors": "Editors",
+        "produced_by": "Produced by",
+        "license": "License",
+        "print_edition_url": "Print edition link"
+      }
     }
   }
 }

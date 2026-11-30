@@ -1,0 +1,88 @@
+import { cleanup, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
+import type { Article, Course } from '@/payload-types'
+
+import { renderWithIntl } from '../../../testing/intl.test-utils'
+import { BODY_DRAWS, ReviewedRows, SHOWN_AS_ROWS } from './reviewed-rows'
+
+afterEach(cleanup)
+
+const FILLED: Record<ReviewedCollection, Record<string, unknown>> = {
+  articles: {
+    cover_image: { alt: 'A cover' },
+    requested_tier: 'community',
+    authors: [{ name: 'Mona' }],
+    credits: [{ name: 'Sam' }],
+    translation: { original_title: 'Original' },
+    tags: [{ title: 'Memory' }],
+    related_articles: [{ title: 'Other article' }],
+    meta: { title: 'Meta title', description: 'Meta text' },
+  },
+  courses: {
+    subtitle: 'Sub',
+    course_type: 'THEMATIC',
+    location: 'Cairo',
+    teaching_languages: ['en', 'ar'],
+    language_note: 'Mixed',
+    syllabus_tentative: true,
+    applicant_questions: [{ question: 'Why?' }],
+    cover_image: { filename: 'cover.jpg' },
+    meta: { title: 'M' },
+  },
+  publications: {
+    cover_image: { alt: 'Cover' },
+    subtitle: 'Sub',
+    intro: 'Intro',
+    kind: 'research',
+    articles: [{ title: 'A' }],
+    editors: [{ name: 'E' }],
+    credits: [{ name: 'C' }],
+    produced_by: 'Press',
+    license: 'cc',
+    print_edition_url: 'https://example.test',
+    meta: { title: 'M' },
+  },
+}
+
+describe('ReviewedRows', () => {
+  for (const collection of ['articles', 'courses', 'publications'] as const) {
+    it(`${collection}: BODY_DRAWS, title and the rendered keys equal REVIEWED_FIELDS`, () => {
+      renderWithIntl(<ReviewedRows collection={collection} doc={FILLED[collection] as never} />)
+      const rendered = [...document.querySelectorAll('[data-field]')].map((node) =>
+        node.getAttribute('data-field'),
+      )
+      expect([...BODY_DRAWS[collection], 'title', ...rendered].sort()).toEqual(
+        [...REVIEWED_FIELDS[collection]].sort(),
+      )
+      expect(SHOWN_AS_ROWS[collection]).toEqual(rendered)
+      cleanup()
+    })
+  }
+
+  it('a course shows its subtitle, language note and applicant questions', () => {
+    renderWithIntl(<ReviewedRows collection="courses" doc={FILLED.courses as unknown as Course} />)
+    expect(screen.getByText('Sub')).toBeInTheDocument()
+    expect(screen.getByText('Mixed')).toBeInTheDocument()
+    expect(screen.getByText('Why?')).toBeInTheDocument()
+    expect(screen.getByText('Yes')).toBeInTheDocument()
+  })
+
+  it('writes a media alt, a relation name and the meta title and description', () => {
+    renderWithIntl(
+      <ReviewedRows collection="articles" doc={FILLED.articles as unknown as Article} />,
+    )
+    expect(screen.getByText('A cover')).toBeInTheDocument()
+    expect(screen.getByText('Mona')).toBeInTheDocument()
+    expect(screen.getByText('Meta title, Meta text')).toBeInTheDocument()
+  })
+
+  it('leaves an empty value out, and renders nothing when every row is empty', () => {
+    const { container } = renderWithIntl(
+      <ReviewedRows collection="articles" doc={{ tags: [], meta: {}, credits: null } as never} />,
+    )
+    expect(container.querySelector('dl')).toBeNull()
+    expect(container.textContent).toBe('')
+  })
+})

@@ -2000,6 +2000,64 @@
         "paused": "{label}. تراجع. {n, plural, one {تبقّت ثانية واحدة} two {تبقّت ثانيتان} few {تبقّت {n, number, digits} ثوانٍ} other {تبقّت {n, number, digits} ثانية}}. المؤقّت متوقّف.",
         "undo": "{label}. تراجع."
       }
+    },
+    "banner": {
+      "title": "حالة المراجعة",
+      "note": "آخر ملاحظة"
+    },
+    "history": {
+      "summary": "السجل ({n, number, digits})",
+      "label": "سجل المراجعة",
+      "empty": "لا توجد خطوات مراجعة بعد.",
+      "move": "نقلها {actor} من «{from}» إلى «{to}»",
+      "moveRemoval": "نقلها {actor} من «{from}» إلى «{to}»، وطلب إزالتها",
+      "unknownActor": "شخص ما"
+    },
+    "document": {
+      "edit": "تحرير",
+      "viewOnSite": "عرض على الموقع",
+      "backToReview": "إلى المراجعة",
+      "untitled": "بلا عنوان",
+      "metaTitle": "{title} — CILAS",
+      "showMore": "عرض المزيد",
+      "showLess": "عرض أقل",
+      "yes": "نعم",
+      "no": "لا",
+      "details": "التفاصيل",
+      "actions": "خطواتك",
+      "withdraw": "سحب",
+      "withdrawChanges": "سحب التعديلات",
+      "requestRemoval": "طلب الإزالة",
+      "discard": "تجاهل تعديلاتي",
+      "restore": "استعادتها",
+      "discarded": "تم تجاهل تعديلاتك.",
+      "decided": "قرّر أحد المشرفين في هذا الطلب أثناء سحبك له.",
+      "refused": "لم يُحفظ. أعد تحميل الصفحة وحاول مرة أخرى.",
+      "busy": "شخص آخر يحفظ هذا الآن. حاول بعد قليل.",
+      "field": {
+        "cover_image": "صورة الغلاف",
+        "requested_tier": "المستوى المطلوب",
+        "authors": "الكتّاب",
+        "credits": "الشكر",
+        "translation": "الترجمة",
+        "tags": "الوسوم",
+        "related_articles": "مقالات ذات صلة",
+        "meta": "ظهور البحث",
+        "subtitle": "العنوان الفرعي",
+        "course_type": "النوع",
+        "location": "المكان",
+        "teaching_languages": "لغات التدريس",
+        "language_note": "ملاحظة اللغة",
+        "syllabus_tentative": "المنهج مؤقت",
+        "applicant_questions": "أسئلة المتقدمين",
+        "intro": "مقدمة",
+        "kind": "النوع",
+        "articles": "المقالات",
+        "editors": "المحررون",
+        "produced_by": "إنتاج",
+        "license": "الترخيص",
+        "print_edition_url": "رابط الطبعة المطبوعة"
+      }
     }
   }
 }

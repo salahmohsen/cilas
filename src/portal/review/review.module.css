@@ -1,0 +1,177 @@
+/* The banner under the header: badges, the next line, the latest note. */
+.banner {
+  margin-block-end: var(--space-4);
+  /* The banner takes focus after an owner move (tabindex -1); the ring shows then. */
+  scroll-margin-block-start: var(--space-4);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.next,
+.note p {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.next {
+  color: var(--text-secondary);
+}
+
+.note {
+  margin-block-start: var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--border);
+}
+
+.noteLabel {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* The history: a disclosure of dated moves, oldest first. */
+.history {
+  margin-block-end: var(--space-6);
+  border-block: 1px solid var(--border);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  cursor: pointer;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.empty {
+  margin: 0 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.move {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.when {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.what,
+.noteText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.noteText {
+  color: var(--text-secondary);
+}
+
+/* The document body, then the fields no body draws. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.clampBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.clamp {
+  inline-size: 100%;
+  max-block-size: 320px;
+  overflow: hidden;
+}
+
+.clamp[data-expanded] {
+  max-block-size: none;
+  overflow: visible;
+}
+
+.clampButton {
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+
+.rowsTitle {
+  margin: 0 0 var(--space-3);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.item:last-child {
+  border-block-end: 0;
+}
+
+.term {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.value {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (width < 40rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

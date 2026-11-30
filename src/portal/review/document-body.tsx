@@ -1,0 +1,75 @@
+import { useTranslations } from 'next-intl'
+
+import { ResolvedRichTextField } from '@/components/resolved-rich-text-field'
+import { footnotesOf } from '@/lib/footnotes'
+import { plainText } from '@/lib/plaintext'
+import type { Reader } from '@/lib/reader'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { textDirection } from '@/lib/text-direction'
+import type { Article, Course, Publication, Session } from '@/payload-types'
+
+import { CourseBody } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseBody'
+import { BodyClamp } from './body-clamp'
+import { ReviewedRows } from './reviewed-rows'
+import styles from './review.module.css'
+
+type Doc = { articles: Article; courses: Course; publications: Publication }
+
+/**
+ * What a reviewed document says, without the page around it: an article's
+ * text, a course's body, and for every collection the reviewed fields no body
+ * draws. It has no heading and no card. With `clamp` the body stops at 320 px
+ * behind Show more (the review pane); the reviewed rows are never clamped.
+ */
+export function DocumentBody<C extends ReviewedCollection>({
+  collection,
+  doc,
+  sessions = [],
+  clamp = false,
+  user = null,
+}: {
+  collection: C
+  doc: Doc[C]
+  sessions?: readonly Session[]
+  clamp?: boolean
+  user?: Reader
+}): React.JSX.Element {
+  const t = useTranslations('Portal.document')
+  const tArticle = useTranslations('Article')
+
+  let body: React.ReactNode = null
+  if (collection === 'articles') {
+    const text = (doc as Article).body
+    if (text) {
+      const dir = textDirection(plainText({ data: text }))
+      body = (
+        <div dir={dir} lang={dir === 'rtl' ? 'ar' : 'en'}>
+          <ResolvedRichTextField
+            className="article-prose"
+            data={text}
+            footnoteLabel={tArticle('footnote')}
+            footnoteLocale={dir === 'rtl' ? 'ar' : 'en'}
+            footnotes={footnotesOf(text)}
+            user={user}
+          />
+        </div>
+      )
+    }
+  } else if (collection === 'courses') {
+    body = <CourseBody course={doc as Course} sessions={sessions} />
+  }
+
+  return (
+    <div className={styles.body} data-document-body>
+      {body &&
+        (clamp ? (
+          <BodyClamp showMore={t('showMore')} showLess={t('showLess')}>
+            {body}
+          </BodyClamp>
+        ) : (
+          body
+        ))}
+      <ReviewedRows collection={collection} doc={doc} />
+    </div>
+  )
+}
