@@ -10,9 +10,14 @@ export type DocumentTarget = {
   waiting: boolean
 }
 
+/** The portal pages an owner reads a document on; a publication keeps the admin editor. */
+const OWNER_PAGES = new Set<DocumentTarget['collection']>(['articles', 'courses'])
+
 /** The locale-free path to a document for this viewer. */
-export const documentHref = ({ collection, id }: DocumentTarget): string =>
-  `/admin/collections/${collection}/${id}`
+export const documentHref = ({ collection, id, viewer }: DocumentTarget): string =>
+  viewer === 'owner' && OWNER_PAGES.has(collection)
+    ? `/spaces/${collection}/${id}`
+    : `/admin/collections/${collection}/${id}`
 
 export const applicantsHref = (target: { application: number } | { course: number }): string =>
   '/admin/applicants?' +

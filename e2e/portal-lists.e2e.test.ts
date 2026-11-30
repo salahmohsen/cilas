@@ -207,7 +207,7 @@ test.describe('portal lists', () => {
             for (const key of ['submitted', 'published_edits', 'published_removal'] as const)
               await expect(
                 sectionOf(page, 'needsYou').locator(
-                  `a[href="/admin/collections/articles/${lists.articles[key]}"]`,
+                  `a[href="/${locale}/spaces/articles/${lists.articles[key]}"]`,
                 ),
               ).toHaveCount(1)
           })
@@ -218,7 +218,7 @@ test.describe('portal lists', () => {
             await page.goto(listPath(COURSES, locale))
             const row = page.locator('li', {
               has: page.locator(
-                `a[href="/admin/collections/courses/${lists.courses.published_edits}"]`,
+                `a[href="/${locale}/spaces/courses/${lists.courses.published_edits}"]`,
               ),
             })
             await expect(row.locator('[data-status-badge]')).toHaveCount(2)
