@@ -71,7 +71,7 @@ export const reviewRowsIn = async (
     from,
     to,
     request: request ?? null,
-    note: note ?? null,
+    note: note?.trim() || null,
     actorName: names.get(relId(actor) ?? 0) ?? null,
   }))
 }

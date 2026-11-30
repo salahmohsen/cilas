@@ -67,7 +67,7 @@ describe('ReviewedRows', () => {
     renderWithIntl(<ReviewedRows collection="courses" doc={FILLED.courses as unknown as Course} />)
     expect(screen.getByText('Sub')).toBeInTheDocument()
     expect(screen.getByText('Mixed')).toBeInTheDocument()
-    expect(screen.getByText('Why apply? · text · Required')).toBeInTheDocument()
+    expect(screen.getByText('Why apply? · Short answer · Required')).toBeInTheDocument()
     expect(screen.getByText('Yes')).toBeInTheDocument()
   })
 
@@ -96,5 +96,44 @@ describe('ReviewedRows', () => {
     )
     expect(container.querySelector('dl')).toBeNull()
     expect(container.textContent).toBe('')
+  })
+
+  it('never prints a database id: a relation the reader cannot read counts as hidden', () => {
+    renderWithIntl(
+      <ReviewedRows
+        collection="articles"
+        doc={
+          {
+            authors: [{ name: 'Mona' }, 26984],
+            related_articles: [27043],
+            tags: [11, 12],
+          } as unknown as Article
+        }
+      />,
+    )
+    const text = document.body.textContent ?? ''
+    expect(text).not.toMatch(/\d{3,}/)
+    expect(screen.getByText('Mona, and 1 more not visible to you')).toBeInTheDocument()
+    expect(screen.getByText('1 item not visible to you')).toBeInTheDocument()
+    expect(screen.getByText('2 items not visible to you')).toBeInTheDocument()
+  })
+
+  it('writes each select value as its label, in Arabic too', () => {
+    const doc = {
+      requested_tier: 'community',
+      course_type: 'THEMATIC',
+      location: ['OFFLINE', 'ONLINE'],
+      teaching_languages: ['ar', 'en'],
+      applicant_questions: [{ name: 'why', label: 'Why?', blockType: 'textarea' }],
+    } as unknown as Course
+    renderWithIntl(<ReviewedRows collection="courses" doc={doc} />)
+    expect(screen.getByText('Thematic course')).toBeInTheDocument()
+    expect(screen.getByText('In person, Online')).toBeInTheDocument()
+    expect(screen.getByText('Arabic, English')).toBeInTheDocument()
+    expect(screen.getByText('Why? · Long answer')).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="courses" doc={doc} />, { locale: 'ar' })
+    expect(screen.getByText('مقرر موضوعي')).toBeInTheDocument()
+    expect(screen.getByText('العربية, الإنجليزية')).toBeInTheDocument()
   })
 })

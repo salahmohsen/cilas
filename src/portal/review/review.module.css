@@ -1,7 +1,8 @@
 /* The banner under the header: badges, the next line, the latest note. */
 .banner {
   margin-block-end: var(--space-4);
-  /* The banner takes focus after an owner move (tabindex -1); the ring shows then. */
+  /* The banner takes focus after an owner move (tabindex -1). Arc shows no ring on
+     a tabindex -1 target (foundation.css), so none shows here. */
   scroll-margin-block-start: var(--space-4);
 }
 
@@ -13,7 +14,8 @@
 }
 
 .next,
-.note p {
+.noteText {
+  display: block;
   margin: var(--space-2) 0 0;
   font-size: 14px;
   line-height: 1.5;
@@ -25,13 +27,21 @@
   color: var(--text-secondary);
 }
 
+/* A note keeps the line breaks its writer typed. */
+.noteText,
+.moveNote {
+  white-space: pre-line;
+}
+
 .note {
+  display: block;
   margin-block-start: var(--space-3);
   padding-inline-start: var(--space-3);
   border-inline-start: 2px solid var(--border);
 }
 
 .noteLabel {
+  display: block;
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
@@ -82,14 +92,14 @@
 }
 
 .what,
-.noteText {
+.moveNote {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.noteText {
+.moveNote {
   color: var(--text-secondary);
 }
 

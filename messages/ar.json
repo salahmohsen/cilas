@@ -1802,7 +1802,12 @@
         "publishedRemoval": "لدى مشرف للمراجعة.",
         "publishedEditsReturned": "قراءة الملاحظة، ثم التعديل والإرسال من جديد.",
         "publishedEditsDeclined": "قراءة الملاحظة، ثم التعديل والإرسال من جديد.",
-        "publishedRemovalKept": "قراءة الملاحظة."
+        "publishedRemovalKept": "قراءة الملاحظة.",
+        "changesRequestedNoNote": "التعديل والإرسال من جديد.",
+        "rejectedNoNote": "رفضه أحد المشرفين.",
+        "publishedEditsReturnedNoNote": "التعديل والإرسال من جديد.",
+        "publishedEditsDeclinedNoNote": "التعديل والإرسال من جديد.",
+        "publishedRemovalKeptNoNote": "أبقاه أحد المشرفين على الموقع."
       },
       "admin": {
         "submitted": "الموافقة والنشر، أو طلب تعديلات، أو الرفض.",
@@ -2035,6 +2040,43 @@
       "decided": "قرّر أحد المشرفين في هذا الطلب أثناء سحبك له.",
       "refused": "لم يُحفظ. أعد تحميل الصفحة وحاول مرة أخرى.",
       "busy": "شخص آخر يحفظ هذا الآن. حاول بعد قليل.",
+      "notVisible": "{n, plural, one {عنصر واحد غير ظاهر لك} two {عنصران غير ظاهرين لك} few {# عناصر غير ظاهرة لك} many {# عنصرًا غير ظاهر لك} other {# عنصر غير ظاهر لك}}",
+      "moreNotVisible": "{names}، و{n, plural, one {واحد آخر} two {اثنان آخران} few {# آخرين} many {# آخر} other {# آخر}} غير ظاهرين لك",
+      "option": {
+        "requested_tier": { "community": "للمجتمع", "public": "للعموم" },
+        "course_type": {
+          "CORE": "مقرر أساسي",
+          "THEMATIC": "مقرر موضوعي",
+          "LAB": "مختبر",
+          "WORKSHOP": "ورشة",
+          "SHORT": "مقرر قصير"
+        },
+        "location": { "OFFLINE": "حضوري", "ONLINE": "عن بُعد", "HYBRID": "مختلط" },
+        "teaching_languages": { "ar": "العربية", "en": "الإنجليزية" },
+        "kind": {
+          "essay_collection": "مجموعة مقالات",
+          "translation_booklet": "كتيّب ترجمة",
+          "research": "بحث",
+          "other": "أخرى"
+        },
+        "license": {
+          "cc_by_nc_sa": "CC BY-NC-SA",
+          "cc_by_sa": "CC BY-SA",
+          "cc_by": "CC BY",
+          "all_rights_reserved": "جميع الحقوق محفوظة"
+        },
+        "blockType": {
+          "text": "إجابة قصيرة",
+          "textarea": "إجابة طويلة",
+          "radio": "اختيار واحد",
+          "checkboxGroup": "عدة اختيارات",
+          "checkbox": "نعم أو لا",
+          "select": "قائمة منسدلة",
+          "number": "رقم",
+          "phone": "رقم هاتف",
+          "fileUpload": "رفع ملف"
+        }
+      },
       "field": {
         "cover_image": "صورة الغلاف",
         "requested_tier": "المستوى المطلوب",

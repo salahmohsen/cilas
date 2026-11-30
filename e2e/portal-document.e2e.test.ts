@@ -200,6 +200,28 @@ test.describe('portal document pages', () => {
           })
         })
 
+        test(`each page logs no console error and no hydration error (${at})`, async ({
+          browser,
+        }) => {
+          const { world } = setup()
+          for (const [reader, path] of [
+            ['student', articlePath(locale, world.articles.removalRequest.id)],
+            ['fellow', coursePath(locale, world.course.id)],
+            ['admin', articlePath(locale, world.articles.editsInReview.id)],
+          ] as const)
+            await inContext(browser, reader, async (page) => {
+              const errors: string[] = []
+              page.on('console', (message) => {
+                if (message.type() === 'error') errors.push(message.text())
+              })
+              page.on('pageerror', (error) => errors.push(error.message))
+              await page.goto(path)
+              await expect(banner(page)).toBeVisible()
+              await page.waitForLoadState('networkidle')
+              expect(errors, `${reader} ${path}`).toEqual([])
+            })
+        })
+
         test(`no horizontal scroll and a page that fits (${at})`, async ({ browser }) => {
           const { world } = setup()
           for (const [reader, path] of [

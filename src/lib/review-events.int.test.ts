@@ -223,6 +223,21 @@ describe('review-events: history', () => {
     expect(new Set(events.map((event) => event.at.slice(0, 19))).size).toBe(1)
   })
 
+  it('a history note is trimmed, keeps its line breaks, and a note of spaces is no note', async () => {
+    const id = await draftArticle('review-event-note-trim')
+    await moveArticle(id, owner, 'submitted')
+    await moveArticle(id, admin, 'changes_requested', '  Fix it.\n\nThen send it again.  ')
+    await moveArticle(id, owner, 'submitted')
+    await moveArticle(id, admin, 'changes_requested', ' \n  ')
+    const rows = await reviewHistoryFor(payload, 'articles', id, owner, 'en')
+    expect(rows.map((row) => row.note)).toEqual([
+      null,
+      'Fix it.\n\nThen send it again.',
+      null,
+      null,
+    ])
+  })
+
   it('the owner reads the history; another member reads none', async () => {
     const id = await draftArticle('review-event-readers')
     await sixMoves(id)

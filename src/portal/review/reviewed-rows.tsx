@@ -58,56 +58,94 @@ const BOOKKEEPING = new Set([
 /** A document, person, tag or file says what it is with the first of these. */
 const NAME_KEYS = ['title', 'name', 'alt', 'filename'] as const
 
-const stringsOf = (value: unknown, yesNo: (answer: boolean) => string): string[] => {
-  if (typeof value === 'string') return value.trim() ? [value.trim()] : []
-  if (typeof value === 'number') return [String(value)]
-  if (typeof value === 'boolean') return [yesNo(value)]
-  if (Array.isArray(value)) return value.flatMap((item) => stringsOf(item, yesNo))
-  if (typeof value !== 'object' || value === null) return []
-  const object = value as Record<string, unknown>
-  if ('root' in object)
-    return [plainText({ data: object as { root: unknown } }).trim()].filter(Boolean)
-  const name = NAME_KEYS.map((key) => object[key]).find(
-    (found): found is string => typeof found === 'string' && found.trim() !== '',
-  )
-  if (name) return [name.trim()]
-  return Object.entries(object)
-    .filter(([key]) => !BOOKKEEPING.has(key))
-    .flatMap(([, item]) => stringsOf(item, yesNo))
+/** What a reader can see of a value: names, and how many relations they may not read. */
+type Found = { names: string[]; hidden: number }
+
+/**
+ * A relation the reader may not read arrives as its bare id, a number. The id
+ * is never shown: it counts as one hidden item. No reviewed field holds a
+ * number of its own, and the file and row numbers are bookkeeping.
+ */
+const collect = (value: unknown, yesNo: (answer: boolean) => string, found: Found): void => {
+  if (typeof value === 'string') {
+    if (value.trim()) found.names.push(value.trim())
+  } else if (typeof value === 'number') found.hidden += 1
+  else if (typeof value === 'boolean') found.names.push(yesNo(value))
+  else if (Array.isArray(value)) for (const item of value) collect(item, yesNo, found)
+  else if (typeof value === 'object' && value !== null) {
+    const object = value as Record<string, unknown>
+    if ('root' in object) {
+      const text = plainText({ data: object as { root: unknown } }).trim()
+      if (text) found.names.push(text)
+      return
+    }
+    const name = NAME_KEYS.map((key) => object[key]).find(
+      (n): n is string => typeof n === 'string' && n.trim() !== '',
+    )
+    if (name) found.names.push(name.trim())
+    else
+      for (const [key, item] of Object.entries(object))
+        if (!BOOKKEEPING.has(key)) collect(item, yesNo, found)
+  }
+}
+
+/** The select fields among the reviewed ones. A test holds this to the field config. */
+export const OPTION_FIELDS: ReadonlySet<string> = new Set([
+  'requested_tier',
+  'course_type',
+  'location',
+  'teaching_languages',
+  'kind',
+  'license',
+])
+
+type Words = {
+  yesNo: (answer: boolean) => string
+  required: string
+  /** The translated label of a select value, or the value when it has none. */
+  option: (field: string, value: string) => string
+  notVisible: (n: number) => string
+  moreNotVisible: (names: string, n: number) => string
 }
 
 /** One applicant question: what is asked, the kind of answer, and whether it is required. */
-const questionText = (block: unknown, required: string): string => {
+const questionText = (block: unknown, words: Words): string => {
   if (typeof block !== 'object' || block === null) return ''
   const { label, name, blockType, required: must } = block as Record<string, unknown>
   const asked = [label, name].find(
     (part): part is string => typeof part === 'string' && part !== '',
   )
   if (!asked) return ''
-  return [asked, typeof blockType === 'string' ? blockType : '', must === true ? required : '']
+  return [
+    asked,
+    typeof blockType === 'string' ? words.option('blockType', blockType) : '',
+    must === true ? words.required : '',
+  ]
     .filter(Boolean)
     .join(' · ')
 }
 
 /** A reviewed field as text: its parts joined, or '' when there is nothing to show. */
-export const valueText = (
-  field: string,
-  value: unknown,
-  words: { yesNo: (answer: boolean) => string; required: string },
-): string => {
-  const { yesNo, required } = words
+export const valueText = (field: string, value: unknown, words: Words): string => {
   if (field === 'applicant_questions' && Array.isArray(value))
     return value
-      .map((block) => questionText(block, required))
+      .map((block) => questionText(block, words))
       .filter(Boolean)
       .join('; ')
-  const parts =
-    field === 'meta' && typeof value === 'object' && value !== null
-      ? ['title', 'description', 'image'].flatMap((key) =>
-          stringsOf((value as Record<string, unknown>)[key], yesNo),
-        )
-      : stringsOf(value, yesNo)
-  return parts.join(', ')
+  if (OPTION_FIELDS.has(field))
+    return [value]
+      .flat()
+      .filter((item): item is string => typeof item === 'string' && item !== '')
+      .map((item) => words.option(field, item))
+      .join(', ')
+  const found: Found = { names: [], hidden: 0 }
+  if (field === 'meta' && typeof value === 'object' && value !== null)
+    for (const key of ['title', 'description', 'image'])
+      collect((value as Record<string, unknown>)[key], words.yesNo, found)
+  else collect(value, words.yesNo, found)
+  const names = found.names.join(', ')
+  if (found.hidden === 0) return names
+  return names ? words.moreNotVisible(names, found.hidden) : words.notVisible(found.hidden)
 }
 
 /**
@@ -124,7 +162,16 @@ export function ReviewedRows({
   doc: object
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.document')
-  const words = { yesNo: (answer: boolean) => t(answer ? 'yes' : 'no'), required: t('required') }
+  const words: Words = {
+    yesNo: (answer) => t(answer ? 'yes' : 'no'),
+    required: t('required'),
+    option: (field, value) => {
+      const key = `option.${field}.${value}` as 'option.kind.other'
+      return t.has(key) ? t(key) : value
+    },
+    notVisible: (n) => t('notVisible', { n }),
+    moreNotVisible: (names, n) => t('moreNotVisible', { names, n }),
+  }
   const rows = SHOWN_AS_ROWS[collection]
     .map((field) => ({
       field,

@@ -1802,7 +1802,12 @@
         "publishedRemoval": "With an admin.",
         "publishedEditsReturned": "Read the note, edit, submit again.",
         "publishedEditsDeclined": "Read the note. Edit and submit again.",
-        "publishedRemovalKept": "Read the note."
+        "publishedRemovalKept": "Read the note.",
+        "changesRequestedNoNote": "Edit, submit again.",
+        "rejectedNoNote": "An admin declined it.",
+        "publishedEditsReturnedNoNote": "Edit, submit again.",
+        "publishedEditsDeclinedNoNote": "Edit and submit again.",
+        "publishedRemovalKeptNoNote": "An admin kept it on the site."
       },
       "admin": {
         "submitted": "Approve and publish, ask for changes, or decline.",
@@ -2035,6 +2040,43 @@
       "decided": "An admin decided this while you withdrew it.",
       "refused": "Not saved. Reload the page and try again.",
       "busy": "Someone else is saving this. Try again in a moment.",
+      "notVisible": "{n, plural, one {1 item not visible to you} other {# items not visible to you}}",
+      "moreNotVisible": "{names}, and {n, plural, one {1 more} other {# more}} not visible to you",
+      "option": {
+        "requested_tier": { "community": "Community", "public": "Public" },
+        "course_type": {
+          "CORE": "Core course",
+          "THEMATIC": "Thematic course",
+          "LAB": "Lab",
+          "WORKSHOP": "Workshop",
+          "SHORT": "Short course"
+        },
+        "location": { "OFFLINE": "In person", "ONLINE": "Online", "HYBRID": "Hybrid" },
+        "teaching_languages": { "ar": "Arabic", "en": "English" },
+        "kind": {
+          "essay_collection": "Essay collection",
+          "translation_booklet": "Translation booklet",
+          "research": "Research",
+          "other": "Other"
+        },
+        "license": {
+          "cc_by_nc_sa": "CC BY-NC-SA",
+          "cc_by_sa": "CC BY-SA",
+          "cc_by": "CC BY",
+          "all_rights_reserved": "All rights reserved"
+        },
+        "blockType": {
+          "text": "Short answer",
+          "textarea": "Long answer",
+          "radio": "One choice",
+          "checkboxGroup": "Several choices",
+          "checkbox": "Yes or no",
+          "select": "Dropdown",
+          "number": "Number",
+          "phone": "Phone number",
+          "fileUpload": "File upload"
+        }
+      },
       "field": {
         "cover_image": "Cover image",
         "requested_tier": "Requested tier",

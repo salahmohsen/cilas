@@ -364,6 +364,25 @@ const ADMIN_LINES: Record<StatusKey, NextLine | null> = {
   published_removal_kept: null,
 }
 
-/** The next-action line for a viewer, or null when nothing waits on them. Keys sit under `Portal.`. */
-export const nextAction = (key: StatusKey, viewer: 'owner' | 'admin'): NextLine | null =>
-  viewer === 'owner' ? OWNER_LINES[key] : ADMIN_LINES[key]
+/** The owner lines that send the reader to a note, with the line to show when there is none. */
+const OWNER_LINES_WITHOUT_NOTE: Partial<Record<StatusKey, NextLine>> = {
+  changes_requested: { labelKey: 'next.owner.changesRequestedNoNote' },
+  rejected: { labelKey: 'next.owner.rejectedNoNote' },
+  published_edits_returned: { labelKey: 'next.owner.publishedEditsReturnedNoNote' },
+  published_edits_declined: { labelKey: 'next.owner.publishedEditsDeclinedNoNote' },
+  published_removal_kept: { labelKey: 'next.owner.publishedRemovalKeptNoNote' },
+}
+
+/**
+ * The next-action line for a viewer, or null when nothing waits on them. With
+ * `hasNote` false, an owner line never sends the reader to a note that is not
+ * there. Keys sit under `Portal.`.
+ */
+export const nextAction = (
+  key: StatusKey,
+  viewer: 'owner' | 'admin',
+  hasNote = true,
+): NextLine | null =>
+  viewer === 'owner'
+    ? (!hasNote && OWNER_LINES_WITHOUT_NOTE[key]) || OWNER_LINES[key]
+    : ADMIN_LINES[key]

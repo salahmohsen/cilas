@@ -34,4 +34,26 @@ describe('ReviewBanner', () => {
     renderWithIntl(<ReviewBanner statusKey="published" viewer="admin" latestNote={null} />)
     expect(document.querySelector('[data-next-action]')).toBeNull()
   })
+
+  it('holds only phrasing content, so its place inside the Alert paragraph is valid HTML', () => {
+    renderWithIntl(
+      <ReviewBanner statusKey="changes_requested" viewer="owner" latestNote="Fix the intro" />,
+    )
+    const alertParagraph = document.querySelector('[data-review-banner] p')!
+    expect(alertParagraph).not.toBeNull()
+    expect(alertParagraph.querySelector('div, p, ul, ol, section')).toBeNull()
+  })
+
+  it('does not send the reader to a note that is not there', () => {
+    renderWithIntl(<ReviewBanner statusKey="changes_requested" viewer="owner" latestNote={null} />)
+    expect(screen.getByText('Edit, submit again.')).toBeInTheDocument()
+    expect(screen.queryByText(/note/i)).not.toBeInTheDocument()
+  })
+
+  it('sends the reader to the note when there is one', () => {
+    renderWithIntl(
+      <ReviewBanner statusKey="changes_requested" viewer="owner" latestNote="Fix the intro" />,
+    )
+    expect(screen.getByText('Read the note, edit, submit again.')).toBeInTheDocument()
+  })
 })

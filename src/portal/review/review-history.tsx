@@ -65,7 +65,7 @@ export function ReviewHistory({
                 )}
               </p>
               {row.note && (
-                <p className={styles.noteText} dir="auto">
+                <p className={styles.moveNote} dir="auto">
                   {row.note}
                 </p>
               )}

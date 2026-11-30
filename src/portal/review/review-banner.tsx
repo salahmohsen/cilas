@@ -19,6 +19,9 @@ const ALERT_TONE = {
  * Where a document stands: its status badges (two on a live item), the line
  * about what happens next for this viewer, and the latest reviewer note. The
  * alert takes the tone of the last badge, the one that says what changed.
+ * Arc Alert wraps its content in a `<p>`, so every part here is phrasing
+ * content (a `<span>` set to block in the CSS), never a `<div>` or `<p>`.
+ * `latestNote` is already trimmed: null means there is no note.
  */
 export function ReviewBanner({
   statusKey,
@@ -31,7 +34,7 @@ export function ReviewBanner({
 }): React.JSX.Element {
   const t = useTranslations('Portal')
   const badges = statusBadge(statusKey)
-  const next = nextAction(statusKey, viewer)
+  const next = nextAction(statusKey, viewer, Boolean(latestNote))
   return (
     <Alert
       tone={ALERT_TONE[badges[badges.length - 1]!.tone]}
@@ -40,7 +43,7 @@ export function ReviewBanner({
       data-review-banner
       tabIndex={-1}
     >
-      <div className={styles.badges}>
+      <span className={styles.badges}>
         {badges.map((badge) => {
           const Icon = STATUS_ICONS[badge.icon]
           return (
@@ -55,17 +58,19 @@ export function ReviewBanner({
             </Badge>
           )
         })}
-      </div>
+      </span>
       {next && (
-        <p className={styles.next} data-next-action>
+        <span className={styles.next} data-next-action>
           {t(next.labelKey)}
-        </p>
+        </span>
       )}
       {latestNote && (
-        <div className={styles.note}>
+        <span className={styles.note}>
           <span className={styles.noteLabel}>{t('banner.note')}</span>
-          <p dir="auto">{latestNote}</p>
-        </div>
+          <span className={styles.noteText} dir="auto">
+            {latestNote}
+          </span>
+        </span>
       )}
     </Alert>
   )
