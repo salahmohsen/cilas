@@ -36,12 +36,12 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "review_events" DISABLE ROW LEVEL SECURITY;
-  DROP TABLE "review_events" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_review_events_fk";
+   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_review_events_fk";
   
   DROP INDEX "payload_locked_documents_rels_review_events_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "review_events_id";
+  ALTER TABLE "review_events" DISABLE ROW LEVEL SECURITY;
+  DROP TABLE "review_events" CASCADE;
   DROP TYPE "public"."enum_review_events_from";
   DROP TYPE "public"."enum_review_events_to";
   DROP TYPE "public"."enum_review_events_request";`)

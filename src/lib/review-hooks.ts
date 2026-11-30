@@ -358,7 +358,8 @@ const recordReviewEvent =
       collection,
       // WARNING: a publish of one locale saves a snapshot after the write's own version.
       where: { parent: { equals: doc.id }, snapshot: { not_equals: true } },
-      sort: ['-updatedAt', '-id'],
+      // The version this write makes or overwrites has the highest id.
+      sort: '-id',
       limit: 1,
       depth: 0,
       overrideAccess: true,

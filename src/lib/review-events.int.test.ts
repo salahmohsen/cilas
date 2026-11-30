@@ -814,7 +814,12 @@ describe('review-events: history', () => {
       original.id,
     ])
 
-    await patchArticle(id, adminToken, 'unpublishAllLocales=true', { _status: 'draft' })
+    const rows = await rowsAddedBy(id, () =>
+      patchArticle(id, adminToken, 'unpublishAllLocales=true', {
+        _status: 'draft',
+        review: { status: 'draft' },
+      }),
+    )
 
     const kept = await payload.findVersionByID({
       collection: 'articles',
@@ -822,6 +827,11 @@ describe('review-events: history', () => {
       depth: 0,
     })
     expect(kept.version).toEqual(original.version)
+
+    const copy = await latestVersionOf(id)
+    expect(copy.id).not.toBe(original.id)
+    expect(rows).toMatchObject([{ from: 'approved', to: 'draft' }])
+    expect(rows[0]!.version).toBe(copy.id)
   })
 
   it('a removed author reads no history when two versions tie as latest', async () => {
