@@ -198,7 +198,7 @@ test.describe('portal lists', () => {
             for (const key of ['changes_requested', 'published_edits_returned'] as const)
               await expect(
                 sectionOf(page, 'needsYou').locator(
-                  `a[href="/admin/collections/articles/${lists.articles[key]}"]`,
+                  `a[href="/${locale}/spaces/articles/${lists.articles[key]}"]`,
                 ),
               ).toHaveCount(1)
           })

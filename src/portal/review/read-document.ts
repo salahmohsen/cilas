@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { getCourseSessions } from '@/api/sessions.api'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { readableLatestVersion } from '@/lib/latest-version'
+import { reviewRowsIn, type ReviewHistoryRow } from '@/lib/review-history'
 import { inSnapshot } from '@/lib/read-snapshot'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { statusInputOf, statusOf, type ReviewedDoc, type StatusKey } from '@/lib/review-status'
@@ -20,6 +21,8 @@ export type ReviewedRead<C extends ReviewedCollection = ReviewedCollection> = {
   updatedAt: string
   /** The course's sessions; none for another collection. */
   sessions: Session[]
+  /** The review moves, oldest first, from the same snapshot as `key`. */
+  history: ReviewHistoryRow[]
 }
 
 /**
@@ -83,6 +86,7 @@ export const readDocument = async <C extends ReviewedCollection>(
       collection === 'courses'
         ? ((await getCourseSessions(payload, [id], { locale, reader: user, req })).get(id) ?? [])
         : []
+    const history = await reviewRowsIn(payload, req, collection, id, locale)
     return {
       main: main as unknown as DocOf[C],
       latest: parent(version) as unknown as DocOf[C],
@@ -90,6 +94,7 @@ export const readDocument = async <C extends ReviewedCollection>(
       key,
       updatedAt: version.updatedAt,
       sessions,
+      history,
     }
   })
 }

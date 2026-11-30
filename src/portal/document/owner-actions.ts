@@ -18,6 +18,9 @@ const input = z.discriminatedUnion('move', [
   z.object({ collection, id, move: z.literal('restore'), from: id }),
 ])
 
+/** What the action accepts: the contract a caller types its call against. */
+export type OwnerMoveInput = z.infer<typeof input>
+
 /**
  * One owner move on an article or a course, made as the signed-in account:
  * `ownerMove` writes with access checks on, so the review rules decide. The

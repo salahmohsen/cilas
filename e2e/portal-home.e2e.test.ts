@@ -174,7 +174,7 @@ test.describe('portal Home and Inbox', () => {
                     ? `courses/${fixture.needs.fellowCourses.changes_requested}`
                     : `articles/${fixture.needs.lists.articles.changes_requested}`
                 await expect(
-                  needsSection(page).locator(`a[href="${localePath(`/spaces/${own}`, locale)}"]`),
+                  needsSection(page).locator(`a[href="/${locale}/spaces/${own}"]`),
                 ).toBeVisible()
               }
               await expect(

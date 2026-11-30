@@ -1,3 +1,4 @@
+import { recordIdOf } from '@/lib/record-id'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 
@@ -18,6 +19,7 @@ export const backLinkFor = (
   if (scope !== 'review' || rest.length > 0 || !collection || !COLLECTIONS.includes(collection)) {
     return null
   }
-  if (!id || !/^[1-9]\d{0,14}$/.test(id)) return null
-  return { collection: collection as ReviewedCollection, id: Number(id) }
+  const docId = id ? recordIdOf(id) : null
+  if (docId === null) return null
+  return { collection: collection as ReviewedCollection, id: docId }
 }

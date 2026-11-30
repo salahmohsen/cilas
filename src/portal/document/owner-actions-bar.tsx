@@ -7,9 +7,9 @@ import { Button } from '@/components/arc/button/button'
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
 import type { OwnerMove, OwnerMoveResult } from '@/lib/owner-moves'
 import type { StatusKey } from '@/lib/review-status'
-import type { ReviewedCollection } from '@/lib/reviewed-fields'
 
 import styles from './document.module.css'
+import type { OwnerMoveInput } from './owner-actions'
 import { MOVE_OF, OWNER_BUTTONS, type OwnerButton } from './owner-buttons'
 import { RestoreLine } from './restore-line'
 
@@ -31,16 +31,17 @@ export function OwnerActionsBar({
   statusKey,
   act,
 }: {
-  collection: Extract<ReviewedCollection, 'articles' | 'courses'>
+  collection: OwnerMoveInput['collection']
   id: number
   statusKey: StatusKey
   /** The `ownerMoveAction` server action, passed by the page. */
-  act: (input: { collection: string; id: number } & OwnerMove) => Promise<OwnerMoveResult>
+  act: (input: OwnerMoveInput) => Promise<OwnerMoveResult>
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.document')
-  const { toast } = useToastStack()
+  const { toast, dismiss } = useToastStack()
   const box = useRef<HTMLDivElement>(null)
   const wantsFocus = useRef(false)
+  const discardToast = useRef<string | null>(null)
   const seen = useRef(statusKey)
   const [working, setWorking] = useState<OwnerButton | 'restore' | null>(null)
   const [line, setLine] = useState<Line | null>(null)
@@ -68,7 +69,7 @@ export function OwnerActionsBar({
       if (input.move === 'discard') {
         const restoreFrom = result.restoreFrom ?? null
         setLine({ kind: 'discarded', restoreFrom })
-        toast({
+        discardToast.current = toast({
           type: 'success',
           title: t('discarded'),
           ...(restoreFrom !== null && {
@@ -76,6 +77,8 @@ export function OwnerActionsBar({
           }),
         })
       } else {
+        if (input.move === 'restore' && discardToast.current) dismiss(discardToast.current)
+        discardToast.current = null
         setLine(null)
       }
     } catch {

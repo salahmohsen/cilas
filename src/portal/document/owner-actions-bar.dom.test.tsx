@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ToastStack, ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
@@ -85,6 +85,20 @@ describe('OwnerActionsBar', () => {
     fireEvent.click(within(line).getByRole('button', { name: 'Restore them' }))
     await act(async () => {})
     expect(calls.at(-1)).toEqual({ collection: 'articles', id: 7, move: 'restore', from: 41 })
+  })
+
+  it('after Restore on the line, the toast and the line are gone, so no second Restore is offered', async () => {
+    const { calls, again } = setup('published_unsent', { ok: true, restoreFrom: 41 })
+    fireEvent.click(screen.getByRole('button', { name: 'Discard my changes' }))
+    await act(async () => {})
+    again('published')
+    const line = document.querySelector<HTMLElement>('[data-restore-line]')!
+    fireEvent.click(within(line).getByRole('button', { name: 'Restore them' }))
+    await act(async () => {})
+    expect(document.querySelector('[data-restore-line]')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Your changes were discarded.')).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Restore them' })).toBeNull()
+    expect(calls.filter((call) => (call as { move: string }).move === 'restore')).toHaveLength(1)
   })
 
   it('the buttons share one fixed-size class, so the area keeps its inline size', () => {

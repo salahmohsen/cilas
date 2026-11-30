@@ -8,7 +8,7 @@ import { account, type PortalAccount } from './portal.fixture'
 
 type Doc = { id: number; updatedAt: string }
 
-const slugOf = (label: string) => uniq(`review-${label}`)
+let worlds = 0
 
 /**
  * Documents at each state the review pages show, with the accounts that own
@@ -16,14 +16,17 @@ const slugOf = (label: string) => uniq(`review-${label}`)
  * as the copy it saw). Everything is tracked: `cleanup()` deletes it.
  */
 export const reviewWorld = async (payload: Payload) => {
+  const world = `w${(worlds += 1)}`
+  const own = (base: string) => uniq(`${base}-${world}`)
+  const slugOf = (label: string) => own(`review-${label}`)
   const { track, cleanup } = createTracker()
   const { create, edit, submit } = trustedWrites(payload, track)
 
-  const admin = await account(payload, track, 'admin', 'review-admin')
-  const fellow = await account(payload, track, 'fellow', 'review-fellow')
-  const coFellow = await account(payload, track, 'fellow', 'review-co-fellow')
-  const student = await account(payload, track, 'student', 'review-student')
-  const stranger = await account(payload, track, 'student', 'review-stranger')
+  const admin = await account(payload, track, 'admin', `review-admin-${world}`)
+  const fellow = await account(payload, track, 'fellow', `review-fellow-${world}`)
+  const coFellow = await account(payload, track, 'fellow', `review-co-fellow-${world}`)
+  const student = await account(payload, track, 'student', `review-student-${world}`)
+  const stranger = await account(payload, track, 'student', `review-stranger-${world}`)
   const person = (owner: PortalAccount) => Number(owner.person)
 
   const docOf = async (collection: ReviewedCollection, id: number) => {
@@ -36,7 +39,7 @@ export const reviewWorld = async (payload: Payload) => {
     'places',
     await payload.create({
       collection: 'places',
-      data: { name: 'Review place', slug: slugOf('place'), city: uniq('Reviewville') },
+      data: { name: 'Review place', slug: slugOf('place'), city: own('Reviewville') },
       overrideAccess: true,
     }),
   ).id
@@ -50,7 +53,7 @@ export const reviewWorld = async (payload: Payload) => {
   ).id
 
   const course = await create('courses', {
-    title: uniq('Review course'),
+    title: own('Review course'),
     slug: slugOf('course'),
     course_type: 'THEMATIC',
     tier: 'owner',
@@ -61,7 +64,7 @@ export const reviewWorld = async (payload: Payload) => {
   await submit('courses', course)
 
   const submittedArticle = await create('articles', {
-    title: uniq('Review submitted article'),
+    title: own('Review submitted article'),
     slug: slugOf('submitted'),
     authors: [person(student)],
     tier: 'owner',
@@ -71,15 +74,15 @@ export const reviewWorld = async (payload: Payload) => {
   await submit('articles', submittedArticle)
 
   const liveArticle = (label: string) =>
-    writePublishedArticle(create, person(student), uniq(`Review ${label}`), {
+    writePublishedArticle(create, person(student), own(`Review ${label}`), {
       slug: slugOf(label),
     })
 
   const unsentEdits = await liveArticle('unsent edits')
-  await edit('articles', unsentEdits, { title: uniq('Review unsent edits, edited') })
+  await edit('articles', unsentEdits, { title: own('Review unsent edits, edited') })
 
   const editsInReview = await liveArticle('edits in review')
-  await edit('articles', editsInReview, { title: uniq('Review edits in review, edited') })
+  await edit('articles', editsInReview, { title: own('Review edits in review, edited') })
   await submit('articles', editsInReview, 'changes')
 
   const removalRequest = await liveArticle('removal request')
@@ -90,7 +93,7 @@ export const reviewWorld = async (payload: Payload) => {
     await payload.create({
       collection: 'publications',
       data: {
-        title: uniq('Review publication'),
+        title: own('Review publication'),
         slug: slugOf('publication'),
         kind: 'research',
         editors: [person(student)],

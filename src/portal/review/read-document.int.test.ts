@@ -10,6 +10,7 @@ import { createTracker, uniq } from '../../../testing/payload.fixture'
 import { trustedWrites, writePublishedArticle } from '../../../testing/portal-lists.fixture'
 import { account } from '../../../testing/portal.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
+import { reviewHistoryFor } from '@/lib/review-history'
 import { readDocument } from './read-document'
 
 mockNetwork(resendInbox().handler, ...localServices)
@@ -89,6 +90,12 @@ describe('review-events: readDocument', () => {
     const [version] = await versionsOf('articles', id)
     expect(read1?.latestVersionId).toBe(version!.id)
     expect(read1?.updatedAt).toBe(version!.updatedAt)
+  })
+
+  it('the history comes with the read, oldest first', async () => {
+    const id = await draftArticle('read-doc-history')
+    const read1 = await read(owner, 'articles', id)
+    expect(read1?.history).toEqual(await reviewHistoryFor(payload, 'articles', id, owner, 'en'))
   })
 
   it('an admin reads it', async () => {

@@ -17,6 +17,8 @@ describe('backLinkFor', () => {
     'review:articles:-3',
     'review:articles:5:6',
     'review:articles:1.5',
+    'review:articles:2147483648',
+    'review:articles:9999999999',
     'review:articles:',
     'review:articles',
     'reviews:articles:5',

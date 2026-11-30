@@ -40,11 +40,47 @@ const personNames = async (
 }
 
 /**
+ * A document's review events, oldest first, read inside the caller's snapshot
+ * and with no access check: the caller has already proved the reader may see
+ * the document. Each row names the actor, in `locale`, and carries no account.
+ */
+export const reviewRowsIn = async (
+  payload: Payload,
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  locale: Locale,
+): Promise<ReviewHistoryRow[]> => {
+  const { docs: events } = await payload.find({
+    collection: 'review-events',
+    where: { [REVIEW_EVENT_FIELD[collection]]: { equals: id } },
+    sort: ['at', 'id'],
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  const names = await personNames(
+    payload,
+    req,
+    events.flatMap((event) => relId(event.actor) ?? []),
+    locale,
+  )
+  return events.map(({ at, from, to, request, note, actor }) => ({
+    at,
+    from,
+    to,
+    request: request ?? null,
+    note: note ?? null,
+    actorName: names.get(relId(actor) ?? 0) ?? null,
+  }))
+}
+
+/**
  * A document's review moves, oldest first, for a user who reads its latest
- * version (a current owner or an admin); anyone else gets none. A row names
- * the actor, in `locale`, and carries no account. The access check and the
- * rows are read in one snapshot, so an owner change that commits between them
- * cannot show a removed owner a row written after the change.
+ * version (a current owner or an admin); anyone else gets none. The access
+ * check and the rows are read in one snapshot, so an owner change that commits
+ * between them cannot show a removed owner a row written after the change.
  */
 export const reviewHistoryFor = async (
   payload: Payload,
@@ -55,27 +91,5 @@ export const reviewHistoryFor = async (
 ): Promise<ReviewHistoryRow[]> =>
   inSnapshot(payload, async (req) => {
     if (!(await readableLatestVersion(payload, collection, id, user, { req }))) return []
-    const { docs: events } = await payload.find({
-      collection: 'review-events',
-      where: { [REVIEW_EVENT_FIELD[collection]]: { equals: id } },
-      sort: ['at', 'id'],
-      depth: 0,
-      pagination: false,
-      overrideAccess: true,
-      req,
-    })
-    const names = await personNames(
-      payload,
-      req,
-      events.flatMap((event) => relId(event.actor) ?? []),
-      locale,
-    )
-    return events.map(({ at, from, to, request, note, actor }) => ({
-      at,
-      from,
-      to,
-      request: request ?? null,
-      note: note ?? null,
-      actorName: names.get(relId(actor) ?? 0) ?? null,
-    }))
+    return reviewRowsIn(payload, req, collection, id, locale)
   })

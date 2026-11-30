@@ -12,7 +12,7 @@ import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
 import { detailPath } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
-import { reviewHistoryFor } from '@/lib/review-history'
+import { recordIdOf } from '@/lib/record-id'
 import { PortalPageHeader } from '@/portal/lists/page-header'
 import { DocumentBody } from '@/portal/review/document-body'
 import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
@@ -29,9 +29,6 @@ export type DocumentCollection = 'articles' | 'courses'
 
 const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md}`
 
-/** A route's `[id]`: a positive whole number, else null. */
-const idOf = (raw: string): number | null => (/^[1-9]\d{0,14}$/.test(raw) ? Number(raw) : null)
-
 /**
  * The copy a read-only page draws: the latest one. It holds the newest text of
  * a draft, a submission and a live document with edits alike (and equals the
@@ -42,7 +39,7 @@ const shownCopy = <C extends DocumentCollection>(read: ReviewedRead<C>) => read.
 
 /** The document for a request, read once for the metadata and the page. */
 const load = cache(async (collection: DocumentCollection, rawId: string, locale: Locale) => {
-  const id = idOf(rawId)
+  const id = recordIdOf(rawId)
   const user = await currentReader()
   if (id === null || !user) return { user, id: null, read: null }
   if (collection === 'courses') {
@@ -89,11 +86,8 @@ export async function DocumentPage({
   }
   if (id === null || !read) notFound()
   const viewer = isAdminUser(user) ? 'admin' : 'owner'
-  const payload = await getPayload({ config })
-  const [t, rows] = await Promise.all([
-    getTranslations('Portal.document'),
-    reviewHistoryFor(payload, collection, id, user, locale),
-  ])
+  const t = await getTranslations('Portal.document')
+  const rows = read.history
   const doc = shownCopy(read)
   const back = backLinkFor(from, viewer)
   const slug = read.main.slug
