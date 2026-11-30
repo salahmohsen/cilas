@@ -16,13 +16,29 @@ const handlers = {
 export const rest = (
   method: keyof typeof handlers,
   path: string,
-  { token, body }: { token?: string; body?: FormData } = {},
+  {
+    token,
+    body,
+    json,
+    headers,
+    baseUrl = 'http://localhost:3000',
+  }: {
+    token?: string
+    body?: FormData
+    json?: unknown
+    headers?: Record<string, string>
+    baseUrl?: string
+  } = {},
 ) =>
   handlers[method](
-    new Request(`http://localhost:3000/api/${path}`, {
+    new Request(`${baseUrl}/api/${path}`, {
       method,
-      body,
-      headers: token ? { Authorization: `JWT ${token}` } : {},
+      body: json === undefined ? body : JSON.stringify(json),
+      headers: {
+        ...(token ? { Authorization: `JWT ${token}` } : {}),
+        ...(json === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...headers,
+      },
     }),
     { params: Promise.resolve({ slug: path.split('?')[0].split('/') }) },
   )
