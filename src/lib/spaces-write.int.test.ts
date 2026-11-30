@@ -204,6 +204,12 @@ describe('spaces write', () => {
       overrideAccess: true,
     })) as unknown as { id: number }
     track('courses', course.id)
+    await payload.update({
+      collection: 'courses',
+      id: course.id,
+      data: { tier: 'owner' },
+      overrideAccess: true,
+    })
     const enrollment = await payload.create({
       collection: 'enrollments',
       data: { course: course.id, person: studentPerson, status: 'confirmed' } as never,

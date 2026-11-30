@@ -69,6 +69,14 @@ export const calendarCourse = async (payload: Payload, track: Track, options: Co
           overrideAccess: true,
         })
   const id = track('courses', created).id
+  await payload.update({
+    collection: 'courses',
+    id,
+    data: { tier: options.tier },
+    draft: options.status === 'draft',
+    locale: 'en',
+    overrideAccess: true,
+  })
   if (options.status === 'published') await courseRoom(payload, track, id)
   track(
     'sessions',

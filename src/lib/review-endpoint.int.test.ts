@@ -288,9 +288,8 @@ describe('review-events: the review endpoint', () => {
       }),
     ).id
 
-    expect(
-      await answerOf(await send('publications', id, await bodyFor('publications', id, 'approved'))),
-    ).toEqual(OK)
+    const body = await bodyFor('publications', id, 'approved', { tier: 'public' })
+    expect(await answerOf(await send('publications', id, body))).toEqual(OK)
 
     expect(await mainRow('publications', id)).toMatchObject({ _status: 'published' })
   })
@@ -446,6 +445,17 @@ describe('review-events: the review endpoint', () => {
       expect(baseUrl).not.toBe(siteOrigin())
       expect(
         await answerOf(await send('articles', id, body, { baseUrl, origin: baseUrl })),
+      ).toEqual(OK)
+    })
+
+    it('accepts the site origin on a request that reached another host', async () => {
+      const other = await submitted(uniq('Endpoint site origin'))
+      expect(
+        await answerOf(
+          await send('articles', other, await bodyFor('articles', other, 'approved'), {
+            baseUrl: 'http://internal.example.test',
+          }),
+        ),
       ).toEqual(OK)
     })
 
