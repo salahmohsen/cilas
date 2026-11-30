@@ -32,6 +32,7 @@ import { reviewFields } from '@/fields/review'
 import { slugField } from '@/fields/slug'
 import { grantFellow, publishedCourse, revokeIfUnteaching, toPersonIds } from '@/lib/fellow-role'
 import { lockRow } from '@/lib/row-lock'
+import { reviewEndpoint } from '@/lib/review-endpoint'
 import { reviewHooks } from '@/lib/review-hooks'
 import { ensureSpaceFor } from '@/lib/space-hooks'
 import { refreshOwnedSpaceNames } from '@/lib/space-name'
@@ -165,14 +166,17 @@ export const Courses: CollectionConfig = {
     // (src/forms/delete-endpoints.ts).
     delete: nobody,
   },
-  endpoints: deleteEndpoints('courses', {
-    summarize: courseDeleteSummary,
-    blocked: blockedUnless(
-      'courses',
-      deleteCourse,
-      'You can delete only your own draft or declined courses.',
-    ),
-  }),
+  endpoints: [
+    ...deleteEndpoints('courses', {
+      summarize: courseDeleteSummary,
+      blocked: blockedUnless(
+        'courses',
+        deleteCourse,
+        'You can delete only your own draft or declined courses.',
+      ),
+    }),
+    reviewEndpoint('courses'),
+  ],
   versions: {
     drafts: {
       autosave: {

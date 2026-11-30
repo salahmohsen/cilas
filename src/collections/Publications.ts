@@ -12,6 +12,7 @@ import {
   type Role,
   WITH_OWNER,
 } from '@/access'
+import { reviewEndpoint } from '@/lib/review-endpoint'
 import { reviewHooks } from '@/lib/review-hooks'
 import { creditsField } from '@/fields/credits'
 import { reviewFields } from '@/fields/review'
@@ -42,6 +43,7 @@ export const Publications: CollectionConfig = {
     update: adminPublishes(isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, draft: true, while: WITH_OWNER }),
   },
+  endpoints: [reviewEndpoint('publications')],
   versions: { drafts: true },
   admin: {
     useAsTitle: 'title',
