@@ -465,6 +465,28 @@ describe('nextAction', () => {
   })
 })
 
+describe('nextAction without a note', () => {
+  it('every owner line that names the note has a line for no note, which names none', () => {
+    for (const key of STATUS_KEYS) {
+      const withNote = nextAction(key, 'owner')!
+      const without = nextAction(key, 'owner', false)!
+      const words = (line: { labelKey: string }) =>
+        (messagesOf.en.Portal.next.owner as Record<string, string>)[
+          line.labelKey.split('.').pop()!
+        ]!
+      if (/\bnote\b/i.test(words(withNote))) {
+        expect(without.labelKey, key).not.toBe(withNote.labelKey)
+        expect(words(without), key).not.toMatch(/\bnote\b/i)
+      } else expect(without, key).toEqual(withNote)
+    }
+  })
+
+  it('an admin line does not change', () => {
+    for (const key of STATUS_KEYS)
+      expect(nextAction(key, 'admin', false)).toEqual(nextAction(key, 'admin'))
+  })
+})
+
 describe('status messages', () => {
   const lookup = (messages: object, key: string) =>
     key
@@ -478,6 +500,7 @@ describe('status messages', () => {
     const keys = STATUS_KEYS.flatMap((key) => [
       ...statusBadge(key).map((badge) => badge.labelKey),
       ...(['owner', 'admin'] as const).flatMap((viewer) => nextAction(key, viewer)?.labelKey ?? []),
+      nextAction(key, 'owner', false)!.labelKey,
     ])
     for (const [locale, messages] of Object.entries(messagesOf))
       for (const key of keys)

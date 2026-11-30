@@ -174,7 +174,7 @@ test.describe('portal Home and Inbox', () => {
                     ? `courses/${fixture.needs.fellowCourses.changes_requested}`
                     : `articles/${fixture.needs.lists.articles.changes_requested}`
                 await expect(
-                  needsSection(page).locator(`a[href="/admin/collections/${own}"]`),
+                  needsSection(page).locator(`a[href="/${locale}/spaces/${own}"]`),
                 ).toBeVisible()
               }
               await expect(
@@ -368,7 +368,7 @@ test.describe('portal Home and Inbox', () => {
         await page.goto(homePath('en'))
         await expect(needsSection(page).getByRole('link').first()).toHaveAttribute(
           'href',
-          /^\/admin\//,
+          /^\/(admin\/|en\/spaces\/(articles|courses)\/\d+$)/,
         )
         const post = latestSection(page).locator(`a[href="${fixture.link}"]`)
         const navigation = page.waitForRequest(
@@ -481,7 +481,7 @@ test.describe('portal Home and Inbox', () => {
                 .locator('a')
                 .evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
               expect(hrefs.length).toBeGreaterThan(0)
-              for (const href of hrefs) expect(href).toMatch(/^\/admin\//)
+              for (const href of hrefs) expect(href).toMatch(/^(\/admin\/|\/(en|ar)\/spaces\/)/)
               const needs = fixture.needs
               const own =
                 role === 'admin'
@@ -497,7 +497,11 @@ test.describe('portal Home and Inbox', () => {
                       ]
               for (const path of own)
                 expect(
-                  hrefs.some((href) => href.includes(`/admin/collections/${path}`)),
+                  hrefs.some((href) =>
+                    href.includes(
+                      role === 'admin' ? `/admin/collections/${path}` : `/spaces/${path}`,
+                    ),
+                  ),
                   path,
                 ).toBe(true)
               await expect(

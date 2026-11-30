@@ -35,6 +35,8 @@ export const PAGE_SHAPES = [
   ['/spaces/account', /^\/[a-z]{2}\/spaces\/account$/],
   ['/spaces/inbox', /^\/[a-z]{2}\/spaces\/inbox$/],
   ['/spaces/calendar', /^\/[a-z]{2}\/spaces\/calendar$/],
+  ['/spaces/articles/*', /^\/[a-z]{2}\/spaces\/articles\/\d+$/],
+  ['/spaces/courses/*', /^\/[a-z]{2}\/spaces\/courses\/\d+$/],
 ] as const
 
 export type RouteShape =

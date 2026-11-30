@@ -1802,7 +1802,12 @@
         "publishedRemoval": "لدى مشرف للمراجعة.",
         "publishedEditsReturned": "قراءة الملاحظة، ثم التعديل والإرسال من جديد.",
         "publishedEditsDeclined": "قراءة الملاحظة، ثم التعديل والإرسال من جديد.",
-        "publishedRemovalKept": "قراءة الملاحظة."
+        "publishedRemovalKept": "قراءة الملاحظة.",
+        "changesRequestedNoNote": "التعديل والإرسال من جديد.",
+        "rejectedNoNote": "رفضه أحد المشرفين.",
+        "publishedEditsReturnedNoNote": "التعديل والإرسال من جديد.",
+        "publishedEditsDeclinedNoNote": "التعديل والإرسال من جديد.",
+        "publishedRemovalKeptNoNote": "أبقاه أحد المشرفين على الموقع."
       },
       "admin": {
         "submitted": "الموافقة والنشر، أو طلب تعديلات، أو الرفض.",
@@ -1999,6 +2004,126 @@
         "countdown": "{label}. تراجع. {n, plural, one {تبقّت ثانية واحدة} two {تبقّت ثانيتان} few {تبقّت {n, number, digits} ثوانٍ} other {تبقّت {n, number, digits} ثانية}}.",
         "paused": "{label}. تراجع. {n, plural, one {تبقّت ثانية واحدة} two {تبقّت ثانيتان} few {تبقّت {n, number, digits} ثوانٍ} other {تبقّت {n, number, digits} ثانية}}. المؤقّت متوقّف.",
         "undo": "{label}. تراجع."
+      }
+    },
+    "banner": {
+      "title": "حالة المراجعة",
+      "note": "آخر ملاحظة"
+    },
+    "history": {
+      "summary": "السجل ({n, number, digits})",
+      "label": "سجل المراجعة",
+      "empty": "لا توجد خطوات مراجعة بعد.",
+      "move": "نقلها {actor} من «{from}» إلى «{to}»",
+      "moveRemoval": "نقلها {actor} من «{from}» إلى «{to}»، وطلب إزالتها",
+      "unknownActor": "شخص ما"
+    },
+    "document": {
+      "edit": "تحرير",
+      "viewOnSite": "عرض على الموقع",
+      "backToReview": "إلى المراجعة",
+      "untitled": "بلا عنوان",
+      "metaTitle": "{title} — CILAS",
+      "showMore": "عرض المزيد",
+      "showLess": "عرض أقل",
+      "yes": "نعم",
+      "no": "لا",
+      "required": "مطلوب",
+      "minWords": "{n, plural, one {كلمة واحدة} two {كلمتان} few {# كلمات} many {# كلمة} other {# كلمة}} على الأقل",
+      "maxSize": "حتى {n} ميغابايت",
+      "details": "التفاصيل",
+      "actions": "خطواتك",
+      "withdraw": "سحب",
+      "withdrawChanges": "سحب التعديلات",
+      "requestRemoval": "طلب الإزالة",
+      "discard": "تجاهل تعديلاتي",
+      "restore": "استعادتها",
+      "discarded": "تم تجاهل تعديلاتك.",
+      "decided": "قرّر أحد المشرفين في هذا الطلب أثناء سحبك له.",
+      "refused": "لم يُحفظ. أعد تحميل الصفحة وحاول مرة أخرى.",
+      "busy": "شخص آخر يحفظ هذا الآن. حاول بعد قليل.",
+      "notVisible": "{n, plural, one {عنصر واحد غير ظاهر لك} two {عنصران غير ظاهرين لك} few {# عناصر غير ظاهرة لك} many {# عنصرًا غير ظاهر لك} other {# عنصر غير ظاهر لك}}",
+      "moreNotVisible": "{names}، و{n, plural, one {واحد آخر} two {اثنان آخران} few {# آخرين} many {# آخر} other {# آخر}} غير ظاهرين لك",
+      "option": {
+        "requested_tier": { "community": "للمجتمع", "public": "للعموم" },
+        "course_type": {
+          "CORE": "مقرر أساسي",
+          "THEMATIC": "مقرر موضوعي",
+          "LAB": "مختبر",
+          "WORKSHOP": "ورشة",
+          "SHORT": "مقرر قصير"
+        },
+        "location": { "OFFLINE": "حضوري", "ONLINE": "عن بُعد", "HYBRID": "مختلط" },
+        "teaching_languages": { "ar": "العربية", "en": "الإنجليزية" },
+        "kind": {
+          "essay_collection": "مجموعة مقالات",
+          "translation_booklet": "كتيّب ترجمة",
+          "research": "بحث",
+          "other": "أخرى"
+        },
+        "license": {
+          "cc_by_nc_sa": "CC BY-NC-SA",
+          "cc_by_sa": "CC BY-SA",
+          "cc_by": "CC BY",
+          "all_rights_reserved": "جميع الحقوق محفوظة"
+        },
+        "role": {
+          "author": "كاتب",
+          "editor": "محرر",
+          "translator": "مترجم",
+          "copy_editor": "مدقق لغوي",
+          "proofreader": "مصحح",
+          "supervisor": "مشرف",
+          "coordinator": "منسق",
+          "art_director": "مدير فني",
+          "cover_designer": "مصمم الغلاف",
+          "illustrator": "رسام",
+          "photographer": "مصور",
+          "other": "أخرى"
+        },
+        "original_language": {
+          "ar": "العربية",
+          "en": "الإنجليزية",
+          "de": "الألمانية",
+          "fr": "الفرنسية",
+          "other": "أخرى"
+        },
+        "blockType": {
+          "text": "إجابة قصيرة",
+          "textarea": "إجابة طويلة",
+          "radio": "اختيار واحد",
+          "checkboxGroup": "عدة اختيارات",
+          "checkbox": "نعم أو لا",
+          "select": "قائمة منسدلة",
+          "number": "رقم",
+          "phone": "رقم هاتف",
+          "fileUpload": "رفع ملف"
+        }
+      },
+      "field": {
+        "cover_image": "صورة الغلاف",
+        "requested_tier": "المستوى المطلوب",
+        "authors": "الكتّاب",
+        "credits": "الشكر",
+        "translation": "الترجمة",
+        "tags": "الوسوم",
+        "related_articles": "مقالات ذات صلة",
+        "meta": "ظهور البحث",
+        "subtitle": "العنوان الفرعي",
+        "course_type": "النوع",
+        "location": "المكان",
+        "teaching_languages": "لغات التدريس",
+        "language_note": "ملاحظة اللغة",
+        "syllabus_tentative": "المنهج مؤقت",
+        "applicant_questions": "أسئلة المتقدمين",
+        "fellows": "مَن يقدّم المقرر",
+        "intro": "مقدمة",
+        "kind": "النوع",
+        "articles": "المقالات",
+        "editors": "المحررون",
+        "produced_by": "إنتاج",
+        "license": "الترخيص",
+        "print_edition_url": "رابط الطبعة المطبوعة"
       }
     }
   }

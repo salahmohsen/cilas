@@ -1802,7 +1802,12 @@
         "publishedRemoval": "With an admin.",
         "publishedEditsReturned": "Read the note, edit, submit again.",
         "publishedEditsDeclined": "Read the note. Edit and submit again.",
-        "publishedRemovalKept": "Read the note."
+        "publishedRemovalKept": "Read the note.",
+        "changesRequestedNoNote": "Edit, submit again.",
+        "rejectedNoNote": "An admin declined it.",
+        "publishedEditsReturnedNoNote": "Edit, submit again.",
+        "publishedEditsDeclinedNoNote": "Edit and submit again.",
+        "publishedRemovalKeptNoNote": "An admin kept it on the site."
       },
       "admin": {
         "submitted": "Approve and publish, ask for changes, or decline.",
@@ -1999,6 +2004,126 @@
         "countdown": "{label}. Undo. {n, plural, one {{n, number, digits} second left} other {{n, number, digits} seconds left}}.",
         "paused": "{label}. Undo. {n, plural, one {{n, number, digits} second left} other {{n, number, digits} seconds left}}. Timer paused.",
         "undo": "{label}. Undo."
+      }
+    },
+    "banner": {
+      "title": "Review status",
+      "note": "Latest note"
+    },
+    "history": {
+      "summary": "History ({n, number, digits})",
+      "label": "Review history",
+      "empty": "No review moves yet.",
+      "move": "{actor} moved it from {from} to {to}",
+      "moveRemoval": "{actor} moved it from {from} to {to}, asking to remove it",
+      "unknownActor": "Someone"
+    },
+    "document": {
+      "edit": "Edit",
+      "viewOnSite": "View on the site",
+      "backToReview": "To review",
+      "untitled": "Untitled",
+      "metaTitle": "{title} — CILAS",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "yes": "Yes",
+      "no": "No",
+      "required": "Required",
+      "minWords": "At least {n, plural, one {1 word} other {# words}}",
+      "maxSize": "Up to {n} MB",
+      "details": "Details",
+      "actions": "Your moves",
+      "withdraw": "Withdraw",
+      "withdrawChanges": "Withdraw changes",
+      "requestRemoval": "Request removal",
+      "discard": "Discard my changes",
+      "restore": "Restore them",
+      "discarded": "Your changes were discarded.",
+      "decided": "An admin decided this while you withdrew it.",
+      "refused": "Not saved. Reload the page and try again.",
+      "busy": "Someone else is saving this. Try again in a moment.",
+      "notVisible": "{n, plural, one {1 item not visible to you} other {# items not visible to you}}",
+      "moreNotVisible": "{names}, and {n, plural, one {1 more} other {# more}} not visible to you",
+      "option": {
+        "requested_tier": { "community": "Community", "public": "Public" },
+        "course_type": {
+          "CORE": "Core course",
+          "THEMATIC": "Thematic course",
+          "LAB": "Lab",
+          "WORKSHOP": "Workshop",
+          "SHORT": "Short course"
+        },
+        "location": { "OFFLINE": "In person", "ONLINE": "Online", "HYBRID": "Hybrid" },
+        "teaching_languages": { "ar": "Arabic", "en": "English" },
+        "kind": {
+          "essay_collection": "Essay collection",
+          "translation_booklet": "Translation booklet",
+          "research": "Research",
+          "other": "Other"
+        },
+        "license": {
+          "cc_by_nc_sa": "CC BY-NC-SA",
+          "cc_by_sa": "CC BY-SA",
+          "cc_by": "CC BY",
+          "all_rights_reserved": "All rights reserved"
+        },
+        "role": {
+          "author": "Author",
+          "editor": "Editor",
+          "translator": "Translator",
+          "copy_editor": "Copy editor",
+          "proofreader": "Proofreader",
+          "supervisor": "Supervisor",
+          "coordinator": "Coordinator",
+          "art_director": "Art director",
+          "cover_designer": "Cover designer",
+          "illustrator": "Illustrator",
+          "photographer": "Photographer",
+          "other": "Other"
+        },
+        "original_language": {
+          "ar": "Arabic",
+          "en": "English",
+          "de": "German",
+          "fr": "French",
+          "other": "Other"
+        },
+        "blockType": {
+          "text": "Short answer",
+          "textarea": "Long answer",
+          "radio": "One choice",
+          "checkboxGroup": "Several choices",
+          "checkbox": "Yes or no",
+          "select": "Dropdown",
+          "number": "Number",
+          "phone": "Phone number",
+          "fileUpload": "File upload"
+        }
+      },
+      "field": {
+        "cover_image": "Cover image",
+        "requested_tier": "Requested tier",
+        "authors": "Authors",
+        "credits": "Credits",
+        "translation": "Translation",
+        "tags": "Tags",
+        "related_articles": "Related articles",
+        "meta": "Search listing",
+        "subtitle": "Subtitle",
+        "course_type": "Type",
+        "location": "Location",
+        "teaching_languages": "Teaching languages",
+        "language_note": "Language note",
+        "syllabus_tentative": "Syllabus is tentative",
+        "applicant_questions": "Applicant questions",
+        "fellows": "Who teaches it",
+        "intro": "Introduction",
+        "kind": "Kind",
+        "articles": "Articles",
+        "editors": "Editors",
+        "produced_by": "Produced by",
+        "license": "License",
+        "print_edition_url": "Print edition link"
       }
     }
   }

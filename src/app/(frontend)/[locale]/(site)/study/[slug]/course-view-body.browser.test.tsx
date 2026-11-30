@@ -1,0 +1,126 @@
+import { render } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it } from 'vitest'
+
+import { CourseView } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseView'
+import type { Course, Person, Session } from '@/payload-types'
+import ar from '../../../../../../../messages/ar.json'
+import en from '../../../../../../../messages/en.json'
+import {
+  createMemoryRouter,
+  NavigationProvider,
+} from '../../../../../../../testing/navigation.test-utils'
+
+const rich = (text: string) => ({
+  root: {
+    type: 'root',
+    version: 1,
+    direction: null,
+    format: '' as const,
+    indent: 0,
+    children: [
+      {
+        type: 'paragraph',
+        version: 1,
+        direction: null,
+        format: '',
+        indent: 0,
+        children: [
+          { type: 'text', version: 1, text, format: 0, mode: 'normal', style: '', detail: 0 },
+        ],
+      },
+    ],
+  },
+})
+
+const person = (id: number, name: string, bio?: string) =>
+  ({
+    id,
+    name,
+    slug: `person-${id}`,
+    createdAt: '',
+    updatedAt: '',
+    ...(bio ? { bio: rich(bio) } : {}),
+  }) as Person
+
+const material = (type: 'reading' | 'watch', title: string, href?: string) => ({
+  type,
+  title,
+  href,
+  note: 'Chapter two',
+})
+
+const course = (title: string, text: string) =>
+  ({
+    id: 1,
+    slug: 'a-course',
+    title,
+    subtitle: 'A subtitle',
+    course_type: 'THEMATIC',
+    epigraph: `${text} epigraph`,
+    description: rich(`${text} description`),
+    content_warning: `${text} warning`,
+    facilitator_note: `${text} note.\n\nBring a notebook.`,
+    fellows: [person(11, 'First Fellow', `${text} bio`), person(12, 'Second Fellow')],
+    bibliography: [
+      material('reading', `${text} reading`, 'https://example.test/reading'),
+      material('watch', `${text} film`),
+    ],
+    createdAt: '',
+    updatedAt: '',
+  }) as unknown as Course
+
+const sessions = [1, 2, 3].map(
+  (n) =>
+    ({
+      id: n,
+      course: 1,
+      title: `Session ${n}`,
+      description: `About session ${n}`,
+      meetings: [
+        {
+          date: `2026-03-${String(n * 7 - 4).padStart(2, '0')}`,
+          start_time: '19:00',
+          end_time: '21:00',
+        },
+      ],
+      bibliography: n === 2 ? [material('reading', 'Session reading')] : [],
+      createdAt: '',
+      updatedAt: '',
+    }) as Session,
+)
+
+const withStableIds = (html: string) => {
+  const seen = new Map<string, string>()
+  return html.replace(/(?:_r_[0-9a-z]+_|«r[0-9a-z]+»|:r[0-9a-z]+:)/g, (id) => {
+    if (!seen.has(id)) seen.set(id, `[id${seen.size}]`)
+    return seen.get(id)!
+  })
+}
+
+const page = (locale: 'en' | 'ar', c: Course) => {
+  const { container, unmount } = render(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === 'ar' ? ar : en}
+      timeZone="Africa/Cairo"
+    >
+      <NavigationProvider memory={createMemoryRouter(`/${locale}/study/a-course`)}>
+        <CourseView course={c} sessions={sessions} showAi />
+      </NavigationProvider>
+    </NextIntlClientProvider>,
+  )
+  const html = withStableIds(container.innerHTML)
+  unmount()
+  return html
+}
+
+describe('the public course page', () => {
+  it('renders the same markup in English and in Arabic', async () => {
+    const html = [
+      page('en', course('A course with everything', 'English')),
+      page('ar', course('مقرر كامل', 'عربي')),
+    ].join('\n<!-- ======== -->\n')
+    await expect(html).toMatchFileSnapshot('./course-view-body.snap.html')
+  })
+})

@@ -19,10 +19,30 @@ const rows = [...collections, 'users' as const].flatMap((collection) =>
 )
 
 describe('documentHref', () => {
-  it.each(rows)('gives the admin URL for %s, %s, waiting %s', (collection, viewer, wait) => {
+  const ownerPortal = (collection: string, viewer: string) =>
+    viewer === 'owner' && (collection === 'articles' || collection === 'courses')
+
+  it.each(rows)('gives the right URL for %s, %s, waiting %s', (collection, viewer, wait) => {
     expect(documentHref({ collection, id: 42, viewer, waiting: wait })).toBe(
-      `/admin/collections/${collection}/42`,
+      ownerPortal(collection, viewer)
+        ? `/spaces/${collection}/42`
+        : `/admin/collections/${collection}/42`,
     )
+  })
+
+  it.each(['articles', 'courses'] as const)(
+    'sends an owner of %s to the portal page',
+    (collection) => {
+      expect(documentHref({ collection, id: 7, viewer: 'owner', waiting: false })).toBe(
+        `/spaces/${collection}/7`,
+      )
+    },
+  )
+
+  it('keeps a publication owner on the admin editor', () => {
+    expect(
+      documentHref({ collection: 'publications', id: 7, viewer: 'owner', waiting: false }),
+    ).toBe('/admin/collections/publications/7')
   })
 })
 

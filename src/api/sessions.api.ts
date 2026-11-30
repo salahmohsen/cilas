@@ -2,7 +2,7 @@ import { otherLocale, type Locale } from '@/i18n/routing'
 import { sessionsInOrder } from '@/lib/meetings'
 import type { Reader } from '@/lib/reader'
 import { relId } from '@/lib/relation'
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 import type { Session } from '@/payload-types'
 
 /**
@@ -11,13 +11,13 @@ import type { Session } from '@/payload-types'
  * Read as `reader`: a draft course's sessions only reach its fellows and
  * admins, as its page does. `'all'` reads every session, for a caller that
  * gated the course itself (a course space's membership layer reads its
- * course that way). Every course asked for has an entry, empty when it has
+ * course that way). `req` is a snapshot's request (`inSnapshot`). Every course asked for has an entry, empty when it has
  * no session the reader may see.
  */
 export const getCourseSessions = async (
   payload: Payload,
   courses: readonly number[],
-  { locale, reader }: { locale: Locale; reader: Reader | 'all' },
+  { locale, reader, req }: { locale: Locale; reader: Reader | 'all'; req?: PayloadRequest },
 ): Promise<Map<number, Session[]>> => {
   const byCourse = new Map<number, Session[]>(courses.map((id) => [id, []]))
   if (!courses.length) return byCourse
@@ -31,6 +31,7 @@ export const getCourseSessions = async (
     ...(reader === 'all' ? { overrideAccess: true } : { overrideAccess: false, user: reader }),
     locale,
     fallbackLocale: otherLocale(locale),
+    req,
   })
   for (const session of docs) byCourse.get(Number(relId(session.course)))?.push(session)
   for (const [id, list] of byCourse) byCourse.set(id, sessionsInOrder(list))
