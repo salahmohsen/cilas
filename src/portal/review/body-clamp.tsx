@@ -4,6 +4,28 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import styles from './review.module.css'
 
+const FOCUSABLE =
+  'a[href], area[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]'
+
+/**
+ * Takes what the clamp hides out of the keyboard order. A focusable element that
+ * starts at or below the clip edge is made `inert`; one that shows, even in
+ * part, stays reachable. `inert` set here is marked, so only this code undoes it.
+ */
+function syncInert(box: HTMLElement, content: HTMLElement, clipped: boolean) {
+  const edge = box.getBoundingClientRect().bottom
+  for (const node of content.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    const hide = clipped && node.getBoundingClientRect().top >= edge
+    if (hide) {
+      node.inert = true
+      node.dataset.clampInert = ''
+    } else if ('clampInert' in node.dataset) {
+      node.inert = false
+      delete node.dataset.clampInert
+    }
+  }
+}
+
 /**
  * Holds a long body to 320 px with a Show more button. The clamp is by height
  * (a body is blocks, not lines), so it is own code beside the Arc parts. The
@@ -11,7 +33,8 @@ import styles from './review.module.css'
  * button shows only when the body is taller than the clamp. The box clips and
  * an uncapped inner wrapper is what the observer watches, because a box held at
  * 320 px does not change size when its content grows. Labels come from
- * the server: this file reads no messages.
+ * the server: this file reads no messages. What the clip hides is `inert`
+ * until Show more, so Tab never lands on a link nobody can see.
  */
 export function BodyClamp({
   children,
@@ -32,12 +55,18 @@ export function BodyClamp({
     const node = box.current
     const content = inner.current
     if (!node || !content) return
-    const measure = () => setTall(content.offsetHeight > node.clientHeight + 1 || expanded)
+    const measure = () => {
+      setTall(content.offsetHeight > node.clientHeight + 1 || expanded)
+      syncInert(node, content, !expanded)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(content)
     observer.observe(node)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      syncInert(node, content, false)
+    }
   }, [expanded])
 
   return (

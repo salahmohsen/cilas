@@ -47,6 +47,32 @@ describe('DocumentBody', () => {
     expect(clamp.getBoundingClientRect().height).toBe(900)
   })
 
+  it('a link below the clamp is not focusable until Show more; a visible link stays focusable', async () => {
+    const view = render(
+      <BodyClamp showMore="Show more" showLess="Show less">
+        <a href="#top" data-visible>
+          Near the top
+        </a>
+        <div style={{ blockSize: 900 }} />
+        <a href="#end" data-hidden>
+          Far below
+        </a>
+      </BodyClamp>,
+    )
+    const visible = view.container.querySelector<HTMLElement>('[data-visible]')!
+    const hidden = view.container.querySelector<HTMLElement>('[data-hidden]')!
+    const button = await view.findByRole('button', { name: 'Show more' })
+    await expect.poll(() => hidden.closest('[inert]') !== null).toBe(true)
+    hidden.focus()
+    expect(document.activeElement).not.toBe(hidden)
+    visible.focus()
+    expect(document.activeElement).toBe(visible)
+    fireEvent.click(button)
+    await expect.poll(() => hidden.closest('[inert]') === null).toBe(true)
+    hidden.focus()
+    expect(document.activeElement).toBe(hidden)
+  })
+
   it('a body shorter than the clamp has no button', async () => {
     const view = render(
       <BodyClamp showMore="Show more" showLess="Show less">
