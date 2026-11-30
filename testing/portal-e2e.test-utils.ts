@@ -131,6 +131,7 @@ export const NAV_BY_ROLE = {
     { key: 'calendar', href: '/spaces/calendar', group: 'top', external: false },
     { key: 'articles', href: '/spaces/articles', group: 'admin', external: false },
     { key: 'courses', href: '/spaces/courses', group: 'admin', external: false },
+    { key: 'review', href: '/spaces/review', group: 'admin', external: false },
     { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
   ],
   fellow: [

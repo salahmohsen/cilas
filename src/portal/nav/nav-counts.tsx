@@ -19,6 +19,7 @@ const COUNT_OF: Partial<Record<PortalNavItem['key'], (counts: NeedsCounts) => nu
   inbox: (counts) => counts.total,
   articles: (counts) => counts.by.ownArticles ?? null,
   courses: (counts) => counts.by.ownCourses ?? null,
+  review: (counts) => counts.by.reviewQueue ?? null,
 }
 
 const NavCountsContext = createContext<NeedsCounts | null>(null)

@@ -9,10 +9,11 @@ export type PortalNavIcon =
   | 'profile'
   | 'articles'
   | 'courses'
+  | 'review'
 
 /** One entry of the portal nav. A count comes from `COUNT_OF` (`nav-counts.tsx`), never from the item. `href` has no locale; `external` is a full load (its own root layout). */
 export type PortalNavItem = {
-  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'openDashboard'
+  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'review' | 'openDashboard'
   labelKey: `nav.${string}`
   group: PortalNavGroup
   href: string
@@ -47,6 +48,15 @@ const CALENDAR: PortalNavItem = {
   external: false,
 }
 
+const REVIEW: PortalNavItem = {
+  key: 'review',
+  labelKey: 'nav.review',
+  group: 'admin',
+  href: '/spaces/review',
+  icon: 'review',
+  external: false,
+}
+
 const OPEN_DASHBOARD: PortalNavItem = {
   key: 'openDashboard',
   labelKey: 'nav.openDashboard',
@@ -69,7 +79,7 @@ const listItem = (key: 'articles' | 'courses', group: PortalNavGroup): PortalNav
 const ITEMS_BY_VIEW: Record<AdminView, PortalNavItem[]> = {
   student: [listItem('articles', 'myWork')],
   fellow: [listItem('articles', 'myWork'), listItem('courses', 'myWork')],
-  admin: [listItem('articles', 'admin'), listItem('courses', 'admin'), OPEN_DASHBOARD],
+  admin: [listItem('articles', 'admin'), listItem('courses', 'admin'), REVIEW, OPEN_DASHBOARD],
 }
 
 /** What the account can open from the portal nav. Later phases add items here only. */

@@ -1735,6 +1735,7 @@
       "articles": "المقالات",
       "courses": "المقررات",
       "inbox": "الوارد",
+      "review": "للمراجعة",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
       "countMany": "، أكثر من {cap} مهام"
     },

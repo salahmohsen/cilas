@@ -1735,6 +1735,7 @@
       "articles": "Articles",
       "courses": "Courses",
       "inbox": "Inbox",
+      "review": "To review",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
       "countMany": ", more than {cap} tasks"
     },

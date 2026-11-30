@@ -358,7 +358,7 @@ test.describe('portal Home and Inbox', () => {
         await expect(needsSection(page).locator('h2 > span')).toHaveText(String(total))
         const review = needsSection(page).locator('a[data-need-kind="review"]')
         await expect(review).toHaveCount(1)
-        await expect(review).toHaveAttribute('href', '/admin/reviews')
+        await expect(review).toHaveAttribute('href', '/en/spaces/review')
         await expect(review).toHaveAccessibleName(/^Review [0-9]+ items /)
       })
     })
