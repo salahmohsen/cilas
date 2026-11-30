@@ -33,7 +33,7 @@ import { slugField } from '@/fields/slug'
 import { grantFellow, publishedCourse, revokeIfUnteaching, toPersonIds } from '@/lib/fellow-role'
 import { lockRow } from '@/lib/row-lock'
 import { reviewEndpoint } from '@/lib/review-endpoint'
-import { reviewHooks } from '@/lib/review-hooks'
+import { reviewHooks, type ReviewOptions } from '@/lib/review-hooks'
 import { ensureSpaceFor } from '@/lib/space-hooks'
 import { refreshOwnedSpaceNames } from '@/lib/space-name'
 import type {
@@ -118,7 +118,12 @@ export const propagateFellowRole: CollectionAfterChangeHook<Course> = async ({
 
 /** A fellow submits a course; an admin approves (publishes) it, asks for changes or declines. */
 const courseNoun = 'course' as const
-const courseReview = reviewHooks(courseNoun)
+/** On approval a course takes the admin's tier, else `public`: never `owner`, which hides its page. */
+const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
+  const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
+  return { tier: tier && tier !== 'owner' ? tier : 'public' }
+}
+const courseReview = reviewHooks(courseNoun, { onApprove: approveCourse })
 
 const shownToAdmins = ((_, __, { user }) => isAdminUser(user)) satisfies Condition
 
