@@ -8,6 +8,7 @@ import { localServices } from '../../testing/local-services.test-utils'
 import { mockNetwork } from '../../testing/msw-node.test-utils'
 import { createTracker, uniq } from '../../testing/payload.fixture'
 import { rest } from '../../testing/payload-rest.test-utils'
+import { waitForLockWaiters } from '../../testing/row-lock.test-utils'
 import { trustedWrites, writePublishedArticle } from '../../testing/portal-lists.fixture'
 import { account } from '../../testing/portal.fixture'
 import { resendInbox } from '../../testing/resend.test-utils'
@@ -863,5 +864,72 @@ describe('review-events: history', () => {
 
     expect(await reviewHistoryFor(payload, 'articles', id, other, 'en')).toEqual([])
     expect(await reviewHistoryFor(payload, 'articles', id, owner, 'en')).toHaveLength(1)
+  })
+})
+
+describe('review-events: history reads one snapshot', () => {
+  const holdEventsTable = async () => {
+    const client = await payload.db.pool.connect()
+    try {
+      await client.query('begin')
+      const {
+        rows: [holder],
+      } = await client.query<{ pid: number }>('select pg_backend_pid() as pid')
+      await client.query('lock table review_events in access exclusive mode')
+      return {
+        pid: holder.pid,
+        async insertSubmit(article: number, actor: number) {
+          await client.query(
+            `insert into review_events (article_id, "from", "to", actor_id, at)
+             values ($1, 'changes_requested', 'submitted', $2, now())`,
+            [article, actor],
+          )
+        },
+        async commit() {
+          try {
+            await client.query('commit')
+          } finally {
+            client.release()
+          }
+        },
+      }
+    } catch (error) {
+      client.release(true)
+      throw error
+    }
+  }
+
+  const authors = (id: number, people: unknown[]) =>
+    payload.update({
+      collection: 'articles',
+      id,
+      data: { authors: people as number[] },
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+
+  it('an author removed while the rows are read sees no row written after the removal', async () => {
+    const id = await draftArticle('review-event-race-removed')
+    await authors(id, [Number(owner.person), Number(other.person)])
+    await moveArticle(id, owner, 'submitted')
+    await moveArticle(id, admin, 'changes_requested', 'Two authors read this.')
+
+    const hold = await holdEventsTable()
+    let read: ReturnType<typeof reviewHistoryFor>
+    try {
+      read = reviewHistoryFor(payload, 'articles', id, other, 'en')
+      await waitForLockWaiters(payload, hold.pid, 1)
+      await authors(id, [Number(owner.person)])
+      await hold.insertSubmit(id, owner.id)
+    } finally {
+      await hold.commit()
+    }
+
+    expect(await read).toHaveLength(2)
+    expect(await reviewHistoryFor(payload, 'articles', id, other, 'en')).toEqual([])
+    expect(await reviewHistoryFor(payload, 'articles', id, owner, 'en')).toHaveLength(3)
+    await authors(id, [Number(owner.person), Number(other.person)])
+    expect(await reviewHistoryFor(payload, 'articles', id, other, 'en')).toHaveLength(3)
   })
 })
