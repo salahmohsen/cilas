@@ -1,0 +1,95 @@
+import type { Payload } from 'payload'
+
+import { getCourseSessions } from '@/api/sessions.api'
+import { otherLocale, type Locale } from '@/i18n/routing'
+import { readableLatestVersion } from '@/lib/latest-version'
+import { inSnapshot } from '@/lib/read-snapshot'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { statusInputOf, statusOf, type ReviewedDoc, type StatusKey } from '@/lib/review-status'
+import type { Article, Course, Publication, Session, User } from '@/payload-types'
+
+type DocOf = { articles: Article; courses: Course; publications: Publication }
+
+export type ReviewedRead<C extends ReviewedCollection = ReviewedCollection> = {
+  main: DocOf[C]
+  /** The latest copy, as `statusInputOf` expects it: its `version` object with `id` set to the parent id. */
+  latest: DocOf[C]
+  latestVersionId: number
+  key: StatusKey
+  /** When the latest copy was last saved: what a decision names as the copy it saw. */
+  updatedAt: string
+  /** The course's sessions; none for another collection. */
+  sessions: Session[]
+}
+
+/**
+ * A reviewed document for a reader who may see its latest copy (a current
+ * owner or an admin), else null. Every read runs in one snapshot, so the
+ * access check, the rows and the status key describe one state.
+ *
+ * `main` and `latest` are read in `locale` for display. The key compares every
+ * locale, so an edit made in the other language still reads as unsent.
+ */
+export const readDocument = async <C extends ReviewedCollection>(
+  payload: Payload,
+  user: User,
+  target: { collection: C; id: number },
+  locale: Locale,
+): Promise<ReviewedRead<C> | null> => {
+  const { id } = target
+  const collection: ReviewedCollection = target.collection
+  return inSnapshot(payload, async (req) => {
+    const shown = { req, depth: 2, locale, fallbackLocale: otherLocale(locale) } as const
+    const version = await readableLatestVersion(payload, collection, id, user, shown)
+    if (!version) return null
+    const gated = { user, overrideAccess: false, req } as const
+    const main = await payload.findByID({
+      collection,
+      id,
+      draft: false,
+      joins: false as never,
+      disableErrors: true,
+      ...shown,
+      ...gated,
+    })
+    if (!main) return null
+
+    const everyLocale = { ...gated, depth: 0, locale: 'all' } as const
+    const mainAll = await payload.findByID({
+      collection,
+      id,
+      draft: false,
+      joins: false as never,
+      disableErrors: true,
+      ...everyLocale,
+    })
+    const versionAll = await readableLatestVersion(payload, collection, id, user, {
+      req,
+      depth: 0,
+      locale: 'all',
+    })
+    if (!mainAll || !versionAll) return null
+
+    const parent = (row: { version: object }) => ({ ...row.version, id }) as unknown as ReviewedDoc
+    const key = statusOf(
+      statusInputOf({
+        collection,
+        main: mainAll as unknown as ReviewedDoc,
+        latest: parent(versionAll),
+        read: 'full',
+      }),
+    )
+    const sessions =
+      collection === 'courses'
+        ? ((await getCourseSessions(payload, [id], { locale, reader: user, req })).get(id) ?? [])
+        : []
+    return {
+      main: main as unknown as DocOf[C],
+      latest: parent(version) as unknown as DocOf[C],
+      latestVersionId: Number(version.id),
+      key,
+      updatedAt: version.updatedAt,
+      sessions,
+    }
+  })
+}
