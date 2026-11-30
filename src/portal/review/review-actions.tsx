@@ -8,11 +8,13 @@ import { Select } from '@/components/arc/select/select'
 import { Textarea } from '@/components/arc/textarea/textarea'
 import { useRouter } from '@/i18n/navigation'
 import type { ReviewRequest, Tier } from '@/lib/review'
+import { reviewPath } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { announce } from '@/portal/feedback/announce'
 import { usePending, usePendingItem, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
+  draftId,
   draftOf,
   refusalOf,
   HEADING_FOCUS,
@@ -75,12 +77,21 @@ const TIERS = ['community', 'public'] as const
  * hands the decision to the pending provider, which waits out the undo window
  * and sends it to `/api/{collection}/{id}/review`. Nothing else sends it.
  */
-export function ReviewActions({
+export function ReviewActions(props: {
+  pane: ReviewActionsPane
+  /** Every row of the list, oldest first: where focus goes after a decision. */
+  rows: { key: string; path: string }[]
+}): React.JSX.Element | null {
+  // A new copy of the document is a new form: its start and its draft come from that copy.
+  const { pane } = props
+  return <Decision key={draftId(reviewKey(pane.collection, pane.id), pane.updatedAt)} {...props} />
+}
+
+function Decision({
   pane,
   rows,
 }: {
   pane: ReviewActionsPane
-  /** Every row of the list, oldest first: where focus goes after a decision. */
   rows: { key: string; path: string }[]
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.review')
@@ -92,32 +103,44 @@ export function ReviewActions({
   const pending = usePending()
   const { collection } = pane
   const key = reviewKey(collection, pane.id)
+  const id = draftId(key, pane.updatedAt)
   const own = usePendingItem(key)
   const refusal = useSyncExternalStore(
     subscribeRefusals,
-    () => refusalOf(key),
+    () => refusalOf(key, pane.updatedAt),
     () => null,
   )
-  const [initial] = useState(() => draftOf(key))
+  const [initial] = useState(() => draftOf(id))
   const [note, setNote] = useState(initial?.note ?? '')
-  const [tier, setTier] = useState(initial?.tier ?? tierOf(pane))
-  const [cycle, setCycle] = useState(
-    initial?.cycle ?? (pane.live?.cycle ? String(pane.live.cycle) : ''),
-  )
+  // What the admin chose; undefined is untouched, and then the select reads its start from this copy.
+  const [chosenTier, setTier] = useState(initial?.tier)
+  const [chosenCycle, setCycle] = useState(initial?.cycle)
+  const tier = chosenTier ?? tierOf(pane)
+  const cycle = chosenCycle ?? (pane.live?.cycle ? String(pane.live.cycle) : '')
   const [gaps, setGaps] = useState<{ note: boolean; cycle: boolean }>({ note: false, cycle: false })
-  const bar = useRef<HTMLElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const noteField = useRef<HTMLTextAreaElement>(null)
   const cycleField = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => saveDraft(key, { note, tier, cycle }), [key, note, tier, cycle])
+  useEffect(
+    () => saveDraft(id, { note, tier: chosenTier, cycle: chosenCycle }),
+    [id, note, chosenTier, chosenCycle],
+  )
 
-  const cycleError = gaps.cycle || refusal === 'cycle'
-  const noteError = gaps.note || refusal === 'note'
+  // The server names the field it refused. A cycle with no registration is the cycle's problem: it shows under Cycle.
+  const refusedCycle = refusal?.field === 'cycle' || refusal?.field.startsWith('registration')
+  const cycleError = gaps.cycle || refusedCycle
+  const noteError = gaps.note || refusal?.field === 'note'
+  const cycleMessage = gaps.cycle
+    ? t('errors.cycle')
+    : refusal?.field === 'registration.mode'
+      ? t('errors.registration')
+      : (refusal?.message ?? t('errors.cycle'))
   // A refusal names its field: focus goes there once, as it does for a gap found on press.
   useEffect(() => {
-    if (refusal === 'cycle') cycleField.current?.focus()
-    else if (refusal === 'note') noteField.current?.focus()
-  }, [refusal])
+    if (refusedCycle) cycleField.current?.focus()
+    else if (refusal?.field === 'note') noteField.current?.focus()
+  }, [refusal, refusedCycle])
   useEffect(() => {
     if (cycleError) cycleField.current?.setAttribute('aria-invalid', 'true')
     else cycleField.current?.removeAttribute('aria-invalid')
@@ -125,7 +148,7 @@ export function ReviewActions({
 
   const showing = pane.waitsOnAdmin && !(own && own.state !== 'undone')
 
-  // The page keeps the last row and focused fields clear of this bar when it sticks to the screen edge.
+  // On a phone the page keeps the last row and focused fields clear of this bar, which sticks to the screen edge.
   useLayoutEffect(() => {
     const node = bar.current
     if (!node) return
@@ -152,12 +175,13 @@ export function ReviewActions({
   }
 
   const isCourse = collection === 'courses'
-  const buttons = BUTTONS[pane.asked === 'removal' ? 'removal' : 'changes']
-
-  const labelOf = (move: MoveId) =>
-    move === 'approve' && pane.newFellows.length > 0
+  const removal = pane.asked === 'removal'
+  const buttons = BUTTONS[removal ? 'removal' : 'changes']
+  // The fellows an approval makes are said in text that wraps, and the button points to it.
+  const fellowsLine =
+    !removal && pane.newFellows.length > 0
       ? t('actions.approveFellows', { names: format.list(pane.newFellows) })
-      : t(`actions.${move}`)
+      : null
 
   const press = (move: MoveId) => {
     const { to, note: needsNote, line } = MOVES[move]
@@ -178,7 +202,7 @@ export function ReviewActions({
       key,
       label: pane.title,
       toastLine: (n) => tPending(line as 'approving', { n }),
-      focus: () => requestFocus(key),
+      focus: () => requestFocus(key, reviewPath(collection, pane.id)),
       request: {
         url: `/api/${collection}/${pane.id}/review`,
         body: {
@@ -195,10 +219,10 @@ export function ReviewActions({
     const others = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))]
     const nextRow = others.find((row) => !pending.getView(row.key))
     if (nextRow) {
-      requestFocus(nextRow.key)
+      requestFocus(nextRow.key, nextRow.path)
       router.push(nextRow.path)
     } else {
-      requestFocus(HEADING_FOCUS)
+      requestFocus(HEADING_FOCUS, '/spaces/review')
       router.push('/spaces/review')
     }
     // The toast is up now; its own reading comes first, then how many rows are left.
@@ -209,76 +233,82 @@ export function ReviewActions({
   }
 
   return (
-    <section
-      ref={bar}
-      className={styles.actions}
-      aria-label={t('actions.label')}
-      data-review-actions
-    >
-      <div className={styles.fields}>
-        {collection === 'articles' && (
-          <Select
-            label={t('actions.publishAs')}
-            value={tier}
-            onValueChange={(value) => setTier(value as 'community' | 'public')}
-            options={TIERS.map((value) => ({ value, label: tTier(value) }))}
-          />
-        )}
-        {isCourse && (
-          <>
+    <>
+      <div className={styles.fields} data-review-fields>
+        {!removal && (collection === 'articles' || isCourse) && (
+          <div className={styles.selects}>
+            {isCourse && (
+              <Select
+                ref={cycleField}
+                label={t('actions.cycle')}
+                placeholder={t('actions.cyclePlaceholder')}
+                value={cycle}
+                onValueChange={(value) => {
+                  setCycle(value)
+                  setGaps((was) => ({ ...was, cycle: false }))
+                  setRefusal(key, null)
+                }}
+                description={cycleError ? cycleMessage : undefined}
+                options={pane.cycles.map(({ id: cycleId, title }) => ({
+                  value: String(cycleId),
+                  label: title,
+                }))}
+              />
+            )}
             <Select
-              ref={cycleField}
-              label={t('actions.cycle')}
-              placeholder={t('actions.cyclePlaceholder')}
-              value={cycle}
-              onValueChange={(value) => {
-                setCycle(value)
-                setGaps((was) => ({ ...was, cycle: false }))
-                setRefusal(key, null)
-              }}
-              description={cycleError ? t('errors.cycle') : undefined}
-              options={pane.cycles.map(({ id, title }) => ({ value: String(id), label: title }))}
-            />
-            <Select
-              label={t('actions.tier')}
+              label={isCourse ? t('actions.tier') : t('actions.publishAs')}
               value={tier}
               onValueChange={(value) => setTier(value as 'community' | 'public')}
               options={TIERS.map((value) => ({ value, label: tTier(value) }))}
             />
-          </>
+          </div>
         )}
         <Textarea
           ref={noteField}
           label={t('actions.note')}
-          description={pane.asked === 'removal' ? t('actions.noteHintKeep') : t('actions.noteHint')}
+          description={removal ? t('actions.noteHintKeep') : t('actions.noteHint')}
           error={noteError ? t('errors.note') : undefined}
           rows={2}
           value={note}
           onChange={(event) => {
             setNote(event.target.value)
             setGaps((was) => ({ ...was, note: false }))
-            if (refusal === 'note') setRefusal(key, null)
+            if (refusal?.field === 'note') setRefusal(key, null)
           }}
         />
+        {fellowsLine && (
+          <p id={`${id}-fellows`} className={styles.fellows}>
+            {fellowsLine}
+          </p>
+        )}
+        {refusal && refusal.field !== 'note' && !refusedCycle && (
+          <p role="alert" className={styles.refusal}>
+            {refusal.message
+              ? t('errors.serverWhy', { reason: refusal.message })
+              : t('errors.server')}
+          </p>
+        )}
       </div>
-      {refusal && refusal !== 'note' && refusal !== 'cycle' && (
-        <p role="alert" className={styles.refusal}>
-          {t('errors.server')}
-        </p>
-      )}
-      <div className={styles.buttons}>
+      <div
+        ref={bar}
+        className={styles.actions}
+        role="group"
+        aria-label={t('actions.label')}
+        data-review-actions
+      >
         {buttons.map((move, index) => (
           <Button
             key={move}
             type="button"
             variant={index === 0 ? 'primary' : 'secondary'}
             data-review-move={move}
+            aria-describedby={move === 'approve' && fellowsLine ? `${id}-fellows` : undefined}
             onClick={() => press(move)}
           >
-            {labelOf(move)}
+            {t(`actions.${move}`)}
           </Button>
         ))}
       </div>
-    </section>
+    </>
   )
 }

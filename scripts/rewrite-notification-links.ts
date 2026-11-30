@@ -81,7 +81,14 @@ const waitsOnAdmin = async (
  */
 export const rewriteNotificationLinks = async (
   payload: Payload,
-  { apply }: { apply: boolean },
+  {
+    apply,
+    ids,
+  }: {
+    apply: boolean
+    /** Only these notifications. The command line never sets it; a test does, so it leaves other rows alone. */
+    ids?: readonly number[]
+  },
 ): Promise<RewriteResult> => {
   const result: RewriteResult = {
     scanned: 0,
@@ -113,7 +120,13 @@ export const rewriteNotificationLinks = async (
   for (;;) {
     const { docs } = await payload.find({
       collection: 'notifications',
-      where: { and: [{ link: { like: '/admin/' } }, { id: { greater_than: after } }] },
+      where: {
+        and: [
+          { link: { like: '/admin/' } },
+          { id: { greater_than: after } },
+          ...(ids ? [{ id: { in: [...ids] } }] : []),
+        ],
+      },
       sort: 'id',
       limit: PAGE,
       pagination: false,

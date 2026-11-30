@@ -18,9 +18,13 @@ const doc = (fields: Record<string, unknown>) =>
   ({ id: 1, updatedAt: '2036-01-01T00:00:00.000Z', ...fields }) satisfies ReviewedDoc
 
 const names = new Map([
-  [1, 'Ann'],
-  [2, 'Bo'],
-  [3, 'Cy'],
+  ['people:1', 'Ann'],
+  ['people:2', 'Bo'],
+  ['people:3', 'Cy'],
+  ['articles:7', 'Seven'],
+  ['articles:8', 'Eight'],
+  ['media:42', 'A red door'],
+  ['media:57', 'A blue door'],
 ])
 
 const changesOf = (result: ReturnType<typeof reviewDiff>) => {
@@ -40,6 +44,26 @@ describe('reviewDiff', () => {
   it('reports a plain text field with no locale', () => {
     expect(
       changesOf(
+        reviewDiff('courses', doc({ language_note: 'Old' }), doc({ language_note: 'New' }), names),
+      ),
+    ).toEqual([{ field: 'language_note', locale: null, kind: 'text', before: 'Old', after: 'New' }])
+  })
+
+  it('gives a select its stored values, so the page can write the labels', () => {
+    expect(
+      changesOf(
+        reviewDiff(
+          'courses',
+          doc({ course_type: 'THEMATIC', location: ['OFFLINE'] }),
+          doc({ course_type: 'THEMATIC', location: ['OFFLINE', 'ONLINE'] }),
+          names,
+        ),
+      ),
+    ).toEqual([
+      { field: 'location', kind: 'options', before: ['OFFLINE'], after: ['OFFLINE', 'ONLINE'] },
+    ])
+    expect(
+      changesOf(
         reviewDiff(
           'articles',
           doc({ requested_tier: 'community' }),
@@ -48,8 +72,85 @@ describe('reviewDiff', () => {
         ),
       ),
     ).toEqual([
-      { field: 'requested_tier', locale: null, kind: 'text', before: 'community', after: 'public' },
+      { field: 'requested_tier', kind: 'options', before: ['community'], after: ['public'] },
     ])
+  })
+
+  it('names related articles, the cover image and the tags instead of showing ids', () => {
+    expect(
+      changesOf(
+        reviewDiff(
+          'articles',
+          doc({
+            related_articles: [7],
+            cover_image: 42,
+            tags: [{ id: 'a', tag: 'love' }],
+          }),
+          doc({
+            related_articles: [7, { id: 8 }],
+            cover_image: { id: 57 },
+            tags: [
+              { id: 'a', tag: 'love' },
+              { id: 'b', tag: 'rain' },
+            ],
+          }),
+          names,
+        ),
+      ),
+    ).toEqual([
+      { field: 'cover_image', kind: 'list', added: ['A blue door'], removed: ['A red door'] },
+      { field: 'tags', kind: 'list', added: ['rain'], removed: [] },
+      { field: 'related_articles', kind: 'list', added: ['Eight'], removed: [] },
+    ])
+  })
+
+  it('says so when only the formatting or a link differs', () => {
+    const body = (marks: { format?: number; url?: string }) => ({
+      root: {
+        type: 'root',
+        children: [
+          {
+            type: 'paragraph',
+            children: [
+              { type: 'text', text: 'Read ', format: marks.format ?? 0 },
+              {
+                type: 'link',
+                fields: { url: marks.url ?? 'https://a.test' },
+                children: [{ type: 'text', text: 'this' }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+    expect(
+      changesOf(
+        reviewDiff('articles', doc({ body: body({}) }), doc({ body: body({ format: 1 }) }), names),
+      ),
+    ).toEqual([{ field: 'body', locale: null, kind: 'formatting' }])
+    expect(
+      changesOf(
+        reviewDiff(
+          'articles',
+          doc({ body: body({}) }),
+          doc({ body: body({ url: 'https://b.test' }) }),
+          names,
+        ),
+      ),
+    ).toEqual([{ field: 'body', locale: null, kind: 'formatting' }])
+  })
+
+  it('shows a block that differs only in its fields', () => {
+    const body = (label: string) => ({
+      root: {
+        type: 'root',
+        children: [{ type: 'block', fields: { id: 'x', label } }],
+      },
+    })
+    const [change] = changesOf(
+      reviewDiff('articles', doc({ body: body('One') }), doc({ body: body('Two') }), names),
+    )
+    expect(change).toMatchObject({ field: 'body', kind: 'richText' })
   })
 
   it('treats an empty string and a missing value as the same', () => {
@@ -124,7 +225,7 @@ describe('reviewDiff', () => {
     const base = doc({ fellows: [1, 2] })
     const next = doc({ fellows: [2, { id: 3 }] })
     expect(changesOf(reviewDiff('courses', base, next, names))).toEqual([
-      { field: 'fellows', kind: 'people', added: ['Cy'], removed: ['Ann'] },
+      { field: 'fellows', kind: 'list', added: ['Cy'], removed: ['Ann'] },
     ])
   })
 

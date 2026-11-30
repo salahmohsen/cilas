@@ -35,6 +35,16 @@ export function ReviewDiffView({ diff }: { diff: ReviewDiff }): React.JSX.Elemen
         })
       : field
   }
+  /** The labels of a select's values on one line; a value with no label shows as stored. */
+  const joined = (field: string, values: string[]) => {
+    const labels = values.map((value) => {
+      const key = `document.option.${field}.${value}`
+      return t.has(key as 'document.option.kind.other')
+        ? t(key as 'document.option.kind.other')
+        : value
+    })
+    return labels.length > 0 ? [labels.join(', ')] : []
+  }
   const removed = (lines: string[]) =>
     lines.length > 0 && (
       <del className={styles.removed}>
@@ -76,11 +86,20 @@ export function ReviewDiffView({ diff }: { diff: ReviewDiff }): React.JSX.Elemen
                     {added(change.after === null ? [] : [change.after])}
                   </>
                 )}
-                {change.kind === 'people' && (
+                {change.kind === 'list' && (
                   <>
                     {removed(change.removed)}
                     {added(change.added)}
                   </>
+                )}
+                {change.kind === 'options' && (
+                  <>
+                    {removed(joined(change.field, change.before))}
+                    {added(joined(change.field, change.after))}
+                  </>
+                )}
+                {change.kind === 'formatting' && (
+                  <p className={styles.empty}>{t('review.changes.formatting')}</p>
                 )}
                 {change.kind === 'richText' &&
                   change.hunks.map((hunk, at) => (

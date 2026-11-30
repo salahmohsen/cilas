@@ -2026,7 +2026,8 @@
         "tags": "{n, plural, one {{n, number, digits} tag} other {{n, number, digits} tags}}",
         "sessions": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
         "startsOn": "Starts {date}",
-        "languages": "In {languages}"
+        "languages": "In {languages}",
+        "titleIn": "Title in {languages}"
       },
       "changes": {
         "title": "What changed",
@@ -2034,7 +2035,8 @@
         "pruned": "The earlier version is no longer stored.",
         "removed": "Removed",
         "added": "Added",
-        "withLocale": "{field} ({language})"
+        "withLocale": "{field} ({language})",
+        "formatting": "Formatting or links changed."
       },
       "readFull": {
         "articles": "Read the full article",
@@ -2060,7 +2062,7 @@
         "cyclePlaceholder": "Choose a cycle",
         "tier": "Tier",
         "approve": "Approve and publish",
-        "approveFellows": "Approve and publish. Makes {names} fellows.",
+        "approveFellows": "Approving makes {names} fellows.",
         "changes": "Ask for changes",
         "decline": "Decline",
         "remove": "Remove from the site",
@@ -2069,7 +2071,9 @@
       "errors": {
         "note": "Write a note for the owner.",
         "cycle": "Choose a cycle.",
-        "server": "The server did not accept this decision."
+        "server": "The server did not accept this decision.",
+        "serverWhy": "The server did not accept this decision: {reason}",
+        "registration": "Set up registration on this cycle before publishing."
       }
     },
     "banner": {

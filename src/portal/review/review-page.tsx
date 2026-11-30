@@ -10,20 +10,17 @@ import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
-import { REVIEWED } from '@/lib/reviewed-collections'
-import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { isReviewedCollection, reviewPath } from '@/lib/reviewed-collections'
 import { PortalEmptyState } from '@/portal/feedback/empty-state'
 
 import { HeadingFocus } from './heading-focus'
 import { reviewPane } from './pane-data'
-import { reviewKey, reviewPath } from './review-key'
+import { reviewKey } from './review-key'
 import { ReviewLayout } from './review-layout'
 import { ReviewList } from './review-list'
 import { ReviewPaneView } from './review-pane'
 import { reviewRows } from './review-rows'
 import styles from './review.module.css'
-
-const COLLECTIONS: readonly string[] = REVIEWED.map(({ collection }) => collection)
 
 export const reviewMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('Portal.review')
@@ -46,17 +43,16 @@ export async function ReviewPage({
 }): Promise<React.JSX.Element> {
   const user = await currentReader()
   if (!user || !isAdminUser(user)) notFound()
-  const picked = target && {
-    collection: target.collection as ReviewedCollection,
-    id: recordIdOf(target.id),
-  }
-  if (target && (!COLLECTIONS.includes(target.collection) || picked?.id === null)) notFound()
+  const pickedId = target ? recordIdOf(target.id) : null
+  if (target && (!isReviewedCollection(target.collection) || pickedId === null)) notFound()
+  const picked =
+    target && isReviewedCollection(target.collection) && pickedId !== null
+      ? { collection: target.collection, id: pickedId }
+      : null
   const [t, payload] = await Promise.all([getTranslations('Portal.review'), getPayload({ config })])
   const rows = await reviewRows(payload, user, locale)
   const oldest = rows[0]
-  const shown = picked
-    ? { collection: picked.collection, id: picked.id as number }
-    : oldest && { collection: oldest.collection, id: oldest.id }
+  const shown = picked ?? (oldest && { collection: oldest.collection, id: oldest.id })
   const pane = shown ? await reviewPane(payload, user, shown, locale) : null
   if (target && !pane) notFound()
   const selected = shown ? reviewKey(shown.collection, shown.id) : null

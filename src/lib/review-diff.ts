@@ -2,9 +2,10 @@ import { diffArrays } from 'diff'
 
 import { routing, type Locale } from '@/i18n/routing'
 
-import { relId } from './relation'
+import { relId, relIds } from './relation'
 import type { ReviewState } from './review'
-import { REVIEWED_FIELDS, type ReviewedCollection } from './reviewed-fields'
+import { OWNER_FIELD } from './reviewed-collections'
+import { OPTION_FIELDS, REVIEWED_FIELDS, type ReviewedCollection } from './reviewed-fields'
 import { fingerprint, type ReviewedDoc } from './review-status'
 
 export type FieldChange =
@@ -21,7 +22,12 @@ export type FieldChange =
       kind: 'richText'
       hunks: { removed: string[]; added: string[] }[]
     }
-  | { field: string; kind: 'people'; added: string[]; removed: string[] }
+  /** A list of names or titles: people, related documents, tags. */
+  | { field: string; kind: 'list'; added: string[]; removed: string[] }
+  /** A select field: the stored values; the view writes their labels. */
+  | { field: string; kind: 'options'; before: string[]; after: string[] }
+  /** Only formatting or links differ: the text is the same. */
+  | { field: string; locale: Locale | null; kind: 'formatting' }
 
 /**
  * `changes`: the compared fields that differ (empty when nothing does).
@@ -40,12 +46,44 @@ const RICH_TEXT: Record<ReviewedCollection, readonly string[]> = {
   publications: ['intro'],
 }
 
-/** Fields whose value is a list of people, shown as names. */
-const PEOPLE: Record<ReviewedCollection, readonly string[]> = {
-  articles: ['authors'],
-  courses: ['fellows'],
-  publications: ['editors'],
+/** The documents a relation field points at; their titles come from `labels`. */
+export type LabelTarget = 'people' | 'articles' | 'media'
+
+/** Fields whose value is a list of documents, shown as names or titles. The owners are one of them. */
+export const RELATED: Record<ReviewedCollection, Record<string, LabelTarget>> = {
+  articles: {
+    [OWNER_FIELD.articles]: 'people',
+    related_articles: 'articles',
+    cover_image: 'media',
+  },
+  courses: { [OWNER_FIELD.courses]: 'people', cover_image: 'media' },
+  publications: {
+    [OWNER_FIELD.publications]: 'people',
+    articles: 'articles',
+    cover_image: 'media',
+  },
 }
+
+/** The key of a document in the `labels` map of `reviewDiff`. */
+export const labelKey = (target: LabelTarget, id: number) => `${target}:${id}`
+
+/** The tags of an article: rows with one `tag` text each. */
+const tagsOf = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : []).flatMap((row) =>
+    isPlainObject(row) && typeof row.tag === 'string' && row.tag.trim() ? [row.tag.trim()] : [],
+  )
+
+/** A list's change: what only the new copy has, and what only the old one had. */
+const listChange = (field: string, before: string[], after: string[]): FieldChange | null => {
+  const added = after.filter((item) => !before.includes(item))
+  const removed = before.filter((item) => !after.includes(item))
+  return added.length > 0 || removed.length > 0 ? { field, kind: 'list', added, removed } : null
+}
+
+const valuesOf = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).flatMap((item) =>
+    typeof item === 'string' && item !== '' ? [item] : [],
+  )
 
 /**
  * Which copy a decision is read against (spec D9). A live document is read
@@ -91,11 +129,12 @@ const textOfNode = (node: unknown): string => {
   if (node.type === 'linebreak') return '\n'
   const children = Array.isArray(node.children) ? node.children : []
   if (children.length === 0) {
-    // A block with no text (an upload, a video) still counts as a change.
+    // A block with no text (an upload, a video, a mention) still counts as a change: its value
+    // and its fields say which one it is.
+    if (typeof node.type !== 'string' || node.type === 'paragraph') return ''
     const value = relId(node.value as never)
-    return typeof node.type === 'string' && node.type !== 'paragraph'
-      ? `[${node.type}${value === undefined || value === null ? '' : ` ${value}`}]`
-      : ''
+    const fields = node.fields === undefined ? '' : fingerprint(node.fields)
+    return `[${[node.type, value == null ? '' : String(value), fields === '' || fields === '{}' ? '' : fields].filter(Boolean).join(' ')}]`
   }
   const stacked =
     STACKS.has(String(node.type)) ||
@@ -131,36 +170,45 @@ const textOf = (value: unknown): string | null => {
   return fingerprint(value)
 }
 
-const idsOf = (value: unknown): number[] =>
-  (Array.isArray(value) ? value : []).flatMap((person) => {
-    const id = relId(person as never)
-    return typeof id === 'number' ? [id] : []
-  })
-
 /**
  * The reviewed fields that differ between `base` and `submitted`, both read
  * with `locale: 'all'`. A field differs by the same rule `hasUnsentEdits` uses
  * (no Lexical node ids, no empty values). A null `base` is a copy that is
- * gone (`pruned`). `names` maps a person id to the name shown.
+ * gone (`pruned`). `labels` maps a related document (`labelKey`) to the name or title shown.
  */
 export const reviewDiff = (
   collection: ReviewedCollection,
   base: ReviewedDoc | null,
   submitted: ReviewedDoc,
-  names: Map<number, string>,
+  labels: ReadonlyMap<string, string>,
 ): ReviewDiff => {
   if (!base) return { kind: 'pruned' }
   const changes: FieldChange[] = []
   for (const field of REVIEWED_FIELDS[collection]) {
     if (fingerprint(base[field]) === fingerprint(submitted[field])) continue
-    if (PEOPLE[collection].includes(field)) {
-      const before = idsOf(base[field])
-      const after = idsOf(submitted[field])
-      const nameOf = (id: number) => names.get(id) ?? `#${id}`
-      const added = after.filter((id) => !before.includes(id)).map(nameOf)
-      const removed = before.filter((id) => !after.includes(id)).map(nameOf)
-      if (added.length > 0 || removed.length > 0)
-        changes.push({ field, kind: 'people', added, removed })
+    const target = RELATED[collection][field]
+    if (target) {
+      const nameOf = (id: number) => labels.get(labelKey(target, id)) ?? `#${id}`
+      const change = listChange(
+        field,
+        relIds(base[field]).map(nameOf),
+        relIds(submitted[field]).map(nameOf),
+      )
+      if (change) changes.push(change)
+      continue
+    }
+    if (field === 'tags') {
+      const change = listChange(field, tagsOf(base[field]), tagsOf(submitted[field]))
+      if (change) changes.push(change)
+      continue
+    }
+    if (OPTION_FIELDS.has(field)) {
+      changes.push({
+        field,
+        kind: 'options',
+        before: valuesOf(base[field]),
+        after: valuesOf(submitted[field]),
+      })
       continue
     }
     const locales = new Map(perLocale(base[field]))
@@ -186,7 +234,9 @@ const pushChange = (
   if (fingerprint(before) === fingerprint(after)) return
   if (RICH_TEXT[collection].includes(field)) {
     const hunks = hunksOf(blocksOf(before), blocksOf(after))
+    // The text is the same but the copies differ: a bold word, a link address.
     if (hunks.length > 0) changes.push({ field, locale, kind: 'richText', hunks })
+    else changes.push({ field, locale, kind: 'formatting' })
     return
   }
   const [was, now] = [textOf(before), textOf(after)]

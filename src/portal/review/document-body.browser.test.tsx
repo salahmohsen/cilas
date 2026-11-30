@@ -73,6 +73,44 @@ describe('DocumentBody', () => {
     expect(document.activeElement).toBe(hidden)
   })
 
+  it('a link that was inert before the clamp stays inert after Show more', async () => {
+    const view = render(
+      <BodyClamp showMore="Show more" showLess="Show less">
+        <div style={{ blockSize: 900 }} />
+        <a href="#end" data-off inert>
+          Off already
+        </a>
+        <a href="#end" data-hidden>
+          Far below
+        </a>
+      </BodyClamp>,
+    )
+    const off = view.container.querySelector<HTMLElement>('[data-off]')!
+    const hidden = view.container.querySelector<HTMLElement>('[data-hidden]')!
+    const button = await view.findByRole('button', { name: 'Show more' })
+    await expect.poll(() => hidden.inert).toBe(true)
+    fireEvent.click(button)
+    await expect.poll(() => hidden.inert).toBe(false)
+    expect(off.inert).toBe(true)
+  })
+
+  it('a link that moves across the clip edge with no change of size is found', async () => {
+    const view = render(
+      <BodyClamp showMore="Show more" showLess="Show less">
+        <div style={{ blockSize: 900 }} />
+        <a href="#top" data-moves style={{ position: 'relative', insetBlockStart: 0 }}>
+          Moves
+        </a>
+      </BodyClamp>,
+    )
+    const moves = view.container.querySelector<HTMLElement>('[data-moves]')!
+    await expect.poll(() => moves.inert).toBe(true)
+    moves.style.insetBlockStart = '-800px'
+    await expect.poll(() => moves.inert).toBe(false)
+    moves.style.insetBlockStart = '0px'
+    await expect.poll(() => moves.inert).toBe(true)
+  })
+
   it('a body shorter than the clamp has no button', async () => {
     const view = render(
       <BodyClamp showMore="Show more" showLess="Show less">

@@ -1,19 +1,41 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { useRouter } from '@/i18n/navigation'
 import { PendingRing } from '@/portal/pending/pending-ring'
 import { usePendingStore, usePendingItem } from '@/portal/pending/pending-provider'
 
-import { clearDraft, focusToken, requestFocus, setRefusal, takeFocus } from './review-drafts'
+import { landFocus, requestFocus, setRefusal, takeFocus, type Refusal } from './review-drafts'
 import styles from './review.module.css'
 
 /** Rows undone in one commit (Undo all) select one pane: the first decided. */
-type Undone = { key: string; path: string; field: string | null; push: (path: string) => void }
+type Undone = {
+  key: string
+  path: string
+  refusal: Refusal | null
+  push: (path: string) => void
+}
 let undone: Undone[] = []
+
+/** What a refused decision said, kept with the copy it was about. */
+const refusalFrom = (
+  status: number | undefined,
+  result: unknown,
+  body: unknown,
+): Refusal | null => {
+  if (status !== 400) return null
+  const said =
+    typeof result === 'object' && result !== null ? (result as Record<string, unknown>) : {}
+  const sent = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+  return {
+    field: typeof said.field === 'string' ? said.field : 'to',
+    message: typeof said.error === 'string' ? said.error : null,
+    updatedAt: typeof sent.updatedAt === 'string' ? sent.updatedAt : null,
+  }
+}
 
 /**
  * One row of the To review list. A row with no decision is its children. A row
@@ -42,10 +64,7 @@ export function PendingRow({
   const router = useRouter()
   const [, tick] = useState(0)
   const state = view?.state
-  const refusalField =
-    view?.result && typeof view.result === 'object' && 'field' in view.result
-      ? String((view.result as { field: unknown }).field)
-      : null
+  const row = useRef<HTMLLIElement>(null)
 
   // The line counts down on its own: the ring has the live count for the eye, this is the text.
   useEffect(() => {
@@ -59,21 +78,27 @@ export function PendingRow({
     return () => store.clock.clearTimeout(id)
   }, [state, store])
 
+  // Each render asks: a route change that mounts the page again drops the focus that landed first.
   useEffect(() => {
-    if (takeFocus(itemKey)) focusToken(itemKey)
+    if (takeFocus(itemKey)) landFocus(itemKey)
   })
 
+  // The row of the open pane is in view in the list, however far down it is.
   useEffect(() => {
-    if (state === 'sent') {
-      clearDraft(itemKey)
-      router.refresh()
-    }
+    if (selected) row.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selected])
+
+  useEffect(() => {
+    if (state === 'sent') router.refresh()
     if (state !== 'undone') return
-    const status = view?.status
     undone.push({
       key: itemKey,
       path,
-      field: status === 400 ? (refusalField ?? 'to') : null,
+      refusal: refusalFrom(
+        view?.status,
+        view?.result,
+        store.getSnapshot().get(itemKey)?.request.body,
+      ),
       push: (to) => router.push(to),
     })
     queueMicrotask(() => {
@@ -82,13 +107,13 @@ export function PendingRow({
       if (batch.length === 0) return
       const order = [...store.getSnapshot().keys()]
       batch.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
-      for (const { key, field } of batch) {
-        setRefusal(key, field)
+      for (const { key, refusal } of batch) {
+        setRefusal(key, refusal)
         store.dismiss(key)
       }
       const [first] = batch
       // The first decided row comes back selected, and takes focus when its pane shows.
-      requestFocus(first!.key)
+      requestFocus(first!.key, first!.path)
       first!.push(first!.path)
     })
     // The view changes only when the item does.
@@ -113,6 +138,7 @@ export function PendingRow({
 
   return (
     <li
+      ref={row}
       className={styles.row}
       aria-busy={line ? true : undefined}
       data-selected={selected || undefined}

@@ -42,6 +42,7 @@ const linkOf = async (id: number) =>
   ).link
 
 const rows = {} as Record<string, number>
+const mine = () => ({ ids: Object.values(rows) })
 
 beforeAll(async () => {
   payload = await getPayload({ config })
@@ -83,19 +84,17 @@ describe('review-events: link script', () => {
   it('a dry run changes nothing and counts', async () => {
     const before = await Promise.all(Object.values(rows).map(linkOf))
 
-    const result = await rewriteNotificationLinks(payload, { apply: false })
+    const result = await rewriteNotificationLinks(payload, { apply: false, ...mine() })
 
     expect(await Promise.all(Object.values(rows).map(linkOf))).toEqual(before)
-    expect(result.scanned).toBeGreaterThanOrEqual(Object.keys(rows).length)
-    expect(result.changed).toBeGreaterThanOrEqual(3)
-    expect(result.skipped.users).toBeGreaterThanOrEqual(1)
-    expect(result.skipped.gone).toBeGreaterThanOrEqual(1)
-    expect(result.skipped.same).toBeGreaterThanOrEqual(2)
+    expect(result.scanned).toBe(Object.keys(rows).length)
+    expect(result.changed).toBe(3)
+    expect(result.skipped).toEqual({ users: 1, gone: 1, same: 2 })
     expect(result.samples.length).toBeLessThanOrEqual(10)
   })
 
   it("apply rewrites an owner's article link to /spaces/articles/{id} and a waiting admin link to /spaces/review/...", async () => {
-    await rewriteNotificationLinks(payload, { apply: true })
+    await rewriteNotificationLinks(payload, { apply: true, ...mine() })
 
     expect(await linkOf(rows.ownerPublished!)).toBe(`/spaces/articles/${published}`)
     expect(await linkOf(rows.ownerWaiting!)).toBe(`/spaces/articles/${submitted}`)
@@ -104,14 +103,17 @@ describe('review-events: link script', () => {
   })
 
   it('users links and gone documents are skipped', async () => {
+    await rewriteNotificationLinks(payload, { apply: true, ...mine() })
     expect(await linkOf(rows.users!)).toBe(`/admin/collections/users/${owner}`)
     expect(await linkOf(rows.gone!)).toBe(`/admin/collections/articles/${GONE}`)
     expect(await linkOf(rows.applicants!)).toBe('/admin/applicants?application=4')
   })
 
   it('a second run changes none of these rows again', async () => {
+    await rewriteNotificationLinks(payload, { apply: true, ...mine() })
     const before = await Promise.all(Object.values(rows).map(linkOf))
-    await rewriteNotificationLinks(payload, { apply: true })
+    const again = await rewriteNotificationLinks(payload, { apply: true, ...mine() })
+    expect(again.changed).toBe(0)
     expect(await Promise.all(Object.values(rows).map(linkOf))).toEqual(before)
   })
 })

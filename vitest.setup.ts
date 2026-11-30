@@ -20,6 +20,10 @@ if (!isolatedSearchDB && !process.env.DATABASE_URL?.includes('@localhost:5433/')
 }
 requireLocalStorage(process.env)
 
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {}
+}
+
 afterEach(() => {
   cleanup()
   vi.resetModules()

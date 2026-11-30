@@ -63,13 +63,31 @@ describe('ReviewDiffView', () => {
           kind: 'richText',
           hunks: [{ removed: ['Gone'], added: ['One', 'Two'] }],
         },
-        { field: 'authors', kind: 'people', added: ['Mona'], removed: ['Sami'] },
+        { field: 'authors', kind: 'list', added: ['Mona'], removed: ['Sami'] },
       ],
     })
     expect(view.container.querySelectorAll('ins p')).toHaveLength(3)
     expect(view.container.querySelector('del')).toHaveTextContent('Gone')
     expect(screen.getByText('Mona').closest('ins')).not.toBeNull()
     expect(screen.getByText('Sami').closest('del')).not.toBeNull()
+  })
+
+  it('writes the label of a select value, and says when only formatting changed', () => {
+    const view = show({
+      kind: 'changes',
+      changes: [
+        { field: 'requested_tier', kind: 'options', before: ['community'], after: ['public'] },
+        { field: 'location', kind: 'options', before: ['OFFLINE'], after: ['OFFLINE', 'ONLINE'] },
+        { field: 'body', locale: 'en', kind: 'formatting' },
+      ],
+    })
+    const [tier, location, body] = Array.from(view.container.querySelectorAll('dl > div'))
+    expect(tier!.querySelector('del')).toHaveTextContent('Community')
+    expect(tier!.querySelector('ins')).toHaveTextContent('Public')
+    expect(tier!.textContent).not.toContain('community')
+    expect(location!.querySelector('ins')).toHaveTextContent('In person, Online')
+    expect(body).toHaveTextContent('Formatting or links changed.')
+    expect(body!.querySelector('ins, del')).toBeNull()
   })
 
   it('says so when the earlier version is gone, and when nothing differs', () => {

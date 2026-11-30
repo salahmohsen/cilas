@@ -79,6 +79,7 @@ const buildWorld = async (
     course_type: 'THEMATIC',
     tier: 'owner',
     cycle,
+    registration: { mode: 'closed' },
     fellows: [person(fellow), person(coFellow)],
     review: { status: 'draft' },
   })

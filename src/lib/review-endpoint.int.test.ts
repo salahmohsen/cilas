@@ -380,6 +380,32 @@ describe('review-events: the review endpoint', () => {
     expect(await mainRow('courses', id)).toMatchObject({ _status: 'draft' })
   })
 
+  it('a course whose cycle has no registration is refused with the reason in the answer', async () => {
+    const { user: teacher } = await session('fellow', `endpoint-no-registration-${++slugs}`)
+    const id = await writes().create('courses', {
+      title: uniq('Endpoint no registration'),
+      slug: uniq('endpoint-no-registration'),
+      course_type: 'THEMATIC',
+      tier: 'owner',
+      fellows: [Number(teacher.person)],
+      review: { status: 'draft' },
+    })
+    await writes().submit('courses', id)
+
+    expect(
+      await answerOf(
+        await send('courses', id, await bodyFor('courses', id, 'approved', { cycle })),
+      ),
+    ).toMatchObject({
+      status: 400,
+      body: {
+        field: 'registration.mode',
+        error: 'Set up registration on the cycle before publishing.',
+      },
+    })
+    expect(await mainRow('courses', id)).toMatchObject({ _status: 'draft' })
+  })
+
   it('an unfinished copy cannot be approved: 400 names the field', async () => {
     const id = await submitted(uniq('Endpoint unfinished'))
     await writes().edit('articles', id, { title: '' })

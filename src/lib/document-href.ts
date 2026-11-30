@@ -1,6 +1,7 @@
 import { clientEnv } from '@/env.client'
 import type { Locale } from '@/i18n/routing'
 
+import { reviewPath } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
 
 export type DocumentTarget = {
@@ -20,8 +21,7 @@ const OWNER_PAGES = new Set<DocumentTarget['collection']>(['articles', 'courses'
  */
 export const documentHref = ({ collection, id, viewer, waiting }: DocumentTarget): string => {
   if (viewer === 'owner' && OWNER_PAGES.has(collection)) return `/spaces/${collection}/${id}`
-  if (viewer === 'admin' && waiting && collection !== 'users')
-    return `/spaces/review/${collection}/${id}`
+  if (viewer === 'admin' && waiting && collection !== 'users') return reviewPath(collection, id)
   return `/admin/collections/${collection}/${id}`
 }
 

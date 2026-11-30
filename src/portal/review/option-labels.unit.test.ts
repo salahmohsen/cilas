@@ -7,10 +7,9 @@ import { Publications } from '@/collections/Publications'
 import { CREDIT_ROLES } from '@/fields/credits'
 import { LANGUAGE_OPTIONS } from '@/fields/language'
 import { courseQuestionBlocks } from '@/forms/form-fields'
-import { REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
+import { OPTION_FIELDS, REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
 
 import { messagesOf } from '../../../testing/intl.test-utils'
-import { OPTION_FIELDS } from './reviewed-rows'
 
 const COLLECTIONS = { articles: Articles, courses: Courses, publications: Publications } as const
 

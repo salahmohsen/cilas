@@ -333,10 +333,6 @@
   min-inline-size: 0;
 }
 
-.paneViewport {
-  scroll-padding-block-end: var(--review-actions-block-size, 0px);
-}
-
 @media (width >= 700px) {
   .back {
     display: none;
@@ -355,6 +351,18 @@
 }
 
 @media (width < 700px) {
+  /* The last row and a focused field scroll clear of the bars: bottom bar, Undo all, toast, then the decision bar. */
+  :global(html):has(.review [data-review-actions]) {
+    scroll-padding-block-end: calc(
+      var(--portal-clearance, 0px) + var(--review-actions-block-size, 0px)
+    );
+    /* The toasts sit above the decision bar, not over its buttons. It must win over the Undo all bar's own offset, which is set on the element. */
+    --toast-stack-offset: calc(
+      var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px) +
+        var(--review-actions-block-size, 0px)
+    ) !important;
+  }
+
   /* On a phone the page scrolls, so the pane's scroller must not be one: the decision bar sticks to the screen. */
   .paneColumn.paneColumn,
   .paneColumn.paneColumn > .paneViewport.paneViewport {
@@ -375,13 +383,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
-
-/* The last row and a focused field scroll clear of the bars: bottom bar, Undo all, toast, then this one. */
-:global(html):has(.review [data-review-actions]):has(.review) {
-  scroll-padding-block-end: calc(
-    var(--portal-clearance, 0px) + var(--review-actions-block-size, 0px)
-  );
 }
 
 .reviewList {
@@ -539,39 +540,56 @@
   text-underline-offset: 0.2em;
 }
 
-/* The decision sticks to the bottom edge of whatever scrolls the pane. */
-.actions {
-  position: sticky;
-  inset-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
-  z-index: 2;
+/* The decision: the fields end the pane, then the buttons. On a phone the buttons stick to the screen edge, a bar of one or two rows. */
+.fields {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block: var(--space-3);
+  min-inline-size: 0;
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-4);
   border-block-start: 1px solid var(--border);
-  background: var(--background);
 }
 
-@media (width >= 700px) {
-  .actions {
-    inset-block-end: 0;
-  }
-}
-
-.fields {
+.selects {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--space-3);
 }
 
-.fields > :last-child {
-  grid-column: 1 / -1;
+.fellows {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
-.buttons {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+}
+
+@media (width < 700px) {
+  /* Compact: the first move has a row, the others share the next. The names and the note scroll with the pane. */
+  .actions {
+    position: sticky;
+    inset-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
+    z-index: 2;
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .actions > :first-child {
+    flex: 1 1 100%;
+  }
+
+  .actions > :not(:first-child) {
+    flex: 1 1 0;
+  }
 }
 
 .queued {

@@ -10,6 +10,7 @@ import { adminViewOf, isAdminUser } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
+import { reviewPath } from '@/lib/reviewed-collections'
 import { detailPath } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
@@ -99,7 +100,8 @@ export async function DocumentPage({
       {back && (
         <a
           className={styles.back}
-          href={localizedLink(`/spaces/review/${back.collection}/${back.id}`, locale)}
+          data-document-back
+          href={localizedLink(reviewPath(back.collection, back.id), locale)}
         >
           <ChevronLeft size={16} aria-hidden="true" />
           {t('backToReview')}

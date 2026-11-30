@@ -162,8 +162,7 @@ test.describe('portal document pages', () => {
         }) => {
           const { world } = setup()
           const id = world.articles.submitted.id
-          const back = (page: Page) =>
-            page.getByRole('link', { name: t('document.backToReview'), exact: true })
+          const back = (page: Page) => page.locator('[data-document-back]')
           await inContext(browser, 'admin', async (page) => {
             await page.goto(articlePath(locale, id, `?from=review:articles:${id}`))
             await expect(back(page)).toHaveAttribute(

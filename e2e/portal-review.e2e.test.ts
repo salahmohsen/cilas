@@ -126,7 +126,14 @@ test.describe('To review', () => {
 
   test.afterAll(async () => {
     try {
-      for (const { world } of setups.values()) await world.cleanup()
+      const results = await Promise.allSettled(
+        [...setups.values()].map(({ world }) => world.cleanup()),
+      )
+      const failures = results.flatMap((result) =>
+        result.status === 'rejected' ? [result.reason] : [],
+      )
+      if (failures.length > 0)
+        throw new AggregateError(failures, 'Some review worlds did not clean up')
     } finally {
       await spaces.release()
     }
@@ -200,7 +207,7 @@ test.describe('To review', () => {
             await full.click()
             await page.waitForURL(`**/${locale}/spaces/courses/${doc.id}?from=**`)
             await expect(page.locator('[data-review-banner]')).toBeVisible()
-            await page.getByRole('link', { name: t('document.backToReview'), exact: true }).click()
+            await page.locator('[data-document-back]').click()
             await page.waitForURL(`**${reviewPath(locale, doc)}`)
           })
         })
@@ -260,7 +267,9 @@ test.describe('To review', () => {
             await open(page, doc)
             await move(page, 'changes').click()
             const note = page.getByRole('textbox', { name: t('review.actions.note') })
-            await expect(page.getByText(t('review.errors.note'))).toBeVisible()
+            await expect(
+              page.getByRole('alert').filter({ hasText: t('review.errors.note') }),
+            ).toBeVisible()
             await expect(note).toBeFocused()
             await expect(note).toHaveAttribute('aria-invalid', 'true')
             await expect(rowOf(page, doc.collection, doc.id)).not.toHaveAttribute('aria-busy')
@@ -436,16 +445,19 @@ test.describe('To review', () => {
               const stickyTop = (await sticky.boundingBox())!.y
               for (let i = 0; i < 40; i++) {
                 await page.keyboard.press('Tab')
-                const probe = await page.evaluate(() => {
+                const probe = await page.evaluate((navLabel) => {
                   const el = document.activeElement
                   if (!el || el === document.body) return null
                   const box = el.getBoundingClientRect()
                   return {
                     bottom: box.bottom,
                     inActions: Boolean(el.closest('[data-review-actions]')),
+                    inBars: Boolean(
+                      el.closest(`[data-pending-bar], nav[aria-label="${navLabel}"]`),
+                    ),
                   }
-                })
-                if (!probe) continue
+                }, MESSAGES[locale].Portal.nav.label)
+                if (!probe || probe.inBars) continue
                 if (probe.inActions) {
                   expect(probe.bottom).toBeLessThanOrEqual(
                     Math.min((await undoBar.boundingBox())!.y, (await bottom.boundingBox())!.y) + 1,
@@ -609,8 +621,11 @@ test.describe('To review', () => {
             await expect(bar).toBeVisible()
             await bar.getByRole('button', { name: t('pending.bar.undoAll') }).click()
             await expect(bar).toHaveCount(0)
-            for (const doc of [first, second])
+            for (const doc of [first, second]) {
+              await expect(rowOf(page, doc.collection, doc.id)).toHaveCount(1)
               await expect(rowOf(page, doc.collection, doc.id)).not.toHaveAttribute('aria-busy')
+              expect((await storedState(doc.collection, doc.id)).review?.status).toBe('submitted')
+            }
             if (!phone) await expect(linkOf(page, first.collection, first.id)).toBeFocused()
           })
         })

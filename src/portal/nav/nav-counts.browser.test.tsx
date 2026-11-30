@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ClientNotificationEvent } from '@/lib/realtime/events'
 import { RefreshOnWork } from '@/portal/needs/refresh-on-work'
+import { workChanged } from '@/portal/needs/own-work'
 
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 
@@ -72,6 +73,16 @@ const QUIET = 1_000
 const MARGIN = 250
 
 describe('NavCountsProvider work refresh', () => {
+  it("the reader's own decision refreshes once after 1 s, with no event from the server", async () => {
+    await mount()
+    workChanged()
+    workChanged()
+    await wait(QUIET - 3 * MARGIN)
+    expect(refreshes()).toBe(0)
+    await wait(4 * MARGIN)
+    expect(refreshes()).toBe(1)
+  })
+
   it('a submitted event refreshes once after 1 s', async () => {
     const view = await mount()
     await send(created('submitted'))

@@ -2026,7 +2026,8 @@
         "tags": "{n, plural, one {وسم واحد} two {وسمان} few {{n, number, digits} وسوم} many {{n, number, digits} وسمًا} other {{n, number, digits} وسم}}",
         "sessions": "{n, plural, one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسةً} other {{n, number, digits} جلسة}}",
         "startsOn": "يبدأ في {date}",
-        "languages": "بـ{languages}"
+        "languages": "بـ{languages}",
+        "titleIn": "العنوان بـ{languages}"
       },
       "changes": {
         "title": "ما الذي تغيّر",
@@ -2034,7 +2035,8 @@
         "pruned": "النسخة السابقة لم تعد محفوظة.",
         "removed": "محذوف",
         "added": "مُضاف",
-        "withLocale": "{field} ({language})"
+        "withLocale": "{field} ({language})",
+        "formatting": "تغيّر التنسيق أو الروابط."
       },
       "readFull": {
         "articles": "اقرأ المقال كاملًا",
@@ -2060,7 +2062,7 @@
         "cyclePlaceholder": "اختر دورة",
         "tier": "المستوى",
         "approve": "اعتماد ونشر",
-        "approveFellows": "اعتماد ونشر. يصبح {names} زملاء.",
+        "approveFellows": "عند الاعتماد يصبح {names} زملاء.",
         "changes": "طلب تعديلات",
         "decline": "رفض",
         "remove": "إزالة من الموقع",
@@ -2069,7 +2071,9 @@
       "errors": {
         "note": "اكتب ملاحظة لصاحب العمل.",
         "cycle": "اختر دورة.",
-        "server": "لم يقبل الخادم هذا القرار."
+        "server": "لم يقبل الخادم هذا القرار.",
+        "serverWhy": "لم يقبل الخادم هذا القرار: {reason}",
+        "registration": "أعدّ التسجيل في هذه الدورة قبل النشر."
       }
     },
     "banner": {

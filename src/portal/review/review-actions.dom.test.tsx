@@ -2,16 +2,15 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderInPortal, row } from '../../../testing/review-pane.test-utils'
-import { clearDraft, draftOf, saveDraft, setRefusal } from './review-drafts'
+import { draftId, draftOf, saveDraft, setRefusal } from './review-drafts'
 import { ReviewActions, type ReviewActionsPane } from './review-actions'
 import { ReviewList } from './review-list'
 
-const UPDATED = '2036-03-01T10:00:00.000Z'
 const article: ReviewActionsPane = {
   collection: 'articles',
   id: 1,
   title: 'Article 1',
-  updatedAt: UPDATED,
+  updatedAt: '2036-03-01T10:00:00.000Z',
   waitsOnAdmin: true,
   asked: null,
   requestedTier: 'public',
@@ -38,6 +37,12 @@ const listOf = (collection: 'articles' | 'courses') => {
   }))
   return { rows, refs }
 }
+let stamps = 0
+const fresh = (pane: ReviewActionsPane) =>
+  ({
+    ...pane,
+    updatedAt: `2036-03-01T10:00:${String(++stamps).padStart(2, '0')}.000Z`,
+  }) satisfies ReviewActionsPane
 const NOW = new Date('2036-03-04T10:00:00.000Z')
 
 function Harness({
@@ -58,7 +63,7 @@ function Harness({
 
 const setup = (
   reply: () => Promise<Response> = async () => Response.json({ emailed: true }),
-  pane = article,
+  pane = fresh(article),
 ) => {
   const fetcher = vi.fn()
   const view = renderInPortal(<Harness pane={pane} />, {
@@ -67,7 +72,7 @@ const setup = (
       return reply()
     },
   })
-  return { fetcher, ...view }
+  return { fetcher, pane, ...view }
 }
 
 const link = (id: number, collection = 'articles') =>
@@ -87,13 +92,12 @@ beforeEach(() => {
     configurable: true,
     value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   })
-  for (const { key } of [...listOf('articles').refs, ...listOf('courses').refs]) {
-    clearDraft(key)
+  for (const { key } of [...listOf('articles').refs, ...listOf('courses').refs])
     setRefusal(key, null)
-  }
 })
 afterEach(async () => {
   cleanup()
+  window.history.pushState(null, '', '/')
   await vi.runAllTimersAsync()
   vi.useRealTimers()
 })
@@ -113,7 +117,7 @@ describe('ReviewActions', () => {
   })
 
   it('approve starts one pending item with the body of the spec', async () => {
-    const { fetcher } = setup()
+    const { fetcher, pane } = setup()
     press('Approve and publish')
     expect(pendingRow(1)).toHaveAttribute('aria-busy', 'true')
     expect(within(pendingRow(1)).getByText('Approving. Email in 5 s')).toBeInTheDocument()
@@ -127,7 +131,7 @@ describe('ReviewActions', () => {
       to: 'approved',
       note: null,
       tier: 'public',
-      updatedAt: UPDATED,
+      updatedAt: pane.updatedAt,
     })
   })
 
@@ -138,32 +142,57 @@ describe('ReviewActions', () => {
     expect(browser.visits.at(-1)?.href).toBe('/en/spaces/review/articles/2')
   })
 
-  it('a focus request survives the page mounting again', async () => {
+  it('a focus request survives the page mounting again, and waits for the route it names', async () => {
     setup()
     press('Approve and publish')
     expect(link(2)).toHaveFocus()
     cleanup()
     renderInPortal(<Harness />)
+    expect(link(2)).not.toHaveFocus()
+    cleanup()
+    window.history.pushState(null, '', '/en/spaces/review/articles/2')
+    renderInPortal(<Harness />)
     expect(link(2)).toHaveFocus()
   })
 
-  it('Undo restores the note and selects and focuses the row', async () => {
+  it('Undo restores the note and the selects as the form saved them, and focuses the row', async () => {
     const view = setup()
     fireEvent.change(screen.getByRole('textbox', { name: /Note to the owner/ }), {
       target: { value: 'Looks good' },
     })
-    saveDraft('review:articles:1', { note: 'Looks good', tier: 'community', cycle: '' })
+    const tier = screen.getByRole('combobox', { name: 'Publish as' })
+    fireEvent.keyDown(tier, { key: 'ArrowDown' })
+    await settle(0)
+    fireEvent.click(screen.getByRole('option', { name: 'Community' }))
+    await settle(0)
+    expect(screen.getByRole('combobox', { name: 'Publish as' })).toHaveTextContent('Community')
     press('Approve and publish')
     fireEvent.click(within(pendingRow(1)).getByRole('button', { name: 'Undo' }))
     await settle(0)
     expect(pendingRow(1)).not.toHaveAttribute('aria-busy')
-    expect(link(1)).toHaveFocus()
-    expect(view.browser.visits.at(-1)?.href).toBe('/en/spaces/review/articles/1')
-    expect(draftOf('review:articles:1')?.note).toBe('Looks good')
+    window.history.pushState(null, '', '/en/spaces/review/articles/1')
     cleanup()
-    renderInPortal(<Harness paneKey="b" />)
+    renderInPortal(<Harness pane={view.pane} paneKey="b" />)
+    expect(link(1)).toHaveFocus()
+    expect(draftOf(draftId('review:articles:1', view.pane.updatedAt))).toMatchObject({
+      note: 'Looks good',
+      tier: 'community',
+    })
     expect(screen.getByRole('textbox', { name: /Note to the owner/ })).toHaveValue('Looks good')
-    expect(screen.getAllByText('Community').length).toBeGreaterThan(0)
+    expect(screen.getByRole('combobox', { name: 'Publish as' })).toHaveTextContent('Community')
+  })
+
+  it('a new copy of the document starts empty, and its untouched Publish as follows what it asks for', () => {
+    const first = fresh(article)
+    renderInPortal(<Harness pane={first} />)
+    fireEvent.change(screen.getByRole('textbox', { name: /Note to the owner/ }), {
+      target: { value: 'An old note' },
+    })
+    expect(screen.getByRole('combobox', { name: 'Publish as' })).toHaveTextContent('Public')
+    cleanup()
+    renderInPortal(<Harness pane={{ ...fresh(article), requestedTier: 'community' }} />)
+    expect(screen.getByRole('textbox', { name: /Note to the owner/ })).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Publish as' })).toHaveTextContent('Community')
   })
 
   it('409 shows the changed toast and the row is normal again', async () => {
@@ -177,16 +206,60 @@ describe('ReviewActions', () => {
   })
 
   it('400 puts the error under the field', async () => {
-    saveDraft('review:courses:1', { note: '', tier: 'public', cycle: '4' })
+    const pane = fresh(course)
+    saveDraft(draftId('review:courses:1', pane.updatedAt), { note: '', tier: 'public', cycle: '4' })
     setup(
       async () => Response.json({ error: 'No such cycle.', field: 'cycle' }, { status: 400 }),
-      course,
+      pane,
     )
     press(/Approve and publish/)
     await settle(5000)
-    expect(screen.getByText('Choose a cycle.')).toBeInTheDocument()
+    expect(screen.getByText('No such cycle.')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Cycle' })).toHaveAttribute('aria-invalid', 'true')
     expect(pendingRow(1, 'courses')).not.toHaveAttribute('aria-busy')
+  })
+
+  it('a cycle with no registration says why, under Cycle', async () => {
+    const pane = fresh(course)
+    saveDraft(draftId('review:courses:1', pane.updatedAt), { note: '', tier: 'public', cycle: '4' })
+    const { fetcher } = setup(
+      async () =>
+        Response.json(
+          {
+            error: 'Set up registration on the cycle before publishing.',
+            field: 'registration.mode',
+          },
+          { status: 400 },
+        ),
+      pane,
+    )
+    press(/Approve and publish/)
+    await settle(5000)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(
+      screen.getByText('Set up registration on this cycle before publishing.'),
+    ).toBeInTheDocument()
+    const cycle = screen.getByRole('combobox', { name: 'Cycle' })
+    expect(cycle).toHaveAttribute('aria-invalid', 'true')
+    expect(cycle).toHaveFocus()
+    expect(screen.queryByText('The server did not accept this decision.')).toBeNull()
+  })
+
+  it("another refusal shows the server's own words, and a refusal of an older copy shows nothing", async () => {
+    const pane = fresh(article)
+    setup(
+      async () =>
+        Response.json({ error: 'The title cannot be empty.', field: 'title' }, { status: 400 }),
+      pane,
+    )
+    press('Approve and publish')
+    await settle(5000)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The server did not accept this decision: The title cannot be empty.',
+    )
+    cleanup()
+    renderInPortal(<Harness pane={fresh(article)} paneKey="newer" />)
+    expect(screen.queryByText(/The server did not accept this decision/)).toBeNull()
   })
 
   it('failure shows Not saved with Try again and Undo', async () => {
@@ -232,15 +305,15 @@ describe('ReviewActions', () => {
     expect(live()).toBe('2 left.')
   })
 
-  it('the course label names the new fellows', () => {
-    setup(undefined, course)
-    expect(
-      screen.getByRole('button', { name: 'Approve and publish. Makes Mona fellows.' }),
-    ).toBeInTheDocument()
+  it('the new fellows are named in text that wraps, which the button points to', () => {
+    setup(undefined, fresh(course))
+    const button = screen.getByRole('button', { name: 'Approve and publish' })
+    expect(screen.getByText('Approving makes Mona fellows.')).toBeInTheDocument()
+    expect(button).toHaveAccessibleDescription('Approving makes Mona fellows.')
   })
 
   it('a course approval needs a cycle: the error shows and focus goes to it', async () => {
-    const { fetcher } = setup(undefined, course)
+    const { fetcher } = setup(undefined, fresh(course))
     press(/Approve and publish/)
     await settle(0)
     expect(screen.getByText('Choose a cycle.')).toBeInTheDocument()
@@ -250,8 +323,9 @@ describe('ReviewActions', () => {
   })
 
   it('a removal request offers Remove from the site and Keep it published, which needs a note', async () => {
-    const { fetcher } = setup(undefined, { ...article, asked: 'removal' })
+    const { fetcher } = setup(undefined, fresh({ ...article, asked: 'removal' }))
     expect(screen.queryByRole('button', { name: 'Approve and publish' })).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
     press('Keep it published')
     await settle(0)
     expect(screen.getByText('Write a note for the owner.')).toBeInTheDocument()

@@ -72,3 +72,13 @@ export const NOT_REVIEWED: Record<ReviewedCollection | 'all', readonly string[]>
   ],
   publications: [],
 }
+
+/** The select fields among the reviewed ones. A test holds this to the field config. */
+export const OPTION_FIELDS: ReadonlySet<string> = new Set([
+  'requested_tier',
+  'course_type',
+  'location',
+  'teaching_languages',
+  'kind',
+  'license',
+])

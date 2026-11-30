@@ -4,20 +4,23 @@ import { isAdminUser } from '@/access'
 import type { CourseType } from '@/fields/course-type'
 import { routing, type Locale } from '@/i18n/routing'
 import { inSnapshot } from '@/lib/read-snapshot'
-import { relId } from '@/lib/relation'
+import { relId, relIds } from '@/lib/relation'
 import type { ReviewRequest, Tier } from '@/lib/review'
-import { diffBaseId, reviewDiff, type ReviewDiff } from '@/lib/review-diff'
+import {
+  diffBaseId,
+  labelKey,
+  RELATED,
+  reviewDiff,
+  type LabelTarget,
+  type ReviewDiff,
+} from '@/lib/review-diff'
 import { waitsOn, type ReviewedDoc } from '@/lib/review-status'
-import { REVIEW_EVENT_FIELD, REVIEWED } from '@/lib/reviewed-collections'
+import { OWNER_FIELD, REVIEW_EVENT_FIELD } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { titleOf } from '@/lib/title-of'
 import type { Article, Course, Publication, User } from '@/payload-types'
 
 import { readDocumentIn, type ReviewedRead } from './read-document'
-
-const OWNERS = Object.fromEntries(
-  REVIEWED.map(({ collection, owners }) => [collection, owners]),
-) as Record<ReviewedCollection, string>
 
 /** The facts row under the byline, by collection. Labels are the page's job. */
 export type PaneFacts =
@@ -66,12 +69,6 @@ export type ReviewPane = {
   asked: ReviewRequest | null
 }
 
-const idsOf = (value: unknown): number[] =>
-  (Array.isArray(value) ? value : []).flatMap((person) => {
-    const id = relId(person as never)
-    return typeof id === 'number' ? [id] : []
-  })
-
 const namesOf = (value: unknown): string[] =>
   (Array.isArray(value) ? value : []).flatMap((person) =>
     typeof person === 'object' &&
@@ -92,26 +89,35 @@ const localesOf = (title: unknown): Locale[] => {
   )
 }
 
-const peopleNames = async (
+/** The name or title of each related document a diff may show, by `labelKey`. */
+const relatedLabels = async (
   payload: Payload,
   req: PayloadRequest,
-  ids: number[],
+  ids: Record<LabelTarget, number[]>,
   locale: Locale,
 ) => {
-  const names = new Map<number, string>()
-  if (ids.length === 0) return names
-  const { docs } = await payload.find({
-    collection: 'people',
-    where: { id: { in: ids } },
-    select: { name: true },
-    depth: 0,
-    pagination: false,
-    locale,
-    overrideAccess: true,
-    req,
-  })
-  for (const person of docs) if (person.name) names.set(person.id, person.name)
-  return names
+  const labels = new Map<string, string>()
+  const load = async (target: LabelTarget, label: 'name' | 'title' | 'alt') => {
+    if (ids[target].length === 0) return
+    const { docs } = await payload.find({
+      collection: target,
+      where: { id: { in: ids[target] } },
+      select: { [label]: true },
+      depth: 0,
+      pagination: false,
+      locale,
+      overrideAccess: true,
+      req,
+    })
+    for (const doc of docs) {
+      const text = (doc as unknown as Record<string, unknown>)[label]
+      if (typeof text === 'string' && text) labels.set(labelKey(target, doc.id), text)
+    }
+  }
+  await load('people', 'name')
+  await load('articles', 'title')
+  await load('media', 'alt')
+  return labels
 }
 
 /** The copy a decision is read against, or `pruned` when the version is gone. */
@@ -154,14 +160,25 @@ const diffOf = async (
     })
     base = version ? ({ ...(version.version as object), id } as ReviewedDoc) : null
   }
-  const owners = OWNERS[collection]
-  const ids = [...new Set([...idsOf(base?.[owners]), ...idsOf(read.everyLocale.latest[owners])])]
-  return reviewDiff(
-    collection,
-    base,
-    read.everyLocale.latest,
-    await peopleNames(payload, req, ids, locale),
+  const wanted: Record<LabelTarget, Set<number>> = {
+    people: new Set(),
+    articles: new Set(),
+    media: new Set(),
+  }
+  for (const [field, target] of Object.entries(RELATED[collection]))
+    for (const doc of [base, read.everyLocale.latest])
+      for (const id of relIds(doc?.[field])) wanted[target].add(id)
+  const labels = await relatedLabels(
+    payload,
+    req,
+    {
+      people: [...wanted.people],
+      articles: [...wanted.articles],
+      media: [...wanted.media],
+    },
+    locale,
   )
+  return reviewDiff(collection, base, read.everyLocale.latest, labels)
 }
 
 const factsOf = (
@@ -217,8 +234,7 @@ export const reviewPane = async (
   return inSnapshot(payload, async (req) => {
     const read = await readDocumentIn(payload, req, user, target, locale)
     if (!read) return null
-    const owners = OWNERS[collection]
-    const byline = namesOf((read.latest as unknown as ReviewedDoc)[owners])
+    const byline = namesOf((read.latest as unknown as ReviewedDoc)[OWNER_FIELD[collection]])
     const isCourse = collection === 'courses'
     const diff = await diffOf(payload, req, read, collection, id, locale)
 
@@ -250,7 +266,7 @@ export const reviewPane = async (
           typeof person === 'object' ? [[person.id, person.name] as const] : [],
         ),
       )
-      const personIds = idsOf(fellowPeople)
+      const personIds = relIds(fellowPeople)
       if (personIds.length > 0) {
         const { docs: accounts } = await payload.find({
           collection: 'users',

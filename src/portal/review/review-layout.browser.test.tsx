@@ -18,9 +18,9 @@ const tallPane = (
     pane={
       <article className={styles.pane}>
         <div style={{ blockSize: 2400 }} />
-        <section className={styles.actions} data-review-actions>
+        <div className={styles.actions} data-review-actions>
           <button type="button">Decide</button>
-        </section>
+        </div>
       </article>
     }
   />
@@ -36,14 +36,44 @@ describe('To review layout', () => {
     expect(bar.getBoundingClientRect().bottom).toBeGreaterThan(600)
   })
 
-  it('from 700 px the pane scrolls inside its column and the bar sticks to its bottom', async () => {
+  it('from 700 px the pane scrolls inside its column and the buttons end the pane, not a bar over it', async () => {
     await page.viewport(1440, 900)
     const view = render(tallPane)
     const bar = view.container.querySelector<HTMLElement>('[data-review-actions]')!
     const column = view.container.querySelector<HTMLElement>('[data-review-column="pane"]')!
+    expect(getComputedStyle(bar).position).toBe('static')
+    expect(bar.getBoundingClientRect().top).toBeGreaterThan(column.getBoundingClientRect().bottom)
+    bar.scrollIntoView({ block: 'end' })
     await expect
       .poll(() => bar.getBoundingClientRect().bottom)
       .toBeLessThanOrEqual(column.getBoundingClientRect().bottom + 1)
-    expect(bar.getBoundingClientRect().bottom).toBeGreaterThan(column.getBoundingClientRect().top)
+  })
+
+  it('on a phone the toasts sit above the decision bar, whatever offset the Undo all bar set', async () => {
+    await page.viewport(390, 700)
+    const root = document.documentElement.style
+    root.setProperty('--review-actions-block-size', '120px')
+    root.setProperty('--pending-bar-block-size', '60px')
+    root.setProperty('--toast-stack-offset', '60px')
+    try {
+      const view = render(tallPane)
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position: fixed; bottom: var(--toast-stack-offset, 0px)'
+      view.container.append(probe)
+      expect(getComputedStyle(probe).bottom).toBe('180px')
+      cleanup()
+      const bare = document.createElement('div')
+      bare.style.cssText = 'position: fixed; bottom: var(--toast-stack-offset, 0px)'
+      document.body.append(bare)
+      expect(getComputedStyle(bare).bottom).toBe('60px')
+      bare.remove()
+    } finally {
+      for (const name of [
+        '--review-actions-block-size',
+        '--pending-bar-block-size',
+        '--toast-stack-offset',
+      ])
+        root.removeProperty(name)
+    }
   })
 })

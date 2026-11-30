@@ -12,6 +12,7 @@ import { ReviewActions, type ReviewActionsPane } from './review-actions'
 import { ReviewBanner } from './review-banner'
 import { ReviewDiffView } from './review-diff-view'
 import { ReviewHistory } from './review-history'
+import { reviewKey } from './review-key'
 import styles from './review.module.css'
 
 /** What the actions need of a pane. Slim on purpose: it crosses to the client. */
@@ -70,7 +71,7 @@ function useFacts(pane: ReviewPane): string[] {
     parts.push(option('kind', facts.publicationKind))
   }
   if (facts.locales.length > 0) {
-    parts.push(t('review.facts.languages', { languages: languages(facts.locales) }))
+    parts.push(t('review.facts.titleIn', { languages: languages(facts.locales) }))
   }
   return parts.filter((part): part is string => Boolean(part))
 }
@@ -96,7 +97,7 @@ export function ReviewPaneView({
   const facts = useFacts(pane)
   const locale = useLocale() as Locale
   const { collection, id, read } = pane
-  const from = encodeURIComponent(`review:${collection}:${id}`)
+  const from = encodeURIComponent(reviewKey(collection, id))
   const latestNote = read.history.at(-1)?.note ?? null
   const doc = read.latest
   return (
