@@ -68,7 +68,7 @@ const course = (title: string, text: string) =>
     ],
     createdAt: '',
     updatedAt: '',
-  }) as Course
+  }) as unknown as Course
 
 const sessions = [1, 2, 3].map(
   (n) =>
