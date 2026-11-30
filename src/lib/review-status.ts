@@ -45,7 +45,7 @@ const canonical = (value: unknown): unknown => {
   )
 }
 
-const fingerprint = (value: unknown): string => JSON.stringify(canonical(value) ?? null)
+export const fingerprint = (value: unknown): string => JSON.stringify(canonical(value) ?? null)
 
 /**
  * True when a reviewed field of the draft copy differs from the live row. Both
