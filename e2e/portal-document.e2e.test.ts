@@ -217,7 +217,9 @@ test.describe('portal document pages', () => {
               page.on('pageerror', (error) => errors.push(error.message))
               await page.goto(path)
               await expect(banner(page)).toBeVisible()
-              await page.waitForLoadState('networkidle')
+              await page.waitForFunction(() =>
+                Object.keys(document).some((key) => key.startsWith('__reactContainer$')),
+              )
               expect(errors, `${reader} ${path}`).toEqual([])
             })
         })

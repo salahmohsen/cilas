@@ -2067,6 +2067,27 @@
           "cc_by": "CC BY",
           "all_rights_reserved": "All rights reserved"
         },
+        "role": {
+          "author": "Author",
+          "editor": "Editor",
+          "translator": "Translator",
+          "copy_editor": "Copy editor",
+          "proofreader": "Proofreader",
+          "supervisor": "Supervisor",
+          "coordinator": "Coordinator",
+          "art_director": "Art director",
+          "cover_designer": "Cover designer",
+          "illustrator": "Illustrator",
+          "photographer": "Photographer",
+          "other": "Other"
+        },
+        "original_language": {
+          "ar": "Arabic",
+          "en": "English",
+          "de": "German",
+          "fr": "French",
+          "other": "Other"
+        },
         "blockType": {
           "text": "Short answer",
           "textarea": "Long answer",

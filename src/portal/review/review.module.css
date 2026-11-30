@@ -146,6 +146,11 @@
   overflow: hidden;
 }
 
+.clampInner {
+  /* Holds the first child's block-start margin inside, so the measured height counts it. */
+  display: flow-root;
+}
+
 .clamp[data-expanded] {
   max-block-size: none;
   overflow: visible;

@@ -43,7 +43,9 @@ export function BodyClamp({
   return (
     <div className={styles.clampBox}>
       <div ref={box} id={id} className={styles.clamp} data-expanded={expanded || undefined}>
-        <div ref={inner}>{children}</div>
+        <div ref={inner} className={styles.clampInner}>
+          {children}
+        </div>
       </div>
       {tall && (
         <button

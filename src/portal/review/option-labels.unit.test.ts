@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { Articles } from '@/collections/Articles'
 import { Courses } from '@/collections/Courses'
 import { Publications } from '@/collections/Publications'
+import { CREDIT_ROLES } from '@/fields/credits'
+import { LANGUAGE_OPTIONS } from '@/fields/language'
 import { courseQuestionBlocks } from '@/forms/form-fields'
 import { REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
 
@@ -42,5 +44,12 @@ describe('select labels in the Details rows, from the field config', () => {
     it(`${locale}: every applicant question kind has a label`, () => {
       for (const block of courseQuestionBlocks())
         expect(labelsIn(locale, 'blockType'), block.slug).toHaveProperty(block.slug)
+    })
+
+  for (const locale of ['en', 'ar'] as const)
+    it(`${locale}: every credit role and original language has a label`, () => {
+      for (const role of CREDIT_ROLES) expect(labelsIn(locale, 'role'), role).toHaveProperty(role)
+      for (const { value } of LANGUAGE_OPTIONS)
+        expect(labelsIn(locale, 'original_language'), value).toHaveProperty(value)
     })
 })

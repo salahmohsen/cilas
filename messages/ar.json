@@ -2067,6 +2067,27 @@
           "cc_by": "CC BY",
           "all_rights_reserved": "جميع الحقوق محفوظة"
         },
+        "role": {
+          "author": "كاتب",
+          "editor": "محرر",
+          "translator": "مترجم",
+          "copy_editor": "مدقق لغوي",
+          "proofreader": "مصحح",
+          "supervisor": "مشرف",
+          "coordinator": "منسق",
+          "art_director": "مدير فني",
+          "cover_designer": "مصمم الغلاف",
+          "illustrator": "رسام",
+          "photographer": "مصور",
+          "other": "أخرى"
+        },
+        "original_language": {
+          "ar": "العربية",
+          "en": "الإنجليزية",
+          "de": "الألمانية",
+          "fr": "الفرنسية",
+          "other": "أخرى"
+        },
         "blockType": {
           "text": "إجابة قصيرة",
           "textarea": "إجابة طويلة",

@@ -152,6 +152,25 @@ const questionText = (block: unknown, words: Words): string => {
     .join(' · ')
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The selects nested in a reviewed field, as their labels: a credit's role, a translation's language. */
+const withNestedLabels = (field: string, value: unknown, words: Words): unknown => {
+  if (field === 'credits' && Array.isArray(value))
+    return value.map((row) =>
+      isRecord(row) && typeof row.role === 'string'
+        ? { ...row, role: words.option('role', row.role) }
+        : row,
+    )
+  if (field === 'translation' && isRecord(value) && typeof value.original_language === 'string')
+    return {
+      ...value,
+      original_language: words.option('original_language', value.original_language),
+    }
+  return value
+}
+
 /** A reviewed field as text: its parts joined, or '' when there is nothing to show. */
 export const valueText = (field: string, value: unknown, words: Words): string => {
   if (field === 'applicant_questions' && Array.isArray(value))
@@ -169,7 +188,7 @@ export const valueText = (field: string, value: unknown, words: Words): string =
   if (field === 'meta' && typeof value === 'object' && value !== null)
     for (const key of ['title', 'description', 'image'])
       collect((value as Record<string, unknown>)[key], words.yesNo, found)
-  else collect(value, words.yesNo, found)
+  else collect(withNestedLabels(field, value, words), words.yesNo, found)
   const names = found.names.join(', ')
   if (found.hidden === 0) return names
   return names ? words.moreNotVisible(names, found.hidden) : words.notVisible(found.hidden)

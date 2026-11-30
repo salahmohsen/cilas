@@ -175,4 +175,21 @@ describe('ReviewedRows', () => {
     expect(screen.getByText('مقرر موضوعي')).toBeInTheDocument()
     expect(screen.getByText('العربية, الإنجليزية')).toBeInTheDocument()
   })
+
+  it('writes a credit role and a translation language as labels, and keeps an unknown one', () => {
+    const doc = {
+      credits: [
+        { role: 'copy_editor', people: [{ name: 'Mona' }] },
+        { role: 'not_a_role', people: [{ name: 'Sam' }] },
+      ],
+      translation: { original_language: 'de' },
+    } as unknown as Article
+    renderWithIntl(<ReviewedRows collection="articles" doc={doc} />)
+    expect(screen.getByText('Copy editor, Mona, not_a_role, Sam')).toBeInTheDocument()
+    expect(screen.getByText('German')).toBeInTheDocument()
+    cleanup()
+    renderWithIntl(<ReviewedRows collection="articles" doc={doc} />, { locale: 'ar' })
+    expect(screen.getByText('الألمانية')).toBeInTheDocument()
+    expect(screen.getByText('مدقق لغوي, Mona, not_a_role, Sam')).toBeInTheDocument()
+  })
 })
