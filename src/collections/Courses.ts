@@ -32,7 +32,8 @@ import { reviewFields } from '@/fields/review'
 import { slugField } from '@/fields/slug'
 import { grantFellow, publishedCourse, revokeIfUnteaching, toPersonIds } from '@/lib/fellow-role'
 import { lockRow } from '@/lib/row-lock'
-import { reviewHooks } from '@/lib/review-hooks'
+import { reviewEndpoint } from '@/lib/review-endpoint'
+import { reviewHooks, type ReviewOptions } from '@/lib/review-hooks'
 import { ensureSpaceFor } from '@/lib/space-hooks'
 import { refreshOwnedSpaceNames } from '@/lib/space-name'
 import type {
@@ -117,7 +118,13 @@ export const propagateFellowRole: CollectionAfterChangeHook<Course> = async ({
 
 /** A fellow submits a course; an admin approves (publishes) it, asks for changes or declines. */
 const courseNoun = 'course' as const
-const courseReview = reviewHooks(courseNoun)
+
+/** On approval a course takes the admin's tier, else `public`: never `owner`, which hides its page. */
+const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
+  const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
+  return { tier: tier && tier !== 'owner' ? tier : 'public' }
+}
+const courseReview = reviewHooks(courseNoun, { onApprove: approveCourse })
 
 const shownToAdmins = ((_, __, { user }) => isAdminUser(user)) satisfies Condition
 
@@ -165,14 +172,17 @@ export const Courses: CollectionConfig = {
     // (src/forms/delete-endpoints.ts).
     delete: nobody,
   },
-  endpoints: deleteEndpoints('courses', {
-    summarize: courseDeleteSummary,
-    blocked: blockedUnless(
-      'courses',
-      deleteCourse,
-      'You can delete only your own draft or declined courses.',
-    ),
-  }),
+  endpoints: [
+    ...deleteEndpoints('courses', {
+      summarize: courseDeleteSummary,
+      blocked: blockedUnless(
+        'courses',
+        deleteCourse,
+        'You can delete only your own draft or declined courses.',
+      ),
+    }),
+    reviewEndpoint('courses'),
+  ],
   versions: {
     drafts: {
       autosave: {

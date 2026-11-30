@@ -3,6 +3,7 @@ import { Forbidden, type Payload } from 'payload'
 import type { Locale } from '@/i18n/routing'
 import type { Person, User } from '@/payload-types'
 
+import { latestVersionOf } from './latest-version'
 import { relation, relId } from './relation'
 import type { ReviewRequest, ReviewState } from './review'
 import type { ReviewedCollection } from './reviewed-fields'
@@ -18,9 +19,8 @@ export type ReviewHistoryRow = {
 }
 
 /**
- * Whether `user` reads the document's latest version. Two rows can both be
- * flagged latest when their timestamps tie, so the newest one is found
- * first and only that one is checked against the user's access.
+ * Whether `user` reads the document's latest version: the current copy is found
+ * first, and only that one is checked against the user's access.
  */
 const readsLatestVersion = async (
   payload: Payload,
@@ -28,16 +28,7 @@ const readsLatestVersion = async (
   id: number,
   user: User,
 ) => {
-  const {
-    docs: [latest],
-  } = await payload.findVersions({
-    collection,
-    where: { parent: { equals: id }, latest: { equals: true } },
-    sort: ['-updatedAt', '-id'],
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
+  const latest = await latestVersionOf(payload, collection, id, { overrideAccess: true })
   if (!latest) return false
   try {
     const { docs } = await payload.findVersions({

@@ -1,6 +1,6 @@
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import { MENTION_TYPES } from '@/blocks/mention'
-import { env } from '@/env'
+import { siteOrigin } from '@/lib/origin'
 import { detailPath } from '@/lib/paths'
 import type { ToolContext } from './types'
 import { randomUUID } from 'node:crypto'
@@ -9,7 +9,7 @@ type Node = { type?: string; text?: string; fields?: Record<string, unknown>; ch
 
 /** Only an explicit same-site URL with exactly one accessible target establishes identity. */
 export async function resolveArticleMentions(state: SerializedEditorState, ctx: ToolContext) {
-  const origin = new URL(env.NEXT_PUBLIC_SERVER_URL).origin
+  const origin = siteOrigin()
   const visit = async (node: Node): Promise<void> => {
     if (!node.children) return
     for (let i = 0; i < node.children.length; i++) {

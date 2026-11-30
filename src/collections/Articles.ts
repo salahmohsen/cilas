@@ -26,6 +26,7 @@ import { creditsField } from '@/fields/credits'
 import { LANGUAGE_OPTIONS } from '@/fields/language'
 import { slugField } from '@/fields/slug'
 import { reviewFields } from '@/fields/review'
+import { reviewEndpoint } from '@/lib/review-endpoint'
 import { reviewHooks, type ReviewOptions } from '@/lib/review-hooks'
 import { articleBodyFeatures } from '@/lexical/article-body'
 import { importFields } from '@/fields/import'
@@ -71,6 +72,7 @@ export const Articles: CollectionConfig = {
     update: adminPublishes(isAdminOrOwn(ownsViaAuthors, { while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaAuthors, { draft: true, while: OWNER_DELETE }),
   },
+  endpoints: [reviewEndpoint('articles')],
   versions: { drafts: { autosave: { interval: 2000, showSaveDraftButton: true } } },
   admin: {
     useAsTitle: 'title',
