@@ -38,6 +38,7 @@ import {
   ROUTE_SHAPES,
 } from '../testing/portal-e2e.test-utils'
 import { unreadCount } from '../src/lib/unread-count'
+import { reviewWorld, type ReviewWorld } from '../testing/review.fixture'
 
 type Viewport = (typeof WIDTHS)[keyof typeof WIDTHS]
 
@@ -419,6 +420,52 @@ test.describe('portal shell', () => {
               ).not.toHaveAttribute('aria-current', 'page')
             })
           })
+  })
+
+  test.describe('To review item', () => {
+    let waiting: ReviewWorld
+
+    test.beforeAll(async () => {
+      waiting = await reviewWorld(payload)
+    })
+
+    test.afterAll(async () => {
+      await waiting.cleanup()
+    })
+
+    for (const locale of LOCALES)
+      for (const viewport of Object.values(WIDTHS)) {
+        const portal = MESSAGES[locale].Portal
+        const phone = viewport.width < 700
+        const at = `${locale} ${viewport.width}`
+        const scopeOf = async (page: Page) =>
+          phone ? await openMore(page, locale) : portalNavOf(page, locale)
+
+        test(`an admin sees To review in the admin group with its count (${at})`, async ({
+          browser,
+        }) => {
+          await inContext(browser, { viewport, role: 'admin' }, async (page) => {
+            await page.goto(localePath('/en/spaces', locale))
+            const link = (await scopeOf(page)).getByRole('link', {
+              name: navName(portal.nav.review),
+            })
+            await expect(link).toHaveCount(1)
+            await expect(link).toHaveAttribute('data-group', 'admin')
+            await expect(link).toHaveAttribute('href', `/${locale}/spaces/review`)
+            await expect(link).toHaveAccessibleName(new RegExp(`^${portal.nav.review}[,\u060C] .+`))
+          })
+        })
+
+        for (const role of ['fellow', 'student'] as const)
+          test(`a ${role} has no To review item (${at})`, async ({ browser }) => {
+            await inContext(browser, { viewport, role }, async (page) => {
+              await page.goto(localePath('/en/spaces', locale))
+              await expect(
+                (await scopeOf(page)).getByRole('link', { name: navName(portal.nav.review) }),
+              ).toHaveCount(0)
+            })
+          })
+      }
   })
 
   test.describe('fold (1440)', () => {

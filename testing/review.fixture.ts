@@ -15,17 +15,21 @@ let worlds = 0
  * them and each document's latest version `updatedAt` (what a decision names
  * as the copy it saw). Everything is tracked: `cleanup()` deletes it.
  */
-export const reviewWorld = async (payload: Payload) => {
+export const reviewWorld = async (payload: Payload, options: { queue?: number } = {}) => {
   const tracker = createTracker()
   try {
-    return await buildWorld(payload, tracker)
+    return await buildWorld(payload, tracker, options.queue ?? 0)
   } catch (error) {
     await tracker.cleanup(payload).catch(() => undefined)
     throw error
   }
 }
 
-const buildWorld = async (payload: Payload, tracker: ReturnType<typeof createTracker>) => {
+const buildWorld = async (
+  payload: Payload,
+  tracker: ReturnType<typeof createTracker>,
+  queueSize: number,
+) => {
   const world = `w${(worlds += 1)}`
   const own = (base: string) => uniq(`${base}-${world}`)
   const slugOf = (label: string) => own(`review-${label}`)
@@ -61,6 +65,13 @@ const buildWorld = async (payload: Payload, tracker: ReturnType<typeof createTra
       overrideAccess: true,
     }),
   ).id
+
+  const cycleDoc = await payload.findByID({
+    collection: 'cycles',
+    id: cycle,
+    depth: 0,
+    overrideAccess: true,
+  })
 
   const course = await create('courses', {
     title: own('Review course'),
@@ -119,8 +130,24 @@ const buildWorld = async (payload: Payload, tracker: ReturnType<typeof createTra
     overrideAccess: true,
   })
 
+  const queue: Doc[] = []
+  for (let n = 1; n <= queueSize; n += 1) {
+    const waiting = await create('articles', {
+      title: own(`Review queue article ${n}`),
+      slug: slugOf(`queue-${n}`),
+      authors: [person(student)],
+      tier: 'owner',
+      requested_tier: 'public',
+      review: { status: 'draft' },
+    })
+    await submit('articles', waiting)
+    queue.push(await docOf('articles', waiting))
+  }
+
   return {
     accounts: { admin, fellow, coFellow, student, stranger },
+    cycle: { id: cycle, title: cycleDoc.title ?? '' },
+    queue,
     course: await docOf('courses', course),
     articles: {
       submitted: await docOf('articles', submittedArticle),
