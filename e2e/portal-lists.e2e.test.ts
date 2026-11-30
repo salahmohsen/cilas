@@ -236,7 +236,7 @@ test.describe('portal lists', () => {
             const hrefs = await page
               .locator('section[data-list-group] li a')
               .evaluateAll((links) => links.map((a) => a.getAttribute('href')))
-            for (const href of hrefs) expect(href).toMatch(/^\/admin\/collections\/courses\/\d+$/)
+            for (const href of hrefs) expect(href).toMatch(/^\/(en|ar)\/spaces\/courses\/\d+$/)
           })
         })
       }
