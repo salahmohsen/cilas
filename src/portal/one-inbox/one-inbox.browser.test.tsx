@@ -252,19 +252,48 @@ describe('the list header', () => {
     await waitFor(() => expect(titles().length).toBeGreaterThan(2))
   })
 
-  it('lays search and sort on one row, and the tabs full width on the next', async () => {
+  it('lays search and sort on one row, equal in height, corner and border, and the tabs full width on the next', async () => {
     await show('docked')
-    const search = box(screen.getByRole('searchbox'))
-    const sort = box(screen.getByRole('button', { name: /^Newest/ }))
+    const field = screen.getByRole('searchbox').parentElement!
+    const sortButton = screen.getByRole('button', { name: /^Newest/ })
+    const [search, sort] = [field, sortButton].map(box)
     const tabs = box(screen.getByRole('group', { name: 'Views' }))
     const listBox = box(column('Inbox items'))
-    expect(Math.abs(search.top + search.height / 2 - (sort.top + sort.height / 2))).toBeLessThan(2)
-    expect(search.right).toBeLessThanOrEqual(sort.left + 1)
-    expect(tabs.top).toBeGreaterThan(search.bottom)
-    expect(tabs.width).toBeGreaterThan(listBox.width - 40)
-    const track = screen.getByRole('group', { name: 'Views' }).firstElementChild!
-    expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth)
-    expect(sort.right).toBeLessThanOrEqual(listBox.right)
+    expect([search!.height, sort!.height]).toEqual([32, 32])
+    expect(search!.top).toBeCloseTo(sort!.top, 0)
+    expect(search!.right).toBeLessThanOrEqual(sort!.left + 8)
+    const [a, b] = [field, sortButton].map((element) => getComputedStyle(element))
+    expect([a!.borderTopWidth, a!.borderTopColor, a!.borderTopLeftRadius]).toEqual([
+      b!.borderTopWidth,
+      b!.borderTopColor,
+      b!.borderTopLeftRadius,
+    ])
+    expect(b!.borderTopLeftRadius).toBe('14px')
+    expect(b!.fontWeight).toBe('400')
+    expect(tabs.top).toBeGreaterThan(search!.bottom)
+    expect(Math.abs(tabs.left - listBox.left - 16)).toBeLessThanOrEqual(1)
+    expect(Math.abs(listBox.right - tabs.right - 16)).toBeLessThanOrEqual(1)
+    expect(tabs.height).toBe(40)
+  })
+
+  it('spreads the tab buttons over the whole tab bar, the words centred and not bold', async () => {
+    await show('docked')
+    const bar = screen.getByRole('group', { name: 'Views' })
+    const track = bar.firstElementChild!
+    const buttons = [...bar.querySelectorAll('button')].map(box)
+    const inside = box(track)
+    expect(buttons[0]!.left - inside.left).toBeCloseTo(3, 0)
+    expect(inside.right - buttons.at(-1)!.right).toBeCloseTo(3, 0)
+    for (const [i, one] of buttons.entries()) {
+      expect(one.height).toBe(32)
+      if (i > 0) expect(one.left - buttons[i - 1]!.right).toBeCloseTo(2, 0)
+    }
+    const widths = buttons.map((one) => one.width)
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(widths[0]! * 0.4)
+    for (const one of bar.querySelectorAll('button')) {
+      expect(getComputedStyle(one).fontWeight).toBe('400')
+      expect(getComputedStyle(one).textAlign).toBe('center')
+    }
   })
 
   it('searches the rows, keeps the tab totals, and Esc clears the field', async () => {

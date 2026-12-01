@@ -3,32 +3,59 @@
   min-block-size: 0;
 }
 
-/* Two rows: search and sort, then the tabs. */
+/*
+ * Two rows as in Arc: search and sort, then the tabs. All three are 32px with a 14px
+ * corner and the quiet border. The Arc parts take their sizes from these tokens.
+ */
 .listHeader {
+  --control-height-md: 32px;
+  --control-height-sm: 32px;
+  --radius-control: 14px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-2);
+  gap: 0;
+  padding-block-end: var(--space-3);
+}
+
+.listHeader button {
+  font-weight: 400;
 }
 
 .searchRow {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
 }
 
 .searchWrap {
+  --border-strong: var(--border);
   flex: 1;
   min-inline-size: 0;
 }
 
+.searchWrap input {
+  font-size: 14px;
+}
+
+/* The tabs fill the row in equal shares, the words centred. */
 .tabs {
-  inline-size: 100%;
+  inline-size: auto;
+  margin-inline: var(--space-4);
+}
+
+.tabs > * {
+  flex: 1 1 auto;
+}
+
+.tabs button {
+  flex: 1 1 0;
+  text-align: center;
 }
 
 .count {
-  margin-inline-start: var(--space-1);
   color: var(--text-muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
