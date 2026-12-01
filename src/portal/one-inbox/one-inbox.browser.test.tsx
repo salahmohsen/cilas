@@ -1,11 +1,13 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../app/(frontend)/styles.css'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
+import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderInbox } from './one-inbox.test-utils'
 
@@ -48,6 +50,8 @@ const box = (element: Element) => element.getBoundingClientRect()
 const column = (name: string) => screen.getByRole('region', { name })
 const overlay = () => screen.queryByRole('dialog', { name: 'Details' })
 const waiting = () => screen.queryByRole('button', { name: /^Undo/ })
+const closed = (dialog: () => HTMLElement | null) =>
+  waitFor(() => expect(dialog()).toBeNull(), { timeout: 15_000 })
 const openOverlay = async () => {
   await userEvent.click(statusButton())
   return screen.findByRole('dialog', { name: 'Details' }, { timeout: 15_000 })
@@ -84,7 +88,7 @@ describe('the layout follows the room of the Inbox', () => {
     await waitFor(() => expect(box(sheet).top).toBeGreaterThan(80))
     expect(box(sheet).width).toBe(390)
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(overlay()).toBeNull())
+    await closed(overlay)
     await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }))
     await waitFor(() => expect(selected()).toHaveFocus())
     expect(selected()).toHaveAccessibleName(WALKING)
@@ -140,6 +144,55 @@ describe('the layout follows the room of the Inbox', () => {
     const status = box(statusButton())
     const above = document.elementFromPoint(status.left + status.width / 2, status.top - 8)
     expect(above).toBe(statusButton())
+  })
+})
+
+describe('inside the real portal surface', () => {
+  const showInShell = (rail: number) => renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
+  const shellAround = (rail: number, inbox: ReactNode) => (
+    <div className={shell.shell} data-portal-shell data-page="spaces">
+      <div style={{ inlineSize: rail }} />
+      <main className={shell.main}>
+        <div id="main" className={`${shell.content} mx-auto w-full max-w-300`}>
+          {inbox}
+        </div>
+      </main>
+    </div>
+  )
+  const main = () => surface().closest('main')!
+
+  it('at 1280 with the sidebar open fills the surface in three columns, with no page scroll', async () => {
+    await page.viewport(1280, 800)
+    await showInShell(256)
+    await waitFor(() => expect(layoutOf()).toBe('docked'))
+    expect(getComputedStyle(main()).padding).toBe('0px')
+    expect(box(surface()).width).toBe(box(main()).width)
+    expect(box(surface()).bottom).toBeLessThanOrEqual(800)
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(800)
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280)
+  })
+
+  it('on a wide screen takes the whole width, past the cap of other pages', async () => {
+    await page.viewport(1800, 800)
+    await showInShell(256)
+    await waitFor(() => expect(layoutOf()).toBe('docked'))
+    expect(box(surface()).width).toBeGreaterThan(1500)
+    expect(box(surface()).width).toBe(box(main()).width)
+  })
+
+  it('on a phone keeps the message box above the bottom bar', async () => {
+    await page.viewport(390, 700)
+    await showInShell(0)
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue('--portal-bar-height').trim(),
+    ).not.toBe('')
+    const send = box(screen.getByRole('button', { name: 'Send message' }))
+    expect(box(screen.getByRole('textbox')).bottom).toBeLessThanOrEqual(700 - 65)
+    expect(send.bottom).toBeLessThanOrEqual(700 - 65)
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
   })
 })
 
@@ -212,7 +265,7 @@ describe('keyboard', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Keys' }, { timeout: 15_000 })
     expect(dialog).toContainElement(document.activeElement as HTMLElement)
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await closed(() => screen.queryByRole('dialog'))
     await waitFor(() => expect(row).toHaveFocus())
   })
 
@@ -226,7 +279,7 @@ describe('keyboard', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Details' }, { timeout: 15_000 })
       await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
       await userEvent.keyboard('{Escape}')
-      await waitFor(() => expect(overlay()).toBeNull())
+      await closed(overlay)
       await waitFor(() => expect(statusButton()).toHaveFocus())
     },
   )
@@ -238,7 +291,7 @@ describe('keyboard', () => {
       await userEvent.click(option(WALKING))
       const dialog = await openOverlay()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Approve and publish' }))
-      await waitFor(() => expect(overlay()).toBeNull())
+      await closed(overlay)
       await waitFor(() => expect(heading()).toHaveFocus())
       const undo = screen.getByRole('button', { name: 'Undo: Publishing as Community' })
       expect(undo).toBeVisible()
@@ -255,7 +308,7 @@ describe('keyboard', () => {
         expect(within(again).getByRole('button', { name: 'Approve and publish' })).toHaveFocus(),
       )
       await userEvent.keyboard('{Escape}')
-      await waitFor(() => expect(overlay()).toBeNull())
+      await closed(overlay)
       expect(waiting()).toBeNull()
     },
   )

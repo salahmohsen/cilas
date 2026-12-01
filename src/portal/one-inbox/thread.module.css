@@ -316,11 +316,17 @@
 .excerpt,
 .paragraph {
   margin: 0;
-  max-inline-size: 62ch;
+  /* About 60 to 75 characters a line; Arabic letters average wider. */
+  max-inline-size: 50ch;
   font-size: var(--text-sm);
   line-height: 1.65;
   overflow-wrap: anywhere;
   text-align: start;
+}
+
+.excerpt:lang(ar),
+.paragraph:lang(ar) {
+  max-inline-size: 53ch;
 }
 
 .excerpt {

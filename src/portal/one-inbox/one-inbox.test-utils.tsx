@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import type { ReactNode } from 'react'
 
 import { isRtl, type Locale } from '@/i18n/routing'
 
@@ -30,21 +31,24 @@ export const renderInbox = async ({
   side = 'admin',
   scenario = 'normal',
   width,
+  frame = (inbox) => <main style={{ inlineSize: width }}>{inbox}</main>,
 }: {
   locale?: Locale
   side?: Side
   scenario?: FixtureScenario
   /** The room the Inbox gets, in px. */
   width?: number
+  /** What stands around the Inbox. */
+  frame?: (inbox: ReactNode) => ReactNode
 } = {}) => {
   const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()
   const router = createBrowserRouter()
   const view = render(
     <AppRouterContext.Provider value={router.router}>
       <IntlProvider locale={locale}>
-        <main dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale} style={{ inlineSize: width }}>
-          <OneInbox data={data} />
-        </main>
+        <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
+          {frame(<OneInbox data={data} />)}
+        </div>
       </IntlProvider>
     </AppRouterContext.Provider>,
   )

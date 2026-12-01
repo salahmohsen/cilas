@@ -12,7 +12,6 @@
   min-block-size: 24rem;
   block-size: calc(100dvh - 2 * var(--space-2));
   overflow: hidden;
-  border-radius: inherit;
   color: var(--foreground);
 }
 

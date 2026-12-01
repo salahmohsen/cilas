@@ -324,9 +324,10 @@
   outline: none;
 }
 
-/* A page marked `data-portal-bleed` fills the surface and scrolls inside itself. */
+/* A page marked `data-portal-bleed` fills the surface, inside its rounded corners, and scrolls inside itself. */
 .main:has([data-portal-bleed]) {
   padding: 0;
+  overflow: clip;
 }
 
 .main:has([data-portal-bleed]) > .content {
