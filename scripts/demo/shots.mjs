@@ -105,12 +105,12 @@ export const shots = [
     await p.click({ text: 'Sign in', css: 'button' }, { zoom: 1.5, settle: 5000 })
   }),
 
-  shot('spaces', 'member', 'light', '/en/spaces', async (p) => {
+  shot('spaces', 'member', 'light', '/en/tower', async (p) => {
     await p.wait(2400)
     await p.scroll(400, 1600)
   }),
 
-  shot('space-feed', 'member', 'light', '/en/spaces/course/buddhist-psychology', async (p) => {
+  shot('space-feed', 'member', 'light', '/en/tower/course/buddhist-psychology', async (p) => {
     await p.wait(1800)
     await p.focus({ text: 'Session 4', css: 'h2, h3, p, div, span' }, 1.4, 1400)
     await p.scroll(900, 1400)
@@ -118,7 +118,7 @@ export const shots = [
     await p.click({ text: 'Like' }, { zoom: 1.6, settle: 1400 })
   }),
 
-  shot('space-calendar', 'member', 'light', '/en/spaces/course/buddhist-psychology', async (p) => {
+  shot('space-calendar', 'member', 'light', '/en/tower/course/buddhist-psychology', async (p) => {
     await p.wait(1200)
     await p.click({ text: 'Calendar', css: 'main button' }, { zoom: 1.3, settle: 2200 })
     await p.click(
@@ -131,7 +131,7 @@ export const shots = [
     await p.wait(700)
   }),
 
-  shot('fellow-schedule', 'fellow', 'light', '/en/spaces/course/buddhist-psychology', async (p) => {
+  shot('fellow-schedule', 'fellow', 'light', '/en/tower/course/buddhist-psychology', async (p) => {
     await p.wait(1200)
     await p.click({ text: 'Calendar', css: 'main button' }, { zoom: 1, settle: 2000 })
     await p.click({ text: 'Edit', css: 'main button' }, { zoom: 1.4, settle: 1200 })
