@@ -340,6 +340,9 @@ describe('the thread', () => {
     expect(screen.queryByText(/^Message to /)).toBeNull()
     expect(send).toBeDisabled()
     expect(getComputedStyle(card).borderTopWidth).toBe('1px')
+    const column_ = box(column('Open item'))
+    expect(box(card).left - column_.left).toBeCloseTo(16, 0)
+    expect(column_.right - box(card).right).toBeCloseTo(16, 0)
     const empty = box(field).height
     await userEvent.type(field, 'one')
     expect(send).toBeEnabled()
