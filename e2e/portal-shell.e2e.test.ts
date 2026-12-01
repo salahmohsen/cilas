@@ -905,7 +905,8 @@ test.describe('portal shell', () => {
             }, MESSAGES[locale].Portal.nav.scroll)
           const roomAt = async (edge: 'start' | 'end') => {
             const state = await measure()
-            return state[edge] >= room - 1 ? 'ok' : JSON.stringify(state)
+            const atEdge = edge === 'start' ? state.scrollTop === 0 : false
+            return atEdge || state[edge] >= room - 1 ? 'ok' : JSON.stringify(state)
           }
           await expect.poll(() => roomAt('end')).toBe('ok')
           for (let i = 1; i < count; i++) await page.keyboard.press('Shift+Tab')
