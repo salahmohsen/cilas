@@ -72,7 +72,8 @@ const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean) => {
 const rail = () => document.querySelector<HTMLElement>('[data-portal-rail]')!
 const covers = () => Array.from(document.querySelectorAll<HTMLElement>(`.${styles.cover}`))
 const navIcons = () => Array.from(document.querySelectorAll<SVGElement>(`.${styles.icon} svg`))
-const face = () => document.querySelector<HTMLElement>('button[aria-haspopup="menu"] > span')!
+const face = () =>
+  document.querySelector<HTMLElement>(`.${styles.account} button[aria-haspopup="menu"] > span`)!
 const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
 const centerX = (element: Element) => {
   const box = element.getBoundingClientRect()

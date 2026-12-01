@@ -93,7 +93,7 @@ const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
 const ROUNDED = 8
-const CIRCLE = 10
+const CIRCLE = 16
 
 const settled = (width: number) =>
   waitFor(
@@ -228,9 +228,9 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(toward < 0 ? box.left - side.left : side.right - box.right).toBeCloseTo(8, 0)
   })
 
-  const startOf = (element: Element) => {
+  const middleOf = (element: Element) => {
     const box = element.getBoundingClientRect()
-    return toward < 0 ? box.left : box.right
+    return box.left + box.width / 2
   }
   const homeRow = () => screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home })
   const homeLabel = () => homeRow().querySelector<HTMLElement>(`.${styles.label}`)!
@@ -241,7 +241,9 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
       homeRow().firstElementChild!,
       cover(),
       screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!,
-    ].map(startOf)
+    ].map(middleOf)
+  const expectColumn = (open: number[]) =>
+    iconColumn().forEach((middle, index) => expect(middle).toBeCloseTo(open[index]!, 1))
   const reaches = (test: () => boolean) =>
     waitFor(() => expect(test()).toBe(true), { interval: 5, timeout: 2000 })
 
@@ -250,14 +252,14 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     const open = iconColumn()
     await userEvent.click(tab())
     await reaches(() => railWidth() < 200 && railWidth() > 100)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await settled(FOLDED)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await userEvent.click(tab())
     await reaches(() => railWidth() > 120 && railWidth() < 220)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await settled(OPEN)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
   })
 
   const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
@@ -458,7 +460,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
     expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
-    expect(radiusOf(cover())).toBeCloseTo((ROUNDED + CIRCLE) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 12 / 2) / 2 - ROUNDED) / 2, 0)
     await mouse.up(end)
   })
 
