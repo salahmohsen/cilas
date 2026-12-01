@@ -65,36 +65,27 @@ const storedState = async (collection: Collection, id: number) => {
   return doc as unknown as { _status?: string; tier?: string; review?: { status?: string } }
 }
 
+// WARNING: keep this script a string: tsx wraps a named inner function in `__name`, which the page lacks. Set `__live` last, so a broken script fails `heard` instead of leaving it empty.
 const announcements = (page: Page) =>
-  page.addInitScript(() => {
-    const log: { at: number; text: string }[] = []
-    const last = new WeakMap<Element, string>()
-    ;(window as unknown as { __live: typeof log }).__live = log
-    try {
-      sessionStorage.setItem(
-        '__documents',
-        String(Number(sessionStorage.getItem('__documents')) + 1),
-      )
-    } catch {}
-    const record = () => {
-      for (const node of document.querySelectorAll('[role="status"], [aria-live]')) {
-        const text = node.textContent?.trim() ?? ''
-        if (text && last.get(node) !== text) log.push({ at: performance.now(), text })
-        last.set(node, text)
+  page.addInitScript({
+    content: `(() => {
+      const log = []
+      const last = new WeakMap()
+      const record = () => {
+        for (const node of document.querySelectorAll('[role="status"], [aria-live]')) {
+          const text = node.textContent?.trim() ?? ''
+          if (text && last.get(node) !== text) log.push({ at: performance.now(), text })
+          last.set(node, text)
+        }
       }
-    }
-    new MutationObserver(record).observe(document, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    })
+      new MutationObserver(record).observe(document, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+      window.__live = log
+    })()`,
   })
-
-const overheard = (page: Page) =>
-  page.evaluate(() => ({
-    texts: (window as unknown as { __live: { text: string }[] }).__live.map((entry) => entry.text),
-    documents: Number(sessionStorage.getItem('__documents')),
-  }))
 
 const heard = (page: Page) =>
   page.evaluate(() =>
@@ -412,8 +403,8 @@ test.describe('To review', () => {
             const toast = t('pending.approving', { n: Math.ceil(UNDO_MS / 1000) })
             const left = t('review.left', { n: before - 1 })
             await expect
-              .poll(() => overheard(page))
-              .toMatchObject({ texts: expect.arrayContaining([left]) })
+              .poll(async () => (await heard(page)).map((entry) => entry.text))
+              .toContain(left)
             const log = await heard(page)
             const toastAt = log.find((entry) => entry.text.includes(toast))
             const leftAt = log.find((entry) => entry.text === left)
@@ -430,6 +421,7 @@ test.describe('To review', () => {
             const first = article(4)
             const second = article(5)
             await inContext(browser, 'admin', async (page) => {
+              await page.emulateMedia({ reducedMotion: 'reduce' })
               await open(page, first)
               await move(page, 'approve').click()
               await page.waitForURL((url) => !url.pathname.endsWith(reviewPath(locale, first)))
@@ -530,7 +522,7 @@ test.describe('To review', () => {
               // oxlint-disable-next-line landmines-testing/no-test-doubles -- headless Chromium does not hide a tab on its own.
               Object.defineProperty(document, 'visibilityState', {
                 configurable: true,
-                get: () => 'hidden',
+                value: 'hidden',
               })
               document.dispatchEvent(new Event('visibilitychange'))
             })
@@ -582,7 +574,7 @@ test.describe('To review', () => {
             await move(page, 'approve').click()
             const row = rowOf(page, doc.collection, doc.id)
             const ring = ringOf(row)
-            await expect(ring).toHaveText(/\d/)
+            await expect(ring).toHaveText(/^\p{Nd}+$/u)
             await expect(ring.locator('svg')).toHaveCount(0)
             await undoDecision(page, row)
           })
@@ -682,8 +674,15 @@ test.describe('To review', () => {
               exact: true,
             })
             await reach(focusedIs(publishAs))
+            const option = (tier: 'community' | 'public') =>
+              page.getByRole('option', {
+                name: t(`document.option.requested_tier.${tier}`),
+                exact: true,
+              })
             await page.keyboard.press('Enter')
+            await expect(option('public')).toBeFocused()
             await page.keyboard.press('ArrowUp')
+            await expect(option('community')).toBeFocused()
             await page.keyboard.press('Enter')
             await expect(publishAs).toContainText(t('document.option.requested_tier.community'))
             await reach(focusedIs(move(page, 'approve')))
