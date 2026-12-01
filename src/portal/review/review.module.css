@@ -575,8 +575,14 @@
 @media (width < 700px) {
   /* Compact: the first move has a row, the others share the next. The names and the note scroll with the pane. */
   .actions {
+    /* The room the page keeps under the bar goes above it: at the page's end the bar stays where it sticks, under the toast. */
+    --room-under: calc(
+      var(--portal-clearance, 0px) - var(--portal-bottom-inset, 0px) -
+        var(--pending-bar-block-size, 0px)
+    );
     position: sticky;
     inset-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
+    margin-block: var(--room-under) calc(-1 * var(--room-under));
     z-index: 2;
     padding-block: var(--space-2);
     border-block-start: 1px solid var(--border);
