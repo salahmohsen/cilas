@@ -514,9 +514,15 @@
   white-space: nowrap;
 }
 
-/* The rounded square turns into a circle as the rail folds. The clamp holds both ends while a drag stretches past them. */
+/*
+ * The rounded square turns into a circle as the rail folds, and grows from 20px to the account avatar's 32px
+ * (the `sm` face of the user menu). Its margins keep its centre at 20px of the 40px row all the way, so it
+ * sits on the rail's centre line. The clamp holds both ends while a drag stretches past them.
+ */
 .sidebar .cover {
-  --cover-fold: clamp(0, var(--rail-fold), 1);
+  --cover-fold: clamp(0, var(--rail-fold, 0), 1);
+  --cover-size: calc(20px + 12px * var(--cover-fold));
+  margin-inline: calc(10px - 6px * var(--cover-fold)) calc(8px - 4px * var(--cover-fold));
   border-radius: calc(
     var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
   );
@@ -553,6 +559,9 @@
   flex: 1 1 auto;
   min-block-size: 0;
   margin-inline: calc(-1 * var(--rail-pad));
+  /* The overlay bar takes no width from the rows. Its track and its pill end on the rail's end edge, never over an icon. */
+  --scroll-track-inset: 0px;
+  --scroll-pill-inset: 0px;
 }
 
 .navScroll:focus-within > [data-axis] {
@@ -824,6 +833,22 @@
 
 /* The compact controls keep 44px touch targets. */
 @media (pointer: coarse) {
+  /* The fold button keeps its look and gets a 44px hit area, over the room the area menu leaves it. */
+  .fold::before {
+    position: absolute;
+    inset-block: min(0px, calc((100% - 44px) / 2));
+    inset-inline: min(0px, calc((100% - 44px) / 2));
+    content: '';
+  }
+
+  .workspace {
+    padding-inline-end: 52px;
+  }
+
+  .nav .row {
+    min-block-size: 44px;
+  }
+
   .skip,
   .brand {
     min-block-size: 44px;

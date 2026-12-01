@@ -1,6 +1,5 @@
 import type { SpaceSummary } from '@/lib/spaces-data'
 import type { PortalNavItem } from './portal-nav'
-import { PORTAL_PATH } from '@/lib/portal-path'
 
 /** One space row of the portal nav; `href` carries the locale. */
 export type SpaceLink = {
