@@ -116,12 +116,12 @@
   block-size: 100%;
 }
 
-.layout[data-pane='list'] > .itemColumn,
-.layout[data-pane='item']:not([data-empty]) > .listColumn {
-  display: none;
-}
-
 @container one-inbox (width < 720px) {
+  .layout[data-pane='list'] > .itemColumn,
+  .layout[data-pane='item']:not([data-empty]) > .listColumn {
+    display: none;
+  }
+
   .surface[data-pane='item'] .head {
     display: none;
   }
@@ -140,11 +140,6 @@
     --one-inbox-target: 0px;
 
     grid-template-columns: clamp(272px, 34%, 340px) minmax(0, 1fr);
-  }
-
-  .layout[data-pane] > .listColumn,
-  .layout[data-pane] > .itemColumn {
-    display: flex;
   }
 
   .listColumn {

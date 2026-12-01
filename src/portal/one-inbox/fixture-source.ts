@@ -129,7 +129,6 @@ const fixtureInbox = ({
   const raju = person(p('Raju Hittalamani', 'راجو هيتالاماني'))
   const admin = person(p('Laila', 'ليلى'), 'admin')
   const secondAdmin = person(p('Nadia', 'نادية'), 'admin')
-  // Each side signs in as one person of the sample data.
   const viewer: Viewer = side === 'admin' ? admin : raju
 
   const cycles = [

@@ -99,6 +99,7 @@
   text-underline-offset: 3px;
 }
 
-.drawer {
-  max-inline-size: min(22.5rem, 100%);
+/* The role outranks the width that Arc sets on its own class. */
+.drawer[role='dialog'] {
+  --drawer-size: min(22.5rem, calc(100vw - var(--space-4)));
 }

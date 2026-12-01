@@ -70,6 +70,8 @@ export function InboxList({
           </Alert>
         </div>
       ))}
+      {/* Arc writes the title of an empty state as a third-level heading. */}
+      {(allDone || none) && <h2 className="sr-only">{t('listLabel')}</h2>}
       {allDone ? (
         <EmptyState
           className={styles.empty}

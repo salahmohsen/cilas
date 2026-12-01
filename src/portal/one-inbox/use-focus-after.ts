@@ -5,33 +5,32 @@ export const focusMarked = (name: string) => () =>
   document.querySelector<HTMLElement>(`[data-inbox-focus="${name}"]`)?.focus()
 
 /**
- * Focus that has to wait for the next render. While an overlay holds focus the
- * wait lasts until it closes: `release` then moves focus, to the waiting target
- * or to `fallback`.
+ * Focus that has to wait for an element: for the next render, or for an overlay
+ * to close. An overlay keeps focus inside it until it is gone, so a target
+ * outside it can only take focus then.
  */
 export function useFocusAfter() {
-  const wanted = useRef<(() => void) | null>(null)
-  const held = useRef(false)
+  const onRender = useRef<(() => void) | null>(null)
+  const onClose = useRef<(() => void) | null>(null)
 
   useEffect(() => {
-    if (held.current) return
-    const run = wanted.current
-    wanted.current = null
+    const run = onRender.current
+    onRender.current = null
     run?.()
   })
 
   return {
-    after: useCallback((run: () => void) => {
-      wanted.current = run
+    afterRender: useCallback((run: () => void) => {
+      onRender.current = run
     }, []),
-    hold: useCallback(() => {
-      held.current = true
+    afterClose: useCallback((run: () => void) => {
+      onClose.current = run
     }, []),
-    release: useCallback((event: Event, fallback: () => void) => {
+    /** The overlay's `onCloseAutoFocus`: the waiting target, else `fallback`. */
+    closed: useCallback((event: Event, fallback: () => void) => {
       event.preventDefault()
-      held.current = false
-      const run = wanted.current ?? fallback
-      wanted.current = null
+      const run = onClose.current ?? fallback
+      onClose.current = null
       run()
     }, []),
   }

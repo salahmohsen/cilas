@@ -84,11 +84,9 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
   const at = order.findIndex((candidate) => candidate.key === selected)
   const itemShown = mode !== 'single' || state.pane === 'item'
 
-  /* ---------- moving around ---------- */
-
   const open = (key: string) => {
     dispatch({ type: 'open', key })
-    focus.after(focusMarked('title'))
+    focus.afterRender(focusMarked('title'))
   }
 
   /** The row `step` places away in the list, or the first when the open item is filtered out. */
@@ -98,38 +96,36 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
 
   const back = () => {
     dispatch({ type: 'back' })
-    focus.after(() => list.current?.focus(selected))
-  }
-
-  const openDetails = () => {
-    focus.hold()
-    detailsOverlay.show()
+    focus.afterRender(() => list.current?.focus(selected))
   }
 
   const openKeys = () => {
     beforeKeys.current = document.activeElement as HTMLElement | null
-    focus.hold()
     keys.show()
+  }
+
+  /** Moves focus to a target in the page, which the Details overlay may cover now. */
+  const focusInPage = (target: () => void) => {
+    if (!detailsOverlay.open) return focus.afterRender(target)
+    detailsOverlay.change(false)
+    focus.afterClose(target)
   }
 
   /** Shows an event of the thread, from the timeline in Details. */
   const jump = (eventId: string) => {
     dispatch({ type: 'expand', eventId, open: true })
-    detailsOverlay.change(false)
-    focus.after(() => {
+    focusInPage(() => {
       const target = document.getElementById(eventElementId(eventId))
       target?.scrollIntoView({ block: 'center' })
       target?.focus({ preventScroll: true })
     })
   }
 
-  /* ---------- decisions ---------- */
-
   const startDecision = (item: ItemThread, move: Move) => {
     const choice = state.choices[item.key]
     if (move === 'approve' && item.decision.cycles && !choice?.cycle) {
       dispatch({ type: 'choose', key: item.key, choice: { cycleMissing: true } })
-      focus.after(() =>
+      focus.afterRender(() =>
         document.querySelector<HTMLElement>('[data-inbox-decision] [aria-invalid="true"]')?.focus(),
       )
       return
@@ -139,24 +135,19 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
     // The text in the message box is not part of a decision: it stays where it is.
     decide(item.key, { move, ...(tier ? { tier } : {}) }, () => {
       if (document.activeElement?.closest('[data-inbox-decision]'))
-        focus.after(focusMarked('decision'))
+        focus.afterRender(focusMarked('decision'))
     })
-    if (mode === 'docked') {
-      focus.after(focusMarked('undo'))
-      return
-    }
+    if (mode === 'docked') return focus.afterRender(focusMarked('undo'))
     // The pending line lands in the thread, which the overlay covers.
-    detailsOverlay.change(false)
-    focus.after(focusMarked('title'))
+    focusInPage(focusMarked('title'))
   }
 
   const undoDecision = (key: string, from: 'details' | 'thread') => {
     undo(key)
-    focus.after(focusMarked(from === 'details' ? 'decide' : 'title'))
+    focus.afterRender(focusMarked(from === 'details' ? 'decide' : 'title'))
   }
 
-  /* ---------- keys: they act only while focus is in the list, the thread or Details ---------- */
-
+  // The keys act only while focus is in the list, the thread or Details (WCAG 2.1.4).
   const onKeys = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement
     // A menu or a dialog renders outside this element; its keys are its own.
@@ -176,7 +167,7 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
       const next = neighbour(step)
       if (!next) return
       goTo(next.key)
-      focus.after(inList ? () => list.current?.focus(next.key) : focusMarked('title'))
+      focus.afterRender(inList ? () => list.current?.focus(next.key) : focusMarked('title'))
     }
     const actions: Record<string, (() => void) | undefined> = {
       j: () => move(1),
@@ -187,13 +178,13 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
         thread &&
         (() => {
           dispatch({ type: 'open', key: thread.key })
-          focus.after(focusMarked('composer'))
+          focus.afterRender(focusMarked('composer'))
         }),
       i:
         thread && mode !== 'docked'
           ? () => {
               dispatch({ type: 'open', key: thread.key })
-              openDetails()
+              detailsOverlay.show()
             }
           : undefined,
       u: () => {
@@ -209,8 +200,6 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
     action()
   }
 
-  /* ---------- parts ---------- */
-
   const decisionOf = (item: ItemThread) => (
     <ThreadDecision
       key={item.key}
@@ -222,9 +211,8 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
       onDecide={(move) => startDecision(item, move)}
       onSendVersion={() => {
         dispatch({ type: 'sendVersion', key: item.key, at: new Date().toISOString() })
-        if (mode === 'docked') return focus.after(focusMarked('decision'))
-        detailsOverlay.change(false)
-        focus.after(focusMarked('title'))
+        if (mode === 'docked') return focus.afterRender(focusMarked('decision'))
+        focusInPage(focusMarked('title'))
       }}
       onUndo={() => undoDecision(item.key, 'details')}
     />
@@ -284,7 +272,7 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
             status: row.status,
             ref: statusButton,
             expanded: detailsOverlay.open,
-            onOpen: openDetails,
+            onOpen: detailsOverlay.show,
             onIntent: DetailsOverlay.preload,
           }}
           {...nav}
@@ -420,7 +408,7 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
           open={detailsOverlay.open && mode !== 'docked'}
           sheet={mode === 'single'}
           onOpenChange={detailsOverlay.change}
-          onCloseAutoFocus={(event) => focus.release(event, () => statusButton.current?.focus())}
+          onCloseAutoFocus={(event) => focus.closed(event, () => statusButton.current?.focus())}
         >
           {detailsOf(thread)}
         </DetailsOverlay>
@@ -429,7 +417,7 @@ export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
         <KeysDialog
           open={keys.open}
           onOpenChange={keys.change}
-          onCloseAutoFocus={(event) => focus.release(event, () => beforeKeys.current?.focus())}
+          onCloseAutoFocus={(event) => focus.closed(event, () => beforeKeys.current?.focus())}
         />
       )}
     </div>
