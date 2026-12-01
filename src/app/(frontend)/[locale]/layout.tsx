@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import React from 'react'
 
 import '@/components/arc/foundation.css'
@@ -11,6 +11,7 @@ import { SiteToasts } from '@/components/site-toasts'
 import { ThemeProvider } from '@/components/theme-provider'
 import { DirectionProvider } from '@radix-ui/react-direction'
 import { isRtl, routing } from '@/i18n/routing'
+import { rootMessages } from '@/i18n/scoped-messages'
 import { env } from '@/env'
 import { fontVariables } from '@/lib/fonts'
 import { pushConfig } from '@/lib/push/config'
@@ -46,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
   const direction = isRtl(locale) ? 'rtl' : 'ltr'
+  const messages = rootMessages(await getMessages())
 
   return (
     // next-themes sets data-theme and the class before React hydrates.
@@ -59,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body>
         <ThemeProvider>
-          <NextIntlClientProvider>
+          <NextIntlClientProvider messages={messages}>
             <DirectionProvider dir={direction}>
               <SiteArcProvider>
                 <SiteToasts rtl={direction === 'rtl'}>
