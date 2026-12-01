@@ -1779,6 +1779,13 @@
       "folded": "Sidebar collapsed",
       "unfolded": "Sidebar expanded"
     },
+    "workspace": {
+      "label": "Switch area",
+      "portal": "Pigeon tower",
+      "portalHint": "Your courses, articles and reviews",
+      "site": "Public website",
+      "siteHint": "The CILAS site"
+    },
     "status": {
       "draft": "Draft",
       "submitted": "Submitted",
@@ -2207,9 +2214,8 @@
       "moreOwners": "+{n, number, digits}",
       "title": "Inbox",
       "preview": "Preview with sample data. Nothing is saved. Titles and quoted text come from public CILAS content. The messages, changes and admin names are invented.",
-      "countLine": "{open, number, digits} open · {unread, number, digits} unread",
-      "countUnavailable": "Count not available",
-      "badge": "{n, plural, one {{n, number, digits} item needs you} other {{n, number, digits} items need you}}",
+      "typeChip": "{type} {n, number, digits}",
+      "previewShort": "Preview",
       "keys": "Keys",
       "views": {
         "label": "Views",
@@ -2225,10 +2231,10 @@
       "sort": {
         "newest": "Newest",
         "oldest": "Oldest",
-        "needs": "Needs you first",
-        "allTypes": "All types"
+        "needs": "Needs you first"
       },
       "types": {
+        "label": "Type",
         "article": "Article",
         "course": "Course",
         "publication": "Publication",

@@ -1779,6 +1779,13 @@
       "folded": "تم طي الشريط الجانبي",
       "unfolded": "تم توسيع الشريط الجانبي"
     },
+    "workspace": {
+      "label": "تبديل المنطقة",
+      "portal": "برج الحمام",
+      "portalHint": "مساقاتك ومقالاتك ومراجعاتك",
+      "site": "الموقع العام",
+      "siteHint": "موقع سيلاس"
+    },
     "status": {
       "draft": "مسودة",
       "submitted": "مُرسَل للمراجعة",
@@ -2207,9 +2214,8 @@
       "moreOwners": "+{n, number, digits}",
       "title": "الوارد",
       "preview": "معاينة ببيانات نموذجية. لا يُحفظ شيء. العناوين والنصوص المقتبسة من محتوى سيلاس المنشور. الرسائل والتغييرات وأسماء المشرفين مختلقة.",
-      "countLine": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة",
-      "countUnavailable": "العدد غير متاح",
-      "badge": "{n, plural, zero {لا عناصر تحتاجك} one {عنصر واحد يحتاجك} two {عنصران يحتاجانك} few {{n, number, digits} عناصر تحتاجك} many {{n, number, digits} عنصرًا يحتاجك} other {{n, number, digits} عنصر يحتاجك}}",
+      "typeChip": "{type} {n, number, digits}",
+      "previewShort": "معاينة",
       "keys": "المفاتيح",
       "views": {
         "label": "العروض",
@@ -2225,10 +2231,10 @@
       "sort": {
         "newest": "الأحدث",
         "oldest": "الأقدم",
-        "needs": "ما يحتاجك أولًا",
-        "allTypes": "كل الأنواع"
+        "needs": "ما يحتاجك أولًا"
       },
       "types": {
+        "label": "النوع",
         "article": "مقال",
         "course": "مساق",
         "publication": "إصدار",

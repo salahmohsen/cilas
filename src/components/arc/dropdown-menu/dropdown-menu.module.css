@@ -165,6 +165,14 @@
 .text {
   flex: 1;
 }
+.text:has(.description) {
+  display: grid;
+  padding-block: 6px;
+}
+.description {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
 a.item {
   text-decoration: none;
 }

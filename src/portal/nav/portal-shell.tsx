@@ -50,7 +50,6 @@ export async function PortalShell({
               brand={
                 <Link href="/" className={styles.brand} aria-label={wordmark}>
                   <CilasLogo className={styles.logo} height={32} width={19} />
-                  <span className={styles.wordmark}>{wordmark}</span>
                 </Link>
               }
             >

@@ -13,46 +13,49 @@
   min-block-size: 0;
   overflow: hidden;
   color: var(--foreground);
+  /* Arc's inbox sizes: 13px text, 12px beside it, 11px for meta. This page reads the small step as 13. */
+  --text-sm: 0.8125rem;
 }
 
+/* Arc's page header: one 52px row, the types at its start and the buttons at its end. */
 .head {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-}
-
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2);
+  block-size: 52px;
+  min-inline-size: 0;
+  padding-inline: 20px 12px;
+  border-block-end: 1px solid var(--border);
 }
 
-.titleRow h1 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 500;
-  line-height: 1.3;
+/* The chips stay on one line and scroll sideways when the room is short. */
+.types {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.countLine {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.keysButton {
+.headEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
   margin-inline-start: auto;
 }
 
-.previewNote {
-  margin: 0;
+.previewBadge {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  text-wrap: pretty;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: default;
 }
 
 /* One pane: the list, or the item. */
@@ -62,14 +65,13 @@
   --one-inbox-step: none;
   --one-inbox-status: inline-flex;
   --one-inbox-dashboard-label: none;
-  --one-inbox-title-size: var(--text-base);
+  --one-inbox-title-size: 15px;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-block-size: 0;
-  border-block-start: 1px solid var(--border);
 }
 
 .listColumn,
@@ -99,10 +101,6 @@
   .surface[data-pane='item'] .head {
     display: none;
   }
-
-  .keysButton {
-    display: none;
-  }
 }
 
 /* The list and the thread. Details is a drawer. */
@@ -112,7 +110,7 @@
     --one-inbox-back: none;
     --one-inbox-step: inline-flex;
     --one-inbox-dashboard-label: inline;
-    --one-inbox-title-size: var(--text-lg);
+    --one-inbox-title-size: 17px;
 
     grid-template-columns: clamp(340px, 40%, 360px) minmax(0, 1fr);
   }

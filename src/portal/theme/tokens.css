@@ -12,6 +12,9 @@
   --portal-unread-foreground: oklch(100% 0 0);
   /* The bar that marks the current nav row, beside its weight (WCAG 1.4.1, 1.4.11). */
   --portal-current-mark: var(--foreground);
+  /* Arc's row ground: the pointer's, and the current row's, which also takes weight 500 (WCAG 1.4.1). */
+  --portal-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --portal-row-current: color-mix(in oklab, var(--foreground) 7%, transparent);
   --portal-duration: var(--duration-fast);
 }
 

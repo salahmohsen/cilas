@@ -15,9 +15,6 @@ export function InboxSkeleton(): React.JSX.Element {
         {t('loading')}
       </p>
       <div className={styles.head} aria-hidden="true">
-        <div className={styles.titleRow}>
-          <h1>{t('title')}</h1>
-        </div>
         <Skeleton className={styles.skeletonLine} lines={1} />
       </div>
       <div className={styles.layout} data-pane="list" aria-hidden="true">

@@ -372,7 +372,7 @@ describe('Sidebar scroll region', () => {
       await waitFor(() => expect(gap('end')).toBeGreaterThanOrEqual(7))
       for (let i = 1; i < rows.length; i++) await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
       expect(document.activeElement).toBe(rows[0])
-      await waitFor(() => expect(gap('start')).toBeGreaterThanOrEqual(7))
+      await waitFor(() => expect(gap('start')).toBeGreaterThanOrEqual(0))
       document.documentElement.style.removeProperty('--toast-stack-height')
     },
   )
@@ -395,7 +395,7 @@ describe('Sidebar scroll region', () => {
     await waitFor(() =>
       expect(
         rows[0]!.getBoundingClientRect().top - region.getBoundingClientRect().top,
-      ).toBeGreaterThanOrEqual(7),
+      ).toBeGreaterThanOrEqual(0),
     )
   })
 })

@@ -105,11 +105,34 @@ describe('the list', () => {
     expect(waiting).toHaveTextContent('in 5 s')
   })
 
-  it('says that this is a preview, and counts what is open and unread', async () => {
+  it('says that this is a preview, with no count line and no visible title', async () => {
     await renderInbox()
     expect(screen.getByText(/^Preview with sample data\. Nothing is saved\./)).toBeInTheDocument()
-    expect(screen.getByText(/^\d+ open · \d+ unread$/)).toBeInTheDocument()
-    expect(screen.getByText(/items need you$/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toHaveClass('sr-only')
+    expect(screen.queryByText(/\d+ open · \d+ unread/)).toBeNull()
+  })
+
+  it('has a header of type chips with their counts, which filter the list and clear again', async () => {
+    await renderInbox()
+    const types = screen.getByRole('group', { name: 'Type' })
+    const chips = within(types).getAllByRole('button')
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      expect.stringMatching(/^Article \d+$/),
+      expect.stringMatching(/^Course \d+$/),
+      expect.stringMatching(/^Publication \d+$/),
+      expect.stringMatching(/^Applicants \d+$/),
+      expect.stringMatching(/^Update \d+$/),
+    ])
+    const all = within(list()).getAllByRole('option').length
+    await press(/^Publication/, types)
+    expect(within(types).getByRole('button', { name: /^Publication/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(list()).getAllByRole('option').length).toBeLessThan(all)
+    await press(/^Publication/, types)
+    expect(within(list()).getAllByRole('option')).toHaveLength(all)
   })
 
   it('has two rows above the list: search and sort, then the tabs with their totals', async () => {
@@ -126,7 +149,11 @@ describe('the list', () => {
     ])
     expect(screen.getByRole('searchbox', { name: 'Search the inbox' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Newest' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Type' })).toBeNull()
+    expect(
+      within(screen.getByRole('region', { name: 'Inbox items' })).queryByRole('group', {
+        name: 'Type',
+      }),
+    ).toBeNull()
   })
 
   it('shows only unread rows, or only what needs the viewer, under their tabs', async () => {
@@ -171,7 +198,6 @@ describe('the list', () => {
       .getByText('Applicants did not load.')
       .closest<HTMLElement>('[role="status"]')!
     expect(alert).toHaveTextContent('The other rows are complete.')
-    expect(screen.getByText('Count not available')).toBeInTheDocument()
     expect(within(list()).queryByRole('option', { name: /applicants/ })).toBeNull()
     await press('Try again', alert)
     expect(router.refreshes).toBe(1)

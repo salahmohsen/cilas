@@ -1,11 +1,8 @@
 'use client'
 
-import { Keyboard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRef, useState, type KeyboardEvent } from 'react'
 
-import { Badge } from '@/components/arc/badge/badge'
-import { Button } from '@/components/arc/button/button'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
@@ -15,6 +12,7 @@ import { undoMsFromEnv } from '@/portal/pending/undo-ms'
 import { InboxList } from './inbox-list'
 import { useRowTitle, useSearchText } from './inbox-row'
 import { ItemHeader, TypeLabel } from './item-header'
+import { InboxHeader } from './inbox-header'
 import { ListHeader } from './list-header'
 import { StatusChip } from './status-chip'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
@@ -24,12 +22,14 @@ import { ThreadDecision } from './thread-decision'
 import { ThreadDetails } from './thread-details'
 import { eventElementId } from './thread-events'
 import {
-  badgeCount,
   flatRows,
   groupRows,
   isUnread,
   NO_FILTER,
   statusOf,
+  TYPE_FILTERS,
+  typeOf,
+  type RowType,
   type InboxView,
   type Move,
 } from './thread-model'
@@ -98,7 +98,9 @@ export function OneInbox({
       flatRows(groupRows(state.rows, { ...NO_FILTER, view }, searchText)).length,
     ]),
   ) as Record<InboxView, number>
-  const unreadItems = state.rows.filter((row) => row.nature !== 'update' && isUnread(row)).length
+  const typeCounts = Object.fromEntries(
+    TYPE_FILTERS.map((type) => [type, state.rows.filter((row) => typeOf(row) === type).length]),
+  ) as Record<RowType, number>
   const allDone =
     filter.view === 'all' &&
     filter.type === null &&
@@ -343,41 +345,15 @@ export function OneInbox({
     )
   }
 
-  const countUnavailable = state.rows.length === 0 || data.failed.length > 0
-
   return (
     <div className={styles.surface} data-pane={state.pane} data-portal-bleed>
-      <div className={styles.head}>
-        <div className={styles.titleRow}>
-          <h1>{t('title')}</h1>
-          {!countUnavailable && badgeCount(state.rows) > 0 && (
-            <Badge tone="neutral" size="sm" data-inbox-badge>
-              <span aria-hidden="true">{badgeCount(state.rows)}</span>
-              <span className="sr-only">{t('badge', { n: badgeCount(state.rows) })}</span>
-            </Badge>
-          )}
-          <p className={styles.countLine}>
-            {countUnavailable
-              ? t('countUnavailable')
-              : t('countLine', { open: all.open.length, unread: unreadItems })}
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={styles.keysButton}
-            aria-keyshortcuts="?"
-            onClick={openKeys}
-            onPointerEnter={KeysDialog.preload}
-            onPointerDown={KeysDialog.preload}
-            onFocus={KeysDialog.preload}
-          >
-            <Keyboard size={16} aria-hidden="true" />
-            {t('keys')}
-          </Button>
-        </div>
-        <p className={styles.previewNote}>{t('preview')}</p>
-      </div>
+      <InboxHeader
+        type={filter.type}
+        counts={typeCounts}
+        onType={(type) => dispatch({ type: 'filter', filter: { type } })}
+        onKeys={openKeys}
+        onKeysIntent={KeysDialog.preload}
+      />
       <div
         ref={layout}
         className={styles.layout}

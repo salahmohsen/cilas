@@ -10,6 +10,8 @@ import styles from './dropdown-menu.module.css'
 
 export interface DropdownItem {
   label: string
+  /** A second line under the label, such as what the row opens. */
+  description?: string
   onSelect?: () => void
   /** Called as the pointer or focus reaches or presses the item, to fetch what it opens. */
   onPreload?: () => void
@@ -53,7 +55,16 @@ function RowContent({ item }: { item: DropdownItem }) {
           {item.icon}
         </span>
       )}
-      <span className={styles.text}>{item.label}</span>
+      <span className={styles.text}>
+        {item.description ? (
+          <>
+            <span>{item.label}</span>
+            <span className={styles.description}>{item.description}</span>
+          </>
+        ) : (
+          item.label
+        )}
+      </span>
       {item.trailing && (
         <span className={styles.trailing} aria-hidden="true">
           {item.trailing}

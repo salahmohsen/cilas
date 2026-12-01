@@ -216,7 +216,7 @@ describe('the list header', () => {
     return screen.findByRole('menu', {}, { timeout: 15_000 })
   }
 
-  it('sorts from a menu that marks the current sort, and filters a type from the same menu', async () => {
+  it('sorts from a menu that marks the current sort', async () => {
     await show('docked')
     const newest = titles()
     const menu = await openSort(/^Newest/)
@@ -224,27 +224,32 @@ describe('the list header', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual([
-      'Newest',
-      'Oldest',
-      'Needs you first',
-      'All types',
-      'Article',
-      'Course',
-      'Publication',
-      'Applicants',
-      'Update',
-    ])
+    ).toEqual(['Newest', 'Oldest', 'Needs you first'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Oldest' }))
     await waitFor(() => expect(titles()).not.toEqual(newest))
     expect(titles()[0]).not.toBe(newest[0])
     expect(titles().toSorted()).toEqual(newest.toSorted())
-    const typed = await openSort(/^Oldest/)
-    await userEvent.click(within(typed).getByRole('menuitem', { name: 'Publication' }))
+    expect(await screen.findByRole('button', { name: /^Oldest/ })).toBeInTheDocument()
+  })
+
+  it('filters a type from the chips of the header, which sit on one 52 px row with the Keys button', async () => {
+    await show('docked')
+    const header = document.querySelector<HTMLElement>('header[class*="head"]')!
+    const row = box(header)
+    expect(row.height).toBeCloseTo(52, 0)
+    const types = box(screen.getByRole('group', { name: 'Type' }))
+    const keys = box(screen.getByRole('button', { name: 'Keys' }))
+    expect(types.left - row.left).toBeCloseTo(20, 0)
+    expect(row.right - keys.right).toBeCloseTo(12, 0)
+    expect(Math.abs(types.top + types.height / 2 - (keys.top + keys.height / 2))).toBeLessThan(2)
+    await userEvent.click(screen.getByRole('button', { name: /^Publication/ }))
     await waitFor(() => expect(titles()).toHaveLength(2))
-    expect(
-      await screen.findByRole('button', { name: /^Oldest · Publication/ }, { timeout: 5000 }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Publication/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: /^Publication/ }))
+    await waitFor(() => expect(titles().length).toBeGreaterThan(2))
   })
 
   it('lays search and sort on one row, and the tabs full width on the next', async () => {
@@ -253,7 +258,7 @@ describe('the list header', () => {
     const sort = box(screen.getByRole('button', { name: /^Newest/ }))
     const tabs = box(screen.getByRole('group', { name: 'Views' }))
     const listBox = box(column('Inbox items'))
-    expect(Math.abs(search.top - sort.top)).toBeLessThan(8)
+    expect(Math.abs(search.top + search.height / 2 - (sort.top + sort.height / 2))).toBeLessThan(2)
     expect(search.right).toBeLessThanOrEqual(sort.left + 1)
     expect(tabs.top).toBeGreaterThan(search.bottom)
     expect(tabs.width).toBeGreaterThan(listBox.width - 40)

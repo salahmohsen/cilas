@@ -6,7 +6,7 @@ import { SearchField } from '@/components/arc/search-field/search-field'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { isRtl, localeOf } from '@/i18n/routing'
 
-import { SORTS, TYPE_FILTERS, type InboxView, type ListFilter } from './thread-model'
+import { SORTS, type InboxView, type ListFilter } from './thread-model'
 import styles from './inbox-list.module.css'
 
 const VIEWS: readonly InboxView[] = ['all', 'unread', 'needs']
@@ -26,24 +26,11 @@ export function ListHeader({
   const locale = localeOf(useLocale())
   const mark = (on: boolean) => (on ? <Check size={14} aria-hidden="true" /> : undefined)
 
-  const items: DropdownItem[] = [
-    ...SORTS.map((sort) => ({
-      label: t(`sort.${sort}`),
-      trailing: mark(filter.sort === sort),
-      onSelect: () => onFilter({ sort }),
-    })),
-    {
-      label: t('sort.allTypes'),
-      separatorBefore: true,
-      trailing: mark(filter.type === null),
-      onSelect: () => onFilter({ type: null }),
-    },
-    ...TYPE_FILTERS.map((type) => ({
-      label: t(`types.${type}`),
-      trailing: mark(filter.type === type),
-      onSelect: () => onFilter({ type }),
-    })),
-  ]
+  const items: DropdownItem[] = SORTS.map((sort) => ({
+    label: t(`sort.${sort}`),
+    trailing: mark(filter.sort === sort),
+    onSelect: () => onFilter({ sort }),
+  }))
   const sortName = t(`sort.${filter.sort}`)
 
   return (
@@ -66,7 +53,7 @@ export function ListHeader({
           />
         </div>
         <DropdownMenu
-          label={filter.type ? `${sortName} · ${t(`types.${filter.type}`)}` : sortName}
+          label={sortName}
           icon={<ArrowUpDown size={16} aria-hidden="true" />}
           dir={isRtl(locale) ? 'rtl' : 'ltr'}
           align="end"
