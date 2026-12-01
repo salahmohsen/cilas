@@ -23,7 +23,7 @@ describe('ReviewList', () => {
     expect(items).toHaveLength(2)
     for (const item of items) expect(within(item).getAllByRole('link')).toHaveLength(1)
     const first = within(items[0]!).getByRole('link', { name: 'Article 1' })
-    expect(first).toHaveAttribute('href', '/en/spaces/review/articles/1')
+    expect(first).toHaveAttribute('href', '/en/tower/review/articles/1')
     expect(first).not.toHaveAttribute('aria-current')
     expect(within(items[1]!).getByRole('link', { name: 'A course' })).toHaveAttribute(
       'aria-current',

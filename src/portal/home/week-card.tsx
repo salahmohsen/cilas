@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { calendarQuery } from '@/components/calendar/calendar-url'
@@ -33,7 +34,7 @@ export function WeekCard({
   const nav = useTranslations('Portal.nav')
   const calendar = useTranslations('CalendarUi')
   const kinds = useTranslations('Portal.calendar')
-  const calendarPath = `/${locale}/spaces/calendar`
+  const calendarPath = `/${locale}${PORTAL_PATH}/calendar`
   const emptyWeek = week.every((day) => !day.meetings.length)
 
   const rowOf = (meeting: WeekDay['meetings'][number]): RowView => {

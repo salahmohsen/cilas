@@ -6,7 +6,7 @@ import { INGEST_PATH } from './hosts'
  * if its first path segment (after the language) names a public section, so a
  * new private route is excluded until someone adds it here on purpose.
  *
- * Never listed, so never tracked: Spaces (the account page, /spaces/account,
+ * Never listed, so never tracked: Spaces (the account page, /tower/account,
  * is one), settings and profile (both only redirect to it), login, forgot and
  * reset, the signed-in copies of pages, /admin, /api, previews and the
  * ingestion proxy itself.
@@ -30,6 +30,7 @@ export const TRACKED_SECTIONS = [
 /** Sections that only a signed-in or private visitor reaches, kept for the docs and the tests. */
 export const EXCLUDED_SECTIONS = [
   'spaces',
+  'tower',
   'settings',
   'profile',
   'login',

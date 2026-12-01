@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { isAdminUser } from '@/access'
 import { Link } from '@/i18n/navigation'
@@ -29,7 +30,7 @@ export const reviewMetadata = async (): Promise<Metadata> => {
 
 /**
  * To review: the admin's list of what waits, oldest first, and the pane of one
- * row. `/spaces/review` shows the oldest row's pane; the pane route shows the
+ * row. `${PORTAL_PATH}/review` shows the oldest row's pane; the pane route shows the
  * row it names. Under 700 px the CSS shows only the list on the first route
  * and only the pane on the second. Anyone but an admin, a collection that is
  * not reviewed, a bad id and a missing document all get not found.
@@ -59,7 +60,7 @@ export async function ReviewPage({
   const head = (
     <>
       {target && (
-        <Link href="/spaces/review" className={styles.back} data-review-back>
+        <Link href={`${PORTAL_PATH}/review`} className={styles.back} data-review-back>
           <ChevronLeft size={16} aria-hidden="true" className={styles.backIcon} />
           {t('back')}
         </Link>

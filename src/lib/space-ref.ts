@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { routing, type Locale } from '@/i18n/routing'
 import { relId } from '@/lib/relation'
@@ -54,7 +55,7 @@ export const parentOf = async (
 }
 
 /**
- * The space's path: `/spaces/{kind}/{slug}` (a community has its id in place
+ * The space's path: `/tower/{kind}/{slug}` (a community has its id in place
  * of a slug), then `/posts/{id}` for one post. Without `locale` the path has
  * no language prefix: users and people store no language, so the bare path
  * redirects to the reader's saved language (next-intl, localePrefix "always").
@@ -68,11 +69,11 @@ export const spaceHref = (
     space.kind === 'community'
       ? space.id
       : encodeURIComponent(parent?.slug ?? parentRef(space)?.id ?? '')
-  return `${locale ? `/${locale}` : ''}/spaces/${space.kind}/${key}${postId == null ? '' : `/posts/${postId}`}`
+  return `${locale ? `/${locale}` : ''}${PORTAL_PATH}/${space.kind}/${key}${postId == null ? '' : `/posts/${postId}`}`
 }
 
 const ROOM_PATH = new RegExp(
-  `^(?:/(?:${routing.locales.join('|')}))?/spaces/(?:community|cohort|course)(?:/|$)`,
+  `^(?:/(?:${routing.locales.join('|')}))?${PORTAL_PATH}/(?:community|cohort|course)(?:/|$)`,
 )
 
 /**

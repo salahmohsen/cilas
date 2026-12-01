@@ -1,5 +1,7 @@
 // Fails the build on a missing or malformed variable.
 import './src/env'
+import { routing } from './src/i18n/routing'
+import { portalRedirects } from './src/lib/portal-path'
 import { UPLOAD_BODY_LIMIT } from './src/lib/space-file-limits'
 
 import { withPayload } from '@payloadcms/next/withPayload'
@@ -61,6 +63,10 @@ const nextConfig: NextConfig = {
   // and the redirect breaks sendBeacon. src/proxy.ts puts the redirect back
   // for the site's own pages.
   skipTrailingSlashRedirect: true,
+  // The portal moved from /spaces to /tower; old emails, bell rows and bookmarks still use /spaces.
+  async redirects() {
+    return portalRedirects(routing.locales)
+  },
   async headers() {
     return [
       {

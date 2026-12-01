@@ -1,5 +1,6 @@
 import { Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import buttonStyles from '@/components/arc/button/button.module.css'
@@ -13,7 +14,7 @@ export function LatestCard({ rows }: { rows: StoredNotification[] }) {
   const latest = useTranslations('Portal.latest')
   const openInbox = (
     <Link
-      href="/spaces/inbox"
+      href={`${PORTAL_PATH}/inbox`}
       className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md} ${styles.action}`}
     >
       {home('openInbox')}

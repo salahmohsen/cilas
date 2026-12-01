@@ -27,7 +27,7 @@ const PHONE = WIDTHS.phone
 const WEEK = '2034-10-07'
 const WEEK_VIEW = '?view=week&date=2034-10-11'
 const THREE_DAYS = `?view=3days&date=${WEEK}`
-const PAGE = '/en/spaces/calendar'
+const PAGE = '/en/tower/calendar'
 
 const { track, cleanup } = createTracker()
 let payload: Payload
@@ -96,7 +96,7 @@ test.describe('portal calendar', () => {
         await login({
           page: await context.newPage(),
           user: world.accounts[role],
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         states[role] = await context.storageState()
       } finally {
@@ -199,7 +199,7 @@ test.describe('portal calendar', () => {
         overrideAccess: true,
       })
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(`/en/spaces/course/${slug}?tab=syllabus`)
+        await page.goto(`/en/tower/course/${slug}?tab=syllabus`)
         await page.getByRole('button', { name: new RegExp(escape(world.owner.session)) }).click()
         await expect(
           page.getByRole('link', { name: MESSAGES.en.SpacePost.sessionDrawerViewPosts }),
@@ -295,15 +295,15 @@ test.describe('portal calendar', () => {
       })
     })
 
-    test('signed out, /spaces/calendar returns to the portal home after login', async ({
+    test('signed out, /tower/calendar returns to the portal home after login', async ({
       browser,
     }) => {
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
         await page.goto(PAGE)
         await page.waitForURL('**/en/login**')
-        expect(new URL(page.url()).searchParams.get('next')).toBe('/en/spaces')
+        expect(new URL(page.url()).searchParams.get('next')).toBe('/en/tower')
         await signIn(page, world.accounts.student)
-        await page.waitForURL(/\/en\/spaces$/)
+        await page.waitForURL(/\/en\/tower$/)
       })
     })
 

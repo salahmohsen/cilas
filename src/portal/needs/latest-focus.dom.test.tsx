@@ -25,7 +25,7 @@ const rows = (count: number) => (
 
 describe('LatestFocus', () => {
   it('Show more moves focus to the 31st row and announces the new rows', async () => {
-    window.history.replaceState(null, '', '/en/spaces/inbox?latest=2&focus=latest')
+    window.history.replaceState(null, '', '/en/tower/inbox?latest=2&focus=latest')
     render(
       <>
         <LiveRegion />

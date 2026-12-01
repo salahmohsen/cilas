@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { personOf } from '@/access'
 import { routing } from '@/i18n/routing'
@@ -97,9 +98,9 @@ const coverOf = async (form: FormData): Promise<PostFile | null> => {
 }
 
 // Server actions cannot read the route locale, so both trees refresh.
-// 'layout' covers every page under /spaces, not only My spaces.
+// 'layout' covers every page under /tower, not only My spaces.
 const revalidate = async () => {
-  for (const locale of routing.locales) revalidatePath(`/${locale}/spaces`, 'layout')
+  for (const locale of routing.locales) revalidatePath(`/${locale}${PORTAL_PATH}`, 'layout')
 }
 
 /**
@@ -270,11 +271,11 @@ export async function postRemoveAction(
   // Only accept a local post route for this post, never an arbitrary return URL.
   const match = text(form, 'pathname').match(
     new RegExp(
-      `^/(${routing.locales.join('|')})/spaces/(community|course|cohort)/([^/?#]+)/posts/(\\d+)$`,
+      `^/(${routing.locales.join('|')})${PORTAL_PATH}/(community|course|cohort)/([^/?#]+)/posts/(\\d+)$`,
     ),
   )
   if (match && Number(match[4]) === id) {
-    redirect(`/${match[1]}/spaces/${match[2]}/${match[3]}`, 'replace')
+    redirect(`/${match[1]}${PORTAL_PATH}/${match[2]}/${match[3]}`, 'replace')
   }
   return { status: 'ok' }
 }

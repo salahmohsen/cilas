@@ -359,13 +359,13 @@ describe('spaces core', () => {
   it('my spaces lists the summaries and counts unread against the visit stamp', async () => {
     const before = await mySpaces(payload, student, 'en')
     expect(before.cohorts.map((s) => s.title)).toEqual(['Probe Bridge'])
-    expect(before.cohorts[0]?.href).toBe(`/en/spaces/cohort/${BRIDGE_SLUG}`)
+    expect(before.cohorts[0]?.href).toBe(`/en/tower/cohort/${BRIDGE_SLUG}`)
     expect(before.courses.map((s) => s.title)).toEqual(['Probe Course'])
-    expect(before.courses[0]?.href).toBe(`/en/spaces/course/${COURSE_SLUG}`)
+    expect(before.courses[0]?.href).toBe(`/en/tower/course/${COURSE_SLUG}`)
     expect(before.courses[0]?.unread).toBe(1)
     const listed = before.communities.find((c) => c.space.id === community.id)
     expect(listed?.title).toBe(community.name || 'Community')
-    expect(listed?.href).toBe(`/en/spaces/community/${community.id}`)
+    expect(listed?.href).toBe(`/en/tower/community/${community.id}`)
 
     const older = await payload.create({
       collection: 'space-posts',

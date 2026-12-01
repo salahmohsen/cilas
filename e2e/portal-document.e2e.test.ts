@@ -47,8 +47,8 @@ const translator = (locale: Locale) =>
   })
 
 const articlePath = (locale: Locale, id: number, query = '') =>
-  `/${locale}/spaces/articles/${id}${query}`
-const coursePath = (locale: Locale, id: number) => `/${locale}/spaces/courses/${id}`
+  `/${locale}/tower/articles/${id}${query}`
+const coursePath = (locale: Locale, id: number) => `/${locale}/tower/courses/${id}`
 
 const banner = (page: Page) => page.locator('[data-review-banner]')
 const badges = (page: Page) => banner(page).locator('[data-status-badge]')
@@ -80,7 +80,7 @@ test.describe('portal document pages', () => {
             await login({
               page: await context.newPage(),
               user: accounts[reader],
-              next: '/en/spaces',
+              next: '/en/tower',
             })
             states[reader] = await context.storageState()
           } finally {
@@ -116,7 +116,7 @@ test.describe('portal document pages', () => {
           const { world } = setup()
           const id = world.articles.submitted.id
           await inContext(browser, 'student', async (page) => {
-            await page.goto(`/${locale}/spaces/articles`)
+            await page.goto(`/${locale}/tower/articles`)
             const link = page.locator(`a[href="${articlePath(locale, id)}"]`)
             await expect(link).toHaveCount(1)
             await link.click()
@@ -150,9 +150,9 @@ test.describe('portal document pages', () => {
           await inContext(browser, 'student', async (page) => {
             const course = await page.goto(coursePath(locale, world.course.id))
             expect(course?.status()).toBe(404)
-            const made = await page.goto(`/${locale}/spaces/articles/new`)
+            const made = await page.goto(`/${locale}/tower/articles/new`)
             expect(made?.status()).toBe(404)
-            const letters = await page.goto(`/${locale}/spaces/courses/abc`)
+            const letters = await page.goto(`/${locale}/tower/courses/abc`)
             expect(letters?.status()).toBe(404)
           })
         })
@@ -167,7 +167,7 @@ test.describe('portal document pages', () => {
             await page.goto(articlePath(locale, id, `?from=review:articles:${id}`))
             await expect(back(page)).toHaveAttribute(
               'href',
-              `/${locale}/spaces/review/articles/${id}`,
+              `/${locale}/tower/review/articles/${id}`,
             )
             await expect(history(page)).toHaveAttribute('open', '')
             const transform = await back(page)

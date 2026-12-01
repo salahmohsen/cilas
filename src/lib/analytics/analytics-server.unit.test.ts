@@ -33,7 +33,7 @@ describe('building a server error report', () => {
     expect(JSON.stringify(report)).not.toContain('secret')
   })
 
-  it.each(['/en/spaces/12/posts/3', '/admin/collections/users/4', '/api/users/me'])(
+  it.each(['/en/tower/12/posts/3', '/admin/collections/users/4', '/api/users/me'])(
     'withholds the message and the address for the private route %s',
     (path) => {
       const report = buildServerError(

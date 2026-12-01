@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { LoginForm, type LoginMessages } from '@/components/login/login-form'
 import { env } from '@/env'
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({ params, searchParams }: Props) {
   const [{ locale }, query] = await Promise.all([params, searchParams])
   // No `next` (the header's "Sign in"): My spaces, for every kind of account.
-  const next = safeNext(query.next ?? `/${locale}/spaces`)
+  const next = safeNext(query.next ?? `/${locale}${PORTAL_PATH}`)
   if (await currentReader()) redirect(next)
 
   const t = await getTranslations('Login')

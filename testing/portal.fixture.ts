@@ -241,7 +241,7 @@ const courseWith = async (
         overrideAccess: true,
       }),
     )
-  return { space: await courseRoom(payload, track, course), path: `/en/spaces/course/${slug}` }
+  return { space: await courseRoom(payload, track, course), path: `/en/tower/course/${slug}` }
 }
 
 const room = async (payload: Payload, space: number, path: string, posts: number[]) =>
@@ -331,7 +331,7 @@ export const portalWorld = async (payload: Payload, track: Track) => {
     community: await room(
       payload,
       communitySpace,
-      `/en/spaces/community/${communitySpace}`,
+      `/en/tower/community/${communitySpace}`,
       communityPosts,
     ),
     loners: { fellow: lonerFellow, student: lonerStudent },

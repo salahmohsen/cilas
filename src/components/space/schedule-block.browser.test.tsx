@@ -52,7 +52,7 @@ const course: SessionCourse = {
 } as SessionCourse
 
 const shown: SessionRead = { state: 'shown', course, ai: true }
-const links = { spaceHref: '/en/spaces/probe', facts: {}, known: true }
+const links = { spaceHref: '/en/tower/probe', facts: {}, known: true }
 const schedule = (ids: string[]) =>
   `Changes:\n\n${scheduleToken({ from: '2026-11-17', weeks: 2, ids })}`
 

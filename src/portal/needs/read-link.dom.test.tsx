@@ -28,7 +28,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 const link = () => {
   render(
-    <ReadLink href="/en/spaces/x" id={7}>
+    <ReadLink href="/en/tower/x" id={7}>
       Open
     </ReadLink>,
   )
@@ -46,7 +46,7 @@ describe('ReadLink', () => {
     await waitFor(() => expect(patches).toHaveLength(1))
     expect(patches[0]).toMatchObject({ id: '7', keepalive: true })
     expect(preventDefault).toHaveBeenCalledOnce()
-    expect(anchor).toHaveAttribute('href', '/en/spaces/x')
+    expect(anchor).toHaveAttribute('href', '/en/tower/x')
   })
 
   it('a middle click (auxclick, button 1) marks the row read', async () => {

@@ -135,7 +135,7 @@ test.describe('the public calendar side panel', () => {
     courseB = b.id
     slugs.a = a.slug
     slugs.b = b.slug
-    spaceHref = `/en/spaces/course/${a.slug}`
+    spaceHref = `/en/tower/course/${a.slug}`
     track(
       'enrollments',
       await payload.create({

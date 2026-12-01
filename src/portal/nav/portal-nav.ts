@@ -1,4 +1,5 @@
 import { adminViewOf, type AdminView } from '@/access'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 export type PortalNavGroup = 'top' | 'myWork' | 'teaching' | 'admin'
 export type PortalNavIcon =
@@ -25,7 +26,7 @@ const HOME: PortalNavItem = {
   key: 'home',
   labelKey: 'nav.home',
   group: 'top',
-  href: '/spaces',
+  href: PORTAL_PATH,
   icon: 'home',
   external: false,
 }
@@ -34,7 +35,7 @@ const INBOX: PortalNavItem = {
   key: 'inbox',
   labelKey: 'nav.inbox',
   group: 'top',
-  href: '/spaces/inbox',
+  href: `${PORTAL_PATH}/inbox`,
   icon: 'inbox',
   external: false,
 }
@@ -43,7 +44,7 @@ const CALENDAR: PortalNavItem = {
   key: 'calendar',
   labelKey: 'nav.calendar',
   group: 'top',
-  href: '/spaces/calendar',
+  href: `${PORTAL_PATH}/calendar`,
   icon: 'calendar',
   external: false,
 }
@@ -52,7 +53,7 @@ const REVIEW: PortalNavItem = {
   key: 'review',
   labelKey: 'nav.review',
   group: 'admin',
-  href: '/spaces/review',
+  href: `${PORTAL_PATH}/review`,
   icon: 'review',
   external: false,
 }
@@ -70,7 +71,7 @@ const listItem = (key: 'articles' | 'courses', group: PortalNavGroup): PortalNav
   key,
   labelKey: `nav.${key}`,
   group,
-  href: `/spaces/${key}`,
+  href: `${PORTAL_PATH}/${key}`,
   icon: key,
   external: false,
 })

@@ -65,7 +65,7 @@ const shown = (id: number, canEdit = false) =>
     ok: true,
     course: course as never,
     session: numberedSessions(sessions).find((n) => n.session.id === id)!,
-    spaceHref: '/en/spaces/course/probe',
+    spaceHref: '/en/tower/course/probe',
     canEdit,
   }) satisfies SessionViewResult
 
@@ -124,7 +124,7 @@ const page = async (locale: 'en' | 'ar' = 'en') =>
     router = renderWithBrowserNavigation(
       <IntlProvider locale={locale}>
         <ScheduleActionsProvider actions={actions}>
-          <SessionLink id="13" href="/en/spaces/course/probe?tab=syllabus&open=13">
+          <SessionLink id="13" href="/en/tower/course/probe?tab=syllabus&open=13">
             Open session 13
           </SessionLink>
           <SessionDrawerHost />
@@ -143,7 +143,7 @@ const row = (extra: Partial<ActionSession> = {}) =>
     number: 3,
     cancelled: false,
     canEdit: true,
-    spaceHref: '/en/spaces/course/probe',
+    spaceHref: '/en/tower/course/probe',
     posts: 3,
     ...extra,
   }) satisfies ActionSession
@@ -211,7 +211,7 @@ describe('the session drawer', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Reading the city' })
       const edit = await within(dialog).findByRole('button', { name: en.SessionEdit.edit })
       const posts = within(dialog).getByRole('link', { name: en.SpacePost.sessionDrawerViewPosts })
-      expect(posts).toHaveAttribute('href', '/en/spaces/course/probe?session=13')
+      expect(posts).toHaveAttribute('href', '/en/tower/course/probe?session=13')
       expect(within(dialog).getByText('7 – 9 PM')).toBeInTheDocument()
       expect(
         [
@@ -257,7 +257,7 @@ describe('the session drawer', () => {
     expect(within(dialog).getByText('In pairs')).toBeInTheDocument()
     expect(
       within(dialog).getByRole('link', { name: en.SpacePost.sessionDrawerViewPosts }),
-    ).toHaveAttribute('href', '/en/spaces/course/probe?session=13')
+    ).toHaveAttribute('href', '/en/tower/course/probe?session=13')
     expect(within(dialog).queryByRole('button', { name: en.SessionEdit.edit })).toBeNull()
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
@@ -1025,7 +1025,7 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
   it('gives an editor Edit, View posts with their count, and the overflow menu', async () => {
     await syllabus(locale, row())
     expect(edit()).toBeVisible()
-    expect(posts()).toHaveAttribute('href', '/en/spaces/course/probe?session=13')
+    expect(posts()).toHaveAttribute('href', '/en/tower/course/probe?session=13')
     expect(posts()).toHaveTextContent(/\((3|٣)\)$/)
     expect(more()).toBeVisible()
   })

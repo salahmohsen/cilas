@@ -81,7 +81,7 @@ test.describe('portal spaces', () => {
         await login({
           page: await context.newPage(),
           user: world.accounts[role],
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         states[role] = await context.storageState()
       } finally {
@@ -150,7 +150,7 @@ test.describe('portal spaces', () => {
             })
             await notifyOf(payload, account, localePath(world.course.postPath, locale))
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await page.getByRole('button', { name: new RegExp(`^${text.label}(,|،|$)`) }).click()
               const panel = page.getByRole('dialog', { name: text.label, exact: true })
               await panel
@@ -187,9 +187,9 @@ test.describe('portal spaces', () => {
         for (const viewport of PHONE_FIRST) {
           const at = `(${role}, ${locale} ${viewport.width})`
 
-          test(`spaces off: /spaces loads with no space ${at}`, async ({ browser }) => {
+          test(`spaces off: /tower loads with no space ${at}`, async ({ browser }) => {
             await inContext(browser, { viewport, role }, async (page) => {
-              const response = await page.goto(localePath('/en/spaces', locale))
+              const response = await page.goto(localePath('/en/tower', locale))
               expect(response!.status()).toBe(200)
               await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
               const portal = MESSAGES[locale].Portal
@@ -197,24 +197,24 @@ test.describe('portal spaces', () => {
                 portal.needs.heading,
               )
               await expect(page.getByRole('heading', { name: portal.home.spaces })).toHaveCount(0)
-              await expect(page.locator('a[href*="/spaces/course/"]')).toHaveCount(0)
+              await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
               await expect(page.getByText(MESSAGES[locale].Portal.home.noSpaces)).toHaveCount(0)
-              for (const path of ['/en/spaces', '/en/spaces/inbox']) {
-                if (path !== '/en/spaces') await page.goto(localePath(path, locale))
+              for (const path of ['/en/tower', '/en/tower/inbox']) {
+                if (path !== '/en/tower') await page.goto(localePath(path, locale))
                 const row = page.locator('main section[data-latest] ol > li')
                 await expect(row).toHaveText(
                   new RegExp(MESSAGES[locale].Notifications.kinds.comment),
                 )
                 await expect(row.locator('a')).toHaveCount(0)
               }
-              await expect(page.locator('a[href*="/spaces/course/"]')).toHaveCount(0)
+              await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
             })
           })
 
           test(`spaces off: no spaces in the nav ${at}`, async ({ browser }) => {
             const portal = MESSAGES[locale].Portal
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
               const links =
                 viewport.width < 700
@@ -222,7 +222,7 @@ test.describe('portal spaces', () => {
                   : page.getByRole('navigation', { name: portal.nav.label, exact: true })
               await expect(links.getByRole('heading', { name: portal.nav.spaces })).toHaveCount(0)
               await expect(
-                links.locator('a[href*="/spaces/course/"], a[href*="/spaces/community/"]'),
+                links.locator('a[href*="/tower/course/"], a[href*="/tower/community/"]'),
               ).toHaveCount(0)
               await expect(page.getByText(MESSAGES[locale].Portal.home.noSpaces)).toHaveCount(0)
             })
@@ -305,7 +305,7 @@ test.describe('portal spaces', () => {
               world.course.postPath,
               world.community.path,
               world.community.postPath,
-              '/en/spaces/community',
+              '/en/tower/community',
             ].map((path) => localePath(path, locale))
             const statuses = []
             for (const path of paths)
@@ -316,11 +316,11 @@ test.describe('portal spaces', () => {
       }
 
     for (const locale of LOCALES)
-      test(`a signed-out reader is sent to login from /spaces and from a space page (${locale})`, async ({
+      test(`a signed-out reader is sent to login from /tower and from a space page (${locale})`, async ({
         browser,
       }) => {
         await inContext(browser, { viewport: WIDTHS.desktop, role: null }, async (page) => {
-          for (const path of ['/en/spaces', world.course.path]) {
+          for (const path of ['/en/tower', world.course.path]) {
             await page.goto(localePath(path, locale))
             await expect(page).toHaveURL(new RegExp(`/${locale}/login\\?next=`))
           }
@@ -341,7 +341,7 @@ test.describe('portal spaces', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: WIDTHS.desktop, role: 'fellow' }, async (page) => {
-        await page.goto('/en/spaces')
+        await page.goto('/en/tower')
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
         await pushWithDevRouter(page, world.course.postPath)
         await expect(page).toHaveURL(world.course.postPath)

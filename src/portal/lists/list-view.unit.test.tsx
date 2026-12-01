@@ -227,7 +227,7 @@ describe('ListRowBody', () => {
   it('the title is the only link of the row and opens the portal page', () => {
     const links = renderRow(listRow({ id: 42 })).querySelectorAll('a')
     expect(links).toHaveLength(1)
-    expect(links[0]!.getAttribute('href')).toBe('/en/spaces/articles/42')
+    expect(links[0]!.getAttribute('href')).toBe('/en/tower/articles/42')
     expect(links[0]!.textContent).toBe('A title')
     expect(links[0]!.querySelector('bdi')).not.toBeNull()
   })
@@ -250,7 +250,7 @@ describe('ListRowBody', () => {
   it('a course row has no applicant link and no Participants link', () => {
     const page = renderRow({ ...COURSE, key: 'published', group: 'teachingNow' })
     expect(page.querySelectorAll('a')).toHaveLength(1)
-    expect(page.querySelector('a')!.getAttribute('href')).toBe('/en/spaces/courses/1')
+    expect(page.querySelector('a')!.getAttribute('href')).toBe('/en/tower/courses/1')
   })
 
   it('a course row names its type, season, year and sessions', () => {

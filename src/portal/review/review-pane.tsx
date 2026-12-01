@@ -1,4 +1,5 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
@@ -131,7 +132,7 @@ export function ReviewPaneView({
           {t('review.readFull.publications')}
         </a>
       ) : (
-        <Link className={styles.fullLink} href={`/spaces/${collection}/${id}?from=${from}`}>
+        <Link className={styles.fullLink} href={`${PORTAL_PATH}/${collection}/${id}?from=${from}`}>
           {t(`review.readFull.${collection}`)}
         </Link>
       )}

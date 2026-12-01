@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { currentReader } from '@/lib/reader'
 import { spaceLanding } from '@/lib/spaces-data'
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The old address: sends the reader to the first community space they may open. */
 export default async function CommunityPage({ params, searchParams }: Props) {
   const [{ locale }, { tab, shown }] = await Promise.all([params, searchParams])
-  const path = `/${locale}/spaces/community`
+  const path = `/${locale}${PORTAL_PATH}/community`
   const user = await currentReader()
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(path)}`)
   const landing = await spaceLanding(await getPayload({ config }), user, 'community', '', locale)

@@ -11,7 +11,7 @@ import { renderWithNavigation } from '../../testing/navigation.test-utils'
 const t = messagesOf.en.Search
 
 type Space = { id: number; label: string; href: string }
-const accessible = { id: 1, label: 'Accessible', href: '/en/spaces/community/1' } satisfies Space
+const accessible = { id: 1, label: 'Accessible', href: '/en/tower/community/1' } satisfies Space
 
 let account: number | null = 1
 let spaces: Space[] = [accessible]

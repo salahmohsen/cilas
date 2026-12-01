@@ -48,7 +48,7 @@ test.describe('portal Home on the empty seed', () => {
             })
             page.on('pageerror', (error) => errors.push(error.message))
             const portal = MESSAGES[locale].Portal
-            await login({ page, user: EMPTY_ACCOUNTS[role], next: `/${locale}/spaces` })
+            await login({ page, user: EMPTY_ACCOUNTS[role], next: `/${locale}/tower` })
             const main = page.locator('#main')
             await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1)
             for (const empty of [
@@ -75,7 +75,7 @@ test.describe('portal Home on the empty seed', () => {
             if (role === 'admin')
               await expect(
                 main.getByRole('link', { name: portal.home.openCalendar }),
-              ).toHaveAttribute('href', `/${locale}/spaces/calendar`)
+              ).toHaveAttribute('href', `/${locale}/tower/calendar`)
             await expect(main.getByRole('link', { name: portal.home.browseSpaces })).toHaveCount(0)
             if (role === 'student')
               await expect(
@@ -103,7 +103,7 @@ test.describe('portal Inbox on the empty seed', () => {
             page.on('console', (message) => {
               if (message.type() === 'error') errors.push(message.text())
             })
-            const target = `/${locale}/spaces/inbox`
+            const target = `/${locale}/tower/inbox`
             const counts = page.waitForResponse(
               (response) => new URL(response.url()).pathname === '/api/portal/counts',
             )
@@ -128,7 +128,7 @@ test.describe('portal Inbox on the empty seed', () => {
         })
 })
 
-const inbox = '/en/spaces/inbox'
+const inbox = '/en/tower/inbox'
 const portal = MESSAGES.en.Portal
 const inboxLink = (page: Page) =>
   page
@@ -169,7 +169,7 @@ test.describe('portal Inbox with a small review queue', () => {
             tier: 'owner',
             review: { status: 'draft' },
           })
-          links.push(`/admin/collections/articles/${id}`, `/spaces/review/articles/${id}`)
+          links.push(`/admin/collections/articles/${id}`, `/tower/review/articles/${id}`)
           return id
         }
         await submit('articles', await article('waiting'))

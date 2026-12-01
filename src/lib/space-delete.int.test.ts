@@ -69,7 +69,7 @@ const fill = async (space: number) => {
       recipient: account,
       kind: 'comment',
       title: 'T',
-      link: `/en/spaces/community/${space}/posts/${post.id}`,
+      link: `/en/tower/community/${space}/posts/${post.id}`,
     } as never,
     overrideAccess: true,
   })

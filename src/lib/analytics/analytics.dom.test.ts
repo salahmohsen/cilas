@@ -45,7 +45,7 @@ describe('track', () => {
 
   it('stays quiet on a private page, except for the two anywhere events', () => {
     setSender(sent)
-    window.history.replaceState(null, '', '/en/spaces')
+    window.history.replaceState(null, '', '/en/tower')
     track('calendar_added', { source: 'event-ics' })
     expect(sent).not.toHaveBeenCalled()
     track('login', { method: 'password' })

@@ -279,7 +279,7 @@ const readMySpaces = async (
   return { communities, cohorts, courses }
 }
 
-/** Cached per request, so the portal nav and `/spaces` share one read. */
+/** Cached per request, so the portal nav and `/tower` share one read. */
 export const mySpaces = cache(readMySpaces)
 
 /**

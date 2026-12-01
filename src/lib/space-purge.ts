@@ -1,4 +1,5 @@
 import type { Payload, Where } from 'payload'
+import { PORTAL_LEGACY_PATH, PORTAL_PATH } from '@/lib/portal-path'
 
 /** Deleted content stays restorable this long (the privacy notice, spec §7). */
 export const RETENTION_DAYS = 30
@@ -135,7 +136,7 @@ export const purgeDeleted = async (
         .catch(() => {})
     // A bell row names the post only in its link, with or without a language prefix.
     const gone = await db.query(`DELETE FROM notifications WHERE link ~ $1`, [
-      `^(/(en|ar))?/spaces/(community|course|cohort)/[^/]+/posts/${id}([?#].*)?$`,
+      `^(/(en|ar))?(${PORTAL_PATH}|${PORTAL_LEGACY_PATH})/(community|course|cohort)/[^/]+/posts/${id}([?#].*)?$`,
     ])
     counts.notifications += gone.rowCount ?? 0
     counts.posts++

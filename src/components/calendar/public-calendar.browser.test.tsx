@@ -313,7 +313,7 @@ describe('public calendar access after hydration', () => {
 
   it('shows Edit after one admin access request and keeps the current date and view', async () => {
     signIn('admin@cilas.test')
-    grant({ canEdit: true, spaces: { '22': '/en/spaces/course/city' } })
+    grant({ canEdit: true, spaces: { '22': '/en/tower/course/city' } })
     const { memory } = page()
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(host.calls.publicCalendarLinks).toHaveLength(1)
@@ -327,7 +327,7 @@ describe('public calendar access after hydration', () => {
   })
 
   it.each([true, false])('shows the course links with space access %s', async (allowed) => {
-    asReader({ spaces: allowed ? { '22': '/en/spaces/course/city' } : {} })
+    asReader({ spaces: allowed ? { '22': '/en/tower/course/city' } : {} })
     const { container } = page()
     await accessRead()
     fireEvent.click(container.querySelector('a[href="/en/study/reading-the-city#session-501"]')!)
@@ -336,7 +336,7 @@ describe('public calendar access after hydration', () => {
     if (allowed) {
       expect(within(dialog).getByRole('link', { name: 'Go to space' })).toHaveAttribute(
         'href',
-        '/en/spaces/course/city',
+        '/en/tower/course/city',
       )
       expect(within(dialog).getByRole('group', { name: 'Reading the city' })).toBeInTheDocument()
     } else expect(within(dialog).queryByRole('link', { name: 'Go to space' })).toBeNull()
@@ -344,7 +344,7 @@ describe('public calendar access after hydration', () => {
 })
 
 it('keeps one event action when the viewer can read a course space', async () => {
-  asReader({ spaces: { '22': '/en/spaces/course/city' } })
+  asReader({ spaces: { '22': '/en/tower/course/city' } })
   page()
   await accessRead()
   fireEvent.click(screen.getByRole('link', { name: /^Film night, Wednesday/ }))
@@ -362,7 +362,7 @@ it('waits for the new language before it shows a space path', async () => {
       new Promise((resolve) => {
         finish = resolve
       })
-    return { canEdit: false, editable: [], spaces: { '22': '/en/spaces/course/city' } }
+    return { canEdit: false, editable: [], spaces: { '22': '/en/tower/course/city' } }
   }
   const { result, rerender } = renderHook(({ locale }) => usePublicCalendarAccess(['22'], locale), {
     initialProps: { locale: 'en' },
@@ -370,13 +370,13 @@ it('waits for the new language before it shows a space path', async () => {
       <ScheduleActionsProvider actions={host.actions}>{children}</ScheduleActionsProvider>
     ),
   })
-  await waitFor(() => expect(result.current.spaces['22']).toBe('/en/spaces/course/city'))
+  await waitFor(() => expect(result.current.spaces['22']).toBe('/en/tower/course/city'))
   rerender({ locale: 'ar' })
   expect(result.current.spaces).toEqual({})
   await act(async () =>
-    finish({ canEdit: false, editable: [], spaces: { '22': '/ar/spaces/course/city' } }),
+    finish({ canEdit: false, editable: [], spaces: { '22': '/ar/tower/course/city' } }),
   )
-  expect(result.current.spaces['22']).toBe('/ar/spaces/course/city')
+  expect(result.current.spaces['22']).toBe('/ar/tower/course/city')
   expect(host.calls.publicCalendarLinks).toHaveLength(2)
 })
 
@@ -433,7 +433,7 @@ describe('the month panel on the public calendar, by role', () => {
   })
 
   it('adds Go to space for an enrolled student, after View course', async () => {
-    asReader({ spaces: { '22': '/en/spaces/course/city' } })
+    asReader({ spaces: { '22': '/en/tower/course/city' } })
     await monthPage()
     await accessRead()
     const details = await openDay()
@@ -441,7 +441,7 @@ describe('the month panel on the public calendar, by role', () => {
       within(details)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/en/study/reading-the-city#session-501', '/en/spaces/course/city'])
+    ).toEqual(['/en/study/reading-the-city#session-501', '/en/tower/course/city'])
     expect(within(details).queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 
@@ -570,14 +570,14 @@ describe('the selected day in the URL', () => {
 })
 
 describe('the calendar on another path', () => {
-  const portal = { path: '/spaces/calendar' }
+  const portal = { path: '/tower/calendar' }
 
   it('loads the days past the loaded ones from its own path, not /calendar', () => {
     const { memory } = page('en', '?view=month&date=2026-11-07', portal)
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
     expect(memory.visits[0]).toEqual({
       method: 'push',
-      href: '/en/spaces/calendar?view=month&date=2026-12-01',
+      href: '/en/tower/calendar?view=month&date=2026-12-01',
       options: { scroll: false },
     })
   })
@@ -586,13 +586,13 @@ describe('the calendar on another path', () => {
     page('en', '?view=month&date=2026-12-10', portal)
     expect(screen.getByRole('link', { name: 'Most recent: November 2026' })).toHaveAttribute(
       'href',
-      '/en/spaces/calendar?view=month&date=2026-11-01',
+      '/en/tower/calendar?view=month&date=2026-11-01',
     )
   })
 })
 
 describe('a read-only calendar', () => {
-  const portal = { path: '/spaces/calendar', readOnly: true }
+  const portal = { path: '/tower/calendar', readOnly: true }
 
   it('shows an admin no Edit button', async () => {
     asReader({ canEdit: true, editable: ['22'] })
@@ -602,7 +602,7 @@ describe('a read-only calendar', () => {
   })
 
   it('gives a host no Cancel session, and no menu', async () => {
-    asReader({ canEdit: true, editable: ['22'], spaces: { '22': '/en/spaces/course/city' } })
+    asReader({ canEdit: true, editable: ['22'], spaces: { '22': '/en/tower/course/city' } })
     page('en', '?view=week&date=2026-11-17', portal)
     await accessRead()
     fireEvent.click(screen.getByRole('link', { name: /^Reading the city, Tuesday/ }))
@@ -612,7 +612,7 @@ describe('a read-only calendar', () => {
   })
 
   it('keeps View course and Go to space', async () => {
-    asReader({ editable: ['22'], spaces: { '22': '/en/spaces/course/city' } })
+    asReader({ editable: ['22'], spaces: { '22': '/en/tower/course/city' } })
     page('en', '?view=week&date=2026-11-17', portal)
     await accessRead()
     fireEvent.click(screen.getByRole('link', { name: /^Reading the city, Tuesday/ }))
@@ -621,12 +621,12 @@ describe('a read-only calendar', () => {
       within(details)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/en/study/reading-the-city#session-501', '/en/spaces/course/city'])
+    ).toEqual(['/en/study/reading-the-city#session-501', '/en/tower/course/city'])
   })
 
   it('still shows Edit when it is not read-only, on the same page', async () => {
     asReader({ canEdit: true, editable: ['22'] })
-    page('en', '?view=week&date=2026-11-17', { path: '/spaces/calendar' })
+    page('en', '?view=week&date=2026-11-17', { path: '/tower/calendar' })
     await accessRead()
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
   })

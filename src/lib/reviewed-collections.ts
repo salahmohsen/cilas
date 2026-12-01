@@ -1,4 +1,5 @@
 import type { ReviewedCollection } from './reviewed-fields'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 export const REVIEWED = [
   { kind: 'article', collection: 'articles', owners: 'authors', roles: ['fellow', 'student'] },
@@ -29,4 +30,4 @@ export const OWNER_FIELD = Object.fromEntries(
 
 /** The To review pane route of a document, without the locale. The one place its shape is written. */
 export const reviewPath = (collection: ReviewedCollection, id: number) =>
-  `/spaces/review/${collection}/${id}`
+  `${PORTAL_PATH}/review/${collection}/${id}`

@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { localeOf } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -24,7 +25,7 @@ const NO_SPACES = { communities: [], cohorts: [], courses: [] }
 export default async function SpacesLayout({ children, params }: Props) {
   const { locale } = await params
   const user = await currentReader()
-  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/spaces`)}`)
+  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${PORTAL_PATH}`)}`)
   const payload = await getPayload({ config })
   const [t, jar, spaces] = await Promise.all([
     getTranslations('Spaces'),

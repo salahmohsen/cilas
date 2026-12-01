@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { SpacePage } from '@/components/space/space-page'
 import { currentReader } from '@/lib/reader'
@@ -25,7 +26,7 @@ export default async function CommunitySpacePage({ params, searchParams }: Props
     searchParams,
   ])
   if (!Number.isInteger(Number(spaceId))) notFound()
-  const path = `/${locale}/spaces/community/${spaceId}`
+  const path = `/${locale}${PORTAL_PATH}/community/${spaceId}`
   const user = await currentReader()
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(path)}`)
   const landing = await spaceLanding(

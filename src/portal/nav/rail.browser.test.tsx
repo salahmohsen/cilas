@@ -23,7 +23,7 @@ const HOME: PortalNavItem = {
   key: 'home',
   labelKey: 'nav.home',
   group: 'top',
-  href: '/spaces',
+  href: '/tower',
   icon: 'home',
   external: false,
 }
@@ -201,7 +201,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await userEvent.click(screen.getByRole('button', { name: words.portalLabel }))
     const portal = await screen.findByRole('menuitem', { name: new RegExp(words.portalName) })
     const site = screen.getByRole('menuitem', { name: new RegExp(words.siteName) })
-    expect(portal).toHaveAttribute('href', expect.stringMatching(/\/spaces$/))
+    expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
     expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
     expect(portal.textContent).toContain(words.portalHint)
   })

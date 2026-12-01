@@ -6,7 +6,7 @@ import { ChangeParts } from './change-parts'
 import type { ChangePart } from './types'
 
 const show = (parts: ChangePart[], locale: 'en' | 'ar' = 'en') =>
-  renderWithIntl(<ChangeParts parts={parts} readHref="/spaces/articles/1" />, { locale })
+  renderWithIntl(<ChangeParts parts={parts} readHref="/tower/articles/1" />, { locale })
 
 const seen = (node: Element) =>
   [...node.childNodes]
@@ -22,7 +22,7 @@ describe('the view of each change', () => {
     expect(screen.getByText('CILAS is located in Cairo.')).toHaveAttribute('dir', 'ltr')
     expect(screen.getByRole('link', { name: 'Read the full text' })).toHaveAttribute(
       'href',
-      '/en/spaces/articles/1',
+      '/en/tower/articles/1',
     )
   })
 

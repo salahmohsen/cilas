@@ -38,7 +38,7 @@ const inContext = (
   run: (page: Page) => Promise<void>,
 ) => inContextAt(browser, { baseURL, viewport: options.viewport, state: states[options.role] }, run)
 
-const ACCOUNT = '/en/spaces/account'
+const ACCOUNT = '/en/tower/account'
 
 const tab = (page: Page, locale: Locale, name: 'profile' | 'signIn' | 'notifications') => {
   const label =
@@ -87,7 +87,7 @@ test.describe('portal account', () => {
         await login({
           page: await context.newPage(),
           user: world.accounts[role],
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         states[role] = await context.storageState()
       } finally {
@@ -107,22 +107,22 @@ test.describe('portal account', () => {
   test.describe('redirects', () => {
     for (const role of ROLES)
       for (const locale of LOCALES) {
-        test(`/settings lands on /spaces/account (${role} ${locale})`, async ({ browser }) => {
+        test(`/settings lands on /tower/account (${role} ${locale})`, async ({ browser }) => {
           await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
             await page.goto(`/${locale}/settings`)
-            await page.waitForURL(new RegExp(`/${locale}/spaces/account$`))
+            await page.waitForURL(new RegExp(`/${locale}/tower/account$`))
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(
               MESSAGES[locale].Settings.title,
             )
           })
         })
 
-        test(`/profile lands on /spaces/account#profile (${role} ${locale})`, async ({
+        test(`/profile lands on /tower/account#profile (${role} ${locale})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
             await page.goto(`/${locale}/profile`)
-            await page.waitForURL(new RegExp(`/${locale}/spaces/account#profile$`))
+            await page.waitForURL(new RegExp(`/${locale}/tower/account#profile$`))
             await expect(page.locator('#profile')).toBeInViewport()
             await expect(tab(page, locale, 'profile')).toHaveAttribute('aria-selected', 'true')
           })
@@ -133,7 +133,7 @@ test.describe('portal account', () => {
         }) => {
           await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
             await page.goto(`/${locale}/settings#notifications`)
-            await page.waitForURL(new RegExp(`/${locale}/spaces/account#notifications$`))
+            await page.waitForURL(new RegExp(`/${locale}/tower/account#notifications$`))
             await expect(tab(page, locale, 'notifications')).toHaveAttribute(
               'aria-selected',
               'true',
@@ -149,26 +149,40 @@ test.describe('portal account', () => {
         await page.waitForURL('**/en/login**')
         expect(new URL(page.url()).searchParams.get('next')).toBe(ACCOUNT)
         await signIn(page, world.accounts.student)
-        await page.waitForURL('**/en/spaces/account')
+        await page.waitForURL('**/en/tower/account')
       })
     })
 
-    test('signed out, /spaces/account returns to the portal home after login', async ({
+    test('signed out, /tower/account returns to the portal home after login', async ({
       browser,
     }) => {
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
         await page.goto(ACCOUNT)
         await page.waitForURL('**/en/login**')
-        expect(new URL(page.url()).searchParams.get('next')).toBe('/en/spaces')
+        expect(new URL(page.url()).searchParams.get('next')).toBe('/en/tower')
         await signIn(page, world.accounts.student)
-        await page.waitForURL(/\/en\/spaces$/)
+        await page.waitForURL(/\/en\/tower$/)
       })
     })
 
-    test('a signed-in reader on /forgot lands on /spaces/account', async ({ browser }) => {
+    test('the old /spaces URL redirects for good to /tower, query kept', async ({ request }) => {
+      for (const locale of ['en', 'ar']) {
+        const old = await request.get(`/${locale}/spaces/account?a=1`, { maxRedirects: 0 })
+        expect(old.status()).toBe(308)
+        expect(
+          new URL(old.headers().location!, baseURL).pathname +
+            new URL(old.headers().location!, baseURL).search,
+        ).toBe(`/${locale}/tower/account?a=1`)
+      }
+      const root = await request.get('/en/spaces', { maxRedirects: 0 })
+      expect(root.status()).toBe(308)
+      expect(new URL(root.headers().location!, baseURL).pathname).toBe('/en/tower')
+    })
+
+    test('a signed-in reader on /forgot lands on /tower/account', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
         await page.goto('/en/forgot')
-        await page.waitForURL('**/en/spaces/account')
+        await page.waitForURL('**/en/tower/account')
       })
     })
   })

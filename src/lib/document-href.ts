@@ -1,5 +1,6 @@
 import { clientEnv } from '@/env.client'
 import type { Locale } from '@/i18n/routing'
+import { PORTAL_LEGACY_PATH, PORTAL_PATH } from '@/lib/portal-path'
 
 import { reviewPath } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
@@ -20,7 +21,7 @@ const OWNER_PAGES = new Set<DocumentTarget['collection']>(['articles', 'courses'
  * otherwise; an owner reads articles and courses in the portal.
  */
 export const documentHref = ({ collection, id, viewer, waiting }: DocumentTarget): string => {
-  if (viewer === 'owner' && OWNER_PAGES.has(collection)) return `/spaces/${collection}/${id}`
+  if (viewer === 'owner' && OWNER_PAGES.has(collection)) return `${PORTAL_PATH}/${collection}/${id}`
   if (viewer === 'admin' && waiting && collection !== 'users') return reviewPath(collection, id)
   return `/admin/collections/${collection}/${id}`
 }
@@ -30,7 +31,9 @@ export const applicantsHref = (target: { application: number } | { course: numbe
   ('application' in target ? `application=${target.application}` : `course=${target.course}`)
 
 export const localizedLink = (path: string, locale: Locale): string =>
-  /^\/spaces(?:[/?#]|$)/.test(path) ? `/${locale}${path}` : path
+  new RegExp(`^(?:${PORTAL_PATH}|${PORTAL_LEGACY_PATH})(?:[/?#]|$)`).test(path)
+    ? `/${locale}${path}`
+    : path
 
 export const absoluteLink = (path: string, locale: Locale): string =>
   `${clientEnv.NEXT_PUBLIC_SERVER_URL.replace(/\/+$/, '')}${localizedLink(path, locale)}`

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import styles from '@/components/arc/blocks/sign-in/sign-in.module.css'
 import { Button } from '@/components/arc/button/button'
@@ -56,7 +57,7 @@ export function ResetForm({
     setError('')
     const result = await saveNewPassword(token, password)
     if (result === 'saved') {
-      window.location.assign(`/${locale}/spaces`)
+      window.location.assign(`/${locale}${PORTAL_PATH}`)
       return
     }
     if (result === 'invalid') setExpired(true)

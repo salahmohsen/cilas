@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { loadedRange, readCalendarUrl } from '@/components/calendar/calendar-url'
 import { PublicCalendar } from '@/components/calendar/public-calendar'
@@ -63,7 +64,7 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
     <div className="py-6 sm:px-4 sm:py-8">
       <ConnectedScheduleActions>
         <PublicCalendar
-          path="/spaces/calendar"
+          path={`${PORTAL_PATH}/calendar`}
           readOnly
           access={{ mode: 'view', canEdit: false }}
           items={items}

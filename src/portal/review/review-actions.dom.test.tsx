@@ -33,7 +33,7 @@ const listOf = (collection: 'articles' | 'courses') => {
   )
   const refs = rows.map((r) => ({
     key: `review:${collection}:${r.id}`,
-    path: `/spaces/review/${collection}/${r.id}`,
+    path: `/tower/review/${collection}/${r.id}`,
   }))
   return { rows, refs }
 }
@@ -139,7 +139,7 @@ describe('ReviewActions', () => {
     const { browser } = setup()
     press('Approve and publish')
     expect(link(2)).toHaveFocus()
-    expect(browser.visits.at(-1)?.href).toBe('/en/spaces/review/articles/2')
+    expect(browser.visits.at(-1)?.href).toBe('/en/tower/review/articles/2')
   })
 
   it('a focus request survives the page mounting again, and waits for the route it names', async () => {
@@ -150,7 +150,7 @@ describe('ReviewActions', () => {
     renderInPortal(<Harness />)
     expect(link(2)).not.toHaveFocus()
     cleanup()
-    window.history.pushState(null, '', '/en/spaces/review/articles/2')
+    window.history.pushState(null, '', '/en/tower/review/articles/2')
     renderInPortal(<Harness />)
     expect(link(2)).toHaveFocus()
   })
@@ -170,7 +170,7 @@ describe('ReviewActions', () => {
     fireEvent.click(within(pendingRow(1)).getByRole('button', { name: 'Undo' }))
     await settle(0)
     expect(pendingRow(1)).not.toHaveAttribute('aria-busy')
-    window.history.pushState(null, '', '/en/spaces/review/articles/1')
+    window.history.pushState(null, '', '/en/tower/review/articles/1')
     cleanup()
     renderInPortal(<Harness pane={view.pane} paneKey="b" />)
     expect(link(1)).toHaveFocus()
@@ -201,7 +201,7 @@ describe('ReviewActions', () => {
     await settle(5000)
     expect(screen.getByText('This changed while you reviewed it.')).toBeInTheDocument()
     expect(pendingRow(1)).not.toHaveAttribute('aria-busy')
-    expect(browser.visits.at(-1)?.href).toBe('/en/spaces/review/articles/1')
+    expect(browser.visits.at(-1)?.href).toBe('/en/tower/review/articles/1')
     expect(screen.getByRole('button', { name: 'Approve and publish' })).toBeInTheDocument()
   })
 

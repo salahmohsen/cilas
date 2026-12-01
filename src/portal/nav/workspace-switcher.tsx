@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Globe } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { CilasLogo } from '@/components/cilas-logo'
 import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
@@ -32,7 +33,7 @@ export function WorkspaceSwitcher(): React.JSX.Element {
             description: t('portalHint'),
             icon: <CilasLogo height={16} width={9} />,
             trailing: <Check size={14} aria-hidden="true" />,
-            render: <Link href="/spaces" aria-current="true" />,
+            render: <Link href={PORTAL_PATH} aria-current="true" />,
           },
           {
             label: t('site'),

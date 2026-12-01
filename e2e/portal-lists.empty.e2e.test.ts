@@ -10,26 +10,26 @@ type Role = keyof typeof EMPTY_ACCOUNTS
 const CASES = [
   {
     role: 'student',
-    path: '/spaces/articles',
+    path: '/tower/articles',
     view: 'ownerArticles',
     action: { label: 'writeArticle', href: '/admin/collections/articles/create' },
   },
   {
     role: 'fellow',
-    path: '/spaces/articles',
+    path: '/tower/articles',
     view: 'ownerArticles',
     action: { label: 'writeArticle', href: '/admin/collections/articles/create' },
   },
   {
     role: 'fellow',
-    path: '/spaces/courses',
+    path: '/tower/courses',
     view: 'fellowCourses',
     action: { label: 'proposeCourse', href: '/admin/collections/courses/create' },
   },
-  { role: 'admin', path: '/spaces/articles', view: 'adminArticles', action: null },
+  { role: 'admin', path: '/tower/articles', view: 'adminArticles', action: null },
   {
     role: 'admin',
-    path: '/spaces/courses',
+    path: '/tower/courses',
     view: 'adminCourses',
     action: { label: 'openDashboard', href: '/admin' },
   },

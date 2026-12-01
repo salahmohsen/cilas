@@ -101,20 +101,20 @@ const actions = {
 
 const siteLink = () =>
   document.body.appendChild(
-    Object.assign(document.createElement('a'), { href: '/en/spaces', textContent: 'All spaces' }),
+    Object.assign(document.createElement('a'), { href: '/en/tower', textContent: 'All spaces' }),
   )
 
 const view = (locale: 'en' | 'ar' = 'en', items = [session('19:00'), event]) => (
   <IntlProvider locale={locale}>
     <ScheduleActionsProvider actions={actions}>
-      <SpaceViews path="/en/spaces/course/probe" value="calendar" hasCourse />
+      <SpaceViews path="/en/tower/course/probe" value="calendar" hasCourse />
       <SpaceCalendarTab
         spaceId="7"
         courseId="5"
         items={items}
         canEdit
         day="2026-11-17"
-        spaceHref="/en/spaces/course/probe"
+        spaceHref="/en/tower/course/probe"
       />
     </ScheduleActionsProvider>
   </IntlProvider>
@@ -122,7 +122,7 @@ const view = (locale: 'en' | 'ar' = 'en', items = [session('19:00'), event]) => 
 
 let shown: ReturnType<typeof renderWithNavigation>
 const show = (locale: 'en' | 'ar' = 'en') => {
-  shown = renderWithNavigation(view(locale), { url: '/en/spaces/course/probe?tab=calendar' })
+  shown = renderWithNavigation(view(locale), { url: '/en/tower/course/probe?tab=calendar' })
   return shown
 }
 const memory = () => shown.memory
@@ -319,7 +319,7 @@ describe('the Calendar tab in edit mode', () => {
     expect(memory().visits).toEqual([
       {
         method: 'push',
-        href: '/en/spaces/course/probe?tab=announcements',
+        href: '/en/tower/course/probe?tab=announcements',
         options: { scroll: false },
       },
     ])
@@ -333,7 +333,7 @@ describe('the Calendar tab in edit mode', () => {
     expect(memory().visits.slice(visited)).toEqual([
       {
         method: 'push',
-        href: new URL('/en/spaces', window.location.href).href,
+        href: new URL('/en/tower', window.location.href).href,
         options: undefined,
       },
     ])

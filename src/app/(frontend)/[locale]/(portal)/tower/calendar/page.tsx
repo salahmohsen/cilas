@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { currentReader } from '@/lib/reader'
 import { PortalCalendarPage } from '@/portal/calendar/calendar-page'
@@ -20,7 +21,7 @@ export default async function CalendarRoute({ params, searchParams }: Props) {
   const [{ locale }, query] = await Promise.all([params, searchParams])
   const user = await currentReader()
   if (!user) {
-    redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/spaces/calendar`)}`)
+    redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${PORTAL_PATH}/calendar`)}`)
   }
   return <PortalCalendarPage user={user} locale={locale} query={query} />
 }

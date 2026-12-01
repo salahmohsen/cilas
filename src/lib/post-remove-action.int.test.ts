@@ -151,21 +151,21 @@ afterAll(async () => {
 })
 
 describe('deleting an open post', () => {
-  it.each(['en/spaces/community/3', 'ar/spaces/course/my-course', 'en/spaces/cohort/autumn'])(
+  it.each(['en/tower/community/3', 'ar/tower/course/my-course', 'en/tower/cohort/autumn'])(
     'revalidates and redirects to /%s instead of rendering the missing post',
     async (feed) => {
       const id = await post()
       const { result, revalidated } = await remove(id, `/${feed}/posts/${id}`)
       expect(result).toEqual({ redirect: `/${feed}` })
-      expect(revalidated).toContain('_N_T_/en/spaces/layout')
+      expect(revalidated).toContain('_N_T_/en/tower/layout')
       expect(await exists(id)).toBe(false)
     },
   )
 
   it.each([
-    '/en/spaces/community/3',
-    '//evil.com/spaces/course/x/posts/POST',
-    '/en/spaces/course/x/posts/OTHER',
+    '/en/tower/community/3',
+    '//evil.com/tower/course/x/posts/POST',
+    '/en/tower/course/x/posts/OTHER',
   ])('does not redirect from an unrelated path: %s', async (template) => {
     const id = await post()
     const path = template.replace('POST', String(id)).replace('OTHER', String(id + 1))
@@ -177,7 +177,7 @@ describe('deleting an open post', () => {
     const id = await post()
     const { result, revalidated } = await remove(
       id,
-      `/en/spaces/community/3/posts/${id}`,
+      `/en/tower/community/3/posts/${id}`,
       student.headers,
     )
     expect(result).toEqual({ returned: { status: 'error', error: 'not-yours' } })

@@ -9,7 +9,7 @@ import { messagesOf, renderWithIntl } from '../../testing/intl.test-utils'
 import { mockNetwork } from '../../testing/msw-node.test-utils'
 
 const text = messagesOf.en.Search
-const spaces = [{ id: 1, label: 'Accessible space', href: '/en/spaces/community/1' }]
+const spaces = [{ id: 1, label: 'Accessible space', href: '/en/tower/community/1' }]
 const page = (title = '<img src=x onerror=alert(1)>', account = 1) => ({
   account,
   spaces,
@@ -19,7 +19,7 @@ const page = (title = '<img src=x onerror=alert(1)>', account = 1) => ({
       kind: 'post',
       title,
       snippet: '<script>secret</script>',
-      href: '/en/spaces/community/1/posts/1',
+      href: '/en/tower/community/1/posts/1',
       space: spaces[0].label,
     },
   ],

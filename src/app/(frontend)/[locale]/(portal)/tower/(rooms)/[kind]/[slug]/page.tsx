@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { SpacePage } from '@/components/space/space-page'
 import { currentReader } from '@/lib/reader'
@@ -29,7 +30,7 @@ export default async function KindSlugPage({ params, searchParams }: Props) {
   const [{ kind, slug, locale }, { tab, shown, session, kind: postKind, author }] =
     await Promise.all([params, searchParams])
   if (kind !== 'course' && kind !== 'cohort') notFound()
-  const path = `/${locale}/spaces/${kind}/${slug}`
+  const path = `/${locale}${PORTAL_PATH}/${kind}/${slug}`
   const user = await currentReader()
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(path)}`)
   const landing = await spaceLanding(await getPayload({ config }), user, kind, slug, locale)

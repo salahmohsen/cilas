@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import messages from '../../messages/en.json'
 
@@ -40,7 +41,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: 'Spaces',
         short_name: 'Spaces',
-        url: '/spaces',
+        url: PORTAL_PATH,
         icons: [{ src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },
       {

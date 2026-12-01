@@ -27,14 +27,14 @@ describe('latestPagesOf', () => {
 
 describe('latestRows', () => {
   const links = [
-    '/spaces/course/study/posts/4',
-    '/en/spaces/community/3',
-    '/ar/spaces/cohort/spring',
-    '/spaces/community',
-    'https://cilas.example/spaces/course/study?session=a',
+    '/tower/course/study/posts/4',
+    '/en/tower/community/3',
+    '/ar/tower/cohort/spring',
+    '/tower/community',
+    'https://cilas.example/tower/course/study?session=a',
     '/admin/collections/articles/1',
-    '/en/spaces/courses',
-    '/en/spaces/inbox',
+    '/en/tower/courses',
+    '/en/tower/inbox',
     '/en/study',
     null,
   ]
@@ -55,8 +55,8 @@ describe('latestRows', () => {
       null,
       null,
       '/admin/collections/articles/1',
-      '/en/spaces/courses',
-      '/en/spaces/inbox',
+      '/en/tower/courses',
+      '/en/tower/inbox',
       '/en/study',
       null,
     ])

@@ -44,7 +44,7 @@ const translator = (locale: Locale) =>
   })
 
 const reviewPath = (locale: Locale, doc?: { collection: Collection; id: number }) =>
-  doc ? `/${locale}/spaces/review/${doc.collection}/${doc.id}` : `/${locale}/spaces/review`
+  doc ? `/${locale}/tower/review/${doc.collection}/${doc.id}` : `/${locale}/tower/review`
 
 const keyOf = (collection: Collection, id: number) => `review:${collection}:${id}`
 const linkOf = (page: Page, collection: Collection, id: number) =>
@@ -117,7 +117,7 @@ test.describe('To review', () => {
             await login({
               page: await context.newPage(),
               user: accounts[reader],
-              next: '/en/spaces',
+              next: '/en/tower',
             })
             states[reader] = await context.storageState()
           } finally {
@@ -208,7 +208,7 @@ test.describe('To review', () => {
               exact: true,
             })
             await full.click()
-            await page.waitForURL(`**/${locale}/spaces/courses/${doc.id}?from=**`)
+            await page.waitForURL(`**/${locale}/tower/courses/${doc.id}?from=**`)
             await expect(page.locator('[data-review-banner]')).toBeVisible()
             await page.locator('[data-document-back]').click()
             await page.waitForURL(`**${reviewPath(locale, doc)}`)
@@ -236,9 +236,9 @@ test.describe('To review', () => {
         test(`users and fellows get not found (${at})`, async ({ browser }) => {
           await inContext(browser, 'admin', async (page) => {
             for (const path of [
-              `/${locale}/spaces/review/users/1`,
-              `/${locale}/spaces/review/articles/abc`,
-              `/${locale}/spaces/review/articles/99999999999`,
+              `/${locale}/tower/review/users/1`,
+              `/${locale}/tower/review/articles/abc`,
+              `/${locale}/tower/review/articles/99999999999`,
             ])
               expect((await page.goto(path))?.status(), path).toBe(404)
           })
@@ -358,7 +358,7 @@ test.describe('To review', () => {
               waiting: false,
             }),
           ).pathname
-          expect(path).toBe(`/${locale}/spaces/courses/${doc.id}`)
+          expect(path).toBe(`/${locale}/tower/courses/${doc.id}`)
           await inContext(browser, 'fellow', async (page) => {
             await gotoLive(page, path)
             await expect(page.locator('main > #main')).toBeAttached()
@@ -597,7 +597,7 @@ test.describe('To review', () => {
               }
               const first = page.locator('[data-review-actions] [data-review-move]').first()
               await first.click()
-              await page.waitForURL((url) => !url.pathname.endsWith('/spaces/review'))
+              await page.waitForURL((url) => !url.pathname.endsWith('/tower/review'))
               const focusedKey = () =>
                 page.evaluate(() => document.activeElement?.getAttribute('data-review-link') ?? '')
               await expect.poll(focusedKey).toMatch(/^review:/)

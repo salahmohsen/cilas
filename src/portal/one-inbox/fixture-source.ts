@@ -7,6 +7,7 @@
 import type { Locale } from '@/i18n/routing'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { reviewKey } from '@/portal/review/review-key'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { threadRow } from './thread-model'
 import type {
@@ -173,7 +174,7 @@ const fixtureInbox = ({
       ...(seed.space === undefined ? {} : { space: seed.space }),
       links: {
         dashboard: `/admin/collections/${collection}/${seed.id}`,
-        read: seed.type === 'publication' ? null : `/spaces/${collection}/${seed.id}`,
+        read: seed.type === 'publication' ? null : `${PORTAL_PATH}/${collection}/${seed.id}`,
         live: null,
       },
       events,
@@ -626,7 +627,7 @@ const fixtureInbox = ({
               'New comment in CILAS community on “Refusing Work and the tyranny of productivity”.',
               'تعليق جديد في مجتمع سيلاس على «رفض العمل وطغيان الإنتاجية».',
             ),
-            '/spaces/community',
+            `${PORTAL_PATH}/community`,
             true,
           ),
           update(
@@ -637,7 +638,7 @@ const fixtureInbox = ({
               '“Refusing Work and the tyranny of productivity” moved to Tuesday 18:00.',
               '«رفض العمل وطغيان الإنتاجية» انتقل إلى الثلاثاء 18:00.',
             ),
-            '/spaces/calendar',
+            `${PORTAL_PATH}/calendar`,
             false,
           ),
         ]
@@ -650,7 +651,7 @@ const fixtureInbox = ({
               'New reply to your comment in Fellows community.',
               'رد جديد على تعليقك في مجتمع الزملاء.',
             ),
-            '/spaces/community',
+            `${PORTAL_PATH}/community`,
             true,
           ),
         ]

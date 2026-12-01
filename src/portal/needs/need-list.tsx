@@ -7,6 +7,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from 'lucide-react'
+import { PORTAL_PATH } from '@/lib/portal-path'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, type ReactNode } from 'react'
 
@@ -44,7 +45,7 @@ const KIND_LOOK = {
 /** How many names a second line writes before it counts the rest. */
 const NAMED = 2
 
-const REVIEW_PAGE = '/spaces/review'
+const REVIEW_PAGE = `${PORTAL_PATH}/review`
 
 /** Group by kind and destination so each count describes the work its link opens. */
 const grouped = (rows: NeedRow[], locale: Locale): Shown[] => {
@@ -60,7 +61,7 @@ const grouped = (rows: NeedRow[], locale: Locale): Shown[] => {
         ? collection
         : null
     const href = list
-      ? hrefOf(`/spaces/${list}`, { ...DEFAULT_PARAMS, show: 'needsYou' }, locale)
+      ? hrefOf(`${PORTAL_PATH}/${list}`, { ...DEFAULT_PARAMS, show: 'needsYou' }, locale)
       : localizedLink(REVIEW_PAGE, locale)
     const key = `${kind}:${href}`
     const existing = groups.get(key)

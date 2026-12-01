@@ -18,27 +18,27 @@ export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** The four shell routes, in the order `portalRoutes` opens them: the shell's axe loop pairs them by index. */
 export const ROUTE_SHAPES = [
-  ['/spaces', /^\/[a-z]{2}\/spaces$/],
-  ['/spaces/course/*', /^\/[a-z]{2}\/spaces\/course\/[^/]+$/],
-  ['/spaces/community', /^\/[a-z]{2}\/spaces\/community$/],
-  ['/spaces/community/*', /^\/[a-z]{2}\/spaces\/community\/[^/]+$/],
+  ['/tower', /^\/[a-z]{2}\/tower$/],
+  ['/tower/course/*', /^\/[a-z]{2}\/tower\/course\/[^/]+$/],
+  ['/tower/community', /^\/[a-z]{2}\/tower\/community$/],
+  ['/tower/community/*', /^\/[a-z]{2}\/tower\/community\/[^/]+$/],
 ] as const
 
 /** The list routes (phase 1b). They have no known axe problems. */
 export const LIST_SHAPES = [
-  ['/spaces/articles', /^\/[a-z]{2}\/spaces\/articles$/],
-  ['/spaces/courses', /^\/[a-z]{2}\/spaces\/courses$/],
+  ['/tower/articles', /^\/[a-z]{2}\/tower\/articles$/],
+  ['/tower/courses', /^\/[a-z]{2}\/tower\/courses$/],
 ] as const
 
 /** The other portal pages. Their own e2e files run their axe scans. */
 export const PAGE_SHAPES = [
-  ['/spaces/account', /^\/[a-z]{2}\/spaces\/account$/],
-  ['/spaces/inbox', /^\/[a-z]{2}\/spaces\/inbox$/],
-  ['/spaces/calendar', /^\/[a-z]{2}\/spaces\/calendar$/],
-  ['/spaces/articles/*', /^\/[a-z]{2}\/spaces\/articles\/\d+$/],
-  ['/spaces/courses/*', /^\/[a-z]{2}\/spaces\/courses\/\d+$/],
-  ['/spaces/review', /^\/[a-z]{2}\/spaces\/review$/],
-  ['/spaces/review/*/*', /^\/[a-z]{2}\/spaces\/review\/[a-z]+\/\d+$/],
+  ['/tower/account', /^\/[a-z]{2}\/tower\/account$/],
+  ['/tower/inbox', /^\/[a-z]{2}\/tower\/inbox$/],
+  ['/tower/calendar', /^\/[a-z]{2}\/tower\/calendar$/],
+  ['/tower/articles/*', /^\/[a-z]{2}\/tower\/articles\/\d+$/],
+  ['/tower/courses/*', /^\/[a-z]{2}\/tower\/courses\/\d+$/],
+  ['/tower/review', /^\/[a-z]{2}\/tower\/review$/],
+  ['/tower/review/*/*', /^\/[a-z]{2}\/tower\/review\/[a-z]+\/\d+$/],
 ] as const
 
 export type RouteShape =
@@ -60,7 +60,7 @@ export const known = (route: string, role: PortalRole, locale: Locale, width: nu
   (KNOWN as Known)[shapeOf(route)]?.[`${role} ${locale} ${width}`] ?? {}
 
 export const portalRoutes = (world: PortalWorld, locale: Locale) =>
-  ['/en/spaces', world.course.path, '/en/spaces/community', world.community.path].map((path) =>
+  ['/en/tower', world.course.path, '/en/tower/community', world.community.path].map((path) =>
     localePath(path, locale),
   )
 
@@ -128,26 +128,26 @@ export const openMore = async (page: Page, locale: Locale) => {
  */
 export const NAV_BY_ROLE = {
   admin: [
-    { key: 'home', href: '/spaces', group: 'top', external: false },
-    { key: 'inbox', href: '/spaces/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/spaces/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/spaces/articles', group: 'admin', external: false },
-    { key: 'courses', href: '/spaces/courses', group: 'admin', external: false },
-    { key: 'review', href: '/spaces/review', group: 'admin', external: false },
+    { key: 'home', href: '/tower', group: 'top', external: false },
+    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
+    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
+    { key: 'articles', href: '/tower/articles', group: 'admin', external: false },
+    { key: 'courses', href: '/tower/courses', group: 'admin', external: false },
+    { key: 'review', href: '/tower/review', group: 'admin', external: false },
     { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
   ],
   fellow: [
-    { key: 'home', href: '/spaces', group: 'top', external: false },
-    { key: 'inbox', href: '/spaces/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/spaces/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/spaces/articles', group: 'myWork', external: false },
-    { key: 'courses', href: '/spaces/courses', group: 'myWork', external: false },
+    { key: 'home', href: '/tower', group: 'top', external: false },
+    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
+    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
+    { key: 'articles', href: '/tower/articles', group: 'myWork', external: false },
+    { key: 'courses', href: '/tower/courses', group: 'myWork', external: false },
   ],
   student: [
-    { key: 'home', href: '/spaces', group: 'top', external: false },
-    { key: 'inbox', href: '/spaces/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/spaces/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/spaces/articles', group: 'myWork', external: false },
+    { key: 'home', href: '/tower', group: 'top', external: false },
+    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
+    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
+    { key: 'articles', href: '/tower/articles', group: 'myWork', external: false },
   ],
 } as const satisfies Record<
   PortalRole,

@@ -108,7 +108,7 @@ test.describe('portal shell', () => {
         await login({
           page: await context.newPage(),
           user: world.accounts[role],
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         states[role] = await context.storageState()
       } finally {
@@ -173,7 +173,7 @@ test.describe('portal shell', () => {
           test(`landmarks, skip link and live region (${at})`, async ({ browser }) => {
             await world.resetVisits()
             await inContext(browser, { viewport, role }, async (page) => {
-              for (const path of ['/en/spaces', world.course.path]) {
+              for (const path of ['/en/tower', world.course.path]) {
                 await page.goto(localePath(path, locale))
                 await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
                 await page.keyboard.press('Tab')
@@ -190,19 +190,19 @@ test.describe('portal shell', () => {
                 ).toHaveCount(1)
                 await expect(page.locator('[data-portal-live][role="status"]')).toHaveCount(1)
               }
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(
                 portalNavOf(page, locale).getByRole('link', { name: portal.nav.home, exact: true }),
               ).toHaveAttribute('aria-current', 'page')
               await expect(page.locator('[data-portal-live]')).toHaveText('')
-              expect(known(`/${locale}/spaces`, role, locale, viewport.width)).toEqual({})
+              expect(known(`/${locale}/tower`, role, locale, viewport.width)).toEqual({})
             })
           })
 
           test(`nav per role (${at})`, async ({ browser }) => {
             await world.resetVisits()
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(
                 portalNavOf(page, locale).getByRole('link', { name: portal.nav.home, exact: true }),
               ).toHaveAttribute('aria-current', 'page')
@@ -237,7 +237,7 @@ test.describe('portal shell', () => {
           test(`opening a space drops its count in this tab (${at})`, async ({ browser }) => {
             await world.resetVisits()
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await (
                 await spaceLinksOf(page)
               )
@@ -262,7 +262,7 @@ test.describe('portal shell', () => {
 
           test(`keyboard walk (${at})`, async ({ browser }) => {
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
               const stops: { tag: string; outline: string }[] = []
               for (let i = 0; i < 25; i++) {
@@ -279,7 +279,7 @@ test.describe('portal shell', () => {
               }
               const shown = stops.filter((stop) => !['NEXTJS-PORTAL', 'BODY'].includes(stop.tag))
               expect(shown.filter((stop) => stop.outline === 'none')).toEqual([])
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
               await page.keyboard.press('Tab')
               await page.keyboard.press('Enter')
@@ -312,7 +312,7 @@ test.describe('portal shell', () => {
             await login({
               page,
               user: world.accounts[role],
-              next: localePath('/en/spaces', locale),
+              next: localePath('/en/tower', locale),
             })
             const items = portalNavOf(page, locale).locator('[data-portal-item]')
             const hrefs = await items.evaluateAll((links) =>
@@ -338,14 +338,14 @@ test.describe('portal shell', () => {
             await account.click()
             await expect(account).toHaveAttribute('aria-expanded', 'true')
             await page.getByRole('menuitem', { name: portal.account.profile }).click()
-            await page.waitForURL(`**/${locale}/spaces/account`)
+            await page.waitForURL(`**/${locale}/tower/account`)
 
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             await accountButton(page, locale).click()
             await page
               .getByRole('menuitem', { name: MESSAGES[locale].Language.switchToLabel })
               .click()
-            await page.waitForURL(`**/${other}/spaces`)
+            await page.waitForURL(`**/${other}/tower`)
             await expect(page.locator('html')).toHaveAttribute('lang', other)
 
             await accountButton(page, other).click()
@@ -383,7 +383,7 @@ test.describe('portal shell', () => {
               browser,
             }) => {
               await inContext(browser, { viewport, role }, async (page) => {
-                await page.goto(localePath('/en/spaces', locale))
+                await page.goto(localePath('/en/tower', locale))
                 const scope =
                   viewport.width < 700 ? await openMore(page, locale) : portalNavOf(page, locale)
                 await scope.getByRole('link', { name: navName(portal.nav[key]) }).click()
@@ -405,10 +405,10 @@ test.describe('portal shell', () => {
           }) => {
             await inContext(browser, { viewport, role }, async (page) => {
               const portal = MESSAGES[locale].Portal
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               const nav = portalNavOf(page, locale)
               await nav.getByRole('link', { name: portal.nav.calendar, exact: true }).click()
-              await page.waitForURL(`**/${locale}/spaces/calendar`)
+              await page.waitForURL(`**/${locale}/tower/calendar`)
               await expect(page.getByRole('heading', { level: 1 })).toHaveText(
                 MESSAGES[locale].Calendar.title,
               )
@@ -445,13 +445,13 @@ test.describe('portal shell', () => {
           browser,
         }) => {
           await inContext(browser, { viewport, role: 'admin' }, async (page) => {
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const link = (await scopeOf(page)).getByRole('link', {
               name: navName(portal.nav.review),
             })
             await expect(link).toHaveCount(1)
             await expect(link).toHaveAttribute('data-group', 'admin')
-            await expect(link).toHaveAttribute('href', `/${locale}/spaces/review`)
+            await expect(link).toHaveAttribute('href', `/${locale}/tower/review`)
             await expect(link).toHaveAccessibleName(new RegExp(`^${portal.nav.review}[,\u060C] .+`))
           })
         })
@@ -459,7 +459,7 @@ test.describe('portal shell', () => {
         for (const role of ['fellow', 'student'] as const)
           test(`a ${role} has no To review item (${at})`, async ({ browser }) => {
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(
                 (await scopeOf(page)).getByRole('link', { name: navName(portal.nav.review) }),
               ).toHaveCount(0)
@@ -488,7 +488,7 @@ test.describe('portal shell', () => {
         test(`the folded state belongs to the account (${first} then ${second}, ${locale})`, async ({
           browser,
         }) => {
-          const spacesPath = localePath('/en/spaces', locale)
+          const spacesPath = localePath('/en/tower', locale)
           await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
             await login({ page, user: world.accounts[first], next: spacesPath })
             await foldButton(page).click()
@@ -515,7 +515,7 @@ test.describe('portal shell', () => {
       })
       try {
         const page = await context.newPage()
-        await page.goto('/en/spaces')
+        await page.goto('/en/tower')
         await expect(foldButton(page)).toHaveAttribute('aria-expanded', 'true')
         expect(
           await page.evaluate(() =>
@@ -541,7 +541,7 @@ test.describe('portal shell', () => {
         browser,
       }) => {
         await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const footer = page.locator('[data-portal-rail] > footer')
           const card = footer.locator('[data-sidebar-next]')
           const messages = MESSAGES[locale]
@@ -580,12 +580,12 @@ test.describe('portal shell', () => {
       })
 
   for (const [role, locale, destination] of [
-    ['fellow', 'en', '/en/spaces/courses'],
-    ['student', 'ar', '/ar/spaces'],
+    ['fellow', 'en', '/en/tower/courses'],
+    ['student', 'ar', '/ar/tower'],
   ] as const) {
     test(`the empty next session links to ${destination} for a ${role}`, async ({ browser }) => {
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
-        await login({ page, user: world.loners[role], next: `/${locale}/spaces` })
+        await login({ page, user: world.loners[role], next: `/${locale}/tower` })
         const copy = MESSAGES[locale].Portal.nextSession
         const card = page.locator('[data-sidebar-next]')
         await expect(card).toHaveAccessibleName(`${copy.empty} ${copy[role]}`)
@@ -610,7 +610,7 @@ test.describe('portal shell', () => {
         browser,
       }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const button = foldIn(page)
           await expect(button).toHaveCount(1)
           await expect(page.locator('main [data-portal-fold]')).toHaveCount(0)
@@ -658,7 +658,7 @@ test.describe('portal shell', () => {
         browser,
       }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const button = foldIn(page)
           await focusMain(page)
           await page.keyboard.press(FOLD_KEY)
@@ -703,7 +703,7 @@ test.describe('portal shell', () => {
 
       test(`the key and the click both announce (${locale})`, async ({ browser }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           await focusMain(page)
           await page.keyboard.press(FOLD_KEY)
           await expect(live(page)).toHaveText(portal.fold.folded)
@@ -711,7 +711,7 @@ test.describe('portal shell', () => {
           await expect(live(page)).toHaveText(portal.fold.unfolded)
         })
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const button = foldIn(page)
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
@@ -724,7 +724,7 @@ test.describe('portal shell', () => {
 
       test(`the key does nothing at 390 (${locale})`, async ({ browser }) => {
         await inContext(browser, { viewport: PHONE, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
           await focusMain(page)
           await page.keyboard.press(FOLD_KEY)
@@ -735,7 +735,7 @@ test.describe('portal shell', () => {
 
       test(`the skip link lands at the start of the page (${locale})`, async ({ browser }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
           await page.keyboard.press('Tab')
           await expect(page.getByRole('link', { name: portal.shell.skip })).toBeFocused()
@@ -793,7 +793,7 @@ test.describe('portal shell', () => {
     for (const locale of LOCALES) {
       test(`the spaces scroll inside the rail (${locale})`, async ({ browser }) => {
         await inShort(browser, 'fellow', async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           await footerArrived(page, locale)
           for (const folded of [false, true]) {
             if (folded) {
@@ -838,7 +838,7 @@ test.describe('portal shell', () => {
 
       test(`keyboard (${locale})`, async ({ browser }) => {
         await inShort(browser, 'fellow', async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           await foldIn(page).focus()
           await page.keyboard.press('Tab')
           await expect(region(page, locale)).toBeFocused()
@@ -918,7 +918,7 @@ test.describe('portal shell', () => {
           browser,
           { baseURL, viewport: PHONE, state: states.fellow },
           async (page) => {
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
             expect(
               await page.evaluate(() =>
@@ -929,7 +929,7 @@ test.describe('portal shell', () => {
           },
         )
         await inShort(browser, 'fellow', async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const rail = region(page, locale)
           for (const toast of [120, 4000]) {
             const { used, scrollport } = await rail.evaluate((el, px) => {
@@ -950,7 +950,7 @@ test.describe('portal shell', () => {
 
       test(`the bar sits at the inline end (${locale})`, async ({ browser }) => {
         await inShort(browser, 'fellow', async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           for (const folded of [false, true]) {
             if (folded) await foldIn(page).click()
             await expect(track(page)).toBeVisible()
@@ -971,7 +971,7 @@ test.describe('portal shell', () => {
     test('reduced motion (en)', async ({ browser }) => {
       await inShort(browser, 'fellow', async (page) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.goto('/en/spaces')
+        await page.goto('/en/tower')
         await footerArrived(page, 'en')
         expect(
           await track(page).evaluate((el) => {
@@ -1003,7 +1003,7 @@ test.describe('portal shell', () => {
 
     test('forced colours and more contrast (en)', async ({ browser }) => {
       await inShort(browser, 'fellow', async (page) => {
-        await page.goto('/en/spaces')
+        await page.goto('/en/tower')
         const thumbColour = () =>
           track(page)
             .locator('> *')
@@ -1039,7 +1039,7 @@ test.describe('portal shell', () => {
 
     test('touch momentum, by structure (en)', async ({ browser }) => {
       await inShort(browser, 'fellow', async (page) => {
-        await page.goto('/en/spaces')
+        await page.goto('/en/tower')
         expect(
           await region(page, 'en').evaluate((el) => {
             const style = getComputedStyle(el)
@@ -1073,7 +1073,7 @@ test.describe('portal shell', () => {
             made.push(doc.id)
           }
           await inShort(browser, 'student', async (page) => {
-            await gotoLive(page, where === 'portal' ? '/en/spaces' : '/en')
+            await gotoLive(page, where === 'portal' ? '/en/tower' : '/en')
             await bell(page, 'en').first().click()
             const list = page.getByRole('region', {
               name: MESSAGES.en.Notifications.allNotifications,
@@ -1132,7 +1132,7 @@ test.describe('portal shell', () => {
 
         test(`the More sheet is modal (${role} ${locale})`, async ({ browser }) => {
           await inContext(browser, { viewport: PHONE, role }, async (page) => {
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const mainLink = page.locator('main a').first()
             const point = await mainLink.boundingBox()
             const sheet = await openMore(page, locale)
@@ -1165,7 +1165,7 @@ test.describe('portal shell', () => {
           browser,
         }) => {
           await inContext(browser, { viewport: PHONE, role }, async (page) => {
-            await gotoLive(page, localePath('/en/spaces', locale))
+            await gotoLive(page, localePath('/en/tower', locale))
             const sheet = await openMore(page, locale)
             await notifyOf(payload, world.accounts[role], localePath(world.course.postPath, locale))
             const region = toastRegion(sheet, locale)
@@ -1194,7 +1194,7 @@ test.describe('portal shell', () => {
             browser,
             { baseURL, viewport: short, state: states[role] },
             async (page) => {
-              await gotoLive(page, localePath('/en/spaces', locale))
+              await gotoLive(page, localePath('/en/tower', locale))
               expect(
                 await page.evaluate(
                   () => document.documentElement.scrollHeight > window.innerHeight,
@@ -1259,18 +1259,18 @@ test.describe('portal shell', () => {
             await login({
               page,
               user: world.accounts[role],
-              next: localePath('/en/spaces', locale),
+              next: localePath('/en/tower', locale),
             })
             let sheet = await openMore(page, locale)
             await sheet.getByRole('link', { name: portal.account.profile }).click()
-            await page.waitForURL(`**/${locale}/spaces/account`)
+            await page.waitForURL(`**/${locale}/tower/account`)
 
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             sheet = await openMore(page, locale)
             await sheet
               .getByRole('link', { name: MESSAGES[locale].Language[other], exact: true })
               .click()
-            await page.waitForURL(`**/${other}/spaces`)
+            await page.waitForURL(`**/${other}/tower`)
             await expect(page.locator('html')).toHaveAttribute('lang', other)
 
             sheet = await openMore(page, other)
@@ -1286,13 +1286,13 @@ test.describe('portal shell', () => {
 
         test(`a toast survives Profile and settings (${role} ${locale})`, async ({ browser }) => {
           await inContext(browser, { viewport: PHONE, role }, async (page) => {
-            await page.goto(localePath('/en/spaces/account', locale))
-            await gotoLive(page, localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower/account', locale))
+            await gotoLive(page, localePath('/en/tower', locale))
             const sheet = await openMore(page, locale)
             await notifyOf(payload, world.accounts[role], localePath(world.course.postPath, locale))
             await expect(toastRegion(sheet, locale).getByText('E2E comment')).toBeVisible()
             await sheet.getByRole('link', { name: portal.account.profile }).click()
-            await page.waitForURL(`**/${locale}/spaces/account`)
+            await page.waitForURL(`**/${locale}/tower/account`)
             await expect(toastRegion(page, locale).getByText('E2E comment')).toBeVisible()
           })
         })
@@ -1306,7 +1306,7 @@ test.describe('portal shell', () => {
           })
           try {
             const page = await context.newPage()
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const more = page.getByRole('button', { name: portal.nav.more, exact: true })
             const sheet = page.getByRole('dialog', { name: portal.nav.more, exact: true })
             await more.click()
@@ -1339,7 +1339,7 @@ test.describe('portal shell', () => {
                 await login({
                   page,
                   user: world.loners[role],
-                  next: localePath('/en/spaces', locale),
+                  next: localePath('/en/tower', locale),
                 })
                 await expect(
                   page.getByRole('heading', { level: 2, name: home.spaces }),
@@ -1365,7 +1365,7 @@ test.describe('portal shell', () => {
               browser,
               { baseURL, viewport: { width, height: 800 }, state: states[role] },
               async (page) => {
-                for (const path of ['/en/spaces', world.course.path]) {
+                for (const path of ['/en/tower', world.course.path]) {
                   await page.goto(localePath(path, locale))
                   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
                   expect(await noSideScroll(page), `${path} at ${width}`).toBe(true)
@@ -1396,7 +1396,7 @@ test.describe('portal shell', () => {
       const chevron = {} as Record<Locale, string>
       for (const locale of LOCALES)
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const rail = (await page.locator('[data-portal-rail]').boundingBox())!
           const main = (await page.locator('main').boundingBox())!
           expect(rail.x > main.x, locale).toBe(locale === 'ar')
@@ -1410,7 +1410,7 @@ test.describe('portal shell', () => {
 
       await inContext(browser, { viewport: PHONE, role: 'fellow' }, async (page) => {
         const portal = MESSAGES.ar.Portal
-        await page.goto('/ar/spaces')
+        await page.goto('/ar/tower')
         const bar = portalNavOf(page, 'ar')
         const home = (await bar
           .getByRole('link', { name: portal.nav.home, exact: true })
@@ -1451,7 +1451,7 @@ test.describe('portal shell', () => {
           })
           try {
             const page = await context.newPage()
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
             if (viewport === DESKTOP) await expect(accountButton(page, locale)).toBeVisible()
             const nav = portalNavOf(page, locale)
@@ -1498,7 +1498,7 @@ test.describe('portal shell', () => {
         }
 
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const found = await sizes(
             page,
             page.locator('[data-portal-rail] a, [data-portal-rail] button'),
@@ -1518,7 +1518,7 @@ test.describe('portal shell', () => {
         }) => {
           await inContext(browser, { viewport, role: 'fellow' }, async (page) => {
             await page.emulateMedia({ reducedMotion: 'reduce' })
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const rail = page.locator('[data-portal-rail]')
             const main = page.getByRole('main')
             expect((await rail.boundingBox())!.y).toBe(0)
@@ -1577,7 +1577,7 @@ test.describe('portal shell', () => {
                   },
                 ])
               const page = await context.newPage()
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               const header = page.locator('[data-portal-rail]')
               const box = (await header.boundingBox())!
               const bell = (await header
@@ -1599,7 +1599,7 @@ test.describe('portal shell', () => {
         browser,
       }) => {
         await inContext(browser, { viewport: PHONE, role: 'fellow' }, async (page) => {
-          await page.goto(localePath('/en/spaces', locale))
+          await page.goto(localePath('/en/tower', locale))
           const sheet = await openMore(page, locale)
           await page.setViewportSize({ width: 1000, height: 800 })
           await expect(sheet).toHaveCount(0)
@@ -1615,11 +1615,11 @@ test.describe('portal shell', () => {
           browser,
         }) => {
           await inContext(browser, { viewport, role: 'fellow' }, async (page) => {
-            for (const path of ['/en/spaces', world.course.path]) {
+            for (const path of ['/en/tower', world.course.path]) {
               await page.goto(localePath(path, locale))
               await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
               const { violations } = await new AxeBuilder({ page })
-                .withRules(path === '/en/spaces' ? ['region', 'heading-order'] : ['region'])
+                .withRules(path === '/en/tower' ? ['region', 'heading-order'] : ['region'])
                 .exclude('nextjs-portal')
                 .analyze()
               expect(
@@ -1639,7 +1639,7 @@ test.describe('portal shell', () => {
         }) => {
           await inContext(browser, { viewport, role: 'fellow' }, async (page) => {
             await page.route('**/api/users/logout', (route) => route.fulfill({ status: 500 }))
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const portal = MESSAGES[locale].Portal
             if (viewport.width < 700) {
               const sheet = await openMore(page, locale)
@@ -1651,7 +1651,7 @@ test.describe('portal shell', () => {
             await expect(
               toastRegion(page, locale).getByText(MESSAGES[locale].Session.signOutFailed),
             ).toBeVisible()
-            expect(new URL(page.url()).pathname).toBe(localePath('/en/spaces', locale))
+            expect(new URL(page.url()).pathname).toBe(localePath('/en/tower', locale))
           })
         })
 
@@ -1667,7 +1667,7 @@ test.describe('portal shell', () => {
         })
         try {
           const page = await context.newPage()
-          await page.goto('/en/spaces')
+          await page.goto('/en/tower')
           const home = portalNavOf(page, 'en').getByRole('link', { name: 'Home', exact: true })
           await expect(home).toHaveAttribute('aria-current', 'page')
           const cue = await home.evaluate((el) => {
@@ -1689,7 +1689,7 @@ test.describe('portal shell', () => {
     })
   })
 
-  test.describe('axe on /spaces states', () => {
+  test.describe('axe on /tower states', () => {
     const expectClean = async (page: Page, label: string) => {
       expect(await axeOver(page, {}), label).toEqual({})
     }
@@ -1697,7 +1697,7 @@ test.describe('portal shell', () => {
     for (const role of ROLES)
       for (const locale of LOCALES) {
         for (const viewport of Object.values(WIDTHS))
-          test(`axe dark theme (/spaces ${role} ${locale} ${viewport.width})`, async ({
+          test(`axe dark theme (/tower ${role} ${locale} ${viewport.width})`, async ({
             browser,
           }) => {
             const context = await browser.newContext({
@@ -1713,7 +1713,7 @@ test.describe('portal shell', () => {
                 localePath(world.course.postPath, locale),
               )
               const page = await context.newPage()
-              await page.goto(localePath('/en/spaces', locale))
+              await page.goto(localePath('/en/tower', locale))
               await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
               await expect(
                 page.locator('[data-portal-rail]').getByRole('button', {
@@ -1726,11 +1726,11 @@ test.describe('portal shell', () => {
             }
           })
 
-        test(`axe with the account menu open (/spaces ${role} ${locale} 1440)`, async ({
+        test(`axe with the account menu open (/tower ${role} ${locale} 1440)`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             await accountButton(page, locale).click()
             const menu = page.getByRole('menu')
             await expect(menu).toBeVisible()
@@ -1748,11 +1748,9 @@ test.describe('portal shell', () => {
           })
         })
 
-        test(`axe with the More sheet open (/spaces ${role} ${locale} 390)`, async ({
-          browser,
-        }) => {
+        test(`axe with the More sheet open (/tower ${role} ${locale} 390)`, async ({ browser }) => {
           await inContext(browser, { viewport: PHONE, role }, async (page) => {
-            await page.goto(localePath('/en/spaces', locale))
+            await page.goto(localePath('/en/tower', locale))
             const sheet = await openMore(page, locale)
             await expect(
               sheet.getByRole('link', {

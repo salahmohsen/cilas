@@ -484,7 +484,7 @@ it('returns only the spaces that each reader may read', async () => {
   const enrolled = await publicCalendarLinks(courses.map(String), 'en')
   expect(enrolled.canEdit).toBe(false)
   expect(Object.keys(enrolled.spaces)).toEqual([String(courses[0])])
-  expect(enrolled.spaces[String(courses[0])]).toContain('/en/spaces/course/public-calendar-city-')
+  expect(enrolled.spaces[String(courses[0])]).toContain('/en/tower/course/public-calendar-city-')
   await signIn(admin)
   expect(Object.keys((await publicCalendarLinks(courses.map(String), 'ar')).spaces).sort()).toEqual(
     courses.map(String).sort(),

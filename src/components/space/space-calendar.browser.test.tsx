@@ -43,7 +43,7 @@ const items = [
 
 const tab = (
   tabItems: CalendarItem[],
-  { canEdit, spaceHref = '/en/spaces/course/probe' }: { canEdit: boolean; spaceHref?: string },
+  { canEdit, spaceHref = '/en/tower/course/probe' }: { canEdit: boolean; spaceHref?: string },
 ) => (
   <SpaceCalendarTab
     spaceId="7"
@@ -71,7 +71,7 @@ afterEach(() => {
 it('offers Calendar next to Syllabus only for a course and navigates with tab=calendar', () => {
   const { memory } = renderWithNavigation(
     <IntlProvider>
-      <SpaceViews path="/en/spaces/course/probe" value="calendar" hasCourse />
+      <SpaceViews path="/en/tower/course/probe" value="calendar" hasCourse />
     </IntlProvider>,
   )
   const calendar = screen.getByRole('button', { name: 'Calendar' })
@@ -81,14 +81,14 @@ it('offers Calendar next to Syllabus only for a course and navigates with tab=ca
   expect(memory.visits).toEqual([
     {
       method: 'push',
-      href: '/en/spaces/course/probe?tab=calendar',
+      href: '/en/tower/course/probe?tab=calendar',
       options: { scroll: false },
     },
   ])
   cleanup()
   renderWithNavigation(
     <IntlProvider>
-      <SpaceViews path="/en/spaces/cohort/probe" value="all" hasCourse={false} />
+      <SpaceViews path="/en/tower/cohort/probe" value="all" hasCourse={false} />
     </IntlProvider>,
   )
   expect(screen.queryByRole('button', { name: 'Calendar' })).toBeNull()
@@ -120,7 +120,7 @@ it('server renders the next week and both legend kinds in view mode, with Edit f
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(memory.visits.at(-1)).toMatchObject({
     method: 'push',
-    href: '/en/spaces/course/probe/posts/42',
+    href: '/en/tower/course/probe/posts/42',
   })
 })
 

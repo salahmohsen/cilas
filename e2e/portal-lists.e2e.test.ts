@@ -28,8 +28,8 @@ type Reader = 'student' | 'teacher' | 'writer' | 'admin'
 type Viewport = (typeof WIDTHS)[keyof typeof WIDTHS]
 
 const DESKTOP = WIDTHS.desktop
-const ARTICLES = '/spaces/articles'
-const COURSES = '/spaces/courses'
+const ARTICLES = '/tower/articles'
+const COURSES = '/tower/courses'
 
 const { track, cleanup } = createTracker()
 let payload: Payload
@@ -123,7 +123,7 @@ test.describe('portal lists', () => {
     for (const reader of Object.keys(accounts) as Reader[]) {
       const context = await browser.newContext({ baseURL })
       try {
-        await login({ page: await context.newPage(), user: accounts[reader], next: '/en/spaces' })
+        await login({ page: await context.newPage(), user: accounts[reader], next: '/en/tower' })
         states[reader] = await context.storageState()
       } finally {
         await context.close()
@@ -198,7 +198,7 @@ test.describe('portal lists', () => {
             for (const key of ['changes_requested', 'published_edits_returned'] as const)
               await expect(
                 sectionOf(page, 'needsYou').locator(
-                  `a[href="/${locale}/spaces/articles/${lists.articles[key]}"]`,
+                  `a[href="/${locale}/tower/articles/${lists.articles[key]}"]`,
                 ),
               ).toHaveCount(1)
           })
@@ -207,7 +207,7 @@ test.describe('portal lists', () => {
             for (const key of ['submitted', 'published_edits', 'published_removal'] as const)
               await expect(
                 sectionOf(page, 'needsYou').locator(
-                  `a[href="/${locale}/spaces/review/articles/${lists.articles[key]}"]`,
+                  `a[href="/${locale}/tower/review/articles/${lists.articles[key]}"]`,
                 ),
               ).toHaveCount(1)
           })
@@ -218,7 +218,7 @@ test.describe('portal lists', () => {
             await page.goto(listPath(COURSES, locale))
             const row = page.locator('li', {
               has: page.locator(
-                `a[href="/${locale}/spaces/courses/${lists.courses.published_edits}"]`,
+                `a[href="/${locale}/tower/courses/${lists.courses.published_edits}"]`,
               ),
             })
             await expect(row.locator('[data-status-badge]')).toHaveCount(2)
@@ -236,7 +236,7 @@ test.describe('portal lists', () => {
             const hrefs = await page
               .locator('section[data-list-group] li a')
               .evaluateAll((links) => links.map((a) => a.getAttribute('href')))
-            for (const href of hrefs) expect(href).toMatch(/^\/(en|ar)\/spaces\/courses\/\d+$/)
+            for (const href of hrefs) expect(href).toMatch(/^\/(en|ar)\/tower\/courses\/\d+$/)
           })
         })
       }

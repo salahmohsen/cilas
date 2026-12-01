@@ -96,7 +96,7 @@ export const env = createEnv({
     PORT: z.string().optional(),
 
     // "1" opens the new One Inbox preview (sample data, nothing saved) to admins
-    // at /{locale}/spaces/inbox-next. Any other value, or none, keeps it not found.
+    // at /{locale}/tower/inbox-next. Any other value, or none, keeps it not found.
     PORTAL_INBOX_NEXT: z.string().optional(),
   },
 
