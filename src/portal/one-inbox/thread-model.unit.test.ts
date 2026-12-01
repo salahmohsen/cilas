@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest'
+
+import { createFixtureSource } from './fixture-source'
+import {
+  badgeCount,
+  changeEvents,
+  groupRows,
+  lastVersion,
+  liveOf,
+  movesFor,
+  newLineEventId,
+  startsOpen,
+  statusOf,
+  threadRow,
+  unreadEvents,
+} from './thread-model'
+import type { Actor, ChangeEvent, StatusOutcome, ThreadEvent } from './types'
+
+const owner: Actor = { id: 'owner:o', name: 'Owner', side: 'owner' }
+const admin: Actor = { id: 'admin:a', name: 'Admin', side: 'admin' }
+
+let n = 0
+const base = (actor: Actor) => ({ id: `e${++n}`, at: '2036-01-01T00:00:00.000Z', actor })
+const sendBy = (version: number) =>
+  ({
+    ...base(owner),
+    kind: 'change',
+    source: 'owner-send',
+    version,
+    parts: [{ op: 'title', lang: 'en', from: 'a', to: 'b' }],
+  }) satisfies ChangeEvent
+const say = (actor: Actor) =>
+  ({ ...base(actor), kind: 'message', body: 'Hello' }) satisfies ThreadEvent
+const decided = (status: StatusOutcome) =>
+  ({
+    ...base(admin),
+    kind: 'status',
+    status,
+    ...(status === 'published' ? { tier: 'community' as const } : {}),
+  }) satisfies ThreadEvent
+const removalAsk: ThreadEvent = {
+  ...base(owner),
+  kind: 'change',
+  source: 'removal-request',
+  parts: [{ op: 'removal', reason: 'Please.' }],
+}
+const dashboardEdit: ThreadEvent = {
+  ...base(admin),
+  kind: 'change',
+  source: 'dashboard-edit',
+  parts: [{ op: 'title', lang: 'en', from: 'a', to: 'b' }],
+}
+const of = (events: ThreadEvent[], live = false) => ({
+  events,
+  liveAtStart: live,
+  liveTierAtStart: live ? ('public' as const) : null,
+})
+
+describe('statusOf', () => {
+  it.each([
+    ['a first send', of([sendBy(1)]), 'sent'],
+    ['a send on a live item', of([sendBy(1)], true), 'edits'],
+    ['a message after a send', of([sendBy(1), say(admin)]), 'discussion'],
+    ['a new version during the talk', of([sendBy(1), say(admin), sendBy(2)]), 'discussion'],
+    ['an admin edit in the dashboard', of([sendBy(1), dashboardEdit]), 'sent'],
+    ['an approval', of([sendBy(1), decided('published')]), 'published'],
+    ['a message after the approval', of([decided('published'), say(owner)]), 'published'],
+    ['a new version after the approval', of([sendBy(1), decided('published'), sendBy(2)]), 'edits'],
+    ['a removal request', of([removalAsk], true), 'removal'],
+    ['a message on a removal request', of([removalAsk, say(admin)], true), 'removal'],
+    ['a kept item', of([removalAsk, decided('kept')], true), 'published'],
+    ['a removed item', of([removalAsk, decided('removed')], true), 'removed'],
+    ['a declined item', of([sendBy(1), decided('declined')]), 'declined'],
+    ['a withdrawn item', of([sendBy(1), decided('withdrawn')]), 'withdrawn'],
+  ])('%s gives %s', (_label, thread, status) => {
+    expect(statusOf(thread)).toBe(status)
+  })
+
+  it('knows the tier the site shows after each decision', () => {
+    expect(liveOf(of([sendBy(1), decided('published')]))).toEqual({
+      live: true,
+      tier: 'community',
+    })
+    expect(liveOf(of([removalAsk, decided('removed')], true))).toEqual({
+      live: false,
+      tier: null,
+    })
+  })
+})
+
+describe('unread and the New line', () => {
+  const events = [sendBy(1), say(admin), say(owner), say(admin)]
+
+  it('counts what others did after the last read event', () => {
+    expect(unreadEvents(events, events[1]!.id, admin).map((e) => e.id)).toEqual([events[2]!.id])
+    expect(newLineEventId(events, events[1]!.id, admin)).toBe(events[2]!.id)
+  })
+
+  it('counts every event of others when nothing is read', () => {
+    expect(unreadEvents(events, null, admin)).toHaveLength(2)
+    expect(newLineEventId(events, null, owner)).toBe(events[1]!.id)
+  })
+
+  it('has no New line when all is read', () => {
+    expect(newLineEventId(events, events[3]!.id, admin)).toBeNull()
+  })
+
+  it('numbers only the sends of the owner', () => {
+    expect(lastVersion([sendBy(1), dashboardEdit, sendBy(2), removalAsk])).toBe(2)
+    expect(lastVersion([say(admin)])).toBe(0)
+  })
+})
+
+describe('the fixture inbox', () => {
+  const load = (side: 'admin' | 'owner', scenario: 'normal' | 'empty' | 'error' = 'normal') =>
+    createFixtureSource({
+      locale: 'en',
+      side,
+      scenario,
+      now: new Date('2036-03-04T12:00:00.000Z'),
+    }).load()
+
+  it('counts each open item once for an admin, and no update', async () => {
+    const { rows, viewer } = await load('admin')
+    const { open, closed } = groupRows(rows, 'all', null)
+    const unreadClosed = closed.filter((row) => row.nature === 'thread' && row.unread > 0)
+    expect(badgeCount(rows, viewer)).toBe(open.length + unreadClosed.length)
+    expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
+  })
+
+  it('counts only unread items for an owner, who decides nothing', async () => {
+    const { rows, viewer } = await load('owner')
+    const unread = rows.filter((row) => row.nature === 'thread' && row.unread > 0)
+    expect(badgeCount(rows, viewer)).toBe(unread.length)
+    expect(rows.every((row) => row.nature !== 'applicants')).toBe(true)
+  })
+
+  it('gives one row for each thread, equal to the row its thread derives', async () => {
+    const { rows, threads, viewer } = await load('admin')
+    const threadRows = rows.filter((row) => row.nature === 'thread')
+    expect(threadRows.map((row) => row.key).toSorted()).toEqual(Object.keys(threads).toSorted())
+    for (const row of threadRows) expect(row).toEqual(threadRow(threads[row.key]!, viewer))
+  })
+
+  it('keeps the events of every thread in time order', async () => {
+    const { threads } = await load('admin')
+    for (const { events } of Object.values(threads)) {
+      const times = events.map((event) => event.at)
+      expect(times).toEqual(times.toSorted())
+    }
+  })
+
+  it('has one part of every operation, so the preview shows each view', async () => {
+    const { threads } = await load('admin')
+    const ops = new Set(
+      Object.values(threads).flatMap(({ events }) =>
+        changeEvents(events).flatMap((event) => event.parts.map((part) => part.op)),
+      ),
+    )
+    expect([...ops].toSorted()).toEqual(
+      [
+        'cover',
+        'details',
+        'order',
+        'people',
+        'removal',
+        'sessions',
+        'submission',
+        'text',
+        'title',
+      ].toSorted(),
+    )
+  })
+
+  it('has no applicants when their feed fails, and keeps the other rows', async () => {
+    const data = await load('admin', 'error')
+    expect(data.failed).toEqual(['applicants'])
+    expect(data.rows.some((row) => row.nature === 'applicants')).toBe(false)
+    expect(data.rows.some((row) => row.nature === 'thread')).toBe(true)
+  })
+
+  it('has nothing open and nothing unread when it is empty', async () => {
+    const { rows, viewer } = await load('admin', 'empty')
+    expect(badgeCount(rows, viewer)).toBe(0)
+    expect(groupRows(rows, 'open', null).open).toEqual([])
+    expect(groupRows(rows, 'unread', null).updates).toEqual([])
+  })
+})
+
+describe('decisions and long changes', () => {
+  it('offers each side only its own moves', () => {
+    expect(movesFor('discussion', 'admin')).toEqual(['approve', 'decline'])
+    expect(movesFor('removal', 'admin')).toEqual(['remove', 'keep'])
+    expect(movesFor('sent', 'owner')).toEqual(['withdraw'])
+    expect(movesFor('published', 'admin')).toEqual([])
+  })
+
+  it('opens a short change and closes a long one', () => {
+    expect(startsOpen(sendBy(1))).toBe(true)
+    expect(
+      startsOpen({ ...sendBy(1), parts: [{ op: 'submission' }, { op: 'removal', reason: 'x' }] }),
+    ).toBe(false)
+  })
+})
