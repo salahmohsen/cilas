@@ -82,7 +82,7 @@ export function OneInbox({
   const searchText = useSearchText(text)
 
   const layout = useRef<HTMLDivElement>(null)
-  const mode = useLayoutMode(layout)
+  const { mode, measured } = useLayoutMode(layout)
   const list = useRef<TriageListHandle>(null)
   const statusButton = useRef<HTMLButtonElement>(null)
   const beforeKeys = useRef<HTMLElement | null>(null)
@@ -122,9 +122,9 @@ export function OneInbox({
   const at = order.findIndex((candidate) => candidate.key === selected)
   const itemShown = mode !== 'single' || state.pane === 'item'
 
-  // The first item is on screen at load in a layout with room for it, so it counts as read.
+  // The first item is on screen at load in a layout with room for it, so it counts as read. Not before the layout is measured.
   const unseenOnScreen = Boolean(
-    row && mode !== 'single' && isUnread(row) && state.keptUnread !== row.key,
+    measured && row && mode !== 'single' && isUnread(row) && state.keptUnread !== row.key,
   )
   useEffect(() => {
     if (unseenOnScreen && selected) dispatch({ type: 'select', key: selected, seen: true })

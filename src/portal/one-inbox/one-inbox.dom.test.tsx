@@ -409,7 +409,7 @@ describe('decisions', () => {
     expect(cycle).toHaveAttribute('aria-invalid', 'true')
     expect(cycle).toHaveFocus()
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a cycle first.')
-    expect(within(decision()).queryByRole('status')).toBeNull()
+    expect(within(decision()).getByRole('status')).toBeEmptyDOMElement()
   })
 
   it('offers Remove and Keep for a removal request, and no tier', async () => {
@@ -507,7 +507,7 @@ describe('keys', () => {
     await press('Approve and publish')
     heading().focus()
     await key('u')
-    expect(within(decision()).queryByRole('status')).toBeNull()
+    expect(within(decision()).getByRole('status')).toBeEmptyDOMElement()
     expect(heading()).toHaveFocus()
   })
 

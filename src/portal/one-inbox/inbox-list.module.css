@@ -38,6 +38,13 @@
   font-size: 14px;
 }
 
+/* iOS Safari zooms the page when a field under 16px takes focus. */
+@media (pointer: coarse) {
+  .searchWrap input {
+    font-size: 16px;
+  }
+}
+
 /* The tabs fill the row in equal shares, the words centred. */
 .tabs {
   inline-size: auto;

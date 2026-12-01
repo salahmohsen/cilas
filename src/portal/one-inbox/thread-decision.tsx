@@ -113,11 +113,15 @@ export function ThreadDecision({
       <div>
         <StatusBadge status={status} />
       </div>
+      {/* Mounted with no text, so a screen reader hears the words that arrive in it. */}
+      <span className="sr-only" role="status">
+        {pending ? label(pending) : ''}
+      </span>
       {pending ? (
         <>
           <p className={styles.pending}>
             <UndoRing endsAt={pending.endsAt} />
-            <span role="status">{label(pending)}</span>
+            <span aria-hidden="true">{label(pending)}</span>
             <span aria-hidden="true">·</span>
             <Countdown endsAt={pending.endsAt} />
           </p>
