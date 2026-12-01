@@ -39,6 +39,7 @@ export function InboxHeader({
           value: candidate,
           label: t('typeChip', { type: t(`types.${candidate}`), n: counts[candidate] }),
         }))}
+        multiple={false}
         value={type ? [type] : []}
         onValueChange={([next]) => onType((next as RowType | undefined) ?? null)}
       />

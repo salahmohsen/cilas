@@ -136,6 +136,21 @@ describe('the list', () => {
     expect(within(list()).getAllByRole('option')).toHaveLength(all)
   })
 
+  it('switches from one type chip straight to another, without clearing the first', async () => {
+    await renderInbox()
+    const types = screen.getByRole('group', { name: 'Type' })
+    await press(/^Publication/, types)
+    await press(/^Article/, types)
+    expect(within(types).getByRole('button', { name: /^Article/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(types).getByRole('button', { name: /^Publication/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
   it('has two rows above the list: search and sort, then the tabs with their totals', async () => {
     await renderInbox()
     const tabs = screen.getByRole('group', { name: 'Views' })
