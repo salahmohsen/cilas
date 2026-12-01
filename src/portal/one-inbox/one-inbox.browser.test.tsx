@@ -853,3 +853,52 @@ describe('the undo bar over the page', () => {
     }
   })
 })
+
+describe.each(['en', 'ar'] as const)('the Inbox header on a phone (%s)', (locale) => {
+  const overlaps = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right - 0.5 &&
+    b.left < a.right - 0.5 &&
+    a.top < b.bottom - 0.5 &&
+    b.top < a.bottom - 0.5
+
+  it.each([320, 360, 390])(
+    'at %i px has no type chips and no Keys button, and nothing overlaps',
+    async (width) => {
+      await page.viewport(width, 800)
+      document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+      await renderInbox({ locale, width })
+      await waitFor(() => expect(layoutOf()).toBe('single'))
+      expect(screen.queryByRole('group', { name: /Type|النوع/ })).toBeNull()
+      expect(document.querySelector('[aria-keyshortcuts="?"]')).toBeNull()
+      const controls = [
+        screen.getByRole('heading', { level: 1 }),
+        screen.getByRole('searchbox').parentElement!,
+        screen.getByRole('button', { name: /^(Newest|الأحدث)/ }),
+        document.querySelector<HTMLElement>('[class*="tabs"]')!,
+      ].map(box)
+      controls.forEach((first, index) =>
+        controls.slice(index + 1).forEach((second) => expect(overlaps(first, second)).toBe(false)),
+      )
+      for (const control of controls) {
+        expect(control.left).toBeGreaterThanOrEqual(-0.5)
+        expect(control.right).toBeLessThanOrEqual(width + 0.5)
+      }
+    },
+  )
+
+  it('keeps the type filter in the Sort menu', async () => {
+    await page.viewport(390, 800)
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+    await renderInbox({ locale, width: 390 })
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    await userEvent.click(screen.getByRole('button', { name: /^(Newest|الأحدث)/ }))
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getAllByRole('menuitemradio').length).toBeGreaterThan(3)
+  })
+})
+
+it('shows the type chips and the Keys button at 1440 px', async () => {
+  await show('docked')
+  expect(screen.getByRole('group', { name: 'Type' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Keys' })).toBeVisible()
+})

@@ -124,6 +124,10 @@ export const TYPE_FILTERS: readonly RowType[] = [
   'update',
 ]
 
+/** The types a filter offers: those with an item, and the one that is on. */
+export const shownTypes = (counts: Record<RowType, number>, on: RowType | null): RowType[] =>
+  TYPE_FILTERS.filter((candidate) => counts[candidate] > 0 || candidate === on)
+
 export const typeOf = (row: InboxRow): RowType => (row.nature === 'thread' ? row.type : row.nature)
 
 export type InboxSort = 'newest' | 'oldest' | 'needs'

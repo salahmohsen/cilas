@@ -385,6 +385,7 @@ export function OneInbox({
         onType={(type) => dispatch({ type: 'filter', filter: { type } })}
         onKeys={openKeys}
         onKeysIntent={KeysDialog.preload}
+        compact={mode === 'single'}
       />
       <div
         ref={layout}
@@ -400,6 +401,14 @@ export function OneInbox({
             filter={filter}
             counts={counts}
             onFilter={(change) => dispatch({ type: 'filter', filter: change })}
+            types={
+              mode === 'single'
+                ? {
+                    counts: typeCounts,
+                    onType: (type) => dispatch({ type: 'filter', filter: { type } }),
+                  }
+                : undefined
+            }
           />
           <InboxList
             listRef={list}
