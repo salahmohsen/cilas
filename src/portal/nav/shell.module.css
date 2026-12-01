@@ -762,6 +762,11 @@
   visibility: hidden;
 }
 
+/* On the current row's darker ground the muted digits can fall under 4.5:1 (axe); they take the row's own colour. */
+.row[aria-current='page'] .navCount {
+  color: inherit;
+}
+
 .row {
   position: relative;
 }
