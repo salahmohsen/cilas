@@ -1,7 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react'
 
-import { undoMsFromEnv } from '@/portal/pending/undo-ms'
-
 import { inboxReducer, initialState, type PendingDecision } from './inbox-state'
 import type { InboxData } from './types'
 
@@ -10,7 +8,7 @@ import type { InboxData } from './types'
  * undo window, then lands in the thread. This preview keeps it on the page: no
  * request is made, so it does not use the pending provider, which sends one.
  */
-export function useInbox(data: InboxData) {
+export function useInbox(data: InboxData, undoMs: number) {
   const [state, dispatch] = useReducer(inboxReducer, data, initialState)
   const timers = useRef(new Map<string, number>())
 
@@ -29,12 +27,11 @@ export function useInbox(data: InboxData) {
     dispatch,
     /** `onLand` runs just before the decision lands, while the page still shows Undo. */
     decide: (key: string, decision: Omit<PendingDecision, 'endsAt'>, onLand: () => void) => {
-      const wait = undoMsFromEnv()
       stop(key)
       dispatch({
         type: 'decide',
         key,
-        pending: { ...decision, endsAt: Date.now() + wait },
+        pending: { ...decision, endsAt: Date.now() + undoMs },
       })
       timers.current.set(
         key,
@@ -42,7 +39,7 @@ export function useInbox(data: InboxData) {
           timers.current.delete(key)
           onLand()
           dispatch({ type: 'commit', key, at: new Date().toISOString() })
-        }, wait),
+        }, undoMs),
       )
     },
     undo: (key: string) => {

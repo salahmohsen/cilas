@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderInbox } from './one-inbox.test-utils'
 
 beforeEach(() => {
-  vi.stubEnv('NEXT_PUBLIC_PORTAL_UNDO_MS', '')
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 afterEach(() => {

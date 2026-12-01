@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
+import { undoMsFromEnv } from '@/portal/pending/undo-ms'
 
 import { InboxFilters } from './inbox-filters'
 import { InboxList } from './inbox-list'
@@ -50,10 +51,17 @@ const useOverlay = () => {
  * The one Inbox: the list, the conversation of the open item and its Details.
  * It reads only `data`. What the reader does stays in this component.
  */
-export function OneInbox({ data }: { data: InboxData }): React.JSX.Element {
+export function OneInbox({
+  data,
+  undoMs = undoMsFromEnv(),
+}: {
+  data: InboxData
+  /** How long a decision waits for Undo. */
+  undoMs?: number
+}): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const router = useRouter()
-  const { state, dispatch, decide, undo } = useInbox(data)
+  const { state, dispatch, decide, undo } = useInbox(data, undoMs)
   const { viewer, selected } = state
   const text = useEventText(viewer, state.now)
   const rowTitle = useRowTitle()

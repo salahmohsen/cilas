@@ -17,6 +17,8 @@ afterEach(() => {
   document.documentElement.removeAttribute('dir')
 })
 
+const LONG_UNDO_MS = 120_000
+
 const ROOMS = {
   docked: { window: 1440, room: 1168 },
   split: { window: 1024, room: 752 },
@@ -287,7 +289,7 @@ describe('keyboard', () => {
   it.each(['split', 'single'] as const)(
     'a decision in the %s overlay closes it onto the title, and U undoes it',
     async (layout) => {
-      await show(layout)
+      await show(layout, { undoMs: LONG_UNDO_MS })
       await userEvent.click(option(WALKING))
       const dialog = await openOverlay()
       await userEvent.click(within(dialog).getByRole('button', { name: 'Approve and publish' }))
@@ -314,7 +316,7 @@ describe('keyboard', () => {
   )
 
   it('U in the thread undoes the waiting decision', async () => {
-    await show('split')
+    await show('split', { undoMs: LONG_UNDO_MS })
     await userEvent.click(option(WALKING))
     const dialog = await openOverlay()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Approve and publish' }))
@@ -356,7 +358,7 @@ describe('right to left', () => {
 describe('reduced motion', () => {
   it('stops the undo ring and the disclosure turn', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
-    await show('docked')
+    await show('docked', { undoMs: LONG_UNDO_MS })
     await userEvent.click(option(WALKING))
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }))
     const ring = () => document.querySelector<HTMLElement>('aside [aria-hidden="true"][style]')!

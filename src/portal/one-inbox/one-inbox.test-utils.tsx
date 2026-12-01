@@ -31,6 +31,7 @@ export const renderInbox = async ({
   side = 'admin',
   scenario = 'normal',
   width,
+  undoMs = 5000,
   frame = (inbox) => <main style={{ inlineSize: width }}>{inbox}</main>,
 }: {
   locale?: Locale
@@ -38,6 +39,8 @@ export const renderInbox = async ({
   scenario?: FixtureScenario
   /** The room the Inbox gets, in px. */
   width?: number
+  /** The undo window: the production one, whatever the test shell sets. */
+  undoMs?: number
   /** What stands around the Inbox. */
   frame?: (inbox: ReactNode) => ReactNode
 } = {}) => {
@@ -47,7 +50,7 @@ export const renderInbox = async ({
     <AppRouterContext.Provider value={router.router}>
       <IntlProvider locale={locale}>
         <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
-          {frame(<OneInbox data={data} />)}
+          {frame(<OneInbox data={data} undoMs={undoMs} />)}
         </div>
       </IntlProvider>
     </AppRouterContext.Provider>,
