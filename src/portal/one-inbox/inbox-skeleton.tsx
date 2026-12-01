@@ -23,7 +23,7 @@ export function InboxSkeleton(): React.JSX.Element {
       <div className={styles.layout} data-pane="list" aria-hidden="true">
         <div className={styles.listColumn}>
           {ROWS.map((row) => (
-            <Skeleton key={row} className={styles.skeletonRow} lines={2} />
+            <Skeleton key={row} className={styles.skeletonRow} lines={3} avatar />
           ))}
         </div>
         <div className={styles.itemColumn}>

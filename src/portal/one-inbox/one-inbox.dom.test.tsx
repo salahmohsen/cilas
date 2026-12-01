@@ -60,6 +60,51 @@ describe('the list', () => {
     )
   })
 
+  it('puts the owner and type first, then the title, the preview and one status chip', async () => {
+    await renderInbox()
+    expect(row('Materialities of Empire')).toHaveTextContent(
+      /Lies T\. DefeverCourse.*Unread: Materialities of Empire.*In discussion/,
+    )
+    expect(row('مختبر الترجمة')).toHaveTextContent(/سارة السباعي\+1Course/)
+  })
+
+  it('leaves the owner out of the preview when the owner did the last thing', async () => {
+    await renderInbox()
+    expect(row("Dude Where's My Car")).toHaveTextContent('Asked to remove it from the site')
+    expect(row("Dude Where's My Car")).not.toHaveTextContent('Raju Hittalamani asked')
+    expect(row('Materialities of Empire')).toHaveTextContent('Yes. He leads session 3')
+    expect(row('Materialities of Empire')).not.toHaveTextContent('Lies T. Defever: Yes')
+    expect(row('Walking through History')).toHaveTextContent('Nadia edited it in the dashboard')
+  })
+
+  it('writes the age short, with the full time for a pointer and a screen reader', async () => {
+    await renderInbox()
+    const time = row("Dude Where's My Car").querySelector('time')!
+    expect(time.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^20h$/)
+    expect(time.querySelector('.sr-only')).toHaveTextContent('20 hr. ago')
+    expect(time.title).toMatch(/\d{4}.*\d{1,2}:\d{2}/)
+    expect(time).toHaveAttribute('datetime')
+  })
+
+  it('writes applicants and updates in two lines, with no status chip', async () => {
+    await renderInbox()
+    const applicants = row('applicants wait for a decision')
+    expect(applicants).toHaveTextContent('Applicants · the space lab · Writing Capitalism')
+    expect(applicants.querySelector('[data-status]')).toBeNull()
+    expect(row('New comment in CILAS community')).toHaveTextContent(/Update$/)
+  })
+
+  it('shows the waiting decision in the place of the status chip', async () => {
+    await renderInbox()
+    await openRow("Dude Where's My Car")
+    expect(row("Dude Where's My Car").querySelector('[data-status="removal"]')).not.toBeNull()
+    await press('Keep it published')
+    const waiting = row("Dude Where's My Car")
+    expect(waiting.querySelector('[data-status]')).toBeNull()
+    expect(waiting).toHaveTextContent('Keeping it published')
+    expect(waiting).toHaveTextContent('in 5 s')
+  })
+
   it('says that this is a preview, and counts what is open and unread', async () => {
     await renderInbox()
     expect(screen.getByText(/^Preview with sample data\. Nothing is saved\./)).toBeInTheDocument()

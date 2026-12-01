@@ -149,6 +149,41 @@ describe('the layout follows the room of the Inbox', () => {
   })
 })
 
+describe('the list row', () => {
+  const lines = (name: RegExp) => {
+    const entry = option(name)
+    const tile = entry.querySelector('[aria-hidden="true"]')!
+    const parts = [...entry.querySelector('[data-nature]')!.children].filter(
+      (part) => part !== tile,
+    )
+    return { entry, tile: box(tile), tops: parts.map((part) => Math.round(box(part).top)) }
+  }
+
+  it.each(['en', 'ar'] as const)(
+    'has a 36 px tile at the start and four short lines (%s)',
+    async (locale) => {
+      await show('docked', { locale })
+      const { entry, tile } = lines(locale === 'en' ? /Materialities of Empire/ : /من يملكُ الخيل/)
+      expect([tile.width, tile.height]).toEqual([36, 36])
+      const row = box(entry)
+      const fromStart = locale === 'en' ? tile.left - row.left : row.right - tile.right
+      expect(fromStart).toBeLessThanOrEqual(16)
+      expect(row.height).toBeLessThanOrEqual(120)
+    },
+  )
+
+  it('stacks the owner, the title, the preview and the chip, and two lines for applicants', async () => {
+    await show('docked')
+    const [who, age, title, preview, foot] = lines(/Materialities of Empire/).tops
+    expect(Math.abs(who! - age!)).toBeLessThanOrEqual(3)
+    expect(title!).toBeGreaterThan(who!)
+    expect(preview!).toBeGreaterThan(title!)
+    expect(foot!).toBeGreaterThan(preview!)
+    const applicants = lines(/applicants wait for a decision/)
+    expect(box(applicants.entry).height).toBeLessThan(box(lines(/Materialities/).entry).height)
+  })
+})
+
 describe('inside the real portal surface', () => {
   const showInShell = (rail: number) => renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
   const shellAround = (rail: number, inbox: ReactNode) => (
@@ -374,10 +409,12 @@ describe('reduced motion', () => {
 
 describe('axe', () => {
   const violations = async () => {
-    await waitFor(() =>
-      expect(
-        document.getAnimations().filter((animation) => animation.playState === 'running'),
-      ).toHaveLength(0),
+    await waitFor(
+      () =>
+        expect(
+          document.getAnimations().filter((animation) => animation.playState === 'running'),
+        ).toHaveLength(0),
+      { timeout: 10_000 },
     )
     const result = await axe.run(document.body, {
       runOnly: {

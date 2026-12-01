@@ -86,20 +86,44 @@ export function useEventText(viewer: Viewer, now: string) {
     return t.markup(key, { ...values, who: (chunks) => chunks })
   }
 
-  /** The latest thing that happened, on one line, for a list row. */
-  const preview = (event: ThreadEvent): string =>
-    event.kind === 'message'
-      ? t.markup('messagePreview', {
-          name: name(event.actor),
-          body: event.body,
-          who: (chunks) => chunks,
-        })
-      : plainSentence(event)
+  /**
+   * The latest thing that happened, on one line, for a list row. The line does
+   * not repeat `shownName`, which the row already writes above it.
+   */
+  const preview = (event: ThreadEvent, shownName?: string): string => {
+    const repeats = !isSelf(event.actor) && event.actor.name === shownName
+    if (event.kind === 'message') {
+      return repeats
+        ? event.body
+        : t.markup('messagePreview', {
+            name: name(event.actor),
+            body: event.body,
+            who: (chunks) => chunks,
+          })
+    }
+    if (!repeats) return plainSentence(event)
+    const { key, values } = verbOf(event)
+    const bare = t.markup(key, { ...values, who: () => '' }).trim()
+    return bare.charAt(0).toLocaleUpperCase() + bare.slice(1)
+  }
 
   const ago = (at: string) =>
     format.relativeTime(new Date(at), { now: new Date(now), style: 'short' })
 
-  return { isSelf, name, summary, sentence, plainSentence, preview, ago }
+  /** The age in the fewest letters, such as "20h". */
+  const shortAge = (at: string) => {
+    const minutes = Math.floor((Date.parse(now) - Date.parse(at)) / 60_000)
+    if (minutes < 1) return t('age.now')
+    if (minutes < 60) return t('age.minutes', { n: minutes })
+    if (minutes < 1440) return t('age.hours', { n: Math.floor(minutes / 60) })
+    return t('age.days', { n: Math.floor(minutes / 1440) })
+  }
+
+  /** The day and the time of an event, in full. */
+  const fullTime = (at: string) =>
+    format.dateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'short' })
+
+  return { isSelf, name, summary, sentence, plainSentence, preview, ago, shortAge, fullTime }
 }
 
 export type EventText = ReturnType<typeof useEventText>

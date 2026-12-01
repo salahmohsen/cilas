@@ -2198,6 +2198,13 @@
     },
     "oneInbox": {
       "metaTitle": "Inbox preview",
+      "age": {
+        "now": "now",
+        "minutes": "{n, number, digits}m",
+        "hours": "{n, number, digits}h",
+        "days": "{n, number, digits}d"
+      },
+      "moreOwners": "+{n, number, digits}",
       "title": "Inbox",
       "preview": "Preview with sample data. Nothing is saved. Titles and quoted text come from public CILAS content. The messages, changes and admin names are invented.",
       "countLine": "{open, number, digits} open · {unread, number, digits} unread",

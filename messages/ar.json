@@ -2198,6 +2198,13 @@
     },
     "oneInbox": {
       "metaTitle": "معاينة الوارد",
+      "age": {
+        "now": "الآن",
+        "minutes": "{n, number, digits} د",
+        "hours": "{n, number, digits} س",
+        "days": "{n, number, digits} ي"
+      },
+      "moreOwners": "+{n, number, digits}",
       "title": "الوارد",
       "preview": "معاينة ببيانات نموذجية. لا يُحفظ شيء. العناوين والنصوص المقتبسة من محتوى سيلاس المنشور. الرسائل والتغييرات وأسماء المشرفين مختلقة.",
       "countLine": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة",

@@ -10,7 +10,7 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .heading {
@@ -22,13 +22,16 @@
 }
 
 .option {
+  --option-edge: 1px;
+
   box-sizing: border-box;
+  position: relative;
   display: block;
   min-inline-size: 0;
   min-block-size: 2.75rem;
-  padding: var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-inner);
+  padding: calc(var(--space-3) - var(--option-edge));
+  border: var(--option-edge) solid transparent;
+  border-radius: var(--radius-panel);
   cursor: pointer;
   text-align: start;
   user-select: none;
@@ -36,20 +39,26 @@
 
 @media (hover: hover) {
   .option:hover {
-    background: var(--surface-muted);
+    background: color-mix(in oklab, var(--surface-muted) 55%, transparent);
   }
 }
 
-/* The border stays when forced colours drop the fills. */
+/* A soft fill, with no edge. */
 .option[data-selected] {
-  border-color: var(--border-strong);
   background: var(--surface-muted);
 }
 
-/* Arc draws no ring on a listbox option: the fill and its edge mark the keyboard position. */
+/* Arc draws no ring on a listbox option: an edge on the fill marks the keyboard position. */
 .option:focus-visible {
   border-color: var(--accent);
-  background: var(--accent-subtle);
+  background: var(--surface-muted);
+}
+
+/* Forced colours drop the fills and draw an edge on every option: the selected one has a thicker one. */
+@media (forced-colors: active) {
+  .option[data-selected] {
+    --option-edge: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -86,6 +86,16 @@ describe('TriageList', () => {
     expect(screen.getByRole('button', { name: 'after' })).toHaveFocus()
   })
 
+  it('fills the selected option and gives it no edge, except in forced colours', async () => {
+    render(<Host />)
+    const style = (name: string) => getComputedStyle(option(name))
+    const clear = 'rgba(0, 0, 0, 0)'
+    expect(style('Alpha').borderTopColor).toBe(clear)
+    expect(style('Alpha').backgroundColor).not.toBe(style('Bravo').backgroundColor)
+    await emulateMedia({ 'forced-colors': 'active' })
+    expect(style('Alpha').borderTopWidth).not.toBe(style('Bravo').borderTopWidth)
+  })
+
   it('arrow keys move the selection across groups and open nothing', async () => {
     const onSelect = vi.fn()
     const onOpen = vi.fn()

@@ -20,31 +20,70 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'icon title age'
-    'icon meta meta'
-    'icon preview preview';
+    'tile who age'
+    'tile title title'
+    'tile preview preview'
+    'tile foot foot';
+  align-items: baseline;
   gap: 2px var(--space-3);
   min-inline-size: 0;
 }
 
-.icon {
-  grid-area: icon;
-  padding-block-start: 1px;
+.row:not([data-nature='thread']) {
+  grid-template-areas:
+    'tile title age'
+    'tile foot foot';
 }
 
-.title {
-  grid-area: title;
-  display: -webkit-box;
+/* One round tile leads every row: the owner's initials, or the glyph of a row with no owner. */
+.tile {
+  display: grid;
+  grid-area: tile;
+  place-content: center;
+  align-self: start;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-pill);
+}
+
+.row:not([data-nature='thread']) .tile {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.who,
+.title,
+.preview,
+.detail,
+.space {
   overflow: hidden;
-  font-size: var(--text-sm);
   line-height: 1.4;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.row[data-unread] .title {
+.who {
+  display: flex;
+  grid-area: who;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+}
+
+.owner {
+  overflow: hidden;
+  min-inline-size: 0;
   font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.kind,
+.muted {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
 }
 
 .age {
@@ -55,71 +94,61 @@
   white-space: nowrap;
 }
 
-.meta {
-  grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
+.title {
+  grid-area: title;
   min-inline-size: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  font-size: var(--text-sm);
 }
 
-.typeWord {
-  color: var(--foreground);
+.row[data-unread] .title {
   font-weight: 500;
-}
-
-.meta [data-status='removal'] {
-  color: var(--warning);
-}
-
-.owners {
-  display: inline-flex;
-  gap: var(--space-1);
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.owners > bdi {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .preview {
   grid-area: preview;
-  overflow: hidden;
+  min-inline-size: 0;
   color: var(--text-secondary);
   font-size: var(--text-xs);
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.newCount {
-  color: var(--foreground);
-  font-weight: 500;
+.foot {
+  display: flex;
+  grid-area: foot;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.row[data-nature='thread'] .foot {
+  margin-block-start: var(--space-1);
+}
+
+.detail,
+.space {
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pending {
   font-variant-numeric: tabular-nums;
 }
 
-/* The dot repeats what the weight and the hidden word "Unread" already say. */
+.unread {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* The dot repeats what the weight and the word "Unread" already say. */
 .dot {
-  position: absolute;
-  inset-block-start: var(--space-4);
-  inset-inline-start: 2px;
-  inline-size: 6px;
-  block-size: 6px;
+  inline-size: 8px;
+  block-size: 8px;
   border-radius: 50%;
   background: var(--accent);
-}
-
-.row[data-pending] .icon,
-.row[data-pending] .title {
-  opacity: 0.7;
-}
-
-.row[data-pending] .meta {
-  color: var(--foreground);
 }
