@@ -149,7 +149,9 @@ export const reviewEndpoint = (collection: ReviewedCollection): Endpoint => ({
     } catch (error) {
       if (error instanceof Refusal) return refuse(error.status, error.body)
       if (error instanceof ValidationError) {
-        return refuse(error.status, { error: error.message, field: error.data?.errors[0]?.path })
+        // The first failing field's own message says what to fix ("Set up registration on the cycle...").
+        const [first] = error.data?.errors ?? []
+        return refuse(error.status, { error: first?.message ?? error.message, field: first?.path })
       }
       if (error instanceof APIError) return refuse(error.status, { error: error.message })
       throw error

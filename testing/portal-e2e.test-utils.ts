@@ -37,6 +37,8 @@ export const PAGE_SHAPES = [
   ['/spaces/calendar', /^\/[a-z]{2}\/spaces\/calendar$/],
   ['/spaces/articles/*', /^\/[a-z]{2}\/spaces\/articles\/\d+$/],
   ['/spaces/courses/*', /^\/[a-z]{2}\/spaces\/courses\/\d+$/],
+  ['/spaces/review', /^\/[a-z]{2}\/spaces\/review$/],
+  ['/spaces/review/*/*', /^\/[a-z]{2}\/spaces\/review\/[a-z]+\/\d+$/],
 ] as const
 
 export type RouteShape =
@@ -131,6 +133,7 @@ export const NAV_BY_ROLE = {
     { key: 'calendar', href: '/spaces/calendar', group: 'top', external: false },
     { key: 'articles', href: '/spaces/articles', group: 'admin', external: false },
     { key: 'courses', href: '/spaces/courses', group: 'admin', external: false },
+    { key: 'review', href: '/spaces/review', group: 'admin', external: false },
     { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
   ],
   fellow: [

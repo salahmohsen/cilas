@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
+import { JSDOM } from 'jsdom'
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 
@@ -204,6 +205,9 @@ describe('review-events: one email per recipient', () => {
         }),
       )
     }
+    expect(hrefsOf(inbox.to(arabicAdmin.email)[0]!.html)).toContainEqual(
+      expect.stringContaining('/ar/spaces/review/articles/'),
+    )
     expect(inbox.sent.filter((mail) => [mail.to].flat().length !== 1)).toEqual([])
     expect(inbox.to(optedOut.email)).toHaveLength(0)
   })
@@ -370,5 +374,25 @@ describe('review-events: one email per recipient', () => {
         waiting: false,
       }),
     )
+  })
+
+  it("the owner's approval email holds reviewEmailUrl(owner), which is the portal page", async () => {
+    const id = await draftArticle(uniq('Review mail portal link'), 'portal-link')
+    await trustedWrites(payload, track).submit('articles', id)
+    await approve(id)
+
+    const messages = inbox.to(owner.email)
+    expect(messages).toHaveLength(1)
+    const [link] = [...new JSDOM(messages[0]!.html).window.document.querySelectorAll('a[href]')]
+      .map((anchor) => anchor.getAttribute('href')!)
+      .filter((href) => new URL(href).pathname !== '/')
+    const expected = reviewEmailUrl(localRecipient(owner, 'ar'), {
+      collection: 'articles',
+      id,
+      viewer: 'owner',
+      waiting: false,
+    })
+    expect(link).toBe(expected)
+    expect(new URL(expected).pathname).toBe(`/ar/spaces/articles/${id}`)
   })
 })

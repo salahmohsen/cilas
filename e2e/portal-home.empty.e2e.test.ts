@@ -169,7 +169,7 @@ test.describe('portal Inbox with a small review queue', () => {
             tier: 'owner',
             review: { status: 'draft' },
           })
-          links.push(`/admin/collections/articles/${id}`)
+          links.push(`/admin/collections/articles/${id}`, `/spaces/review/articles/${id}`)
           return id
         }
         await submit('articles', await article('waiting'))

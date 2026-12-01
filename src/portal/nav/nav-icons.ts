@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  FileSearch,
   FileText,
   House,
   Inbox,
@@ -19,4 +20,5 @@ export const NAV_ICONS: Record<PortalNavIcon, LucideIcon> = {
   profile: UserRound,
   articles: FileText,
   courses: BookOpen,
+  review: FileSearch,
 }

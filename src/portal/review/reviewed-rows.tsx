@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 
 import { plainText } from '@/lib/plaintext'
-import { REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
+import { OPTION_FIELDS, REVIEWED_FIELDS, type ReviewedCollection } from '@/lib/reviewed-fields'
 import { textDirection } from '@/lib/text-direction'
 
 import styles from './review.module.css'
@@ -88,16 +88,6 @@ const collect = (value: unknown, yesNo: (answer: boolean) => string, found: Foun
         if (!BOOKKEEPING.has(key)) collect(item, yesNo, found)
   }
 }
-
-/** The select fields among the reviewed ones. A test holds this to the field config. */
-export const OPTION_FIELDS: ReadonlySet<string> = new Set([
-  'requested_tier',
-  'course_type',
-  'location',
-  'teaching_languages',
-  'kind',
-  'license',
-])
 
 type Words = {
   yesNo: (answer: boolean) => string

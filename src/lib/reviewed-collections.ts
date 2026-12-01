@@ -1,3 +1,5 @@
+import type { ReviewedCollection } from './reviewed-fields'
+
 export const REVIEWED = [
   { kind: 'article', collection: 'articles', owners: 'authors', roles: ['fellow', 'student'] },
   { kind: 'course', collection: 'courses', owners: 'fellows', roles: ['fellow'] },
@@ -16,3 +18,15 @@ export const REVIEWED = [
 export const REVIEW_EVENT_FIELD = Object.fromEntries(
   REVIEWED.map(({ collection, kind }) => [collection, kind]),
 ) as { [R in (typeof REVIEWED)[number] as R['collection']]: R['kind'] }
+
+export const isReviewedCollection = (value: string): value is ReviewedCollection =>
+  REVIEWED.some(({ collection }) => collection === value)
+
+/** The field of each reviewed collection that lists who owns a document. */
+export const OWNER_FIELD = Object.fromEntries(
+  REVIEWED.map(({ collection, owners }) => [collection, owners]),
+) as Record<ReviewedCollection, string>
+
+/** The To review pane route of a document, without the locale. The one place its shape is written. */
+export const reviewPath = (collection: ReviewedCollection, id: number) =>
+  `/spaces/review/${collection}/${id}`

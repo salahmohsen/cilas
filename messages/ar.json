@@ -1735,6 +1735,7 @@
       "articles": "المقالات",
       "courses": "المقررات",
       "inbox": "الوارد",
+      "review": "للمراجعة",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
       "countMany": "، أكثر من {cap} مهام"
     },
@@ -2004,6 +2005,75 @@
         "countdown": "{label}. تراجع. {n, plural, one {تبقّت ثانية واحدة} two {تبقّت ثانيتان} few {تبقّت {n, number, digits} ثوانٍ} other {تبقّت {n, number, digits} ثانية}}.",
         "paused": "{label}. تراجع. {n, plural, one {تبقّت ثانية واحدة} two {تبقّت ثانيتان} few {تبقّت {n, number, digits} ثوانٍ} other {تبقّت {n, number, digits} ثانية}}. المؤقّت متوقّف.",
         "undo": "{label}. تراجع."
+      }
+    },
+    "review": {
+      "title": "للمراجعة",
+      "listLabel": "بانتظار المراجعة",
+      "empty": {
+        "title": "لا شيء بانتظار المراجعة.",
+        "body": "تظهر هنا المواد الجديدة وطلبات الإزالة."
+      },
+      "nothingElse": "لا شيء آخر بانتظار المراجعة.",
+      "queued": "قرارك بانتظار الإرسال. يمكنك التراجع عنه من القائمة.",
+      "back": "للمراجعة",
+      "left": "بقي {n, number, digits}.",
+      "sending": "جارٍ إرسال القرار.",
+      "pane": "لوحة المراجعة",
+      "facts": {
+        "asksFor": "يطلب: {tier}",
+        "translatedFrom": "مترجم عن {language}",
+        "tags": "{n, plural, one {وسم واحد} two {وسمان} few {{n, number, digits} وسوم} many {{n, number, digits} وسمًا} other {{n, number, digits} وسم}}",
+        "sessions": "{n, plural, one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسةً} other {{n, number, digits} جلسة}}",
+        "startsOn": "يبدأ في {date}",
+        "languages": "بـ{languages}",
+        "titleIn": "العنوان بـ{languages}"
+      },
+      "changes": {
+        "title": "ما الذي تغيّر",
+        "none": "لم يتغيّر شيء في الحقول المعروضة هنا.",
+        "pruned": "النسخة السابقة لم تعد محفوظة.",
+        "removed": "محذوف",
+        "added": "مُضاف",
+        "withLocale": "{field} ({language})",
+        "formatting": "تغيّر التنسيق أو الروابط."
+      },
+      "readFull": {
+        "articles": "اقرأ المقال كاملًا",
+        "courses": "افتح المساق كاملًا",
+        "publications": "افتح الإصدار"
+      },
+      "field": {
+        "title": "العنوان",
+        "body": "النص",
+        "description": "الوصف",
+        "epigraph": "الاستهلال",
+        "bibliography": "المراجع",
+        "facilitator_note": "ملاحظة من المدرّسين",
+        "content_warning": "تنبيه بشأن المحتوى"
+      },
+      "actions": {
+        "label": "قرارك",
+        "note": "ملاحظة لصاحب العمل",
+        "noteHint": "مطلوبة عند طلب التعديلات أو الرفض.",
+        "noteHintKeep": "مطلوبة عند الإبقاء على النشر.",
+        "publishAs": "النشر كـ",
+        "cycle": "الدورة",
+        "cyclePlaceholder": "اختر دورة",
+        "tier": "المستوى",
+        "approve": "اعتماد ونشر",
+        "approveFellows": "عند الاعتماد يصبح {names} زملاء.",
+        "changes": "طلب تعديلات",
+        "decline": "رفض",
+        "remove": "إزالة من الموقع",
+        "keep": "إبقاء منشورًا"
+      },
+      "errors": {
+        "note": "اكتب ملاحظة لصاحب العمل.",
+        "cycle": "اختر دورة.",
+        "server": "لم يقبل الخادم هذا القرار.",
+        "serverWhy": "لم يقبل الخادم هذا القرار: {reason}",
+        "registration": "أعدّ التسجيل في هذه الدورة قبل النشر."
       }
     },
     "banner": {

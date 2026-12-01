@@ -212,3 +212,401 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* What changed: one row per field, the old value above the new one. */
+.changes {
+  margin-block-end: var(--space-6);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-3);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.diff {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.change:last-child {
+  border-block-end: 0;
+}
+
+.diffValue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.hunk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.removed,
+.added {
+  display: block;
+  padding-inline: var(--space-3);
+  padding-block: var(--space-1);
+  border-inline-start: 2px solid var(--border);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-decoration-thickness: 1px;
+}
+
+.removed {
+  border-inline-start-color: var(--danger);
+  color: var(--text-secondary);
+}
+
+.added {
+  border-inline-start-color: var(--success);
+  text-decoration: none;
+}
+
+.removed p,
+.added p {
+  margin: 0;
+}
+
+/* To review: the list and the pane. Two columns from 700px; under it one page shows only the list or only the pane. */
+.review {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.heading {
+  margin: 0 0 var(--space-4);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-block-size: 44px;
+  margin-block-end: var(--space-2);
+  color: var(--text-secondary);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+:global([dir='rtl']) .backIcon {
+  transform: scaleX(-1);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+
+.listColumn,
+.paneColumn {
+  min-inline-size: 0;
+}
+
+@media (width >= 700px) {
+  .back {
+    display: none;
+  }
+
+  /* Each column scrolls on its own inside the page's height. */
+  .columns {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    block-size: max(24rem, calc(100dvh - 12rem));
+  }
+
+  .listColumn,
+  .paneColumn {
+    block-size: 100%;
+  }
+}
+
+@media (width < 700px) {
+  /* The last row and a focused field scroll clear of the bars: bottom bar, Undo all, toast, then the decision bar. */
+  :global(html):has(.review [data-review-actions]) {
+    scroll-padding-block-end: calc(
+      var(--portal-clearance, 0px) + var(--review-actions-block-size, 0px)
+    );
+    /* The toasts sit above the decision bar, not over its buttons. It must win over the Undo all bar's own offset, which is set on the element. */
+    --toast-stack-offset: calc(
+      var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px) +
+        var(--review-actions-block-size, 0px)
+    ) !important;
+  }
+
+  /* On a phone the page scrolls, so the pane's scroller must not be one: the decision bar sticks to the screen. */
+  .paneColumn.paneColumn,
+  .paneColumn.paneColumn > .paneViewport.paneViewport {
+    overflow: visible;
+  }
+
+  .review[data-review-view='list'] .paneColumn,
+  .review[data-review-view='pane'] .listColumn {
+    display: none;
+  }
+
+  /* The pane page has the pane's own title; the page heading stays for screen readers. */
+  .review[data-review-view='pane'] .heading {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+}
+
+.row[data-selected] {
+  background: var(--surface-muted);
+}
+
+.rowMain {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.slot {
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.rowTitleText {
+  display: -webkit-box;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.rowTitle:hover .rowTitleText {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.rowMeta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rowBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* A decided row: the undo line, Undo and the ring sit under the title block. */
+.pendingLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-inline-start: calc(40px + var(--space-3));
+}
+
+.pendingText {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pendingActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-inline: var(--space-1);
+}
+
+.paneHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block-end: var(--space-4);
+}
+
+.paneTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.byline {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.facts {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fullLink {
+  align-self: flex-start;
+  min-block-size: 44px;
+  margin-block: var(--space-2) var(--space-6);
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-underline-offset: 0.2em;
+}
+
+/* The decision: the fields end the pane, then the buttons. On a phone the buttons stick to the screen edge, a bar of one or two rows. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.fellows {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+}
+
+@media (width < 700px) {
+  /* Compact: the first move has a row, the others share the next. The names and the note scroll with the pane. */
+  .actions {
+    /* The room the page keeps under the bar goes above it: at the page's end the bar stays where it sticks, under the toast. */
+    --room-under: calc(
+      var(--portal-clearance, 0px) - var(--portal-bottom-inset, 0px) -
+        var(--pending-bar-block-size, 0px)
+    );
+    position: sticky;
+    inset-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
+    margin-block: var(--room-under) calc(-1 * var(--room-under));
+    z-index: 2;
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .actions > :first-child {
+    flex: 1 1 100%;
+  }
+
+  .actions > :not(:first-child) {
+    flex: 1 1 0;
+  }
+}
+
+.queued {
+  margin: 0;
+  padding-block: var(--space-4);
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.refusal {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+}

@@ -1,6 +1,7 @@
 import { clientEnv } from '@/env.client'
 import type { Locale } from '@/i18n/routing'
 
+import { reviewPath } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
 
 export type DocumentTarget = {
@@ -13,11 +14,16 @@ export type DocumentTarget = {
 /** The portal pages an owner reads a document on; a publication keeps the admin editor. */
 const OWNER_PAGES = new Set<DocumentTarget['collection']>(['articles', 'courses'])
 
-/** The locale-free path to a document for this viewer. */
-export const documentHref = ({ collection, id, viewer }: DocumentTarget): string =>
-  viewer === 'owner' && OWNER_PAGES.has(collection)
-    ? `/spaces/${collection}/${id}`
-    : `/admin/collections/${collection}/${id}`
+/**
+ * The locale-free path to a document for this viewer. An admin goes to To
+ * review while the document waits on an admin, and to the admin editor
+ * otherwise; an owner reads articles and courses in the portal.
+ */
+export const documentHref = ({ collection, id, viewer, waiting }: DocumentTarget): string => {
+  if (viewer === 'owner' && OWNER_PAGES.has(collection)) return `/spaces/${collection}/${id}`
+  if (viewer === 'admin' && waiting && collection !== 'users') return reviewPath(collection, id)
+  return `/admin/collections/${collection}/${id}`
+}
 
 export const applicantsHref = (target: { application: number } | { course: number }): string =>
   '/admin/applicants?' +

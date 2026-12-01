@@ -7,6 +7,7 @@ import {
   useToastStack,
 } from '@/components/arc/toast-stack/toast-stack'
 import { IntlProvider } from '../../../testing/intl.test-utils'
+import { subscribeOwnWork } from '@/portal/needs/own-work'
 import { pendingToastId } from './pending-toast'
 import { usePortalSignOut } from './sign-out'
 import { StrictMode, useLayoutEffect, type ReactNode } from 'react'
@@ -119,6 +120,27 @@ describe('pending: provider', () => {
     expect(browser.refreshes).toBe(1)
     act(() => vi.advanceTimersByTime(5000))
     expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('a decision that lands tells the work refresh once, so counts read again', async () => {
+    const { ui } = setup()
+    const refresh = vi.fn()
+    const stop = subscribeOwnWork(refresh)
+    try {
+      render(ui)
+      fireEvent.click(screen.getByRole('button', { name: 'Decide' }))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4999)
+      })
+      expect(refresh).not.toHaveBeenCalled()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000)
+      })
+      expect(screen.getByLabelText('State')).toHaveTextContent('sent')
+      expect(refresh).toHaveBeenCalledOnce()
+    } finally {
+      stop()
+    }
   })
 
   it('visibilitychange to hidden sends the pending item only once, even with pagehide', async () => {

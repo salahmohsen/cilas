@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
+import { workChanged } from '@/portal/needs/own-work'
 import { browserClock, type Clock } from './clock'
 import type { PendingState } from './machine'
 import { pendingToast, pendingToastId, failedToast, sentToast } from './pending-toast'
@@ -87,6 +88,8 @@ export function PendingProvider({
         } else if (state === 'committing') {
           update(id, { action: undefined, duration: Infinity })
         } else if (state === 'sent') {
+          // A decision that landed changes what waits on the reader: the nav counts read again.
+          workChanged()
           const emailed =
             result && typeof result === 'object' && 'emailed' in result ? result.emailed : undefined
           const title = t(

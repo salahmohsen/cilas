@@ -46,7 +46,7 @@ it('groups Needs you at six rows, and keeps the same total in its heading', () =
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Needs you6')
   expect(screen.getByRole('link', { name: /^Review 6 items / })).toHaveAttribute(
     'href',
-    '/admin/reviews',
+    '/en/spaces/review',
   )
 })
 

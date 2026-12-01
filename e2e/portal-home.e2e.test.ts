@@ -348,7 +348,7 @@ test.describe('portal Home and Inbox', () => {
       await inContext(browser, { viewport: DESKTOP, reader: 'admin' }, async (page) => {
         await page.goto(inboxPath('en'))
         const waiting = Object.entries(fixture.needs.adminWaiting).flatMap(([collection, ids]) =>
-          ids.map((id) => `/admin/collections/${collection}/${id}`),
+          ids.map((id) => `/en/spaces/review/${collection}/${id}`),
         )
         expect(waiting.length).toBeGreaterThan(5)
         for (const href of waiting)
@@ -358,7 +358,7 @@ test.describe('portal Home and Inbox', () => {
         await expect(needsSection(page).locator('h2 > span')).toHaveText(String(total))
         const review = needsSection(page).locator('a[data-need-kind="review"]')
         await expect(review).toHaveCount(1)
-        await expect(review).toHaveAttribute('href', '/admin/reviews')
+        await expect(review).toHaveAttribute('href', '/en/spaces/review')
         await expect(review).toHaveAccessibleName(/^Review [0-9]+ items /)
       })
     })
@@ -498,9 +498,7 @@ test.describe('portal Home and Inbox', () => {
               for (const path of own)
                 expect(
                   hrefs.some((href) =>
-                    href.includes(
-                      role === 'admin' ? `/admin/collections/${path}` : `/spaces/${path}`,
-                    ),
+                    href.includes(role === 'admin' ? `/spaces/review/${path}` : `/spaces/${path}`),
                   ),
                   path,
                 ).toBe(true)

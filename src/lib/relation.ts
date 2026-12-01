@@ -14,3 +14,10 @@ export const relation = <T>(value: unknown): T | null =>
   typeof value === 'object' && value !== null ? (value as T) : null
 
 export const isRelation = <T>(value: unknown): value is T => relation<T>(value) !== null
+
+/** The numeric ids of a relation or a list of them (ids or loaded documents); anything else is dropped. */
+export const relIds = (value: unknown): number[] =>
+  (Array.isArray(value) ? value : value == null ? [] : [value]).flatMap((item) => {
+    const id = relId(item as never)
+    return typeof id === 'number' ? [id] : []
+  })

@@ -1735,6 +1735,7 @@
       "articles": "Articles",
       "courses": "Courses",
       "inbox": "Inbox",
+      "review": "To review",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
       "countMany": ", more than {cap} tasks"
     },
@@ -2004,6 +2005,75 @@
         "countdown": "{label}. Undo. {n, plural, one {{n, number, digits} second left} other {{n, number, digits} seconds left}}.",
         "paused": "{label}. Undo. {n, plural, one {{n, number, digits} second left} other {{n, number, digits} seconds left}}. Timer paused.",
         "undo": "{label}. Undo."
+      }
+    },
+    "review": {
+      "title": "To review",
+      "listLabel": "Waiting for review",
+      "empty": {
+        "title": "Nothing waits for review.",
+        "body": "New submissions and removal requests show here."
+      },
+      "nothingElse": "Nothing else waits.",
+      "queued": "Your decision is waiting. Undo it in the list.",
+      "back": "To review",
+      "left": "{n, number, digits} left.",
+      "sending": "Sending the decision.",
+      "pane": "Review pane",
+      "facts": {
+        "asksFor": "Asks for: {tier}",
+        "translatedFrom": "Translated from {language}",
+        "tags": "{n, plural, one {{n, number, digits} tag} other {{n, number, digits} tags}}",
+        "sessions": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
+        "startsOn": "Starts {date}",
+        "languages": "In {languages}",
+        "titleIn": "Title in {languages}"
+      },
+      "changes": {
+        "title": "What changed",
+        "none": "Nothing changed in the fields shown here.",
+        "pruned": "The earlier version is no longer stored.",
+        "removed": "Removed",
+        "added": "Added",
+        "withLocale": "{field} ({language})",
+        "formatting": "Formatting or links changed."
+      },
+      "readFull": {
+        "articles": "Read the full article",
+        "courses": "Open the full course",
+        "publications": "Open the publication"
+      },
+      "field": {
+        "title": "Title",
+        "body": "Text",
+        "description": "Description",
+        "epigraph": "Epigraph",
+        "bibliography": "Bibliography",
+        "facilitator_note": "Note from the teachers",
+        "content_warning": "Content warning"
+      },
+      "actions": {
+        "label": "Your decision",
+        "note": "Note to the owner",
+        "noteHint": "Needed to ask for changes or to decline.",
+        "noteHintKeep": "Needed to keep it published.",
+        "publishAs": "Publish as",
+        "cycle": "Cycle",
+        "cyclePlaceholder": "Choose a cycle",
+        "tier": "Tier",
+        "approve": "Approve and publish",
+        "approveFellows": "Approving makes {names} fellows.",
+        "changes": "Ask for changes",
+        "decline": "Decline",
+        "remove": "Remove from the site",
+        "keep": "Keep it published"
+      },
+      "errors": {
+        "note": "Write a note for the owner.",
+        "cycle": "Choose a cycle.",
+        "server": "The server did not accept this decision.",
+        "serverWhy": "The server did not accept this decision: {reason}",
+        "registration": "Set up registration on this cycle before publishing."
       }
     },
     "banner": {

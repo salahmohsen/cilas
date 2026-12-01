@@ -2,6 +2,8 @@ import { isNotificationKind, type NotificationKind } from '@/lib/notification-ki
 import type { ClientNotificationEvent } from '@/lib/realtime/events'
 import { subscribeNotifications } from '@/lib/realtime/stream-client'
 
+import { subscribeOwnWork } from './own-work'
+
 /**
  * Whether a new notification of this kind means the reader's work changed. A new kind is a type
  * error until it says so here.
@@ -48,8 +50,10 @@ export function subscribeWorkRefresh(refresh: () => void): () => void {
     },
     sync: queue,
   })
+  const unsubscribeOwn = subscribeOwnWork(queue)
   return () => {
     clearTimeout(timer)
+    unsubscribeOwn()
     unsubscribe()
   }
 }

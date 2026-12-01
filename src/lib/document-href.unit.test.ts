@@ -19,14 +19,38 @@ const rows = [...collections, 'users' as const].flatMap((collection) =>
 )
 
 describe('documentHref', () => {
-  const ownerPortal = (collection: string, viewer: string) =>
-    viewer === 'owner' && (collection === 'articles' || collection === 'courses')
+  const expected = (collection: string, viewer: string, wait: boolean) => {
+    if (viewer === 'owner' && (collection === 'articles' || collection === 'courses'))
+      return `/spaces/${collection}/42`
+    if (viewer === 'admin' && wait && collection !== 'users')
+      return `/spaces/review/${collection}/42`
+    return `/admin/collections/${collection}/42`
+  }
 
   it.each(rows)('gives the right URL for %s, %s, waiting %s', (collection, viewer, wait) => {
     expect(documentHref({ collection, id: 42, viewer, waiting: wait })).toBe(
-      ownerPortal(collection, viewer)
-        ? `/spaces/${collection}/42`
-        : `/admin/collections/${collection}/42`,
+      expected(collection, viewer, wait),
+    )
+  })
+
+  it.each(collections)('sends a waiting admin to To review for %s', (collection) => {
+    expect(documentHref({ collection, id: 5, viewer: 'admin', waiting: true })).toBe(
+      `/spaces/review/${collection}/5`,
+    )
+  })
+
+  it.each(collections)(
+    'keeps the admin editor for an admin when %s waits on no one',
+    (collection) => {
+      expect(documentHref({ collection, id: 5, viewer: 'admin', waiting: false })).toBe(
+        `/admin/collections/${collection}/5`,
+      )
+    },
+  )
+
+  it('keeps the admin editor for a users link', () => {
+    expect(documentHref({ collection: 'users', id: 5, viewer: 'admin', waiting: true })).toBe(
+      '/admin/collections/users/5',
     )
   })
 
