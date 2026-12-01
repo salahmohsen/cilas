@@ -606,7 +606,7 @@ test.describe('portal shell', () => {
     for (const locale of LOCALES) {
       const portal = MESSAGES[locale].Portal
 
-      test(`the trigger is a tab on the rail edge, outside the brand row (${locale})`, async ({
+      test(`the toggle sits in the rail header, outside the brand row (${locale})`, async ({
         browser,
       }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
@@ -626,16 +626,17 @@ test.describe('portal shell', () => {
               target,
             ),
           ).toBe(true)
-          const edgeOf = async () => {
+          const insideRail = async () => {
             const rail = (await page.locator('[data-portal-rail]').boundingBox())!
-            const shape = (await button.locator('svg').first().boundingBox())!
-            return locale === 'en'
-              ? shape.x - (rail.x + rail.width)
-              : rail.x - (shape.x + shape.width)
+            const shape = (await button.boundingBox())!
+            return (
+              shape.x >= rail.x - 1 &&
+              shape.x + shape.width <= rail.x + rail.width + 1 &&
+              shape.y >= rail.y - 1 &&
+              shape.y + shape.height <= rail.y + 80
+            )
           }
-          expect(Math.abs(await edgeOf())).toBeLessThanOrEqual(1)
-          const box = (await button.boundingBox())!
-          expect(Math.abs(box.y + box.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(1)
+          expect(await insideRail()).toBe(true)
           await button.hover()
           await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(
             `${portal.fold.fold} Ctrl\\`,
@@ -643,7 +644,7 @@ test.describe('portal shell', () => {
           await button.click()
           await expect(button).toHaveAttribute('aria-expanded', 'false')
           await expect(button).toHaveAccessibleName(portal.fold.unfold)
-          await expect.poll(async () => Math.abs(await edgeOf())).toBeLessThanOrEqual(1)
+          await expect.poll(insideRail).toBe(true)
           await button.blur()
           await button.focus()
           await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(
