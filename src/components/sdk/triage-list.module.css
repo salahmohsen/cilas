@@ -1,0 +1,61 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-2) var(--space-4);
+  outline: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heading {
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.option {
+  box-sizing: border-box;
+  display: block;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-inner);
+  cursor: pointer;
+  text-align: start;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .option:hover {
+    background: var(--surface-muted);
+  }
+}
+
+/* The border stays when forced colours drop the fills. */
+.option[data-selected] {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+/* Arc draws no ring on a listbox option: the fill and its edge mark the keyboard position. */
+.option:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .option {
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+}

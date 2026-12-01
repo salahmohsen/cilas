@@ -121,17 +121,17 @@ describe('the fixture inbox', () => {
     }).load()
 
   it('counts each open item once for an admin, and no update', async () => {
-    const { rows, viewer } = await load('admin')
+    const { rows } = await load('admin')
     const { open, closed } = groupRows(rows, 'all', null)
     const unreadClosed = closed.filter((row) => row.nature === 'thread' && row.unread > 0)
-    expect(badgeCount(rows, viewer)).toBe(open.length + unreadClosed.length)
+    expect(badgeCount(rows)).toBe(open.length + unreadClosed.length)
     expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
   })
 
   it('counts only unread items for an owner, who decides nothing', async () => {
-    const { rows, viewer } = await load('owner')
+    const { rows } = await load('owner')
     const unread = rows.filter((row) => row.nature === 'thread' && row.unread > 0)
-    expect(badgeCount(rows, viewer)).toBe(unread.length)
+    expect(badgeCount(rows)).toBe(unread.length)
     expect(rows.every((row) => row.nature !== 'applicants')).toBe(true)
   })
 
@@ -180,19 +180,43 @@ describe('the fixture inbox', () => {
   })
 
   it('has nothing open and nothing unread when it is empty', async () => {
-    const { rows, viewer } = await load('admin', 'empty')
-    expect(badgeCount(rows, viewer)).toBe(0)
+    const { rows } = await load('admin', 'empty')
+    expect(badgeCount(rows)).toBe(0)
     expect(groupRows(rows, 'open', null).open).toEqual([])
     expect(groupRows(rows, 'unread', null).updates).toEqual([])
   })
 })
 
 describe('decisions and long changes', () => {
-  it('offers each side only its own moves', () => {
-    expect(movesFor('discussion', 'admin')).toEqual(['approve', 'decline'])
-    expect(movesFor('removal', 'admin')).toEqual(['remove', 'keep'])
-    expect(movesFor('sent', 'owner')).toEqual(['withdraw'])
-    expect(movesFor('published', 'admin')).toEqual([])
+  it("offers the moves that the item's capability allows, whoever the viewer is", () => {
+    const decider = { canDecide: true, canSend: false }
+    const owner = { canDecide: false, canSend: true }
+    expect(movesFor('discussion', decider)).toEqual(['approve', 'decline'])
+    expect(movesFor('removal', decider)).toEqual(['remove', 'keep'])
+    expect(movesFor('sent', owner)).toEqual(['withdraw'])
+    expect(movesFor('sent', { canDecide: false, canSend: false })).toEqual([])
+    expect(movesFor('published', decider)).toEqual([])
+  })
+
+  it('counts a read open item only for a viewer who may decide it', async () => {
+    const { threads, viewer } = await createFixtureSource({
+      locale: 'en',
+      now: new Date('2036-03-04T12:00:00.000Z'),
+    }).load()
+    const thread = Object.values(threads).find(({ type }) => type === 'article')!
+    const sent = thread.events.slice(0, 1)
+    const rowOf = (canDecide: boolean) =>
+      threadRow(
+        {
+          ...thread,
+          events: sent,
+          lastReadEventId: sent[0]!.id,
+          decision: { ...thread.decision, canDecide },
+        },
+        viewer,
+      )
+    expect(badgeCount([rowOf(true)])).toBe(1)
+    expect(badgeCount([rowOf(false)])).toBe(0)
   })
 
   it('opens a short change and closes a long one', () => {

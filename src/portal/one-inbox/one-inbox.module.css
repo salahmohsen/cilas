@@ -1,0 +1,214 @@
+/*
+ * The shell of the One Inbox. The layout follows the room of the Inbox, not the
+ * window. This file is the one place that writes those widths. `.layout` sets
+ * custom properties from them: `--one-inbox-layout` (read by use-layout-mode.ts)
+ * and what the item header shows, which thread.module.css reads.
+ */
+.surface {
+  container: one-inbox / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 24rem;
+  block-size: calc(100dvh - 2 * var(--space-2));
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--foreground);
+}
+
+/* The portal's own bars cover the bottom of a phone. */
+@media (width < 700px) {
+  .surface {
+    block-size: calc(100dvh - var(--portal-bottom-inset, 0px) - var(--pending-bar-block-size, 0px));
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.titleRow h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.countLine {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.keysButton {
+  margin-inline-start: auto;
+}
+
+.previewNote {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-inline-size: 0;
+}
+
+.count {
+  margin-inline-start: var(--space-1);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  min-inline-size: 0;
+}
+
+/* One pane: the list, or the item. */
+.layout {
+  --one-inbox-layout: single;
+  --one-inbox-back: inline-flex;
+  --one-inbox-step: none;
+  --one-inbox-status: inline-flex;
+  --one-inbox-dashboard-label: none;
+  --one-inbox-target: 2.75rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-block-size: 0;
+  border-block-start: 1px solid var(--border);
+}
+
+.listColumn,
+.itemColumn {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.detailsColumn {
+  display: none;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.fill {
+  block-size: 100%;
+}
+
+.layout[data-pane='list'] > .itemColumn,
+.layout[data-pane='item']:not([data-empty]) > .listColumn {
+  display: none;
+}
+
+@container one-inbox (width < 720px) {
+  .surface[data-pane='item'] .head {
+    display: none;
+  }
+
+  .keysButton {
+    display: none;
+  }
+}
+
+/* The list and the thread. Details is a drawer. */
+@container one-inbox (width >= 720px) {
+  .layout {
+    --one-inbox-layout: split;
+    --one-inbox-back: none;
+    --one-inbox-step: inline-flex;
+    --one-inbox-target: 0px;
+
+    grid-template-columns: clamp(272px, 34%, 340px) minmax(0, 1fr);
+  }
+
+  .layout[data-pane] > .listColumn,
+  .layout[data-pane] > .itemColumn {
+    display: flex;
+  }
+
+  .listColumn {
+    border-inline-end: 1px solid var(--border);
+  }
+}
+
+/* Three columns: the list, the thread and Details. */
+@container one-inbox (width >= 1000px) {
+  .layout {
+    --one-inbox-layout: docked;
+    --one-inbox-status: none;
+    --one-inbox-dashboard-label: inline;
+
+    grid-template-columns: clamp(260px, 24%, 320px) minmax(0, 1fr) clamp(264px, 24%, 320px);
+  }
+
+  .detailsColumn {
+    display: block;
+    border-inline-start: 1px solid var(--border);
+  }
+
+  /* An item with no thread has no Details. */
+  .itemColumn[data-plain] {
+    grid-column: 2 / -1;
+  }
+}
+
+.layout[data-empty] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout[data-empty] > .listColumn {
+  border: 0;
+}
+
+.keyList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.keyList > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keyList dt {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.keyList dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.skeletonLine {
+  max-inline-size: 20rem;
+}
+
+.skeletonRow {
+  padding: var(--space-3) var(--space-4);
+}

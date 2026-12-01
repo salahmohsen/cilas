@@ -36,6 +36,8 @@
 - Access: all admins and the document owners read the thread and write messages (a named rule, `adminOrDocumentOwners`). `change` and `status` events come only from server hooks (`nobody` over REST). No update or delete. A thread is never public, in search or in an export.
 - Migration: each `review-events` row becomes an event. A submit becomes a change with no parts. An admin's "changes requested" note becomes a message. The other decisions become status events. `thread_status` is computed once.
 
+- Open question: fellow reviewers for course-space articles (waiting on the operator).
+
 ## Realtime (P5)
 
 - The same stream with a new event name, `thread`. The save hook sends one `pg_notify` with a `recipients` list (all admins and the owners). The hub delivers to each.
@@ -51,6 +53,7 @@
 - `ChangePart` is a union on `op`, one per operation: `submission`, `text`, `title`, `details`, `cover`, `sessions`, `people`, `order`, `removal`.
 - `InboxRow` is a union on `nature`: `thread`, `applicants`, `update`. `threadRow()` derives a thread row from its thread, the same rule for the fixture and for a local change.
 - `ItemThread` holds the item facts, its events, the last read event, the decision options and the owner's unsent draft.
+- What the viewer may do is data on each item (`decision.canDecide`, `decision.canSend`, `decision.tiers`). No component asks which role the viewer has.
 - Components take props and never fetch.
 
 ## Rules (P1)

@@ -113,9 +113,16 @@ export type ItemStatus =
 
 export type ItemOwner = { name: string; role?: 'student' }
 
-/** What the sidebar needs to offer a decision on this item. */
+/**
+ * What the viewer may do with this item. The source decides it for each item,
+ * and the UI reads only this: no component asks which role the viewer has.
+ */
 export type DecisionOptions = {
-  /** Empty for a publication, which has no tier. */
+  /** May publish, decline, remove or keep it. */
+  canDecide: boolean
+  /** Owns it: may send a new version and withdraw it. */
+  canSend: boolean
+  /** The tiers the viewer may publish it at. Empty for a publication, which has no tier. */
   tiers: PublishTier[]
   defaultTier: PublishTier | null
   /** Courses only: the cycles an approval can use. */
@@ -134,8 +141,8 @@ export type ItemThread = {
   /** The tier it had on the site before the first event of the thread. */
   liveTierAtStart: PublishTier | null
   requestedTier: PublishTier | null
-  /** A course's space. `null`: an approval makes one. `undefined`: not a course. */
-  space?: string | null
+  /** The space it belongs to, by name. `null`: an approval makes one. Left out: none. */
+  space?: { name: string } | null
   links: { dashboard: string; read: string | null; live: string | null }
   events: ThreadEvent[]
   /** The last event the viewer has read; null when they read none. */
@@ -153,7 +160,11 @@ export type ThreadRow = {
   type: ItemType
   title: string
   owners: string[]
+  /** The space it belongs to, by name, when it has one. */
+  space?: { name: string }
   status: ItemStatus
+  /** An open item of this kind waits for the viewer's decision. */
+  canDecide: boolean
   /** The time of the newest event. */
   at: string
   unread: number

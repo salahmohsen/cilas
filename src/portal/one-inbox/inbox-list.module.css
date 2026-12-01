@@ -1,0 +1,125 @@
+.scroll {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.alert {
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.alertBody {
+  display: block;
+  margin-block-end: var(--space-2);
+}
+
+.empty {
+  margin: var(--space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon title age'
+    'icon meta meta'
+    'icon preview preview';
+  gap: 2px var(--space-3);
+  min-inline-size: 0;
+}
+
+.icon {
+  grid-area: icon;
+  padding-block-start: 1px;
+}
+
+.title {
+  grid-area: title;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row[data-unread] .title {
+  font-weight: 500;
+}
+
+.age {
+  grid-area: age;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.typeWord {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.meta [data-status='removal'] {
+  color: var(--warning);
+}
+
+.owners {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.owners > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview {
+  grid-area: preview;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.newCount {
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The dot repeats what the weight and the hidden word "Unread" already say. */
+.dot {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-start: 2px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.row[data-pending] .icon,
+.row[data-pending] .title {
+  opacity: 0.7;
+}
+
+.row[data-pending] .meta {
+  color: var(--foreground);
+}

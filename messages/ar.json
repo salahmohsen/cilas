@@ -2195,6 +2195,254 @@
         "license": "الترخيص",
         "print_edition_url": "رابط الطبعة المطبوعة"
       }
+    },
+    "oneInbox": {
+      "metaTitle": "معاينة الوارد",
+      "title": "الوارد",
+      "preview": "معاينة ببيانات نموذجية. لا يُحفظ شيء. العناوين والنصوص المقتبسة من محتوى سيلاس المنشور. الرسائل والتغييرات وأسماء المشرفين مختلقة.",
+      "countLine": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة",
+      "countUnavailable": "العدد غير متاح",
+      "badge": "{n, plural, zero {لا عناصر تحتاجك} one {عنصر واحد يحتاجك} two {عنصران يحتاجانك} few {{n, number, digits} عناصر تحتاجك} many {{n, number, digits} عنصرًا يحتاجك} other {{n, number, digits} عنصر يحتاجك}}",
+      "keys": "المفاتيح",
+      "views": {
+        "label": "اعرض",
+        "all": "الكل",
+        "open": "مفتوح",
+        "unread": "غير مقروء",
+        "updates": "تحديثات"
+      },
+      "types": {
+        "label": "النوع",
+        "article": "مقال",
+        "course": "مساق",
+        "publication": "إصدار",
+        "applicants": "متقدمون",
+        "update": "تحديث"
+      },
+      "groups": {
+        "open": "مفتوح",
+        "closed": "أُغلق هذا الأسبوع",
+        "updates": "تحديثات"
+      },
+      "listLabel": "عناصر الوارد",
+      "threadLabel": "المحادثة",
+      "itemLabel": "العنصر المفتوح",
+      "empty": {
+        "title": "انتهى كل شيء",
+        "body": "لا شيء مفتوح، ولا شيء غير مقروء.",
+        "showUpdates": "اعرض التحديثات",
+        "noRows": "لا صفوف تطابق هذه المرشحات.",
+        "noRowsBody": "غيّر العرض أو النوع.",
+        "clear": "امسح المرشحات"
+      },
+      "error": {
+        "applicants": "لم يُحمَّل المتقدمون.",
+        "threads": "لم تُحمَّل المراجعات.",
+        "updates": "لم تُحمَّل التحديثات.",
+        "body": "باقي الصفوف كاملة.",
+        "retry": "حاول مرة أخرى"
+      },
+      "loading": "جارٍ تحميل الوارد",
+      "you": "أنت",
+      "adminTag": "مشرف",
+      "studentTag": "طالب",
+      "unread": "غير مقروء",
+      "newCount": "{n, number, digits} جديد",
+      "status": {
+        "sent": "أُرسلت المسودة",
+        "edits": "أُرسلت تعديلات",
+        "discussion": "قيد النقاش",
+        "removal": "طُلب الحذف",
+        "published": "تمت الموافقة والنشر",
+        "declined": "مرفوض",
+        "removed": "محذوف",
+        "withdrawn": "مسحوب"
+      },
+      "tier": {
+        "community": "المجتمع",
+        "public": "عام"
+      },
+      "verb": {
+        "submitted": "{self, select, true {<who>أنت</who> أرسلته للمراجعة} other {<who>{name}</who> أرسله للمراجعة}}",
+        "version": "{self, select, true {<who>أنت</who> أرسلت النسخة {version, number, digits}} other {<who>{name}</who> أرسل النسخة {version, number, digits}}}",
+        "edited": "{self, select, true {<who>أنت</who> عدّلته في لوحة التحكم} other {<who>{name}</who> عدّله في لوحة التحكم}}",
+        "removalAsked": "{self, select, true {<who>أنت</who> طلبت حذفه من الموقع} other {<who>{name}</who> طلب حذفه من الموقع}}",
+        "publishedAs": "{self, select, true {<who>أنت</who> وافقت ونشرته كـ{tier}} other {<who>{name}</who> وافق ونشره كـ{tier}}}",
+        "published": "{self, select, true {<who>أنت</who> وافقت ونشرته} other {<who>{name}</who> وافق ونشره}}",
+        "declined": "{self, select, true {<who>أنت</who> رفضته} other {<who>{name}</who> رفضه}}",
+        "removed": "{self, select, true {<who>أنت</who> حذفته من الموقع} other {<who>{name}</who> حذفه من الموقع}}",
+        "kept": "{self, select, true {<who>أنت</who> أبقيته منشورًا} other {<who>{name}</who> أبقاه منشورًا}}",
+        "withdrawn": "{self, select, true {<who>أنت</who> سحبته} other {<who>{name}</who> سحبه}}"
+      },
+      "messagePreview": "<who>{name}</who>: {body}",
+      "summary": {
+        "submission": "إرسال جديد",
+        "words": "{n, plural, zero {بلا كلمات} one {كلمة واحدة} two {كلمتان} few {{n, number, digits} كلمات} many {{n, number, digits} كلمة} other {{n, number, digits} كلمة}}",
+        "asksTier": "يطلب {tier}",
+        "text": "{n, plural, zero {تعديل في النص} one {تعديل في النص} two {تعديل في النص في موضعين} few {تعديل في النص في {n, number, digits} مواضع} many {تعديل في النص في {n, number, digits} موضعًا} other {تعديل في النص في {n, number, digits} موضع}}",
+        "title": "تغيّر العنوان",
+        "details": "تغيّرت التفاصيل",
+        "cover": "تغيّر الغلاف",
+        "sessions": "تغيّرت الجلسات ({n, number, digits})",
+        "sessionsNew": "{n, plural, zero {بلا جلسات} one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسة} other {{n, number, digits} جلسة}}",
+        "fellows": "{n, plural, zero {لا زملاء جدد} one {زميل جديد} two {زميلان جديدان} few {{n, number, digits} زملاء جدد} many {{n, number, digits} زميلًا جديدًا} other {{n, number, digits} زميل جديد}}",
+        "people": "تغيّر الأشخاص",
+        "order": "تغيّر ترتيب القراءة",
+        "orderNew": "{n, plural, zero {لا مقالات} one {مقال واحد مرتب} two {مقالان مرتبان} few {{n, number, digits} مقالات مرتبة} many {{n, number, digits} مقالًا مرتبًا} other {{n, number, digits} مقال مرتب}}",
+        "removal": "طُلب الحذف"
+      },
+      "change": {
+        "show": "اعرض التغييرات",
+        "hide": "أخفِ التغييرات",
+        "showFor": "اعرض التغييرات: {summary}",
+        "hideFor": "أخفِ التغييرات: {summary}",
+        "paragraphOf": "الفقرة {paragraph, number, digits} من {of, number, digits} · {language}",
+        "paragraph": "الفقرة {paragraph, number, digits} · {language}",
+        "newParagraph": "فقرة جديدة {paragraph, number, digits} · {language}",
+        "language": {
+          "en": "الإنجليزية",
+          "ar": "العربية",
+          "mixed": "العربية والإنجليزية"
+        },
+        "readFull": "اقرأ النص كاملًا",
+        "titleHeading": "العنوان",
+        "detailsHeading": "التفاصيل",
+        "coverHeading": "الغلاف",
+        "oldCover": "الغلاف القديم",
+        "newCover": "الغلاف الجديد",
+        "noCover": "بلا غلاف",
+        "sessionsHeading": "الجلسات",
+        "added": "أُضيف",
+        "removed": "حُذف",
+        "renamed": "تغيّر الاسم",
+        "was": "كان:",
+        "fellows": "الزملاء",
+        "authors": "المؤلفون",
+        "editors": "المحررون",
+        "becomesFellow": "يصبح زميلًا عند الموافقة",
+        "orderHeading": "ترتيب القراءة",
+        "moved": "نُقل من {from, number, digits} إلى {to, number, digits}",
+        "reasonHeading": "سبب المالك",
+        "removalEffect": "الحذف يسحبه من الموقع ويعيده مسودة. الإبقاء يتركه كما هو.",
+        "to": "تغيّر إلى",
+        "field": {
+          "subtitle": "العنوان الفرعي",
+          "credit": "الإسهامات",
+          "coverCredit": "حقوق الغلاف",
+          "translator": "ترجمة",
+          "licence": "الرخصة",
+          "requestedTier": "يطلب"
+        }
+      },
+      "newDivider": "جديد",
+      "noMessages": "لا رسائل بعد. اكتب أول رسالة في الأسفل.",
+      "composer": {
+        "label": "رسالة إلى {name}",
+        "admins": "المشرفين",
+        "send": "أرسل الرسالة",
+        "empty": "اكتب رسالة أولًا."
+      },
+      "item": {
+        "back": "ارجع إلى القائمة",
+        "previous": "العنصر السابق",
+        "next": "العنصر التالي",
+        "openDashboard": "افتح في لوحة التحكم",
+        "statusButton": "{status}، افتح التفاصيل"
+      },
+      "details": {
+        "title": "التفاصيل",
+        "close": "أغلق التفاصيل",
+        "decision": "الحالة والقرار",
+        "timeline": "النسخ والتعديلات",
+        "version": "النسخة {version, number, digits}",
+        "facts": {
+          "type": "النوع",
+          "owner": "المالك",
+          "tier": "المستوى",
+          "space": "المساحة",
+          "started": "البداية"
+        },
+        "askedFor": "المطلوب: {tier}",
+        "liveNow": "المنشور الآن: {tier}",
+        "newSpace": "تُنشأ مساحة عند الموافقة",
+        "readFull": "اقرأ النص كاملًا",
+        "openLive": "افتح الصفحة المنشورة",
+        "sheetExpand": "وسّع التفاصيل",
+        "sheetCollapse": "صغّر التفاصيل",
+        "sheetExpanded": "التفاصيل موسّعة",
+        "sheetCollapsed": "التفاصيل مصغّرة",
+        "sheetHeight": "ارتفاع التفاصيل {percent, number, digits} بالمئة"
+      },
+      "timeline": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "updates": "{n, plural, zero {تغييرات} one {تغيير} two {تغييران} few {تغييرات} many {تغييرًا} other {تغيير}}",
+        "now": "الآن",
+        "justNow": "الآن",
+        "minutesShort": "{n, number, digits} د",
+        "minutes": "{n, plural, zero {الآن} one {قبل دقيقة} two {قبل دقيقتين} few {قبل {n, number, digits} دقائق} many {قبل {n, number, digits} دقيقة} other {قبل {n, number, digits} دقيقة}}",
+        "hoursShort": "{n, number, digits} س",
+        "hours": "{n, plural, zero {الآن} one {قبل ساعة} two {قبل ساعتين} few {قبل {n, number, digits} ساعات} many {قبل {n, number, digits} ساعة} other {قبل {n, number, digits} ساعة}}",
+        "announce": "تغيير جديد: {text}"
+      },
+      "decision": {
+        "publishAs": "انشر كـ",
+        "courseTier": "المستوى",
+        "asks": "يطلب المالك {tier}.",
+        "cycle": "الدورة",
+        "chooseCycle": "اختر دورة",
+        "cycleError": "اختر دورة أولًا.",
+        "approve": "وافق وانشر",
+        "decline": "ارفض",
+        "remove": "احذف من الموقع",
+        "keep": "أبقه منشورًا",
+        "withdraw": "اسحب",
+        "withdrawRequest": "اسحب الطلب",
+        "sendVersion": "أرسل نسخة جديدة",
+        "draftHas": "{n, plural, zero {لا تغييرات في مسودتك منذ النسخة {version, number, digits}.} one {في مسودتك تغيير واحد منذ النسخة {version, number, digits}.} two {في مسودتك تغييران منذ النسخة {version, number, digits}.} few {في مسودتك {n, number, digits} تغييرات منذ النسخة {version, number, digits}.} many {في مسودتك {n, number, digits} تغييرًا منذ النسخة {version, number, digits}.} other {في مسودتك {n, number, digits} تغيير منذ النسخة {version, number, digits}.}}",
+        "draftNone": "لا تغييرات منذ النسخة {version, number, digits}. عدّلها في لوحة التحكم أولًا.",
+        "ownerNote": "المشرفون يرون هذه المحادثة. لا شيء نهائي حتى ينشره مشرف.",
+        "publishedHint": "منشور كـ{tier}. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
+        "publishedHintNoTier": "منشور. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
+        "closedHint": "مغلق. المحادثة تبقى مفتوحة.",
+        "preview": "معاينة: لا يُحفظ شيء."
+      },
+      "pending": {
+        "approveAs": "جارٍ النشر كـ{tier}",
+        "approve": "جارٍ النشر",
+        "decline": "جارٍ الرفض",
+        "remove": "جارٍ الحذف من الموقع",
+        "keep": "جارٍ الإبقاء",
+        "withdraw": "جارٍ السحب",
+        "in": "خلال {n, number, digits} ث",
+        "undo": "تراجع",
+        "undoItem": "تراجع: {action}"
+      },
+      "update": {
+        "open": "افتح",
+        "markUnread": "علّمه غير مقروء",
+        "markedUnread": "عُلّم غير مقروء.",
+        "read": "مقروء. فتح التحديث يجعله مقروءًا."
+      },
+      "applicants": {
+        "title": "{n, plural, zero {لا متقدمين ينتظرون قرارًا} one {متقدم واحد ينتظر قرارًا} two {متقدمان ينتظران قرارًا} few {{n, number, digits} متقدمين ينتظرون قرارًا} many {{n, number, digits} متقدمًا ينتظرون قرارًا} other {{n, number, digits} متقدم ينتظرون قرارًا}}",
+        "count": "{n, plural, zero {بلا متقدمين} one {متقدم واحد} two {متقدمان} few {{n, number, digits} متقدمين} many {{n, number, digits} متقدمًا} other {{n, number, digits} متقدم}}",
+        "open": "افتح صفحة المتقدمين",
+        "note": "اقبل أو ارفض كل متقدم في صفحة المتقدمين."
+      },
+      "help": {
+        "title": "المفاتيح",
+        "close": "أغلق",
+        "move": "العنصر التالي أو السابق",
+        "open": "افتح العنصر",
+        "back": "ارجع إلى القائمة، أغلق هذا",
+        "message": "اكتب رسالة",
+        "send": "أرسل الرسالة",
+        "details": "اعرض التفاصيل أو أخفها",
+        "undo": "تراجع عن القرار المنتظر",
+        "help": "اعرض المفاتيح",
+        "scope": "تعمل المفاتيح حين يكون التركيز في القائمة أو المحادثة، وليس في حقل نص."
+      }
     }
   }
 }

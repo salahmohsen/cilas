@@ -1,0 +1,375 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { renderInbox } from './one-inbox.test-utils'
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_PORTAL_UNDO_MS', '')
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const settle = async (ms = 0) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
+
+const list = () => screen.getByRole('listbox', { name: 'Inbox items' })
+const row = (title: string | RegExp) =>
+  within(list()).getByRole('option', {
+    name: typeof title === 'string' ? new RegExp(title) : title,
+  })
+const openRow = async (title: string) => {
+  fireEvent.click(row(title))
+  await settle()
+}
+const thread = () => screen.getByRole('list', { name: 'Conversation' })
+const events = () => within(thread()).getAllByRole('listitem')
+const decision = () => screen.getByRole('region', { name: 'Status and decision' })
+const press = async (name: string | RegExp, within_: HTMLElement = document.body) => {
+  fireEvent.click(within(within_).getByRole('button', { name }))
+  await settle()
+}
+const heading = () => screen.getByRole('heading', { level: 2 })
+const box = () => screen.getByRole('textbox', { name: /^Message to / })
+const key = async (k: string, target: Element = document.activeElement!) => {
+  fireEvent.keyDown(target, { key: k })
+  await settle()
+}
+
+describe('the Inbox in three columns, the layout jsdom keeps', () => {
+  it('has the list, the item and Details', async () => {
+    await renderInbox()
+    expect(screen.getByRole('complementary', { name: 'Details' })).toBeInTheDocument()
+  })
+})
+
+describe('the list', () => {
+  it('has one row for each item, with its type, status, owner and what is new', async () => {
+    await renderInbox()
+    const walking = row('Walking through History')
+    expect(walking).toHaveTextContent('Article')
+    expect(walking).toHaveTextContent('In discussion')
+    expect(walking).toHaveTextContent('Raju Hittalamani')
+    expect(walking).toHaveTextContent('Unread')
+    expect(walking).toHaveTextContent('3 new')
+    expect(within(list()).getAllByRole('option', { name: /Walking through History/ })).toHaveLength(
+      1,
+    )
+  })
+
+  it('says that this is a preview, and counts what is open and unread', async () => {
+    await renderInbox()
+    expect(screen.getByText(/^Preview with sample data\. Nothing is saved\./)).toBeInTheDocument()
+    expect(screen.getByText(/^\d+ open · \d+ unread$/)).toBeInTheDocument()
+    expect(screen.getByText(/items need you$/)).toBeInTheDocument()
+  })
+
+  it('narrows to a view and to a type, and clears both', async () => {
+    await renderInbox()
+    await press(/^Updates/)
+    expect(within(list()).getAllByRole('option')).toHaveLength(2)
+    await press(/^All/)
+    await press(/^Publication \d/)
+    expect(within(list()).getAllByRole('option')).toHaveLength(2)
+  })
+
+  it('has no applicants and no count when their feed fails, and offers to try again', async () => {
+    const { router } = await renderInbox({ scenario: 'error' })
+    const alert = screen
+      .getByText('Applicants did not load.')
+      .closest<HTMLElement>('[role="status"]')!
+    expect(alert).toHaveTextContent('The other rows are complete.')
+    expect(screen.getByText('Count not available')).toBeInTheDocument()
+    expect(within(list()).queryByRole('option', { name: /applicants/ })).toBeNull()
+    await press('Try again', alert)
+    expect(router.refreshes).toBe(1)
+  })
+
+  it('says that all is done when nothing waits, and shows the updates on request', async () => {
+    await renderInbox({ scenario: 'empty' })
+    expect(screen.getByText('All done')).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await press('Show updates')
+    expect(within(list()).getAllByRole('option')).toHaveLength(2)
+  })
+})
+
+describe('the thread', () => {
+  it('opens with the New line above the first entry the reader has not seen', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const lines = events()
+    const at = lines.findIndex((line) => line.textContent === 'New')
+    expect(lines[at + 1]).toHaveTextContent('Good point. I named the Core Course')
+    expect(row('Walking through History')).not.toHaveTextContent('3 new')
+    expect(heading()).toHaveFocus()
+  })
+
+  it('keeps a long change closed until the reader opens it', async () => {
+    await renderInbox()
+    await openRow('Materialities of Empire')
+    const open = screen.getByRole('button', { name: /^Show changes: Details changed/ })
+    expect(open).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Thinking from the archive')).toBeNull()
+    fireEvent.click(open)
+    await settle()
+    expect(open).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Thinking from the archive')).toBeInTheDocument()
+  })
+
+  it('sends the message box with Ctrl+Enter and keeps focus in it', async () => {
+    await renderInbox()
+    await openRow('Materialities of Empire')
+    const before = events().length
+    box().focus()
+    fireEvent.change(box(), { target: { value: 'Thank you. I read it today.' } })
+    fireEvent.keyDown(box(), { key: 'Enter', ctrlKey: true })
+    await settle()
+    expect(events()).toHaveLength(before + 1)
+    expect(events().at(-1)).toHaveTextContent('Thank you. I read it today.')
+    expect(events().at(-1)).toHaveTextContent('You')
+    expect(box()).toHaveValue('')
+    expect(box()).toHaveFocus()
+    expect(row('Materialities of Empire')).toHaveTextContent('You: Thank you. I read it today.')
+  })
+
+  it('does not send an empty box, and says why', async () => {
+    await renderInbox()
+    await openRow('Materialities of Empire')
+    const before = events().length
+    await press('Send message')
+    expect(events()).toHaveLength(before)
+    expect(box()).toHaveAccessibleDescription('Write a message first.')
+    expect(box()).toBeInvalid()
+  })
+
+  it('shows versions and edits only in the Details timeline, and jumps to one', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const timeline = screen.getByRole('region', { name: 'Versions and edits' })
+    const entries = within(timeline).getAllByRole('button')
+    expect(entries).toHaveLength(4)
+    expect(timeline).not.toHaveTextContent('Good point')
+    fireEvent.click(within(timeline).getByRole('button', { name: /sent version 2/ }))
+    await settle()
+    expect(document.activeElement).toHaveTextContent('sent version 2')
+    expect(thread()).toContainElement(document.activeElement as HTMLElement)
+  })
+
+  it('links to the document in the dashboard', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    expect(screen.getByRole('link', { name: 'Open in dashboard' })).toHaveAttribute(
+      'href',
+      '/admin/collections/articles/150',
+    )
+  })
+
+  it('gives an update and the applicants no message box and no decision', async () => {
+    await renderInbox()
+    await openRow('applicants wait for a decision')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Status and decision' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open the applicants page' })).toHaveAttribute(
+      'href',
+      '/admin/applicants',
+    )
+    await openRow('New comment in CILAS community')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await press('Mark as unread')
+    expect(screen.getByText('Marked as unread.')).toBeInTheDocument()
+    expect(row('New comment in CILAS community')).toHaveTextContent('Unread')
+  })
+})
+
+describe('decisions', () => {
+  it('waits 5 s with Undo, then adds the status event and closes the item', async () => {
+    vi.useRealTimers()
+    vi.useFakeTimers()
+    await renderInbox()
+    await openRow('Walking through History')
+    fireEvent.change(box(), { target: { value: 'A draft I did not send.' } })
+    await press('Approve and publish')
+    expect(within(decision()).getByRole('status')).toHaveTextContent('Publishing as Community')
+    expect(within(decision()).getByRole('button', { name: 'Undo' })).toHaveFocus()
+    expect(within(decision()).queryByRole('button', { name: 'Approve and publish' })).toBeNull()
+    expect(row('Walking through History')).toHaveTextContent('Publishing as Community')
+    expect(
+      screen.getAllByRole('status').filter((node) => /Publishing/.test(node.textContent!)),
+    ).toHaveLength(1)
+
+    await settle(4000)
+    expect(events().at(-1)).toHaveTextContent('Publishing as Community')
+    await settle(1100)
+    expect(events().at(-1)).toHaveTextContent('You approved and published it as Community')
+    expect(decision()).toHaveTextContent('Approved and published')
+    expect(decision()).toHaveFocus()
+    const closed = within(list()).getByRole('group', { name: /Closed this week/ })
+    expect(closed).toHaveTextContent('Walking through History')
+    expect(box()).toHaveValue('A draft I did not send.')
+    expect(thread()).not.toHaveTextContent('A draft I did not send.')
+  })
+
+  it('Undo takes the decision back and puts focus on the primary button', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const before = events().length
+    fireEvent.click(screen.getByRole('radio', { name: 'Public' }))
+    await press('Approve and publish')
+    expect(within(decision()).getByRole('status')).toHaveTextContent('Publishing as Public')
+    await press('Undo', decision())
+    expect(within(decision()).getByRole('button', { name: 'Approve and publish' })).toHaveFocus()
+    await settle(6000)
+    expect(events()).toHaveLength(before)
+    expect(screen.getByRole('radio', { name: 'Public' })).toBeChecked()
+  })
+
+  it('asks for a cycle before it publishes a course', async () => {
+    await renderInbox()
+    await openRow('مختبر الترجمة')
+    await press('Approve and publish')
+    const cycle = screen.getByRole('combobox', { name: 'Cycle' })
+    expect(cycle).toHaveAttribute('aria-invalid', 'true')
+    expect(cycle).toHaveFocus()
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a cycle first.')
+    expect(within(decision()).queryByRole('status')).toBeNull()
+  })
+
+  it('offers Remove and Keep for a removal request, and no tier', async () => {
+    await renderInbox()
+    await openRow("Dude Where's My Car")
+    expect(within(decision()).queryByRole('radio')).toBeNull()
+    expect(
+      within(decision())
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Remove from the site', 'Keep it published'])
+    await press('Keep it published')
+    await settle(5100)
+    expect(events().at(-1)).toHaveTextContent('You kept it published')
+  })
+
+  it('offers no tier for a publication', async () => {
+    await renderInbox()
+    await openRow('Translation as Education')
+    expect(within(decision()).queryByRole('radio')).toBeNull()
+    expect(
+      within(decision()).getByRole('button', { name: 'Approve and publish' }),
+    ).toBeInTheDocument()
+  })
+
+  it('lets an owner send a new version and withdraw, and shows no admin button', async () => {
+    await renderInbox({ side: 'owner' })
+    await openRow('Walking through History')
+    expect(within(decision()).queryByRole('button', { name: 'Approve and publish' })).toBeNull()
+    expect(decision()).toHaveTextContent('Your draft has 1 change since version 3.')
+    await press('Send new version')
+    expect(events().at(-1)).toHaveTextContent('You sent version 4')
+    const send = within(decision()).getByRole('button', { name: 'Send new version' })
+    expect(send).toHaveAttribute('aria-disabled', 'true')
+    expect(send).toHaveAccessibleDescription(/^No changes since version 4/)
+    await press('Withdraw')
+    await settle(5100)
+    expect(events().at(-1)).toHaveTextContent('You withdrew it')
+  })
+})
+
+describe('keys', () => {
+  const focusList = async () => {
+    const selected = within(list()).getByRole('option', { selected: true })
+    selected.focus()
+    await settle()
+    return selected
+  }
+  const selectedTitle = () =>
+    within(list()).getByRole('option', { selected: true }).getAttribute('data-value')
+
+  it('J and K move to the next and the previous row, with focus in the list', async () => {
+    await renderInbox()
+    await focusList()
+    const first = selectedTitle()
+    await key('j')
+    expect(selectedTitle()).not.toBe(first)
+    expect(within(list()).getByRole('option', { selected: true })).toHaveFocus()
+    await key('k')
+    expect(selectedTitle()).toBe(first)
+  })
+
+  it('J in the thread moves on and keeps focus on the title', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const was = heading().textContent
+    await key('j')
+    expect(heading()).not.toHaveTextContent(was!)
+    expect(heading()).toHaveFocus()
+  })
+
+  it('Enter opens the item and Esc goes back to its row', async () => {
+    await renderInbox()
+    const option = await focusList()
+    await key('Enter')
+    expect(heading()).toHaveFocus()
+    await key('Escape')
+    expect(option).toHaveFocus()
+  })
+
+  it('? shows the keys', async () => {
+    await renderInbox()
+    await focusList()
+    await key('?')
+    const dialog = await screen.findByRole('dialog', { name: 'Keys' }, { timeout: 15_000 })
+    expect(dialog).toHaveTextContent('Next or previous item')
+    expect(dialog).toHaveTextContent('never in a text field')
+  })
+
+  it('R writes a message and U undoes the waiting decision', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    await key('r')
+    expect(box()).toHaveFocus()
+    await press('Approve and publish')
+    heading().focus()
+    await key('u')
+    expect(within(decision()).queryByRole('status')).toBeNull()
+    expect(heading()).toHaveFocus()
+  })
+
+  it('no letter is a key while the reader types', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    box().focus()
+    for (const letter of ['j', 'k', '?', 'r', 'i', 'u']) await key(letter)
+    expect(heading()).toHaveTextContent('Walking through History')
+    expect(box()).toHaveFocus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await key('Escape')
+    expect(heading()).toHaveFocus()
+  })
+
+  it('no letter is a key outside the list and the item, or with a modifier', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    screen.getByRole('button', { name: 'Keys' }).focus()
+    await key('j')
+    heading().focus()
+    fireEvent.keyDown(heading(), { key: 'j', ctrlKey: true })
+    await settle()
+    expect(heading()).toHaveTextContent('Walking through History')
+  })
+})
+
+describe('in Arabic', () => {
+  it('writes the list, the thread and the decision in Arabic', async () => {
+    await renderInbox({ locale: 'ar' })
+    const options = within(screen.getByRole('listbox', { name: 'عناصر الوارد' }))
+    expect(options.getByRole('option', { name: /من يملكُ الخيل؟/ })).toHaveTextContent('مقال')
+    fireEvent.click(options.getByRole('option', { name: /من يملكُ الخيل؟/ }))
+    await settle()
+    expect(screen.getByRole('button', { name: 'وافق وانشر' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'النسخ والتعديلات' })).toHaveTextContent('تغيير')
+  })
+})

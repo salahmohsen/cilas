@@ -324,6 +324,15 @@
   outline: none;
 }
 
+/* A page marked `data-portal-bleed` fills the surface and scrolls inside itself. */
+.main:has([data-portal-bleed]) {
+  padding: 0;
+}
+
+.main:has([data-portal-bleed]) > .content {
+  max-inline-size: none;
+}
+
 .sidebar {
   display: flex;
   flex: 1 1 auto;

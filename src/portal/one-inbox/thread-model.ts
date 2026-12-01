@@ -5,6 +5,7 @@
 import type {
   ChangeEvent,
   ChangePart,
+  DecisionOptions,
   InboxRow,
   ItemStatus,
   ItemThread,
@@ -91,25 +92,26 @@ export const threadRow = (thread: ItemThread, viewer: Viewer): ThreadRow => {
     type: thread.type,
     title: thread.title,
     owners: thread.owners.map(({ name }) => name),
+    ...(thread.space ? { space: thread.space } : {}),
     status: statusOf(thread),
+    canDecide: thread.decision.canDecide,
     at: last.at,
     unread: unreadEvents(thread.events, thread.lastReadEventId, viewer).length,
     last,
   }
 }
 
-/** Every open thread waits for an admin. Applicants wait for whoever has their row. */
-export const needsDecision = (row: InboxRow, viewer: Viewer): boolean => {
+/** An open thread the viewer may decide waits for them. So do the applicants in their list. */
+export const needsDecision = (row: InboxRow): boolean => {
   if (row.nature === 'applicants') return true
-  return row.nature === 'thread' && viewer.side === 'admin' && isOpenStatus(row.status)
+  return row.nature === 'thread' && row.canDecide && isOpenStatus(row.status)
 }
 
-const isUnread = (row: InboxRow) => (row.nature === 'thread' ? row.unread > 0 : row.unread)
+export const isUnread = (row: InboxRow) => (row.nature === 'thread' ? row.unread > 0 : row.unread)
 
 /** Each item counts once, for unread activity or a decision it needs. Updates never count. */
-export const badgeCount = (rows: readonly InboxRow[], viewer: Viewer) =>
-  rows.filter((row) => row.nature !== 'update' && (isUnread(row) || needsDecision(row, viewer)))
-    .length
+export const badgeCount = (rows: readonly InboxRow[]) =>
+  rows.filter((row) => row.nature !== 'update' && (isUnread(row) || needsDecision(row))).length
 
 export type InboxView = 'all' | 'open' | 'unread' | 'updates'
 export type TypeFilter = ItemType | 'applicants'
@@ -183,9 +185,12 @@ export const OUTCOME_OF = {
   withdraw: 'withdrawn',
 } as const satisfies Record<Move, string>
 
-/** The decision buttons of an item for this side, the primary one first. */
-export const movesFor = (status: ItemStatus, side: Viewer['side']): Move[] => {
+/** The decision buttons of an item for this viewer, the primary one of a decider first. */
+export const movesFor = (
+  status: ItemStatus,
+  { canDecide, canSend }: Pick<DecisionOptions, 'canDecide' | 'canSend'>,
+): Move[] => {
   if (!isOpenStatus(status)) return []
-  if (side === 'owner') return ['withdraw']
-  return status === 'removal' ? ['remove', 'keep'] : ['approve', 'decline']
+  if (canDecide) return status === 'removal' ? ['remove', 'keep'] : ['approve', 'decline']
+  return canSend ? ['withdraw'] : []
 }

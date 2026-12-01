@@ -92,7 +92,7 @@ type ThreadSeed = {
   /** The tier the site showed before the thread; null when it was not live. */
   liveTier?: PublishTier | null
   requestedTier?: PublishTier
-  space?: string | null
+  space?: { name: string } | null
   events: Draft[]
   /** For each side, how many events they have read. All of them when left out. */
   read?: Partial<Record<Side, number>>
@@ -137,7 +137,10 @@ const fixtureInbox = ({
     { id: 'autumn', title: p('Autumn cycle (sample)', 'دورة الخريف (عينة)') },
   ]
 
+  // The sample admin decides every item; the sample owner sends their own.
   const decisionFor = (seed: ThreadSeed): DecisionOptions => ({
+    canDecide: side === 'admin',
+    canSend: seed.owners.some(({ name }) => name === viewer.name),
     tiers: seed.type === 'publication' ? [] : ['community', 'public'],
     defaultTier:
       seed.type === 'publication'
@@ -272,7 +275,7 @@ const fixtureInbox = ({
     title: 'Materialities of Empire',
     owners: [{ name: 'Lies T. Defever' }],
     liveTier: 'public',
-    space: 'Materialities of Empire',
+    space: { name: 'Materialities of Empire' },
     events: [
       send(person('Lies T. Defever'), 50, 2, [
         {

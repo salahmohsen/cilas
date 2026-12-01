@@ -75,7 +75,43 @@ export interface TimelineProps {
   headingLevel?: 2 | 3 | 4 | 5 | 6
   /** Class for the hover cards, which render outside the feed: a token scope such as `arc-scope`. CILAS addition. */
   cardClassName?: string
+  /** Makes every row a button that reports its event, such as to show it elsewhere. CILAS addition. */
+  onSelect?: (id: string) => void
+  /** The words the feed writes itself, for another language. English when left out. CILAS addition. */
+  labels?: TimelineLabels
   className?: string
+}
+
+/** CILAS addition. */
+export interface TimelineLabels {
+  today: string
+  yesterday: string
+  /** The noun after a day's count. */
+  updates: (count: number) => string
+  /** A number as the language writes it. */
+  digits: (value: number) => string
+  now: string
+  justNow: string
+  minutesShort: (minutes: number) => string
+  minutes: (minutes: number) => string
+  hoursShort: (hours: number) => string
+  hours: (hours: number) => string
+  /** What a screen reader hears when rows arrive. */
+  announce: (text: string) => string
+}
+
+const ENGLISH: TimelineLabels = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  updates: (count) => (count === 1 ? 'update' : 'updates'),
+  digits: String,
+  now: 'Now',
+  justNow: 'just now',
+  minutesShort: (minutes) => `${minutes}m`,
+  minutes: (minutes) => `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`,
+  hoursShort: (hours) => `${hours}h`,
+  hours: (hours) => `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`,
+  announce: (text) => `New update: ${text}`,
 }
 
 type Row = TimelineEvent & { time: number; day: string }
@@ -152,10 +188,18 @@ function RiseText({
 }
 
 /** The day's update count rolls digit by digit in the direction it moved. */
-function RollingCount({ value, reduced }: { value: number; reduced: boolean }) {
+function RollingCount({
+  value,
+  reduced,
+  digits,
+}: {
+  value: number
+  reduced: boolean
+  digits: TimelineLabels['digits']
+}) {
   const [state, setState] = useState({ value, direction: 1 })
   if (state.value !== value) setState({ value, direction: value > state.value ? 1 : -1 })
-  const chars = [...String(value)]
+  const chars = [...digits(value)]
   return (
     <span className={styles.rolling} aria-hidden="true">
       {chars.map((char, index) => (
@@ -178,13 +222,12 @@ function dayKey(time: number, timeZone: string) {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-function relative(time: number, now: number) {
+function relative(time: number, now: number, labels: TimelineLabels) {
   const minutes = Math.max(0, Math.floor((now - time) / 60_000))
-  if (minutes < 1) return { short: 'Now', long: 'just now' }
-  if (minutes < 60)
-    return { short: `${minutes}m`, long: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago` }
+  if (minutes < 1) return { short: labels.now, long: labels.justNow }
+  if (minutes < 60) return { short: labels.minutesShort(minutes), long: labels.minutes(minutes) }
   const hours = Math.floor(minutes / 60)
-  return { short: `${hours}h`, long: `${hours} ${hours === 1 ? 'hour' : 'hours'} ago` }
+  return { short: labels.hoursShort(hours), long: labels.hours(hours) }
 }
 
 /** The actor or subject of a row: foreground text, a link with an href, and a hover card with a card. */
@@ -268,6 +311,7 @@ function TimelineRow({
   timeLabel,
   timeFull,
   cardClassName,
+  onSelect,
 }: {
   row: Row
   last: boolean
@@ -276,6 +320,7 @@ function TimelineRow({
   timeLabel: string
   timeFull: string
   cardClassName?: string
+  onSelect?: (id: string) => void
 }) {
   const clock = useContext(RevealClock)!
   const { reduced } = clock
@@ -299,7 +344,7 @@ function TimelineRow({
     ? { duration: 0 }
     : { ...motionTokens.spring.smooth, visualDuration: 0.34, delay: delay + 0.1 }
   const tone = row.avatar ? undefined : (row.tone ?? 'neutral')
-  const Trigger = row.detail ? 'button' : 'div'
+  const Trigger = row.detail || onSelect ? 'button' : 'div'
 
   return (
     <motion.li
@@ -367,13 +412,16 @@ function TimelineRow({
       >
         <Trigger
           className={styles.trigger}
-          {...(row.detail
+          {...(Trigger === 'button'
             ? {
                 type: 'button' as const,
                 'data-timeline-trigger': '',
-                'aria-expanded': expanded,
-                'aria-controls': expanded ? detailId : undefined,
-                onClick: onToggle,
+                'aria-expanded': row.detail ? expanded : undefined,
+                'aria-controls': row.detail && expanded ? detailId : undefined,
+                onClick: () => {
+                  if (row.detail) onToggle()
+                  onSelect?.(row.id)
+                },
               }
             : {})}
         >
@@ -476,6 +524,8 @@ export function Timeline({
   defaultExpanded = [],
   headingLevel = 3,
   cardClassName,
+  onSelect,
+  labels = ENGLISH,
   className,
 }: TimelineProps) {
   const reduced = useReducedMotionSafe()
@@ -498,7 +548,11 @@ export function Timeline({
       set: new Set(events.map((event) => event.id)),
       fresh: new Set([...known.fresh, ...added.map((event) => event.id)]),
       announcement: added.length
-        ? `New update: ${added.map((event) => [event.actor, event.title, event.subject].filter(Boolean).join(' ')).join('. ')}`
+        ? labels.announce(
+            added
+              .map((event) => [event.actor, event.title, event.subject].filter(Boolean).join(' '))
+              .join('. '),
+          )
         : known.announcement,
     })
   }
@@ -561,12 +615,12 @@ export function Timeline({
       rows,
       label:
         day === today
-          ? 'Today'
+          ? labels.today
           : day === yesterday
-            ? 'Yesterday'
+            ? labels.yesterday
             : heading.format(new Date(rows[0]!.time)),
     }))
-  }, [events, now, timeZone, locale])
+  }, [events, now, timeZone, locale, labels])
   const formats = useMemo(
     () => ({
       clock: new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }),
@@ -659,19 +713,23 @@ export function Timeline({
                   >
                     <span>{group.label}</span>
                     <span className={styles.count} aria-hidden="true">
-                      <RollingCount value={group.rows.length} reduced={reduced} />{' '}
-                      {group.rows.length === 1 ? 'update' : 'updates'}
+                      <RollingCount
+                        value={group.rows.length}
+                        reduced={reduced}
+                        digits={labels.digits}
+                      />{' '}
+                      {labels.updates(group.rows.length)}
                     </span>
                     <span
                       className={styles.srOnly}
-                    >{`, ${group.rows.length} ${group.rows.length === 1 ? 'update' : 'updates'}`}</span>
+                    >{`, ${labels.digits(group.rows.length)} ${labels.updates(group.rows.length)}`}</span>
                   </div>
                   <ol className={styles.list}>
                     <AnimatePresence>
                       {group.rows.map((row, index) => {
-                        const today = group.label === 'Today' && now - row.time < 12 * HOUR
+                        const today = group.label === labels.today && now - row.time < 12 * HOUR
                         const time = today
-                          ? relative(row.time, now)
+                          ? relative(row.time, now, labels)
                           : { short: formats.clock.format(new Date(row.time)), long: '' }
                         return (
                           <TimelineRow
@@ -682,6 +740,7 @@ export function Timeline({
                             onToggle={() => toggle(row.id)}
                             timeLabel={time.short}
                             cardClassName={cardClassName}
+                            onSelect={onSelect}
                             timeFull={
                               today
                                 ? `${time.long}, ${formats.full.format(new Date(row.time))}`

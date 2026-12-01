@@ -1,0 +1,20 @@
+.icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.icon[data-type='article'] {
+  color: var(--series-1);
+}
+
+.icon[data-type='course'] {
+  color: var(--series-2);
+}
+
+.icon[data-type='publication'] {
+  color: var(--series-3);
+}
+
+.icon[data-type='applicants'] {
+  color: var(--series-4);
+}
