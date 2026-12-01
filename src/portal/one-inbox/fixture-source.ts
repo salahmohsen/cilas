@@ -91,6 +91,8 @@ type ThreadSeed = {
   owners: ItemOwner[]
   /** The tier the site showed before the thread; null when it was not live. */
   liveTier?: PublishTier | null
+  /** Live with no tier: a publication has none. */
+  live?: boolean
   requestedTier?: PublishTier
   space?: { name: string } | null
   events: Draft[]
@@ -165,7 +167,7 @@ const fixtureInbox = ({
       collection,
       title: seed.title,
       owners: seed.owners,
-      liveAtStart: Boolean(seed.liveTier),
+      liveAtStart: Boolean(seed.liveTier ?? seed.live),
       liveTierAtStart: seed.liveTier ?? null,
       requestedTier: seed.requestedTier ?? null,
       ...(seed.space === undefined ? {} : { space: seed.space }),
@@ -358,7 +360,7 @@ const fixtureInbox = ({
     type: 'publication',
     title: p('On the Emergence of Pigeon Towers', 'حول نشوء أبراج الحمام'),
     owners: [{ name: karim.name }],
-    liveTier: 'public',
+    live: true,
     events: [
       send(karim, 30, 2, [
         {
@@ -393,7 +395,7 @@ const fixtureInbox = ({
     type: 'publication',
     title: p('Translation as Education', 'الترجمة بصفتها تعليمًا'),
     owners: [{ name: hussein.name }],
-    liveTier: 'public',
+    live: true,
     events: [
       send(hussein, 50, 2, [
         {

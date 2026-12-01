@@ -25,7 +25,9 @@ export type DetailsButton = {
   status: ItemStatus
   ref: Ref<HTMLButtonElement>
   expanded: boolean
-  onOpen: () => void
+  /** With room for the Details column the button shows and hides it; else it opens an overlay. */
+  column: { id: string } | null
+  onPress: () => void
   onIntent: () => void
 }
 
@@ -99,13 +101,17 @@ export function ItemHeader({
             type="button"
             variant="secondary"
             size="sm"
-            className={styles.details}
             data-inbox-status-button
-            aria-haspopup="dialog"
+            aria-haspopup={details.column ? undefined : 'dialog'}
+            aria-controls={details.column?.id}
             aria-expanded={details.expanded}
-            aria-label={t('item.statusButton', { status: t(`status.${details.status}`) })}
+            aria-label={
+              details.column
+                ? t(details.expanded ? 'item.hideDetails' : 'item.showDetails')
+                : t('item.statusButton', { status: t(`status.${details.status}`) })
+            }
             aria-keyshortcuts="I"
-            onClick={details.onOpen}
+            onClick={details.onPress}
             onPointerEnter={details.onIntent}
             onPointerDown={details.onIntent}
             onFocus={details.onIntent}

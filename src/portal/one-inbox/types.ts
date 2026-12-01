@@ -26,6 +26,8 @@ export type StatusEvent = EventBase & {
   kind: 'status'
   status: StatusOutcome
   tier?: PublishTier
+  /** The title of the cycle a course was approved into. */
+  cycle?: string
   note?: string
 }
 

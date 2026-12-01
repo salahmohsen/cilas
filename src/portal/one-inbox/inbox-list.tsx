@@ -1,5 +1,5 @@
 import { CircleCheck, ListFilter } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import type { Ref } from 'react'
 
 import { Alert } from '@/components/arc/alert/alert'
@@ -48,6 +48,7 @@ export function InboxList({
   onRetry: () => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
+  const format = useFormatter()
   const title = useRowTitle()
   const none = flatRows(groups).length === 0
 
@@ -113,7 +114,7 @@ export function InboxList({
             onOpen={onOpen}
             groups={GROUPS.filter((group) => groups[group].length > 0).map((group) => ({
               id: group,
-              heading: `${t(`groups.${group}`)} (${groups[group].length})`,
+              heading: `${t(`groups.${group}`)} (${format.number(groups[group].length, 'digits')})`,
               items: groups[group].map(item),
             }))}
           />

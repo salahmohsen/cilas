@@ -108,7 +108,7 @@ export function ThreadDecision({
       aria-label={t('details.decision')}
       tabIndex={-1}
       data-inbox-focus="decision"
-      data-inbox-decision
+      data-inbox-decision={thread.key}
     >
       <div>
         <StatusBadge status={status} />

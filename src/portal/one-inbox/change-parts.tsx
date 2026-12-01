@@ -20,13 +20,33 @@ const contentProps = (lang: ContentLang | undefined) =>
       ? { lang, dir: 'ltr' as const }
       : { dir: 'auto' as const }
 
-/** Word marks as text nodes. `<ins>` and `<del>` also carry a line, not only a colour. */
+/**
+ * An added or removed run. `<ins>` and `<del>` carry a line, not only a colour, but
+ * most screen readers do not speak them: words for the start and the end do.
+ */
+function Mark({ op, children }: { op: 'add' | 'remove'; children: ReactNode }) {
+  const t = useTranslations('Portal.oneInbox.change')
+  const Tag = op === 'add' ? 'ins' : 'del'
+  return (
+    <Tag>
+      <span className="sr-only">{t(op === 'add' ? 'addedStart' : 'removedStart')} </span>
+      {children}
+      <span className="sr-only"> {t(op === 'add' ? 'addedEnd' : 'removedEnd')} </span>
+    </Tag>
+  )
+}
+
+/** Word marks as text nodes. */
 function Marks({ segments }: { segments: readonly Segment[] }) {
-  return segments.map(({ op, text }, index) => {
-    if (op === 'add') return <ins key={index}>{text}</ins>
-    if (op === 'remove') return <del key={index}>{text}</del>
-    return <span key={index}>{text}</span>
-  })
+  return segments.map(({ op, text }, index) =>
+    op === 'keep' ? (
+      <span key={index}>{text}</span>
+    ) : (
+      <Mark key={index} op={op}>
+        {text}
+      </Mark>
+    ),
+  )
 }
 
 /** A value before and after a save, with the words "changed to" for a screen reader. */
@@ -35,9 +55,9 @@ function BeforeAfter({ from, to }: { from?: string; to?: string }) {
   return (
     <>
       {from && (
-        <del>
+        <Mark op="remove">
           <bdi>{from}</bdi>
-        </del>
+        </Mark>
       )}
       {from && to && (
         <span className={styles.arrow}>
@@ -46,9 +66,9 @@ function BeforeAfter({ from, to }: { from?: string; to?: string }) {
         </span>
       )}
       {to && (
-        <ins>
+        <Mark op="add">
           <bdi>{to}</bdi>
-        </ins>
+        </Mark>
       )}
     </>
   )

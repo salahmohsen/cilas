@@ -15,7 +15,13 @@ import {
 } from './thread-model'
 import type { InboxData, InboxRow, ItemThread, PublishTier, ThreadEvent, Viewer } from './types'
 
-export type PendingDecision = { move: Move; tier?: PublishTier; endsAt: number }
+export type PendingDecision = {
+  move: Move
+  tier?: PublishTier
+  /** The title of the chosen cycle, for a course. */
+  cycle?: string
+  endsAt: number
+}
 
 export type DecisionChoice = { tier?: PublishTier; cycle?: string; cycleMissing?: boolean }
 
@@ -194,6 +200,7 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
           kind: 'status',
           status: OUTCOME_OF[decided.move],
           ...(decided.tier ? { tier: decided.tier } : {}),
+          ...(decided.cycle ? { cycle: decided.cycle } : {}),
         }),
       )
     }

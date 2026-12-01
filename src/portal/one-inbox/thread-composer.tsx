@@ -52,6 +52,8 @@ export function ThreadComposer({
           aria-keyshortcuts="Control+Enter Meta+Enter"
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
+            // An input method uses Enter to finish a word: that is not a send.
+            if (event.nativeEvent.isComposing) return
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
             event.preventDefault()
             event.currentTarget.form?.requestSubmit()

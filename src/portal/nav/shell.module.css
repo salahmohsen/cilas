@@ -402,6 +402,8 @@
   flex-direction: column;
   min-block-size: 0;
   padding: 0;
+  /* The undo bar sits over the page's end, so the page ends above it. */
+  padding-block-end: var(--pending-bar-block-size, 0px);
   overflow: clip;
 }
 

@@ -73,6 +73,10 @@ export function ReviewThread({
       viewportTabIndex={-1}
       scrollLabel={t('threadLabel')}
     >
+      {/* Mounted with no text, so a screen reader hears the words that arrive in it. */}
+      <p className="sr-only" role="status">
+        {announcePending && pending ? label(pending) : ''}
+      </p>
       <ol className={styles.thread} aria-label={t('threadLabel')}>
         {thread.events.map((event) => (
           <Fragment key={event.id}>
@@ -99,9 +103,9 @@ export function ReviewThread({
         {pending && (
           <li className={styles.pendingEvent}>
             <UndoRing endsAt={pending.endsAt} />
-            <span role={announcePending ? 'status' : undefined}>
+            <span>
               {label(pending)}
-              <span aria-hidden={announcePending || undefined}>
+              <span aria-hidden="true">
                 {' · '}
                 <Countdown endsAt={pending.endsAt} />
               </span>

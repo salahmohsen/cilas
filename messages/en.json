@@ -2254,6 +2254,7 @@
         "body": "Nothing is open, and nothing is unread.",
         "showUpdates": "Show updates",
         "noRows": "No rows match these filters.",
+        "noMatchItem": "No item to show. Change the search or the filters.",
         "noRowsBody": "Change the view or the type.",
         "clear": "Clear filters"
       },
@@ -2275,7 +2276,7 @@
         "edits": "Edits sent",
         "discussion": "In discussion",
         "removal": "Removal asked",
-        "published": "Approved and published",
+        "published": "Published",
         "declined": "Declined",
         "removed": "Removed",
         "withdrawn": "Withdrawn"
@@ -2290,6 +2291,7 @@
         "edited": "{self, select, true {<who>{name}</who> edited it in the dashboard} other {<who>{name}</who> edited it in the dashboard}}",
         "removalAsked": "{self, select, true {<who>{name}</who> asked to remove it from the site} other {<who>{name}</who> asked to remove it from the site}}",
         "publishedAs": "{self, select, true {<who>{name}</who> approved and published it as {tier}} other {<who>{name}</who> approved and published it as {tier}}}",
+        "publishedAsCycle": "{self, select, true {<who>{name}</who> approved and published it as {tier} in {cycle}} other {<who>{name}</who> approved and published it as {tier} in {cycle}}}",
         "published": "{self, select, true {<who>{name}</who> approved and published it} other {<who>{name}</who> approved and published it}}",
         "declined": "{self, select, true {<who>{name}</who> declined it} other {<who>{name}</who> declined it}}",
         "removed": "{self, select, true {<who>{name}</who> removed it from the site} other {<who>{name}</who> removed it from the site}}",
@@ -2327,6 +2329,10 @@
           "mixed": "Arabic and English"
         },
         "readFull": "Read the full text",
+        "addedStart": "Added:",
+        "addedEnd": "End of added text.",
+        "removedStart": "Removed:",
+        "removedEnd": "End of removed text.",
         "titleHeading": "Title",
         "detailsHeading": "Details",
         "coverHeading": "Cover",
@@ -2370,7 +2376,9 @@
         "previous": "Previous item",
         "next": "Next item",
         "openDashboard": "Open in dashboard",
-        "statusButton": "{status}, open details"
+        "statusButton": "{status}, open details",
+        "hideDetails": "Hide details",
+        "showDetails": "Show details"
       },
       "details": {
         "title": "Details",

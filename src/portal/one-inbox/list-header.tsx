@@ -28,6 +28,7 @@ export function ListHeader({
 
   const items: DropdownItem[] = SORTS.map((sort) => ({
     label: t(`sort.${sort}`),
+    checked: filter.sort === sort,
     trailing: mark(filter.sort === sort),
     onSelect: () => onFilter({ sort }),
   }))
@@ -45,7 +46,8 @@ export function ListHeader({
             value={filter.query}
             onValueChange={(query) => onFilter({ query })}
             onKeyDown={(event) => {
-              if (event.key !== 'Escape' || filter.query === '') return
+              if (event.key !== 'Escape' || event.nativeEvent.isComposing || filter.query === '')
+                return
               event.preventDefault()
               event.stopPropagation()
               onFilter({ query: '' })

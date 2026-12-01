@@ -1,4 +1,5 @@
 .root {
+  container-type: inline-size;
   --marker: 28px;
   --marker-top: 8px;
   --line-gap: 4px;
@@ -253,5 +254,32 @@ button.trigger:active {
   }
   .scroller[data-scrolls] {
     transition: --timeline-feather var(--duration-instant) var(--ease-standard);
+  }
+}
+/* In a narrow column, such as a sidebar, the time goes under the text instead of taking a column beside it. CILAS addition. */
+@container (width < 22rem) {
+  .day {
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+  .trigger,
+  button.trigger {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+  .text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .time {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    min-width: 0;
+    line-height: var(--leading-body);
+  }
+  .chevron {
+    grid-column: 2;
+    grid-row: 1;
   }
 }

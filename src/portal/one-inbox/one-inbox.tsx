@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
@@ -37,6 +37,7 @@ import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
 import { focusMarked, useFocusAfter } from './use-focus-after'
 import { useInbox } from './use-inbox'
+import { useDetailsColumn } from './use-details-column'
 import { useLayoutMode } from './use-layout-mode'
 import styles from './one-inbox.module.css'
 
@@ -45,6 +46,9 @@ const KeysDialog = preloadable(() => import('./keys-dialog').then((m) => m.KeysD
 
 /** Where a letter is text, or picks an option: no key of the Inbox acts there. */
 const TYPING = 'textarea, input:not([type="radio"]), select, [contenteditable], [role="combobox"]'
+
+/** The selector of the decision region of one item. */
+const decisionSelector = (key: string) => `[data-inbox-decision="${CSS.escape(key)}"]`
 
 /** An overlay that loads on its first use, and then stays mounted so it can leave. */
 const useOverlay = () => {
@@ -84,6 +88,9 @@ export function OneInbox({
   const beforeKeys = useRef<HTMLElement | null>(null)
   const focus = useFocusAfter()
   const detailsOverlay = useOverlay()
+  const [columnShown, toggleColumn] = useDetailsColumn()
+  const columnId = useId()
+  const columnVisible = mode === 'docked' && columnShown
   const keys = useOverlay()
   // Details has its column again, so the overlay has nothing to show.
   if (mode === 'docked' && detailsOverlay.open) detailsOverlay.change(false)
@@ -108,10 +115,20 @@ export function OneInbox({
     all.open.length === 0 &&
     all.closed.length === 0 &&
     !state.rows.some(isUnread)
-  const row = state.rows.find((candidate) => candidate.key === selected)
+  // No row matches: the item that was open stays out of sight, so the page does not claim it is shown.
+  const row =
+    order.length === 0 ? undefined : state.rows.find((candidate) => candidate.key === selected)
   const thread = row?.nature === 'thread' ? state.threads[row.key] : undefined
   const at = order.findIndex((candidate) => candidate.key === selected)
   const itemShown = mode !== 'single' || state.pane === 'item'
+
+  // The first item is on screen at load in a layout with room for it, so it counts as read.
+  const unseenOnScreen = Boolean(
+    row && mode !== 'single' && isUnread(row) && state.keptUnread !== row.key,
+  )
+  useEffect(() => {
+    if (unseenOnScreen && selected) dispatch({ type: 'select', key: selected, seen: true })
+  }, [unseenOnScreen, selected, dispatch])
 
   const open = (key: string) => {
     dispatch({ type: 'open', key })
@@ -150,23 +167,33 @@ export function OneInbox({
     })
   }
 
+  /** The Details button and the I key: the column where it has room, else the overlay. */
+  const pressDetails = () => (mode === 'docked' ? toggleColumn() : detailsOverlay.show())
+
   const startDecision = (item: ItemThread, move: Move) => {
     const choice = state.choices[item.key]
     if (move === 'approve' && item.decision.cycles && !choice?.cycle) {
       dispatch({ type: 'choose', key: item.key, choice: { cycleMissing: true } })
       focus.afterRender(() =>
-        document.querySelector<HTMLElement>('[data-inbox-decision] [aria-invalid="true"]')?.focus(),
+        document
+          .querySelector<HTMLElement>(`${decisionSelector(item.key)} [aria-invalid="true"]`)
+          ?.focus(),
       )
       return
     }
     const tier =
       move === 'approve' ? (choice?.tier ?? item.decision.defaultTier ?? undefined) : undefined
+    const cycle =
+      move === 'approve'
+        ? item.decision.cycles?.find(({ id }) => id === choice?.cycle)?.title
+        : undefined
     // The text in the message box is not part of a decision: it stays where it is.
-    decide(item.key, { move, ...(tier ? { tier } : {}) }, () => {
-      if (document.activeElement?.closest('[data-inbox-decision]'))
+    decide(item.key, { move, ...(tier ? { tier } : {}), ...(cycle ? { cycle } : {}) }, () => {
+      // Focus moves only if it is inside this item's own decision: the reader may be on another item now.
+      if (document.activeElement?.closest(decisionSelector(item.key)))
         focus.afterRender(focusMarked('decision'))
     })
-    if (mode === 'docked') return focus.afterRender(focusMarked('undo'))
+    if (columnVisible) return focus.afterRender(focusMarked('undo'))
     // The pending line lands in the thread, which the overlay covers.
     focusInPage(focusMarked('title'))
   }
@@ -184,9 +211,10 @@ export function OneInbox({
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const typing = target.closest(TYPING)
     if (typing) {
-      if (event.key === 'Escape' && typing.matches('textarea')) {
+      // An input method uses Escape to cancel a word: that is not a way out of the box.
+      if (event.key === 'Escape' && typing.matches('textarea') && !event.nativeEvent.isComposing) {
         event.preventDefault()
-        focusMarked('title')()
+        back()
       }
       return
     }
@@ -210,12 +238,11 @@ export function OneInbox({
           focus.afterRender(focusMarked('composer'))
         }),
       i:
-        thread && mode !== 'docked'
-          ? () => {
-              dispatch({ type: 'open', key: thread.key })
-              detailsOverlay.show()
-            }
-          : undefined,
+        thread &&
+        (() => {
+          dispatch({ type: 'open', key: thread.key })
+          pressDetails()
+        }),
       u: () => {
         const latest = Object.keys(state.pending).at(-1)
         if (latest) undoDecision(latest, 'thread')
@@ -240,7 +267,7 @@ export function OneInbox({
       onDecide={(move) => startDecision(item, move)}
       onSendVersion={() => {
         dispatch({ type: 'sendVersion', key: item.key, at: new Date().toISOString() })
-        if (mode === 'docked') return focus.afterRender(focusMarked('decision'))
+        if (columnVisible) return focus.afterRender(focusMarked('decision'))
         focusInPage(focusMarked('title'))
       }}
       onUndo={() => undoDecision(item.key, 'details')}
@@ -277,7 +304,11 @@ export function OneInbox({
           <UpdatePane
             row={row}
             keptUnread={state.keptUnread === row.key}
-            onMarkUnread={() => dispatch({ type: 'markUnread', key: row.key })}
+            onMarkUnread={() => {
+              dispatch({ type: 'markUnread', key: row.key })
+              // The button leaves the page, so focus goes to the title.
+              focus.afterRender(focusMarked('title'))
+            }}
           />
         </>
       )
@@ -302,8 +333,9 @@ export function OneInbox({
           details={{
             status: row.status,
             ref: statusButton,
-            expanded: detailsOverlay.open,
-            onOpen: detailsOverlay.show,
+            expanded: mode === 'docked' ? columnShown : detailsOverlay.open,
+            column: mode === 'docked' ? { id: columnId } : null,
+            onPress: pressDetails,
             onIntent: DetailsOverlay.preload,
           }}
           {...nav}
@@ -326,7 +358,7 @@ export function OneInbox({
           text={text}
           newLineId={state.newLines[thread.key] ?? null}
           pending={state.pending[thread.key]}
-          announcePending={mode !== 'docked'}
+          announcePending={!columnVisible}
           expanded={state.expanded}
           onExpand={(eventId, isOpen) => dispatch({ type: 'expand', eventId, open: isOpen })}
           onUndo={() => undoDecision(thread.key, 'thread')}
@@ -359,6 +391,7 @@ export function OneInbox({
         className={styles.layout}
         data-pane={state.pane}
         data-empty={allDone || undefined}
+        data-details={mode === 'docked' && !columnShown ? 'hidden' : undefined}
         onKeyDownCapture={onKeys}
         onFocus={KeysDialog.preload}
       >
@@ -393,11 +426,18 @@ export function OneInbox({
             aria-label={t('itemLabel')}
             data-plain={thread ? undefined : ''}
           >
-            {itemShown && item()}
+            {itemShown &&
+              (item() ??
+                (order.length === 0 && <p className={styles.noMatch}>{t('empty.noMatchItem')}</p>))}
           </section>
         )}
         {!allDone && thread && mode === 'docked' && (
-          <aside className={styles.detailsColumn} aria-label={t('details.title')}>
+          <aside
+            id={columnId}
+            className={styles.detailsColumn}
+            aria-label={t('details.title')}
+            hidden={!columnShown}
+          >
             <ScrollArea
               className={styles.fill}
               fade={0}

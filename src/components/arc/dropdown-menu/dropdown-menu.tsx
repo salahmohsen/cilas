@@ -19,6 +19,8 @@ export interface DropdownItem {
   icon?: ReactNode
   destructive?: boolean
   separatorBefore?: boolean
+  /** Makes the row a choice of a group: a screen reader hears whether it is the current one. */
+  checked?: boolean
   /** A mark at the end of the row, such as an arrow on a row that leaves the page. */
   trailing?: ReactNode
   /** The element the row renders as, such as a link. The row's content becomes its children. */
@@ -80,6 +82,7 @@ function Row({ item, index }: { item: DropdownItem; index: number }) {
     'data-tone': item.destructive ? 'danger' : undefined,
     style: { '--i': index } as CSSProperties,
     disabled: item.disabled,
+    ...(item.checked === undefined ? {} : { role: 'menuitemradio', 'aria-checked': item.checked }),
     onSelect: item.onSelect,
     onFocus: item.onPreload,
     onPointerEnter: item.onPreload,

@@ -8,10 +8,13 @@ import type { ChangePart } from './types'
 const show = (parts: ChangePart[], locale: 'en' | 'ar' = 'en') =>
   renderWithIntl(<ChangeParts parts={parts} readHref="/spaces/articles/1" />, { locale })
 
-const inserted = (root: ParentNode) =>
-  [...root.querySelectorAll('ins')].map((node) => node.textContent)
-const deleted = (root: ParentNode) =>
-  [...root.querySelectorAll('del')].map((node) => node.textContent)
+const seen = (node: Element) =>
+  [...node.childNodes]
+    .filter((child) => !(child instanceof Element && child.classList.contains('sr-only')))
+    .map((child) => child.textContent)
+    .join('')
+const inserted = (root: ParentNode) => [...root.querySelectorAll('ins')].map(seen)
+const deleted = (root: ParentNode) => [...root.querySelectorAll('del')].map(seen)
 
 describe('the view of each change', () => {
   it('a submission shows the start of the text and the way to all of it', () => {
@@ -205,5 +208,36 @@ describe('the view of each change', () => {
   it('writes its words in Arabic on an Arabic page', () => {
     show([{ op: 'title', lang: 'en', from: 'Old', to: 'New' }], 'ar')
     expect(screen.getByText('العنوان')).toBeInTheDocument()
+  })
+})
+
+describe('the words for a screen reader', () => {
+  it('an added and a removed run each say where they start and end, in every language', () => {
+    const parts: ChangePart[] = [
+      {
+        op: 'text',
+        field: 'body',
+        paragraph: 1,
+        lang: 'en',
+        segments: [
+          { op: 'remove', text: 'rarely' },
+          { op: 'add', text: 'never' },
+        ],
+      },
+    ]
+    const { container, unmount } = show(parts)
+    const words = (tag: string) => container.querySelector(tag)!.textContent
+    expect(words('del')).toBe('Removed: rarely End of removed text. ')
+    expect(words('ins')).toBe('Added: never End of added text. ')
+    unmount()
+    const arabic = show(parts, 'ar')
+    expect(arabic.container.querySelector('ins')!.textContent).toMatch(/^مُضاف: never .+ $/)
+    expect(arabic.container.querySelector('del')!.textContent).toMatch(/^محذوف: rarely .+ $/)
+  })
+
+  it('a title change says it as well, so the old and new words do not join', () => {
+    const { container } = show([{ op: 'title', lang: 'en', from: 'Old', to: 'New' }])
+    expect(container.querySelector('del')).toHaveTextContent('Removed: Old')
+    expect(container.querySelector('ins')).toHaveTextContent('Added: New')
   })
 })

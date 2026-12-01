@@ -57,6 +57,12 @@ export function useEventText(viewer: Viewer, now: string) {
     const values = { self: String(isSelf(event.actor)), name: name(event.actor) }
     if (event.kind === 'status') {
       if (event.status !== 'published') return { key: `verb.${event.status}` as const, values }
+      if (event.tier && event.cycle) {
+        return {
+          key: 'verb.publishedAsCycle' as const,
+          values: { ...values, tier: t(`tier.${event.tier}`), cycle: event.cycle },
+        }
+      }
       return event.tier
         ? {
             key: 'verb.publishedAs' as const,

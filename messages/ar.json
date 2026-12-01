@@ -2254,6 +2254,7 @@
         "body": "لا شيء مفتوح، ولا شيء غير مقروء.",
         "showUpdates": "اعرض التحديثات",
         "noRows": "لا صفوف تطابق هذه المرشحات.",
+        "noMatchItem": "لا عنصر للعرض. غيّر البحث أو المرشحات.",
         "noRowsBody": "غيّر العرض أو النوع.",
         "clear": "امسح المرشحات"
       },
@@ -2275,7 +2276,7 @@
         "edits": "أُرسلت تعديلات",
         "discussion": "قيد النقاش",
         "removal": "طُلب الحذف",
-        "published": "تمت الموافقة والنشر",
+        "published": "تم النشر",
         "declined": "مرفوض",
         "removed": "محذوف",
         "withdrawn": "مسحوب"
@@ -2290,6 +2291,7 @@
         "edited": "{self, select, true {<who>أنت</who> عدّلته في لوحة التحكم} other {<who>{name}</who> عدّله في لوحة التحكم}}",
         "removalAsked": "{self, select, true {<who>أنت</who> طلبت حذفه من الموقع} other {<who>{name}</who> طلب حذفه من الموقع}}",
         "publishedAs": "{self, select, true {<who>أنت</who> وافقت ونشرته كـ{tier}} other {<who>{name}</who> وافق ونشره كـ{tier}}}",
+        "publishedAsCycle": "{self, select, true {<who>أنت</who> وافقت ونشرته كـ{tier} في {cycle}} other {<who>{name}</who> وافق ونشره كـ{tier} في {cycle}}}",
         "published": "{self, select, true {<who>أنت</who> وافقت ونشرته} other {<who>{name}</who> وافق ونشره}}",
         "declined": "{self, select, true {<who>أنت</who> رفضته} other {<who>{name}</who> رفضه}}",
         "removed": "{self, select, true {<who>أنت</who> حذفته من الموقع} other {<who>{name}</who> حذفه من الموقع}}",
@@ -2327,6 +2329,10 @@
           "mixed": "العربية والإنجليزية"
         },
         "readFull": "اقرأ النص كاملًا",
+        "addedStart": "مُضاف:",
+        "addedEnd": "نهاية المُضاف.",
+        "removedStart": "محذوف:",
+        "removedEnd": "نهاية المحذوف.",
         "titleHeading": "العنوان",
         "detailsHeading": "التفاصيل",
         "coverHeading": "الغلاف",
@@ -2370,7 +2376,9 @@
         "previous": "العنصر السابق",
         "next": "العنصر التالي",
         "openDashboard": "افتح في لوحة التحكم",
-        "statusButton": "{status}، افتح التفاصيل"
+        "statusButton": "{status}، افتح التفاصيل",
+        "hideDetails": "أخفِ التفاصيل",
+        "showDetails": "اعرض التفاصيل"
       },
       "details": {
         "title": "التفاصيل",

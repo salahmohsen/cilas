@@ -8,6 +8,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  window.localStorage.clear()
 })
 
 const settle = async (ms = 0) => {
@@ -105,11 +106,11 @@ describe('the list', () => {
     expect(waiting).toHaveTextContent('in 5 s')
   })
 
-  it('says that this is a preview, with no count line and no visible title', async () => {
+  it('says that this is a preview, with the title at the start and no count line', async () => {
     await renderInbox()
     expect(screen.getByText(/^Preview with sample data\. Nothing is saved\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toHaveClass('sr-only')
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).not.toHaveClass('sr-only')
     expect(screen.queryByText(/\d+ open · \d+ unread/)).toBeNull()
   })
 
@@ -363,7 +364,7 @@ describe('decisions', () => {
     expect(events().at(-1)).toHaveTextContent('Publishing as Community')
     await settle(1100)
     expect(events().at(-1)).toHaveTextContent('You approved and published it as Community')
-    expect(decision()).toHaveTextContent('Approved and published')
+    expect(decision()).toHaveTextContent('Published')
     expect(decision()).toHaveFocus()
     const closed = within(list()).getByRole('group', { name: /Closed this week/ })
     expect(closed).toHaveTextContent('Walking through History')
@@ -504,7 +505,7 @@ describe('keys', () => {
     expect(box()).toHaveFocus()
     expect(screen.queryByRole('dialog')).toBeNull()
     await key('Escape')
-    expect(heading()).toHaveFocus()
+    expect(within(list()).getByRole('option', { selected: true })).toHaveFocus()
   })
 
   it('no letter is a key outside the list and the item, or with a modifier', async () => {
@@ -528,5 +529,145 @@ describe('in Arabic', () => {
     await settle()
     expect(screen.getByRole('button', { name: 'وافق وانشر' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'النسخ والتعديلات' })).toHaveTextContent('تغيير')
+  })
+})
+
+describe('focus and state after a change', () => {
+  it('Mark as unread keeps focus on the title of the update', async () => {
+    await renderInbox()
+    await openRow('New comment in CILAS community')
+    await press('Mark as unread')
+    expect(screen.queryByRole('button', { name: 'Mark as unread' })).toBeNull()
+    expect(heading()).toHaveFocus()
+  })
+
+  it('a landing decision leaves focus alone when the reader has moved to another item', async () => {
+    vi.useRealTimers()
+    vi.useFakeTimers()
+    await renderInbox()
+    await openRow('Walking through History')
+    await press('Approve and publish')
+    await openRow('Materialities of Empire')
+    const radio = screen.getByRole('radio', { name: 'Public' })
+    radio.focus()
+    await settle(6000)
+    expect(radio).toHaveFocus()
+  })
+
+  it('Ctrl+Enter during composition is not a send, and Escape during composition stays in the box', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    fireEvent.change(box(), { target: { value: 'An unfinished word' } })
+    box().focus()
+    const before = events().length
+    fireEvent.keyDown(box(), { key: 'Enter', ctrlKey: true, isComposing: true })
+    fireEvent.keyDown(box(), { key: 'Escape', isComposing: true })
+    await settle()
+    expect(events()).toHaveLength(before)
+    expect(box()).toHaveValue('An unfinished word')
+    expect(box()).toHaveFocus()
+  })
+
+  it('Escape during composition does not clear the search', async () => {
+    await renderInbox()
+    const search = screen.getByRole('searchbox', { name: 'Search the inbox' })
+    fireEvent.change(search, { target: { value: 'pigeon' } })
+    fireEvent.keyDown(search, { key: 'Escape', isComposing: true })
+    await settle()
+    expect(search).toHaveValue('pigeon')
+  })
+
+  it('a search with no match closes the item and says why', async () => {
+    await renderInbox()
+    expect(document.querySelector('[data-inbox-focus="title"]')).not.toBeNull()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the inbox' }), {
+      target: { value: 'nothing like this' },
+    })
+    await settle()
+    expect(document.querySelector('[data-inbox-focus="title"]')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: /^Message to / })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
+    expect(screen.getByText('No item to show. Change the search or the filters.')).toBeVisible()
+  })
+
+  it('shows the first item as read when the layout has room for it', async () => {
+    await renderInbox()
+    expect(within(list()).getByRole('option', { selected: true })).not.toHaveTextContent('Unread')
+  })
+
+  it('keeps an empty status region in the thread, ready for the words of a decision', async () => {
+    await renderInbox()
+    const itemColumn = screen.getByRole('region', { name: 'Open item' })
+    const statuses = within(itemColumn).getAllByRole('status')
+    expect(statuses.some((node) => node.textContent === '')).toBe(true)
+  })
+})
+
+describe('what a decision writes', () => {
+  it('Keep says that it kept the item, and the status is Published, not Approved', async () => {
+    vi.useRealTimers()
+    vi.useFakeTimers()
+    await renderInbox()
+    await openRow("Dude Where's My Car")
+    await press('Keep it published')
+    await settle(6000)
+    expect(events().at(-1)).toHaveTextContent('You kept it published')
+    expect(decision()).toHaveTextContent('Published')
+    expect(decision()).not.toHaveTextContent('Approved and published')
+  })
+
+  it('a publication has no tier to show in Details', async () => {
+    await renderInbox()
+    await openRow('On the Emergence of Pigeon Towers')
+    expect(screen.queryByText(/Live now/)).toBeNull()
+    expect(within(decision()).queryByRole('radio')).toBeNull()
+  })
+})
+
+describe('in Arabic, digits', () => {
+  it('writes the number of each group in the digits of the page', async () => {
+    await renderInbox({ locale: 'ar' })
+    const arabicList = screen.getByRole('listbox')
+    const groups = within(arabicList).getAllByRole('group')
+    expect(groups.length).toBeGreaterThan(0)
+    for (const group of groups) {
+      expect(group.firstElementChild).toHaveTextContent(/\([٠-٩]+\)$/)
+    }
+  })
+})
+
+describe('the Details button where the column has room', () => {
+  const toggle = () => screen.getByRole('button', { name: /^(Hide|Show) details$/ })
+  const column = () => document.getElementById(toggle().getAttribute('aria-controls')!)!
+
+  it('hides and shows the column, and says which it will do', async () => {
+    window.localStorage.removeItem('portal.inbox.details-column')
+    await renderInbox()
+    expect(toggle()).toHaveAccessibleName('Hide details')
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle()).toHaveAttribute('aria-controls', column().id)
+    expect(toggle()).not.toHaveAttribute('aria-haspopup')
+    await press('Hide details')
+    expect(column()).not.toBeVisible()
+    expect(toggle()).toHaveAccessibleName('Show details')
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+    expect(window.localStorage.getItem('portal.inbox.details-column')).toBe('hidden')
+    await press('Show details')
+    expect(column()).toBeVisible()
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('does the same from the I key, and remembers the choice for the next visit', async () => {
+    window.localStorage.removeItem('portal.inbox.details-column')
+    const first = await renderInbox()
+    await openRow('Walking through History')
+    await key('i')
+    expect(column()).not.toBeVisible()
+    first.unmount()
+    await renderInbox()
+    await settle()
+    expect(column()).not.toBeVisible()
+    await key('i', heading())
+    expect(column()).toBeVisible()
   })
 })

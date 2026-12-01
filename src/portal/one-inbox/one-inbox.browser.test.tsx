@@ -9,10 +9,13 @@ import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
 import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
+import { renderWithIntl } from '../../../testing/intl.test-utils'
+import { ChangeParts } from './change-parts'
 import { renderInbox } from './one-inbox.test-utils'
 
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('dir')
 })
@@ -67,6 +70,7 @@ describe('the layout follows the room of the Inbox', () => {
     expect(first!.right).toBeLessThanOrEqual(second!.left + 1)
     expect(second!.right).toBeLessThanOrEqual(third!.left + 1)
     expect(screen.queryByRole('button', { name: /, open details$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hide details' })).toBeVisible()
   })
 
   it('with 720 to 999 px keeps the list and the thread, and Details opens as a drawer', async () => {
@@ -171,6 +175,59 @@ describe('the layout follows the room of the Inbox', () => {
   })
 })
 
+describe('the Details button', () => {
+  const toggle = () => screen.getByRole('button', { name: /^(Hide|Show) details$/ })
+  const details = () => document.getElementById(toggle().getAttribute('aria-controls')!)!
+
+  it('at 1440 hides and shows the column, and the page makes use of the room', async () => {
+    window.localStorage.removeItem('portal.inbox.details-column')
+    await show('docked')
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+    const narrow = box(column('Open item')).width
+    await userEvent.click(toggle())
+    await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'false'))
+    expect(details()).not.toBeVisible()
+    expect(box(column('Open item')).width).toBeGreaterThan(narrow)
+    await userEvent.click(toggle())
+    await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'true'))
+    expect(details()).toBeVisible()
+    expect(box(column('Open item')).width).toBeCloseTo(narrow, 0)
+  })
+
+  it('at 1440 the I key does the same', async () => {
+    window.localStorage.removeItem('portal.inbox.details-column')
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    await userEvent.keyboard('i')
+    await waitFor(() => expect(details()).not.toBeVisible())
+    await userEvent.keyboard('i')
+    await waitFor(() => expect(details()).toBeVisible())
+  })
+
+  it('at 390 opens the sheet, and focus comes back to the button on close', async () => {
+    await show('single')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(statusButton()).toHaveAttribute('aria-haspopup', 'dialog')
+    const sheet = await openOverlay()
+    expect(sheet).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await closed(overlay)
+    await waitFor(() => expect(statusButton()).toHaveFocus())
+  })
+
+  it('at 390 the I key opens the sheet', async () => {
+    await show('single')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    await userEvent.keyboard('i')
+    expect(
+      await screen.findByRole('dialog', { name: 'Details' }, { timeout: 15_000 }),
+    ).toBeVisible()
+  })
+})
+
 describe('the list row', () => {
   const lines = (name: RegExp) => {
     const entry = option(name)
@@ -222,10 +279,15 @@ describe('the list header', () => {
     const menu = await openSort(/^Newest/)
     expect(
       within(menu)
-        .getAllByRole('menuitem')
+        .getAllByRole('menuitemradio')
         .map((item) => item.textContent),
     ).toEqual(['Newest', 'Oldest', 'Needs you first'])
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Oldest' }))
+    expect(
+      within(menu)
+        .getAllByRole('menuitemradio', { checked: true })
+        .map((item) => item.textContent),
+    ).toEqual(['Newest'])
+    await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'Oldest' }))
     await waitFor(() => expect(titles()).not.toEqual(newest))
     expect(titles()[0]).not.toBe(newest[0])
     expect(titles().toSorted()).toEqual(newest.toSorted())
@@ -237,9 +299,13 @@ describe('the list header', () => {
     const header = document.querySelector<HTMLElement>('header[class*="head"]')!
     const row = box(header)
     expect(row.height).toBeCloseTo(52, 0)
+    const title = box(screen.getByRole('heading', { level: 1, name: 'Inbox' }))
     const types = box(screen.getByRole('group', { name: 'Type' }))
     const keys = box(screen.getByRole('button', { name: 'Keys' }))
-    expect(types.left - row.left).toBeCloseTo(20, 0)
+    expect(title.left - row.left).toBeCloseTo(20, 0)
+    expect(title.height).toBeLessThan(30)
+    expect(types.left).toBeGreaterThanOrEqual(title.right)
+    expect(Math.abs(title.top + title.height / 2 - (types.top + types.height / 2))).toBeLessThan(2)
     expect(row.right - keys.right).toBeCloseTo(12, 0)
     expect(Math.abs(types.top + types.height / 2 - (keys.top + keys.height / 2))).toBeLessThan(2)
     await userEvent.click(screen.getByRole('button', { name: /^Publication/ }))
@@ -665,5 +731,125 @@ describe('axe', () => {
     paint('light')
     await show('docked', { scenario })
     expect(await violations()).toEqual([])
+  })
+})
+
+describe('on a phone', () => {
+  const MIN_TOUCH = 44
+  const high = (element: Element) => box(element).height
+  const wide = (element: Element) => box(element).width
+
+  it('keeps one h1 in the thread view, as on the list', async () => {
+    await show('single')
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
+  })
+
+  it('lets the composer card fill the pane at 1440, inset by 16 px at each side', async () => {
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+    const pane = box(column('Open item'))
+    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
+    expect(card.left - pane.left).toBeCloseTo(16, 0)
+    expect(pane.right - card.right).toBeCloseTo(16, 0)
+    expect(card.width).toBeCloseTo(pane.width - 32, 0)
+  })
+
+  it('makes every button of the thread a 44 px touch target', async () => {
+    await show('single')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    const targets = [
+      screen.getByRole('button', { name: 'Back to the list' }),
+      screen.getByRole('button', { name: 'Previous item' }),
+      screen.getByRole('button', { name: 'Next item' }),
+      statusButton(),
+      screen.getByRole('link', { name: 'Open in dashboard' }),
+      screen.getByRole('button', { name: 'Send' }),
+      screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
+    ]
+    for (const target of targets) {
+      expect(high(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
+      expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
+    }
+  })
+
+  it('shows no key hint beside Send on a phone, and shows it where a keyboard is likely', async () => {
+    const hint = () =>
+      screen.getByRole('textbox').closest('form')!.querySelector<HTMLElement>('[class*="hint"]')!
+    await show('single')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(getComputedStyle(hint()).display).toBe('none')
+    cleanup()
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+    expect(getComputedStyle(hint()).display).not.toBe('none')
+  })
+
+  it('points the arrow between two covers down when they stack, in both directions', async () => {
+    for (const locale of ['en', 'ar'] as const) {
+      document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+      const { container, unmount } = renderWithIntl(
+        <div
+          dir={document.documentElement.dir}
+          style={{ container: 'one-inbox / inline-size', inlineSize: 390 }}
+        >
+          <ChangeParts
+            parts={[
+              {
+                op: 'cover',
+                from: { src: '/assets/images/cilas-classroom.jpg', alt: 'Old' },
+                to: null,
+              },
+            ]}
+            readHref={null}
+          />
+        </div>,
+        { locale },
+      )
+      const arrow = container.querySelector<HTMLElement>('[class*="covers"] > [class*="arrow"]')!
+      expect(getComputedStyle(arrow).transform, locale).not.toBe('none')
+      expect(getComputedStyle(arrow.firstElementChild!).transform, locale).toBe('none')
+      unmount()
+    }
+  })
+})
+
+describe('the undo bar over the page', () => {
+  it('never covers the composer: the page ends above it, at any width', async () => {
+    const BAR = 64
+    for (const width of [1280, 390]) {
+      await page.viewport(width, 800)
+      const view = await renderInbox({
+        frame: (inbox) => (
+          <div className={shell.shell} data-portal-shell data-page="spaces">
+            <div />
+            <main
+              className={shell.main}
+              style={{ '--pending-bar-block-size': `${BAR}px` } as never}
+            >
+              <div id="main" className={shell.content}>
+                {inbox}
+              </div>
+            </main>
+            <nav className={shell.bar} aria-label="Portal bar">
+              <ul className={shell.barList} />
+            </nav>
+          </div>
+        ),
+      })
+      await waitFor(() => expect(layoutOf()).not.toBe(''))
+      await userEvent.click(option(WALKING))
+      await waitFor(() => expect(screen.getByRole('textbox')).toBeVisible())
+      const composer = screen.getByRole('textbox').closest('form')!
+      expect(box(composer).bottom, `width ${width}`).toBeLessThanOrEqual(800 - BAR)
+      view.unmount()
+    }
   })
 })

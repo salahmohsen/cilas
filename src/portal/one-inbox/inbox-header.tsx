@@ -11,7 +11,7 @@ import styles from './one-inbox.module.css'
 /**
  * The page header, one row as in Arc: the types, as chips with their counts, then
  * the Keys button. A type with no item shows no chip, unless it is the one on.
- * The page has no visible title; its name is for the screen reader.
+ * The page title opens the row, then the types, then the preview badge and the Keys button.
  */
 export function InboxHeader({
   type,
@@ -30,7 +30,7 @@ export function InboxHeader({
   const shown = TYPE_FILTERS.filter((candidate) => counts[candidate] > 0 || candidate === type)
   return (
     <header className={styles.head}>
-      <h1 className="sr-only">{t('title')}</h1>
+      <h1 className={styles.title}>{t('title')}</h1>
       <p className="sr-only">{t('preview')}</p>
       <ChipGroup
         className={styles.types}
