@@ -25,6 +25,13 @@ globalThis.IntersectionObserver ??= class implements IntersectionObserver {
   }
 }
 
+// jsdom has no layout and no ResizeObserver, which the Arc menu uses: nothing changes size.
+globalThis.ResizeObserver ??= class implements ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 /** The whole Inbox on its sample data, as the preview route renders it. */
 export const renderInbox = async ({
   locale = 'en',
@@ -32,7 +39,13 @@ export const renderInbox = async ({
   scenario = 'normal',
   width,
   undoMs = 5000,
-  frame = (inbox) => <main style={{ inlineSize: width }}>{inbox}</main>,
+  frame = (inbox) => (
+    <main
+      style={{ display: 'flex', flexDirection: 'column', blockSize: '100dvh', inlineSize: width }}
+    >
+      {inbox}
+    </main>
+  ),
 }: {
   locale?: Locale
   side?: Side

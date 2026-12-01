@@ -7,11 +7,11 @@ import {
   groupRows,
   lastVersion,
   newLineEventId,
+  NO_FILTER,
   OUTCOME_OF,
   threadRow,
-  type InboxView,
+  type ListFilter,
   type Move,
-  type TypeFilter,
 } from './thread-model'
 import type { InboxData, InboxRow, ItemThread, PublishTier, ThreadEvent, Viewer } from './types'
 
@@ -28,8 +28,7 @@ export type InboxState = {
   selected: string | null
   /** With room for one pane: the list, or the selected item. */
   pane: 'list' | 'item'
-  view: InboxView
-  type: TypeFilter | null
+  filter: ListFilter
   /** Where each opened thread draws its New line. It stays until another item is opened. */
   newLines: Record<string, string | null>
   drafts: Record<string, string>
@@ -46,8 +45,8 @@ export type InboxAction =
   | { type: 'select'; key: string; seen: boolean }
   | { type: 'open'; key: string }
   | { type: 'back' }
-  | { type: 'view'; view: InboxView }
-  | { type: 'kind'; kind: TypeFilter | null }
+  | { type: 'filter'; filter: Partial<ListFilter> }
+  | { type: 'clearFilter' }
   | { type: 'markUnread'; key: string }
   | { type: 'draft'; key: string; text: string }
   | { type: 'sendMessage'; key: string; at: string }
@@ -125,14 +124,10 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
       return { ...select(state, action.key, true), pane: 'item' }
     case 'back':
       return { ...state, pane: 'list' }
-    case 'view':
-      return { ...state, view: action.view, type: action.view === 'updates' ? null : state.type }
-    case 'kind':
-      return {
-        ...state,
-        type: action.kind,
-        view: action.kind && state.view === 'updates' ? 'all' : state.view,
-      }
+    case 'filter':
+      return { ...state, filter: { ...state.filter, ...action.filter } }
+    case 'clearFilter':
+      return { ...state, filter: { ...NO_FILTER, sort: state.filter.sort } }
     case 'markUnread':
       return {
         ...state,
@@ -214,8 +209,7 @@ export const initialState = (data: InboxData): InboxState => {
     threads: data.threads,
     selected: null,
     pane: 'list',
-    view: 'all',
-    type: null,
+    filter: NO_FILTER,
     newLines: {},
     drafts: {},
     choices: {},
@@ -223,6 +217,6 @@ export const initialState = (data: InboxData): InboxState => {
     pending: {},
     keptUnread: null,
   }
-  const first = flatRows(groupRows(data.rows, 'all', null))[0]
+  const first = flatRows(groupRows(data.rows, NO_FILTER, () => ''))[0]
   return first ? select(state, first.key, false) : state
 }

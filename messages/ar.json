@@ -2212,14 +2212,23 @@
       "badge": "{n, plural, zero {لا عناصر تحتاجك} one {عنصر واحد يحتاجك} two {عنصران يحتاجانك} few {{n, number, digits} عناصر تحتاجك} many {{n, number, digits} عنصرًا يحتاجك} other {{n, number, digits} عنصر يحتاجك}}",
       "keys": "المفاتيح",
       "views": {
-        "label": "اعرض",
+        "label": "العروض",
         "all": "الكل",
-        "open": "مفتوح",
         "unread": "غير مقروء",
-        "updates": "تحديثات"
+        "needs": "يحتاجك"
+      },
+      "search": {
+        "label": "ابحث في الوارد",
+        "placeholder": "بحث",
+        "clear": "امسح البحث"
+      },
+      "sort": {
+        "newest": "الأحدث",
+        "oldest": "الأقدم",
+        "needs": "ما يحتاجك أولًا",
+        "allTypes": "كل الأنواع"
       },
       "types": {
-        "label": "النوع",
         "article": "مقال",
         "course": "مساق",
         "publication": "إصدار",
@@ -2342,15 +2351,16 @@
         }
       },
       "newDivider": "جديد",
-      "noMessages": "لا رسائل بعد. اكتب أول رسالة في الأسفل.",
       "composer": {
         "label": "رسالة إلى {name}",
         "admins": "المشرفين",
-        "send": "أرسل الرسالة",
-        "empty": "اكتب رسالة أولًا."
+        "send": "أرسل",
+        "placeholder": "اكتب رسالة إلى {name}",
+        "first": "اكتب أول رسالة إلى {name}"
       },
       "item": {
         "back": "ارجع إلى القائمة",
+        "position": "{at, number, digits} من {of, number, digits}",
         "previous": "العنصر السابق",
         "next": "العنصر التالي",
         "openDashboard": "افتح في لوحة التحكم",

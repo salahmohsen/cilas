@@ -4,18 +4,26 @@ import { createFixtureSource } from './fixture-source'
 import {
   badgeCount,
   changeEvents,
+  flatRows,
   groupRows,
   lastVersion,
   liveOf,
   movesFor,
   newLineEventId,
+  NO_FILTER,
   startsOpen,
   statusOf,
   threadRow,
   unreadEvents,
 } from './thread-model'
-import type { Actor, ChangeEvent, StatusOutcome, ThreadEvent } from './types'
+import type { Actor, ChangeEvent, InboxRow, StatusOutcome, ThreadEvent } from './types'
 
+const anyText = (row: InboxRow) =>
+  row.nature === 'thread' ? `${row.title} ${row.owners}` : row.key
+const searchOf = (row: InboxRow) =>
+  row.nature === 'thread'
+    ? [row.title, ...row.owners, row.last.kind === 'message' ? row.last.body : ''].join(' ')
+    : row.key
 const owner: Actor = { id: 'owner:o', name: 'Owner', side: 'owner' }
 const admin: Actor = { id: 'admin:a', name: 'Admin', side: 'admin' }
 
@@ -122,7 +130,7 @@ describe('the fixture inbox', () => {
 
   it('counts each open item once for an admin, and no update', async () => {
     const { rows } = await load('admin')
-    const { open, closed } = groupRows(rows, 'all', null)
+    const { open, closed } = groupRows(rows, NO_FILTER, anyText)
     const unreadClosed = closed.filter((row) => row.nature === 'thread' && row.unread > 0)
     expect(badgeCount(rows)).toBe(open.length + unreadClosed.length)
     expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
@@ -182,8 +190,60 @@ describe('the fixture inbox', () => {
   it('has nothing open and nothing unread when it is empty', async () => {
     const { rows } = await load('admin', 'empty')
     expect(badgeCount(rows)).toBe(0)
-    expect(groupRows(rows, 'open', null).open).toEqual([])
-    expect(groupRows(rows, 'unread', null).updates).toEqual([])
+    expect(groupRows(rows, NO_FILTER, anyText).open).toEqual([])
+    expect(groupRows(rows, { ...NO_FILTER, view: 'unread' }, anyText).updates).toEqual([])
+  })
+})
+
+describe('the list under a filter', () => {
+  const load = () =>
+    createFixtureSource({ locale: 'en', now: new Date('2036-03-04T12:00:00.000Z') }).load()
+  const keys = (rows: InboxRow[]) => rows.map((row) => row.key)
+
+  it('finds a row by a word of its title, its owner or its latest event', async () => {
+    const { rows } = await load()
+    const found = (query: string) =>
+      keys(flatRows(groupRows(rows, { ...NO_FILTER, query }, searchOf)))
+    expect(found('pigeon towers')).toHaveLength(1)
+    expect(found('GOESSINGER')).toHaveLength(2)
+    expect(found('core course participants')).toEqual([])
+    expect(found('  ')).toHaveLength(rows.length)
+  })
+
+  it('shows the tabs: unread rows, and what needs a decision', async () => {
+    const { rows, viewer } = await load()
+    const rowsOf = (view: 'all' | 'unread' | 'needs') =>
+      flatRows(groupRows(rows, { ...NO_FILTER, view }, searchOf))
+    expect(
+      rowsOf('unread').every((row) => (row.nature === 'thread' ? row.unread > 0 : row.unread)),
+    ).toBe(true)
+    const needs = rowsOf('needs')
+    expect(needs.length).toBeGreaterThan(0)
+    expect(
+      needs.every(
+        (row) => row.nature === 'applicants' || (row.nature === 'thread' && row.canDecide),
+      ),
+    ).toBe(true)
+    expect(rowsOf('all').length).toBe(rows.length)
+    expect(viewer.side).toBe('admin')
+  })
+
+  it('keeps only one type, updates included', async () => {
+    const { rows } = await load()
+    const of = (type: 'course' | 'update') =>
+      flatRows(groupRows(rows, { ...NO_FILTER, type }, searchOf))
+    expect(of('course').every((row) => row.nature === 'thread' && row.type === 'course')).toBe(true)
+    expect(of('update').every((row) => row.nature === 'update')).toBe(true)
+  })
+
+  it('sorts each group by age, or with what needs the viewer first', async () => {
+    const { rows } = await load()
+    const open = (sort: 'newest' | 'oldest' | 'needs') =>
+      groupRows(rows, { ...NO_FILTER, sort }, searchOf).open
+    const newest = open('newest').map((row) => row.at)
+    expect(newest).toEqual(newest.toSorted().toReversed())
+    expect(open('oldest').map((row) => row.at)).toEqual(newest.toReversed())
+    expect(open('needs')).toHaveLength(newest.length)
   })
 })
 

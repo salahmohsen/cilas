@@ -1,25 +1,29 @@
-import {
-  CircleCheck,
-  CircleX,
-  MessageCircle,
-  PenLine,
-  Send,
-  Trash2,
-  Undo2,
-  type LucideIcon,
-} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { Badge } from '@/components/arc/badge/badge'
 
+import { Age } from './age'
 import type { PendingDecision } from './inbox-state'
 import { Countdown, UndoRing, usePendingLabel } from './pending-line'
+import { StatusChip } from './status-chip'
 import { isUnread, typeOf } from './thread-model'
 import { TypeIcon } from './type-icon'
-import type { InboxRow, ItemStatus, ThreadRow } from './types'
+import type { InboxRow, ThreadRow } from './types'
 import type { EventText } from './use-event-text'
 import styles from './inbox-list.module.css'
+
+/** The words of a row that a search finds: its title, owners, space and latest event. */
+export function useSearchText(text: EventText) {
+  const title = useRowTitle()
+  return (row: InboxRow) => {
+    if (row.nature === 'applicants') {
+      return [title(row), ...row.courses.map((course) => course.title)].join(' ')
+    }
+    if (row.nature === 'update') return title(row)
+    return [row.title, ...row.owners, row.space?.name, text.preview(row.last)].join(' ')
+  }
+}
 
 /** The words of a row's title; the applicants row writes its count. */
 export function useRowTitle() {
@@ -29,27 +33,6 @@ export function useRowTitle() {
     if (row.nature === 'update') return row.text
     return t('title', { n: row.courses.reduce((sum, course) => sum + course.count, 0) })
   }
-}
-
-const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
-  sent: Send,
-  edits: PenLine,
-  discussion: MessageCircle,
-  removal: Trash2,
-  published: CircleCheck,
-  declined: CircleX,
-  removed: Trash2,
-  withdrawn: Undo2,
-}
-
-/** The age in a few letters; the full time shows on hover and is what a screen reader says. */
-function Age({ at, text }: { at: string; text: EventText }) {
-  return (
-    <time className={styles.age} dateTime={at} title={text.fullTime(at)}>
-      <span aria-hidden="true">{text.shortAge(at)}</span>
-      <span className="sr-only">{text.ago(at)}</span>
-    </time>
-  )
 }
 
 function UnreadDot() {
@@ -68,28 +51,15 @@ function Title({ row }: { row: InboxRow }) {
   )
 }
 
-/** The one chip of a row: its status, or the decision that waits. Only a removal asks in colour. */
+/** The one chip of a row: its status, or the decision that waits. */
 function RowChip({ row, pending }: { row: ThreadRow; pending: PendingDecision | undefined }) {
-  const t = useTranslations('Portal.oneInbox.status')
   const label = usePendingLabel()
-  if (pending) {
-    return (
-      <Badge size="sm" icon={<UndoRing endsAt={pending.endsAt} />}>
-        <span className={styles.pending}>
-          {label(pending)} <Countdown endsAt={pending.endsAt} />
-        </span>
-      </Badge>
-    )
-  }
-  const Icon = STATUS_ICONS[row.status]
+  if (!pending) return <StatusChip status={row.status} />
   return (
-    <Badge
-      size="sm"
-      tone={row.status === 'removal' ? 'warning' : 'neutral'}
-      icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}
-      data-status={row.status}
-    >
-      {t(row.status)}
+    <Badge size="sm" icon={<UndoRing endsAt={pending.endsAt} />}>
+      <span className={styles.pending}>
+        {label(pending)} <Countdown endsAt={pending.endsAt} />
+      </span>
     </Badge>
   )
 }
@@ -142,7 +112,7 @@ function ThreadRowLines({
 /** An applicants row and an update are two lines: the title, then what it is. */
 function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text: EventText }) {
   const t = useTranslations('Portal.oneInbox.types')
-  const type = typeOf(row) ?? 'update'
+  const type = typeOf(row)
   return (
     <>
       <span className={styles.tile} aria-hidden="true">

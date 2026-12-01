@@ -113,39 +113,69 @@ export const isUnread = (row: InboxRow) => (row.nature === 'thread' ? row.unread
 export const badgeCount = (rows: readonly InboxRow[]) =>
   rows.filter((row) => row.nature !== 'update' && (isUnread(row) || needsDecision(row))).length
 
-export type InboxView = 'all' | 'open' | 'unread' | 'updates'
-export type TypeFilter = ItemType | 'applicants'
-export const TYPE_FILTERS: readonly TypeFilter[] = [
+/** The tabs of the list. */
+export type InboxView = 'all' | 'unread' | 'needs'
+export type RowType = ItemType | 'applicants' | 'update'
+export const TYPE_FILTERS: readonly RowType[] = [
   'article',
   'course',
   'publication',
   'applicants',
+  'update',
 ]
 
-export const typeOf = (row: InboxRow): TypeFilter | null =>
-  row.nature === 'thread' ? row.type : row.nature === 'applicants' ? 'applicants' : null
+export const typeOf = (row: InboxRow): RowType => (row.nature === 'thread' ? row.type : row.nature)
+
+export type InboxSort = 'newest' | 'oldest' | 'needs'
+export const SORTS: readonly InboxSort[] = ['newest', 'oldest', 'needs']
+
+/** What narrows and orders the list. */
+export type ListFilter = { view: InboxView; type: RowType | null; query: string; sort: InboxSort }
+
+export const NO_FILTER: ListFilter = { view: 'all', type: null, query: '', sort: 'newest' }
 
 export type RowGroups = { open: InboxRow[]; closed: InboxRow[]; updates: InboxRow[] }
 
-const newestFirst = (a: InboxRow, b: InboxRow) => b.at.localeCompare(a.at)
+const byAge = (a: InboxRow, b: InboxRow) => a.at.localeCompare(b.at)
 
-/** The three groups of the list under a view and a type, each newest first. */
+const ORDERS: Record<InboxSort, (a: InboxRow, b: InboxRow) => number> = {
+  newest: (a, b) => byAge(b, a),
+  oldest: byAge,
+  needs: (a, b) => Number(needsDecision(b)) - Number(needsDecision(a)) || byAge(b, a),
+}
+
+/** Every word of the query is in the text, in any case. */
+const matches = (text: string, query: string) => {
+  const haystack = text.toLocaleLowerCase()
+  return query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word))
+}
+
+/**
+ * The three groups of the list under a filter, each in the filter's order.
+ * `searchText` gives the words of a row that a search can find.
+ */
 export const groupRows = (
   rows: readonly InboxRow[],
-  view: InboxView,
-  type: TypeFilter | null,
+  { view, type, query, sort }: ListFilter,
+  searchText: (row: InboxRow) => string,
 ): RowGroups => {
   const shown = rows
     .filter((row) => type === null || typeOf(row) === type)
+    .filter((row) => query.trim() === '' || matches(searchText(row), query))
     .filter((row) => view !== 'unread' || isUnread(row))
-    .toSorted(newestFirst)
+    .filter((row) => view !== 'needs' || needsDecision(row))
+    .toSorted(ORDERS[sort])
   const isOpen = (row: InboxRow) =>
     row.nature === 'applicants' || (row.nature === 'thread' && isOpenStatus(row.status))
   const isClosed = (row: InboxRow) => row.nature === 'thread' && !isOpenStatus(row.status)
   return {
-    open: view === 'updates' ? [] : shown.filter(isOpen),
-    closed: view === 'updates' || view === 'open' ? [] : shown.filter(isClosed),
-    updates: view === 'open' ? [] : shown.filter((row) => row.nature === 'update'),
+    open: shown.filter(isOpen),
+    closed: shown.filter(isClosed),
+    updates: shown.filter((row) => row.nature === 'update'),
   }
 }
 

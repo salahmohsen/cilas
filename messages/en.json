@@ -2212,14 +2212,23 @@
       "badge": "{n, plural, one {{n, number, digits} item needs you} other {{n, number, digits} items need you}}",
       "keys": "Keys",
       "views": {
-        "label": "Show",
+        "label": "Views",
         "all": "All",
-        "open": "Open",
         "unread": "Unread",
-        "updates": "Updates"
+        "needs": "Needs you"
+      },
+      "search": {
+        "label": "Search the inbox",
+        "placeholder": "Search",
+        "clear": "Clear search"
+      },
+      "sort": {
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "needs": "Needs you first",
+        "allTypes": "All types"
       },
       "types": {
-        "label": "Type",
         "article": "Article",
         "course": "Course",
         "publication": "Publication",
@@ -2342,15 +2351,16 @@
         }
       },
       "newDivider": "New",
-      "noMessages": "No messages yet. Write the first one below.",
       "composer": {
         "label": "Message to {name}",
         "admins": "the admins",
-        "send": "Send message",
-        "empty": "Write a message first."
+        "send": "Send",
+        "placeholder": "Write a message to {name}",
+        "first": "Write the first message to {name}"
       },
       "item": {
         "back": "Back to the list",
+        "position": "{at, number, digits} of {of, number, digits}",
         "previous": "Previous item",
         "next": "Next item",
         "openDashboard": "Open in dashboard",

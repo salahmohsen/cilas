@@ -65,8 +65,6 @@ export function ReviewThread({
     shown.current = entries
   }, [entries])
 
-  const noMessages = !pending && !thread.events.some((event) => event.kind === 'message')
-
   return (
     <ScrollArea
       className={styles.scroll}
@@ -118,11 +116,9 @@ export function ReviewThread({
             >
               {t('pending.undo')}
             </Button>
-            <span className={styles.previewNote}>{t('decision.preview')}</span>
           </li>
         )}
       </ol>
-      {noMessages && <p className={styles.noMessages}>{t('noMessages')}</p>}
     </ScrollArea>
   )
 }

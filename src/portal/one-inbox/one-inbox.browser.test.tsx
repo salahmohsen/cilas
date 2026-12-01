@@ -132,20 +132,42 @@ describe('the layout follows the room of the Inbox', () => {
     expect(box(newest).bottom).toBeLessThanOrEqual(box(thread).bottom + 1)
   })
 
-  it('gives touch targets of 44 px on one pane', async () => {
+  it('has one slim row of buttons of the same height above the title on one pane', async () => {
     await show('single')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    const targets = [
+    const toolbar = [
       screen.getByRole('button', { name: 'Back to the list' }),
-      screen.getByRole('button', { name: 'Send message' }),
+      statusButton(),
       screen.getByRole('link', { name: 'Open in dashboard' }),
-      ...screen.getAllByRole('button', { name: /^(Show|Hide) changes/ }),
     ]
-    for (const target of targets) expect(box(target).height).toBeGreaterThanOrEqual(44)
-    const status = box(statusButton())
-    const above = document.elementFromPoint(status.left + status.width / 2, status.top - 8)
-    expect(above).toBe(statusButton())
+    const heights = toolbar.map((button) => Math.round(box(button).height))
+    expect(new Set(heights).size).toBe(1)
+    expect(heights[0]).toBeGreaterThanOrEqual(36)
+    expect(Math.max(...toolbar.map((button) => box(button).bottom))).toBeLessThan(
+      box(heading()).top,
+    )
+    expect(box(toolbar[0]!).left).toBeLessThan(box(toolbar[1]!).left)
+    expect(box(screen.getByRole('link', { name: 'Open in dashboard' })).width).toBeLessThan(60)
+    const [back, , dashboard] = toolbar
+    expect(getComputedStyle(back!).borderRadius).toBe(getComputedStyle(dashboard!).borderRadius)
+  })
+
+  it('writes the dashboard button as a normal Arc button, with its words where there is room', async () => {
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+    const link = screen.getByRole('link', { name: 'Open in dashboard' })
+    const arc = screen.getByRole('button', { name: 'Next item' })
+    const a = getComputedStyle(link)
+    const b = getComputedStyle(arc)
+    expect(a.borderRadius).toBe(b.borderRadius)
+    expect(a.minHeight).toBe(b.minHeight)
+    expect(a.fontSize).toBe(b.fontSize)
+    expect(a.borderTopWidth).toBe('1px')
+    expect(link).toHaveTextContent('Open in dashboard')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener')
   })
 })
 
@@ -184,23 +206,144 @@ describe('the list row', () => {
   })
 })
 
+describe('the list header', () => {
+  const titles = () =>
+    within(list())
+      .getAllByRole('option')
+      .map((entry) => entry.dataset.value ?? '')
+  const openSort = async (name: RegExp) => {
+    await userEvent.click(screen.getByRole('button', { name }))
+    return screen.findByRole('menu', {}, { timeout: 15_000 })
+  }
+
+  it('sorts from a menu that marks the current sort, and filters a type from the same menu', async () => {
+    await show('docked')
+    const newest = titles()
+    const menu = await openSort(/^Newest/)
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Newest',
+      'Oldest',
+      'Needs you first',
+      'All types',
+      'Article',
+      'Course',
+      'Publication',
+      'Applicants',
+      'Update',
+    ])
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Oldest' }))
+    await waitFor(() => expect(titles()).not.toEqual(newest))
+    expect(titles()[0]).not.toBe(newest[0])
+    expect(titles().toSorted()).toEqual(newest.toSorted())
+    const typed = await openSort(/^Oldest/)
+    await userEvent.click(within(typed).getByRole('menuitem', { name: 'Publication' }))
+    await waitFor(() => expect(titles()).toHaveLength(2))
+    expect(
+      await screen.findByRole('button', { name: /^Oldest · Publication/ }, { timeout: 5000 }),
+    ).toBeInTheDocument()
+  })
+
+  it('lays search and sort on one row, and the tabs full width on the next', async () => {
+    await show('docked')
+    const search = box(screen.getByRole('searchbox'))
+    const sort = box(screen.getByRole('button', { name: /^Newest/ }))
+    const tabs = box(screen.getByRole('group', { name: 'Views' }))
+    const listBox = box(column('Inbox items'))
+    expect(Math.abs(search.top - sort.top)).toBeLessThan(8)
+    expect(search.right).toBeLessThanOrEqual(sort.left + 1)
+    expect(tabs.top).toBeGreaterThan(search.bottom)
+    expect(tabs.width).toBeGreaterThan(listBox.width - 40)
+    const track = screen.getByRole('group', { name: 'Views' }).firstElementChild!
+    expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth)
+    expect(sort.right).toBeLessThanOrEqual(listBox.right)
+  })
+
+  it('searches the rows, keeps the tab totals, and Esc clears the field', async () => {
+    await show('docked')
+    const total = screen.getByRole('button', { name: /^All/ }).textContent
+    await userEvent.type(screen.getByRole('searchbox'), 'goessinger')
+    await waitFor(() => expect(titles()).toHaveLength(2))
+    expect(screen.getByRole('button', { name: /^All/ }).textContent).toBe(total)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''))
+  })
+})
+
+describe('the thread', () => {
+  it('writes each entry flat: a 36 px mark, the name with the age at its end, the body in line with the name', async () => {
+    await show('docked')
+    await userEvent.click(option(/Materialities of Empire/))
+    await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
+    const entry = screen
+      .getByRole('list', { name: 'Conversation' })
+      .querySelector<HTMLElement>('[data-kind="message"]')!
+    const lead = box(entry.firstElementChild!)
+    const name = box(entry.querySelector('b')!)
+    const body = box(entry.querySelector('p[dir="auto"]')!)
+    const age = box(entry.querySelector('time')!)
+    expect([lead.width, lead.height]).toEqual([36, 36])
+    expect(Math.abs(body.left - name.left)).toBeLessThanOrEqual(1)
+    expect(body.left).toBeGreaterThan(lead.right)
+    expect(age.right).toBeGreaterThan(body.right - 4)
+    expect(getComputedStyle(entry.querySelector('b')!).fontWeight).toBe('500')
+    expect(getComputedStyle(entry.querySelector('p[dir="auto"]')!).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    )
+  })
+
+  it('has one composer card: no heading, Send inside, Send off until words, and it grows to six lines', async () => {
+    await show('docked')
+    await userEvent.click(option(/Materialities of Empire/))
+    await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
+    const field = screen.getByRole('textbox')
+    const card = field.closest('form')!.firstElementChild!
+    const send = screen.getByRole('button', { name: 'Send' })
+    expect(card).toContainElement(send)
+    expect(screen.queryByText(/^Message to /)).toBeNull()
+    expect(send).toBeDisabled()
+    expect(getComputedStyle(card).borderTopWidth).toBe('1px')
+    const empty = box(field).height
+    await userEvent.type(field, 'one')
+    expect(send).toBeEnabled()
+    await userEvent.type(
+      field,
+      '{Shift>}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{/Shift}x',
+    )
+    const grown = box(field).height
+    expect(grown).toBeGreaterThan(empty)
+    expect(grown).toBeLessThanOrEqual(empty * 5)
+    expect(box(card).bottom).toBeLessThanOrEqual(box(surface()).bottom)
+  })
+})
+
 describe('inside the real portal surface', () => {
-  const showInShell = (rail: number) => renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
-  const shellAround = (rail: number, inbox: ReactNode) => (
+  const showInShell = (rail: { inline?: number; block?: number }) =>
+    renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
+  const shellAround = (
+    { inline, block }: { inline?: number; block?: number },
+    inbox: ReactNode,
+  ) => (
     <div className={shell.shell} data-portal-shell data-page="spaces">
-      <div style={{ inlineSize: rail }} />
+      <div style={{ inlineSize: inline, blockSize: block }} />
       <main className={shell.main}>
         <div id="main" className={`${shell.content} mx-auto w-full max-w-300`}>
           {inbox}
         </div>
       </main>
+      <nav className={shell.bar} aria-label="Portal bar">
+        <ul className={shell.barList} />
+      </nav>
     </div>
   )
   const main = () => surface().closest('main')!
 
   it('at 1280 with the sidebar open fills the surface in three columns, with no page scroll', async () => {
     await page.viewport(1280, 800)
-    await showInShell(256)
+    await showInShell({ inline: 256 })
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(getComputedStyle(main()).padding).toBe('0px')
     expect(box(surface()).width).toBe(box(main()).width)
@@ -211,25 +354,31 @@ describe('inside the real portal surface', () => {
 
   it('on a wide screen takes the whole width, past the cap of other pages', async () => {
     await page.viewport(1800, 800)
-    await showInShell(256)
+    await showInShell({ inline: 256 })
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(box(surface()).width).toBeGreaterThan(1500)
     expect(box(surface()).width).toBe(box(main()).width)
   })
 
-  it('on a phone keeps the message box above the bottom bar', async () => {
+  it('on a phone, under a header and over the bottom bar, keeps the composer card in view', async () => {
     await page.viewport(390, 700)
-    await showInShell(0)
+    await showInShell({ block: 120 })
     await waitFor(() => expect(layoutOf()).toBe('single'))
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    expect(
-      getComputedStyle(document.documentElement).getPropertyValue('--portal-bar-height').trim(),
-    ).not.toBe('')
-    const send = box(screen.getByRole('button', { name: 'Send message' }))
-    expect(box(screen.getByRole('textbox')).bottom).toBeLessThanOrEqual(700 - 65)
-    expect(send.bottom).toBeLessThanOrEqual(700 - 65)
+    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
+    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
+    const field = box(screen.getByRole('textbox'))
+    expect(bar.height).toBeGreaterThan(40)
+    expect(card.bottom).toBeLessThanOrEqual(bar.top)
+    expect(card.top).toBeGreaterThan(120)
+    expect(card.left).toBeGreaterThanOrEqual(8)
+    expect(card.right).toBeLessThanOrEqual(382)
+    expect(field.width).toBeGreaterThan(card.width - 40)
+    expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(bar.top)
+    expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+    expect(box(heading()).top).toBeGreaterThanOrEqual(120)
   })
 })
 
@@ -241,7 +390,7 @@ describe('keyboard', () => {
     expect(list()).toContainElement(document.activeElement as HTMLElement)
   }
 
-  it('Tab goes from the list to the thread, the message box, then Details', async () => {
+  it('Tab goes from the list to the thread, the message box, then Details, past a Send with no words', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -261,7 +410,7 @@ describe('keyboard', () => {
               : 'thread'
       if (regions.at(-1) !== region) regions.push(region)
     }
-    expect(regions).toEqual(['thread', 'message box', 'send', 'details'])
+    expect(regions).toEqual(['thread', 'message box', 'details'])
   })
 
   it('J and K move in the list, and the list does not take them as typing', async () => {

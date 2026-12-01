@@ -12,17 +12,27 @@ import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
 import { undoMsFromEnv } from '@/portal/pending/undo-ms'
 
-import { InboxFilters } from './inbox-filters'
 import { InboxList } from './inbox-list'
-import { useRowTitle } from './inbox-row'
-import { ItemHeader } from './item-header'
+import { useRowTitle, useSearchText } from './inbox-row'
+import { ItemHeader, TypeLabel } from './item-header'
+import { ListHeader } from './list-header'
+import { StatusChip } from './status-chip'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
 import { ThreadComposer } from './thread-composer'
 import { ThreadDecision } from './thread-decision'
 import { ThreadDetails } from './thread-details'
 import { eventElementId } from './thread-events'
-import { badgeCount, flatRows, groupRows, isUnread, statusOf, type Move } from './thread-model'
+import {
+  badgeCount,
+  flatRows,
+  groupRows,
+  isUnread,
+  NO_FILTER,
+  statusOf,
+  type InboxView,
+  type Move,
+} from './thread-model'
 import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
 import { focusMarked, useFocusAfter } from './use-focus-after'
@@ -65,6 +75,7 @@ export function OneInbox({
   const { viewer, selected } = state
   const text = useEventText(viewer, state.now)
   const rowTitle = useRowTitle()
+  const searchText = useSearchText(text)
 
   const layout = useRef<HTMLDivElement>(null)
   const mode = useLayoutMode(layout)
@@ -77,13 +88,21 @@ export function OneInbox({
   // Details has its column again, so the overlay has nothing to show.
   if (mode === 'docked' && detailsOverlay.open) detailsOverlay.change(false)
 
-  const groups = groupRows(state.rows, state.view, state.type)
+  const { filter } = state
+  const groups = groupRows(state.rows, filter, searchText)
   const order = flatRows(groups)
-  const all = groupRows(state.rows, 'all', null)
+  const all = groupRows(state.rows, NO_FILTER, searchText)
+  const counts = Object.fromEntries(
+    (['all', 'unread', 'needs'] as const).map((view) => [
+      view,
+      flatRows(groupRows(state.rows, { ...NO_FILTER, view }, searchText)).length,
+    ]),
+  ) as Record<InboxView, number>
   const unreadItems = state.rows.filter((row) => row.nature !== 'update' && isUnread(row)).length
   const allDone =
-    state.view === 'all' &&
-    state.type === null &&
+    filter.view === 'all' &&
+    filter.type === null &&
+    filter.query.trim() === '' &&
     all.open.length === 0 &&
     all.closed.length === 0 &&
     !state.rows.some(isUnread)
@@ -241,14 +260,16 @@ export function OneInbox({
     const next = neighbour(step)
     return next ? () => goTo(next.key) : undefined
   }
-  const nav = { onBack: back, onPrevious: stepTo(-1), onNext: stepTo(1) }
+  const position = at === -1 ? null : { at: at + 1, of: order.length }
+  const nav = { position, onBack: back, onPrevious: stepTo(-1), onNext: stepTo(1) }
 
   const item = () => {
     if (!row) return null
     if (row.nature === 'update') {
       return (
         <>
-          <ItemHeader title={row.text} type="update" {...nav}>
+          <ItemHeader title={row.text} {...nav}>
+            <TypeLabel type="update" />
             <span>{text.ago(row.at)}</span>
           </ItemHeader>
           <UpdatePane
@@ -262,7 +283,8 @@ export function OneInbox({
     if (row.nature === 'applicants') {
       return (
         <>
-          <ItemHeader title={rowTitle(row)} type="applicants" {...nav}>
+          <ItemHeader title={rowTitle(row)} {...nav}>
+            <TypeLabel type="applicants" />
             <span>{text.ago(row.at)}</span>
           </ItemHeader>
           <ApplicantsPane row={row} title={rowTitle(row)} />
@@ -274,9 +296,8 @@ export function OneInbox({
       <>
         <ItemHeader
           title={thread.title}
-          type={thread.type}
           dashboardHref={thread.links.dashboard}
-          statusButton={{
+          details={{
             status: row.status,
             ref: statusButton,
             expanded: detailsOverlay.open,
@@ -285,6 +306,7 @@ export function OneInbox({
           }}
           {...nav}
         >
+          <TypeLabel type={thread.type} />
           <span>
             {thread.owners.map((owner, index) => (
               <bdi key={owner.name}>
@@ -293,6 +315,8 @@ export function OneInbox({
               </bdi>
             ))}
           </span>
+          <StatusChip status={row.status} />
+          {thread.space && thread.space.name !== thread.title && <bdi>{thread.space.name}</bdi>}
         </ItemHeader>
         <ReviewThread
           key={thread.key}
@@ -308,6 +332,7 @@ export function OneInbox({
         <ThreadComposer
           key={`composer:${thread.key}`}
           to={thread.decision.canSend ? t('composer.admins') : (thread.owners[0]?.name ?? '')}
+          first={!thread.events.some((event) => event.kind === 'message')}
           value={state.drafts[thread.key] ?? ''}
           onChange={(value) => dispatch({ type: 'draft', key: thread.key, text: value })}
           onSend={() =>
@@ -352,13 +377,6 @@ export function OneInbox({
           </Button>
         </div>
         <p className={styles.previewNote}>{t('preview')}</p>
-        <InboxFilters
-          rows={state.rows}
-          view={state.view}
-          type={state.type}
-          onView={(view) => dispatch({ type: 'view', view })}
-          onType={(kind) => dispatch({ type: 'kind', kind })}
-        />
       </div>
       <div
         ref={layout}
@@ -369,6 +387,11 @@ export function OneInbox({
         onFocus={KeysDialog.preload}
       >
         <section className={styles.listColumn} aria-label={t('listLabel')}>
+          <ListHeader
+            filter={filter}
+            counts={counts}
+            onFilter={(change) => dispatch({ type: 'filter', filter: change })}
+          />
           <InboxList
             listRef={list}
             groups={groups}
@@ -380,12 +403,11 @@ export function OneInbox({
             onSelect={(key) => dispatch({ type: 'select', key, seen: mode !== 'single' })}
             onOpen={open}
             onShowUpdates={
-              all.updates.length > 0 ? () => dispatch({ type: 'view', view: 'updates' }) : undefined
+              all.updates.length > 0
+                ? () => dispatch({ type: 'filter', filter: { type: 'update' } })
+                : undefined
             }
-            onClearFilters={() => {
-              dispatch({ type: 'view', view: 'all' })
-              dispatch({ type: 'kind', kind: null })
-            }}
+            onClearFilters={() => dispatch({ type: 'clearFilter' })}
             onRetry={() => router.refresh()}
           />
         </section>

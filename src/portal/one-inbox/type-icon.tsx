@@ -1,9 +1,7 @@
 import { Bell, BookOpen, FileText, Library, UserPlus, type LucideIcon } from 'lucide-react'
 
-import type { TypeFilter } from './thread-model'
+import type { RowType } from './thread-model'
 import styles from './type-icon.module.css'
-
-type RowType = TypeFilter | 'update'
 
 const GLYPHS: Record<RowType, LucideIcon> = {
   article: FileText,

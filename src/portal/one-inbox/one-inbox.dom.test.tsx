@@ -112,13 +112,57 @@ describe('the list', () => {
     expect(screen.getByText(/items need you$/)).toBeInTheDocument()
   })
 
-  it('narrows to a view and to a type, and clears both', async () => {
+  it('has two rows above the list: search and sort, then the tabs with their totals', async () => {
     await renderInbox()
-    await press(/^Updates/)
-    expect(within(list()).getAllByRole('option')).toHaveLength(2)
+    const tabs = screen.getByRole('group', { name: 'Views' })
+    expect(
+      within(tabs)
+        .getAllByRole('button')
+        .map((tab) => tab.textContent),
+    ).toEqual([
+      expect.stringMatching(/^All\d+$/),
+      expect.stringMatching(/^Unread\d+$/),
+      expect.stringMatching(/^Needs you\d+$/),
+    ])
+    expect(screen.getByRole('searchbox', { name: 'Search the inbox' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Newest' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Type' })).toBeNull()
+  })
+
+  it('shows only unread rows, or only what needs the viewer, under their tabs', async () => {
+    await renderInbox()
+    await press(/^Unread/)
+    const unread = within(list()).getAllByRole('option')
+    expect(unread.length).toBeGreaterThan(0)
+    for (const entry of unread) expect(entry).toHaveTextContent('Unread:')
+    await press(/^Needs you/)
+    for (const entry of within(list()).getAllByRole('option')) {
+      expect(entry).not.toHaveTextContent('Update')
+      expect(entry).not.toHaveTextContent('Withdrawn')
+    }
     await press(/^All/)
-    await press(/^Publication \d/)
+    expect(within(list()).getAllByRole('option').length).toBeGreaterThan(unread.length)
+  })
+
+  it('searches by title, owner and preview, keeps the totals, and Esc clears it', async () => {
+    await renderInbox()
+    const total = screen.getByRole('button', { name: /^All/ }).textContent
+    const search = screen.getByRole('searchbox', { name: 'Search the inbox' })
+    fireEvent.change(search, { target: { value: 'goessinger' } })
+    await settle()
     expect(within(list()).getAllByRole('option')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: /^All/ }).textContent).toBe(total)
+    fireEvent.change(search, { target: { value: 'nothing like this' } })
+    await settle()
+    expect(screen.getByText('No rows match these filters.')).toBeInTheDocument()
+    await press('Clear filters')
+    expect(search).toHaveValue('')
+    fireEvent.change(search, { target: { value: 'pigeon' } })
+    await settle()
+    expect(within(list()).getAllByRole('option').length).toBeGreaterThan(0)
+    fireEvent.keyDown(search, { key: 'Escape' })
+    await settle()
+    expect(search).toHaveValue('')
   })
 
   it('has no applicants and no count when their feed fails, and offers to try again', async () => {
@@ -181,14 +225,57 @@ describe('the thread', () => {
     expect(row('Materialities of Empire')).toHaveTextContent('You: Thank you. I read it today.')
   })
 
-  it('does not send an empty box, and says why', async () => {
+  it('keeps Send off until there are words, and the placeholder says who reads them', async () => {
     await renderInbox()
     await openRow('Materialities of Empire')
     const before = events().length
-    await press('Send message')
+    const send = screen.getByRole('button', { name: 'Send' })
+    expect(send).toBeDisabled()
+    expect(box()).toHaveAttribute('placeholder', 'Write a message to Lies T. Defever')
+    fireEvent.keyDown(box(), { key: 'Enter', ctrlKey: true })
+    await settle()
     expect(events()).toHaveLength(before)
-    expect(box()).toHaveAccessibleDescription('Write a message first.')
-    expect(box()).toBeInvalid()
+    fireEvent.change(box(), { target: { value: 'Words.' } })
+    expect(send).toBeEnabled()
+  })
+
+  it('has no hint under an empty thread: the placeholder carries it', async () => {
+    await renderInbox()
+    await openRow('First Impressions of CILAS')
+    expect(screen.queryByText(/No messages yet/)).toBeNull()
+    expect(box()).toHaveAttribute('placeholder', 'Write the first message to Mai Osman')
+  })
+
+  it('writes each entry as a mark, the name and what happened, the age, then the body', async () => {
+    await renderInbox()
+    await openRow('Materialities of Empire')
+    const message = events().find((entry) => entry.dataset.kind === 'message')!
+    expect(message).toHaveTextContent(/Is Mostafa Taha leading/)
+    expect(message.querySelector('time')).toHaveAttribute('title')
+    const change = events().find((entry) => entry.dataset.kind === 'change')!
+    expect(change).toHaveTextContent('Lies T. Defever sent version 2')
+    const status = events().find((entry) => entry.dataset.outcome)
+    expect(status).toBeUndefined()
+  })
+
+  it('shows the place of the item in the list, and moves with previous and next', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const total = within(list()).getAllByRole('option').length
+    const place = screen.getByText(new RegExp(`^\\d+ of ${total}$`))
+    const at = Number(place.textContent!.split(' ')[0])
+    await press('Next item')
+    expect(screen.getByText(new RegExp(`^${at + 1} of ${total}$`))).toBeInTheDocument()
+    await press('Previous item')
+    expect(screen.getByText(`${at} of ${total}`)).toBeInTheDocument()
+  })
+
+  it('puts type, owner and status on one meta line under the title', async () => {
+    await renderInbox()
+    await openRow('Materialities of Empire')
+    const meta = heading().nextElementSibling!
+    expect(meta).toHaveTextContent(/Course.*Lies T\. Defever.*In discussion/)
+    expect(meta.querySelector('[data-status="discussion"]')).not.toBeNull()
   })
 
   it('shows versions and edits only in the Details timeline, and jumps to one', async () => {

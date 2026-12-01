@@ -1,44 +1,68 @@
-import {
-  Check,
-  ChevronDown,
-  CircleCheck,
-  FileUp,
-  PenLine,
-  Trash2,
-  Undo2,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronDown, FileUp, PenLine, Trash2, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { Avatar } from '@/components/arc/avatar/avatar'
 
+import { Age } from './age'
 import { ChangeParts } from './change-parts'
-import type { ChangeEvent, MessageEvent, StatusEvent, StatusOutcome } from './types'
+import type { ChangeEvent, MessageEvent, StatusEvent } from './types'
 import type { EventText } from './use-event-text'
 import styles from './thread.module.css'
 
 /** The element of an event in the thread, which the Details timeline jumps to. */
 export const eventElementId = (eventId: string) => `inbox-event-${eventId}`
 
-const itemProps = (eventId: string) => ({ id: eventElementId(eventId), tabIndex: -1 })
-
-function Time({ at, text }: { at: string; text: EventText }) {
-  return (
-    <time className={styles.time} dateTime={at}>
-      {text.ago(at)}
-    </time>
-  )
-}
-
-function AdminTag({ event, text }: { event: Pick<MessageEvent, 'actor'>; text: EventText }) {
+function AdminTag({ event, text }: { event: { actor: MessageEvent['actor'] }; text: EventText }) {
   const t = useTranslations('Portal.oneInbox')
   if (event.actor.side !== 'admin' || text.isSelf(event.actor)) return null
   return <span className={styles.adminTag}>{t('adminTag')}</span>
 }
 
-/** A message. The viewer's own sit at the end; the others carry an avatar at the start. */
+/**
+ * One entry of the thread: a round mark at the start, then a line of who and
+ * what with the age at its end, and the body under it, in line with the name.
+ */
+function Entry({
+  event,
+  kind,
+  source,
+  lead,
+  line,
+  children,
+  text,
+}: {
+  event: { id: string; at: string }
+  kind: string
+  source?: string
+  lead: ReactNode
+  line: ReactNode
+  children?: ReactNode
+  text: EventText
+}) {
+  return (
+    <li
+      className={styles.entry}
+      data-kind={kind}
+      data-source={source}
+      id={eventElementId(event.id)}
+      tabIndex={-1}
+    >
+      <span className={styles.lead} aria-hidden="true">
+        {lead}
+      </span>
+      <div className={styles.entryMain}>
+        <p className={styles.entryLine}>
+          <span className={styles.entryWho}>{line}</span>
+          <Age at={event.at} text={text} />
+        </p>
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** A message. Everyone's sit alike: the avatar, the name, the words. */
 export function MessageBubble({
   event,
   text,
@@ -46,35 +70,29 @@ export function MessageBubble({
   event: MessageEvent
   text: EventText
 }): React.JSX.Element {
-  const mine = text.isSelf(event.actor)
   return (
-    <li className={styles.message} data-mine={mine || undefined} {...itemProps(event.id)}>
-      {!mine && <Avatar name={event.actor.name} size="sm" aria-hidden="true" />}
-      <div className={styles.bubble}>
-        <p className={styles.byline}>
+    <Entry
+      event={event}
+      kind="message"
+      text={text}
+      lead={<Avatar name={event.actor.name} size="md" />}
+      line={
+        <>
           <b>
             <bdi>{text.name(event.actor)}</bdi>
           </b>
           <AdminTag event={event} text={text} />
-          <Time at={event.at} text={text} />
-        </p>
-        <p className={styles.body} dir="auto">
-          {event.body}
-        </p>
-      </div>
-    </li>
+        </>
+      }
+    >
+      <p className={styles.body} dir="auto">
+        {event.body}
+      </p>
+    </Entry>
   )
 }
 
-const STATUS_ICONS: Record<StatusOutcome, LucideIcon> = {
-  published: CircleCheck,
-  declined: X,
-  removed: Trash2,
-  kept: Check,
-  withdrawn: Undo2,
-}
-
-/** A decision or a withdrawal: one quiet line in the middle of the thread. */
+/** A decision or a withdrawal: a quiet divider with its words and its age. */
 export function StatusLine({
   event,
   text,
@@ -82,13 +100,18 @@ export function StatusLine({
   event: StatusEvent
   text: EventText
 }): React.JSX.Element {
-  const Icon = STATUS_ICONS[event.status]
   return (
-    <li className={styles.statusEvent} data-outcome={event.status} {...itemProps(event.id)}>
-      <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span>{text.sentence(event)}</span>
-      <AdminTag event={event} text={text} />
-      <Time at={event.at} text={text} />
+    <li
+      className={styles.statusEvent}
+      data-outcome={event.status}
+      id={eventElementId(event.id)}
+      tabIndex={-1}
+    >
+      <span className={styles.statusWords}>
+        {text.sentence(event)}
+        <AdminTag event={event} text={text} />
+        <Age at={event.at} text={text} />
+      </span>
       {event.note && (
         <p className={styles.statusNote} dir="auto">
           {event.note}
@@ -105,7 +128,7 @@ const changeIcon = ({ source, parts }: ChangeEvent): LucideIcon =>
       ? FileUp
       : PenLine
 
-/** One save: a summary line of its parts, which open in place. */
+/** One save: who sent it, a muted line of what it changed, and its parts that open in place. */
 export function ChangeCard({
   event,
   text,
@@ -124,30 +147,34 @@ export function ChangeCard({
   const Icon = changeIcon(event)
   const summary = text.summary(event.parts)
   return (
-    <li className={styles.change} data-source={event.source} {...itemProps(event.id)}>
-      <Icon className={styles.changeIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
-      <p className={styles.byline}>
-        <span>{text.sentence(event)}</span>
-        <AdminTag event={event} text={text} />
-        <Time at={event.at} text={text} />
-      </p>
-      <div className={styles.summaryRow}>
-        <p className={styles.summary}>{summary}</p>
-        <button
-          type="button"
-          className={styles.disclosure}
-          aria-expanded={open}
-          aria-controls={bodyId}
-          aria-label={t(open ? 'hideFor' : 'showFor', { summary })}
-          onClick={() => onToggle(!open)}
-        >
-          {t(open ? 'hide' : 'show')}
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
-      </div>
+    <Entry
+      event={event}
+      kind="change"
+      source={event.source}
+      text={text}
+      lead={<Icon size={16} strokeWidth={1.75} />}
+      line={
+        <>
+          <span>{text.sentence(event)}</span>
+          <AdminTag event={event} text={text} />
+        </>
+      }
+    >
+      <p className={styles.summary}>{summary}</p>
+      <button
+        type="button"
+        className={styles.disclosure}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        aria-label={t(open ? 'hideFor' : 'showFor', { summary })}
+        onClick={() => onToggle(!open)}
+      >
+        {t(open ? 'hide' : 'show')}
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
       <div className={styles.changeBody} id={bodyId} hidden={!open}>
         {open && <ChangeParts parts={event.parts} readHref={readHref} />}
       </div>
-    </li>
+    </Entry>
   )
 }

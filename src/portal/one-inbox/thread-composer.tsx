@@ -1,16 +1,20 @@
 import { Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState, type Ref } from 'react'
+import type { Ref } from 'react'
 
 import { Button } from '@/components/arc/button/button'
-import { Textarea } from '@/components/arc/textarea/textarea'
+import { ShortcutKeys } from '@/components/arc/kbd/kbd'
 
 import styles from './thread.module.css'
 
-/** The message box and Send. It sends words only; every decision is in Details. */
+/**
+ * The message box and Send, in one card. It sends words only; every decision is
+ * in Details. Send waits for words. The placeholder says who reads them.
+ */
 export function ThreadComposer({
   ref,
   to,
+  first,
   value,
   onChange,
   onSend,
@@ -18,48 +22,51 @@ export function ThreadComposer({
   ref?: Ref<HTMLTextAreaElement>
   /** Who reads the message. */
   to: string
+  /** No message has been written yet: the placeholder says this is the first. */
+  first: boolean
   value: string
   onChange: (value: string) => void
   onSend: () => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.composer')
-  const [empty, setEmpty] = useState(false)
+  const empty = value.trim() === ''
   return (
     <form
       className={styles.composer}
       onSubmit={(event) => {
         event.preventDefault()
-        const blank = value.trim() === ''
-        setEmpty(blank)
-        if (!blank) onSend()
+        if (!empty) onSend()
         event.currentTarget.querySelector('textarea')?.focus()
       }}
     >
-      <div className={styles.field}>
-        <Textarea
+      <div className={styles.card}>
+        <textarea
           ref={ref}
-          label={t('label', { name: to })}
-          error={empty ? t('empty') : undefined}
           className={styles.messageBox}
-          rows={1}
+          aria-label={t('label', { name: to })}
+          placeholder={t(first ? 'first' : 'placeholder', { name: to })}
+          rows={2}
           dir="auto"
           value={value}
           data-inbox-focus="composer"
           aria-keyshortcuts="Control+Enter Meta+Enter"
-          onChange={(event) => {
-            setEmpty(false)
-            onChange(event.target.value)
-          }}
+          onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
             event.preventDefault()
             event.currentTarget.form?.requestSubmit()
           }}
         />
+        <div className={styles.cardFoot}>
+          <span className={styles.hint} aria-hidden="true">
+            <ShortcutKeys shortcut="Ctrl+Enter" size="sm" />
+          </span>
+          <Button type="submit" variant="secondary" size="sm" disabled={empty}>
+            <Send className={styles.sendIcon} size={16} aria-hidden="true" />
+            {t('send')}
+          </Button>
+        </div>
       </div>
-      <Button type="submit" variant="secondary" className={styles.send} aria-label={t('send')}>
-        <Send className={styles.sendIcon} size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Button>
     </form>
   )
 }
