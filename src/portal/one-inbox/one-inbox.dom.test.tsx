@@ -6,13 +6,19 @@ import buttonStyles from '@/components/arc/button/button.module.css'
 import { tabId } from '@/lib/realtime/stream-client'
 import type { LiveThreadEvent } from '@/lib/realtime/events'
 
+// WARNING: keep this import: it builds the note dialog's chunk before a test waits for the dialog.
+import './note-modal'
 import { renderInbox, stream, type Write } from './one-inbox.test-utils'
 import type { InboxData, StatusEvent } from './types'
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
-afterEach(() => {
+afterEach(async () => {
+  // WARNING: run motion's queued frames on the fake clock, or its frame loop stays "scheduled" and no later test's overlay ever leaves.
+  await vi.advanceTimersByTimeAsync(2000)
+  cleanup()
+  await vi.advanceTimersByTimeAsync(2000)
   vi.useRealTimers()
   window.localStorage.clear()
 })
@@ -45,7 +51,30 @@ const key = async (k: string, target: Element = document.activeElement!) => {
   fireEvent.keyDown(target, { key: k })
   await settle()
 }
-const note = () => within(decision()).getByRole('textbox', { name: 'Note to the owner' })
+const asking = () => screen.getByRole('dialog')
+const note = () => within(asking()).getByRole('textbox', { name: /^Note to the owner/ })
+const holdButton = (name: string) => within(asking()).getByRole('button', { name })
+const ask = async (move: string) => {
+  fireEvent.pointerEnter(screen.getByRole('button', { name: move }))
+  await settle()
+  await press(move)
+  await screen.findByRole('dialog')
+  await settle()
+}
+const dialogGone = () =>
+  vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 })
+const hold = async (button: HTMLElement, ms = 1300) => {
+  fireEvent.keyDown(button, { key: ' ' })
+  await settle(ms)
+  fireEvent.keyUp(button, { key: ' ' })
+  await settle()
+}
+const refuse = async (move: 'Decline' | 'Keep it published', words: string) => {
+  await ask(move)
+  fireEvent.change(note(), { target: { value: words } })
+  await hold(holdButton(move === 'Decline' ? 'Hold to reject' : 'Hold to keep it published'))
+  await dialogGone()
+}
 const decisions = (writes: Write[]) => writes.filter(({ url }) => url.endsWith('/review'))
 const marks = (writes: Write[]) => writes.filter(({ url }) => url === '/api/thread-reads/mark')
 
@@ -141,8 +170,7 @@ describe('the list', () => {
     await renderInbox()
     await openRow("Dude Where's My Car")
     expect(row("Dude Where's My Car").querySelector('[data-status="removal"]')).not.toBeNull()
-    fireEvent.change(note(), { target: { value: 'It stays with us.' } })
-    await press('Keep it published')
+    await refuse('Keep it published', 'It stays with us.')
     const waiting = row("Dude Where's My Car")
     expect(waiting.querySelector('[data-status]')).toBeNull()
     expect(waiting).toHaveTextContent('Keeping it published')
@@ -462,25 +490,97 @@ describe('decisions', () => {
     expect(screen.getByRole('radio', { name: 'Public' })).toBeChecked()
   })
 
-  it('Decline is a secondary button, wants a note, and sends it', async () => {
-    const { writes } = await renderInbox()
+  it('Decline is a danger button that opens a dialog naming the document', async () => {
+    await renderInbox()
     await openRow('Walking through History')
     const decline = within(decision()).getByRole('button', { name: 'Decline' })
-    expect(decline.className).toContain(buttonStyles.secondary)
-    expect(decline.className).not.toContain(buttonStyles.ghost)
-    await press('Decline')
+    expect(decline.className).toContain(buttonStyles.danger)
+    expect(decline).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(decision()).queryByRole('textbox')).toBeNull()
+    await ask('Decline')
+    expect(asking()).toHaveAccessibleName('Decline')
+    expect(asking()).toHaveAccessibleDescription(
+      /^Are you sure you want to reject "Walking through History.*"\?$/,
+    )
+    expect(note()).toBeRequired()
     expect(note()).toHaveFocus()
-    expect(decision()).toHaveTextContent('Write a note to the owner.')
-    expect(within(decision()).getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('holds to reject only with a note, then sends it through the undo window', async () => {
+    const { writes } = await renderInbox()
+    await openRow('Walking through History')
+    await ask('Decline')
+    expect(holdButton('Hold to reject')).toBeDisabled()
+    fireEvent.change(note(), { target: { value: '   ' } })
+    expect(holdButton('Hold to reject')).toBeDisabled()
     fireEvent.change(note(), { target: { value: 'It needs a source.' } })
-    await press('Decline')
+    await hold(holdButton('Hold to reject'), 300)
+    expect(asking()).toBeInTheDocument()
+    expect(screen.queryByText('Declined by you')).toBeNull()
+    await hold(holdButton('Hold to reject'))
+    await dialogGone()
+    await settle()
+    expect(heading()).toHaveFocus()
     expect(decision()).toHaveTextContent('Declined by you')
+    expect(decisions(writes)).toEqual([])
     await settle(5100)
     expect(decisions(writes)[0]!.body).toMatchObject({
       to: 'rejected',
       note: 'It needs a source.',
     })
     expect(decisions(writes)[0]!.body).not.toHaveProperty('tier')
+  })
+
+  it('closing the dialog sends nothing, keeps the note and returns to Decline', async () => {
+    const { writes } = await renderInbox()
+    await openRow('Walking through History')
+    const decline = within(decision()).getByRole('button', { name: 'Decline' })
+    decline.focus()
+    await ask('Decline')
+    fireEvent.change(note(), { target: { value: 'Half a thought' } })
+    fireEvent.keyDown(note(), { key: 'Escape' })
+    await dialogGone()
+    await settle()
+    expect(decline).toHaveFocus()
+    await ask('Decline')
+    expect(note()).toHaveValue('Half a thought')
+    await settle(6000)
+    expect(decisions(writes)).toEqual([])
+  })
+
+  it('takes the question away when a newer copy arrives', async () => {
+    const { data, reload, writes } = await renderInbox()
+    await openRow('Walking through History')
+    await ask('Decline')
+    const documentId = Object.values(data.threads).find(({ title }) =>
+      title.startsWith('Walking through History'),
+    )!.documentId
+    reload(newerCopy(data, documentId))
+    await dialogGone()
+    await settle(6000)
+    expect(decisions(writes)).toEqual([])
+  })
+
+  it('asks in a bottom sheet on a phone, with a translated grabber', async () => {
+    const { writes } = await renderInbox({ phone: true })
+    await openRow('Walking through History')
+    await ask('Decline')
+    expect(within(asking()).getByRole('button', { name: 'Collapse details' })).toBeInTheDocument()
+    fireEvent.change(note(), { target: { value: 'It needs a source.' } })
+    await hold(holdButton('Hold to reject'))
+    await dialogGone()
+    await settle(5600)
+    expect(decisions(writes)[0]!.body).toMatchObject({ to: 'rejected' })
+  })
+
+  it('asks in Arabic, from the right', async () => {
+    await renderInbox({ locale: 'ar' })
+    fireEvent.click(screen.getByRole('option', { name: /Walking through History/ }))
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'ارفض' }))
+    await screen.findByRole('dialog')
+    expect(asking()).toHaveAccessibleDescription(/^هل تريد فعلاً رفض «/)
+    expect(within(asking()).getByRole('button', { name: 'اضغط مطوّلاً للرفض' })).toBeInTheDocument()
   })
 
   it('asks for a cycle before it publishes a course, and sends its id', async () => {
@@ -522,8 +622,7 @@ describe('decisions', () => {
     const documentId = Object.values(data.threads).find(({ title }) =>
       title.startsWith("Dude Where's"),
     )!.documentId
-    fireEvent.change(note(), { target: { value: 'It stays with us.' } })
-    await press('Keep it published')
+    await refuse('Keep it published', 'It stays with us.')
     await settle(5100)
     expect(decisions(writes)[0]!.body).toMatchObject({
       to: 'rejected',

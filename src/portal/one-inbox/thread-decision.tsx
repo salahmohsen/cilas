@@ -7,13 +7,12 @@ import { Button, type ButtonVariant } from '@/components/arc/button/button'
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { RadioGroup } from '@/components/arc/radio-group/radio-group'
 import { Select } from '@/components/arc/select/select'
-import { Textarea } from '@/components/arc/textarea/textarea'
 import { isOpenStatus, type StatusOutcome } from '@/lib/thread-state'
 
 import type { DecisionChoice } from './inbox-state'
 import type { AdminMove, PendingDecision, Refusal } from './pending-decisions'
 import { usePendingLabel } from './pending-line'
-import { lastVersion, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
+import { isNoteMove, lastVersion, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
 import type { Actor, ItemStatus, ItemThread, PublishTier, StatusEvent } from './types'
 import type { EventText } from './use-event-text'
 import styles from './details.module.css'
@@ -41,13 +40,10 @@ export function StatusBadge({ status }: { status: ItemStatus }): React.JSX.Eleme
 
 /** A decider's first move is the one primary button. Each other move has its look here. */
 const SECOND_MOVE_VARIANTS: Partial<Record<Move, ButtonVariant>> = {
-  decline: 'secondary',
+  decline: 'danger',
   keep: 'secondary',
   withdraw: 'ghost',
 }
-
-/** The moves that tell the owner no, so the review rules want a note (`review-moves.ts`). */
-const NOTE_MOVES: readonly Move[] = ['decline', 'keep']
 
 const MOVE_LABELS = {
   approve: 'approve',
@@ -148,6 +144,7 @@ export function ThreadDecision({
   problem,
   onChoose,
   onDecide,
+  onNoteIntent,
   onWithdraw,
   onSendVersion,
   onUndo,
@@ -167,6 +164,8 @@ export function ThreadDecision({
   problem: OwnerProblem | undefined
   onChoose: (choice: DecisionChoice) => void
   onDecide: (move: AdminMove) => void
+  /** The reader is about to press a move that asks for a note. */
+  onNoteIntent: () => void
   onWithdraw: () => void
   onSendVersion: () => void
   onUndo: () => void
@@ -176,12 +175,10 @@ export function ThreadDecision({
   const label = usePendingLabel()
   const draftId = useId()
   const cycleRef = useRef<HTMLButtonElement>(null)
-  const noteRef = useRef<HTMLTextAreaElement>(null)
   const section = useRef<HTMLElement>(null)
   const { canDecide, canSend, cycles, tiers, defaultTier, defaultCycle } = thread.decision
   const moves = movesFor(status, thread.decision)
   const asksTier = moves.includes('approve')
-  const asksNote = moves.some((move) => NOTE_MOVES.includes(move))
   const cycleMissing = Boolean(asksTier && cycles && choice.cycleMissing)
 
   useEffect(() => {
@@ -296,21 +293,6 @@ export function ThreadDecision({
               />
             </div>
           )}
-          {asksNote && (
-            <Textarea
-              ref={noteRef}
-              label={t('decision.note')}
-              description={t(
-                moves.includes('keep') ? 'decision.noteHintKeep' : 'decision.noteHint',
-              )}
-              error={choice.noteMissing ? t('decision.noteError') : undefined}
-              rows={2}
-              dir="auto"
-              data-inbox-focus="note"
-              value={choice.note ?? ''}
-              onChange={(event) => onChoose({ note: event.target.value, noteMissing: false })}
-            />
-          )}
           {draft && (
             <p className={styles.line} id={draftId}>
               {draftCount > 0
@@ -342,17 +324,13 @@ export function ThreadDecision({
                     data-inbox-focus={!draft && index === 0 ? 'decide' : undefined}
                     data-inbox-move={move}
                     loading={move === 'withdraw' && busy === 'withdraw'}
+                    aria-haspopup={isNoteMove(move) ? 'dialog' : undefined}
+                    onPointerEnter={isNoteMove(move) ? onNoteIntent : undefined}
+                    onPointerDown={isNoteMove(move) ? onNoteIntent : undefined}
+                    onFocus={isNoteMove(move) ? onNoteIntent : undefined}
                     onClick={() => {
-                      if (move === 'withdraw') {
-                        if (!busy) onWithdraw()
-                        return
-                      }
-                      if (NOTE_MOVES.includes(move) && !choice.note?.trim()) {
-                        onChoose({ noteMissing: true })
-                        noteRef.current?.focus()
-                        return
-                      }
-                      onDecide(move)
+                      if (move !== 'withdraw') onDecide(move)
+                      else if (!busy) onWithdraw()
                     }}
                   >
                     {move === 'withdraw' && status === 'removal'

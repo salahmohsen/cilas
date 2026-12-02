@@ -179,6 +179,11 @@ export const changeEvents = (events: readonly ThreadEvent[]): ChangeEvent[] =>
 
 export type Move = 'approve' | 'decline' | 'remove' | 'keep' | 'withdraw'
 
+/** The moves that tell the owner no, so the review rules want a note (`review-moves.ts`). */
+export type NoteMove = Extract<Move, 'decline' | 'keep'>
+
+export const isNoteMove = (move: Move): move is NoteMove => move === 'decline' || move === 'keep'
+
 export const OUTCOME_OF = {
   approve: 'published',
   decline: 'declined',

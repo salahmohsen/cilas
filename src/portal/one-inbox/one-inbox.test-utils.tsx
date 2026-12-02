@@ -36,6 +36,17 @@ globalThis.ResizeObserver ??= class implements ResizeObserver {
   disconnect() {}
 }
 
+// jsdom has no media queries, which the note dialog asks to become a sheet. `phone` answers.
+let phoneScreen = false
+globalThis.matchMedia ??= (query: string) =>
+  Object.assign(new EventTarget(), {
+    matches: phoneScreen && query.includes('max-width'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+  }) as MediaQueryList
+
 /**
  * The tab's notifications stream, played by the test: no request leaves the
  * page, and `stream` sends what the server would.
@@ -101,6 +112,7 @@ export const renderInbox = async ({
   reply = accepts,
   act = async () => ({ ok: true }),
   item,
+  phone = false,
 }: {
   locale?: Locale
   side?: Side
@@ -117,7 +129,10 @@ export const renderInbox = async ({
   act?: ComponentProps<typeof OneInbox>['act']
   /** The `?item=` of the address the page opens with. */
   item?: string
+  /** A phone-sized screen, for what asks the screen and not the room of the Inbox. */
+  phone?: boolean
 } = {}) => {
+  phoneScreen = phone
   // The Inbox writes the open item in the address: each test starts from the plain one.
   window.history.replaceState(null, '', item ? `?item=${item}` : window.location.pathname)
   const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()

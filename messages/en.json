@@ -2367,10 +2367,6 @@
         "publishedHint": "Published as {tier}. The conversation stays open. A new version from the owner opens it for review again.",
         "publishedHintNoTier": "Published. The conversation stays open. A new version from the owner opens it for review again.",
         "closedHint": "Closed. The conversation stays open.",
-        "note": "Note to the owner",
-        "noteHint": "Needed to decline.",
-        "noteHintKeep": "Needed to keep it published.",
-        "noteError": "Write a note to the owner.",
         "stale": "This changed while you reviewed it. Check the new version, then decide again.",
         "refused": "The decision was not saved.",
         "waitsOwner": "Nothing waits for a decision. The owner has not sent a new version.",
@@ -2422,6 +2418,24 @@
         "removed": "{self, select, true {Removed from the site by you, {date}} other {Removed from the site by {name}, {date}}}",
         "kept": "{self, select, true {Kept published by you, {date}} other {Kept published by {name}, {date}}}",
         "withdrawn": "{self, select, true {Withdrawn by you, {date}} other {Withdrawn by {name}, {date}}}"
+      },
+      "noteModal": {
+        "note": "Note to the owner",
+        "needed": "Needed before you can confirm.",
+        "close": "Close",
+        "hint": "Press and hold for {seconds} seconds to confirm. With a keyboard, hold Space or Enter.",
+        "decline": {
+          "title": "Decline",
+          "question": "Are you sure you want to reject \"{title}\"?",
+          "hold": "Hold to reject",
+          "done": "Rejected"
+        },
+        "keep": {
+          "title": "Keep it published",
+          "question": "Are you sure you want to keep \"{title}\" published?",
+          "hold": "Hold to keep it published",
+          "done": "Kept"
+        }
       }
     }
   }

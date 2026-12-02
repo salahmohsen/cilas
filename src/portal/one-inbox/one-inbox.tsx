@@ -30,13 +30,16 @@ import { eventElementId } from './thread-events'
 import {
   flatRows,
   groupRows,
+  isNoteMove,
   isUnread,
+  movesFor,
   NO_FILTER,
   statusOf,
   TYPE_FILTERS,
   typeOf,
   type RowType,
   type InboxView,
+  type NoteMove,
 } from './thread-model'
 import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
@@ -48,6 +51,7 @@ import { useLayoutMode } from './use-layout-mode'
 import styles from './one-inbox.module.css'
 
 const DetailsOverlay = preloadable(() => import('./details-overlay').then((m) => m.DetailsOverlay))
+const NoteModal = preloadable(() => import('./note-modal').then((m) => m.NoteModal))
 const KeysDialog = preloadable(() => import('./keys-dialog').then((m) => m.KeysDialog))
 
 /** Where a letter is text, or picks an option: no key of the Inbox acts there. */
@@ -128,6 +132,11 @@ export function OneInbox({
   const columnId = useId()
   const columnVisible = mode === 'docked' && columnShown
   const keys = useOverlay()
+  const noteModal = useOverlay()
+  /** The move a note is asked for, and the copy the reader saw when they asked. */
+  const [asked, setAsked] = useState<{ key: string; move: NoteMove; copy: string } | null>(null)
+  const beforeNote = useRef<HTMLElement | null>(null)
+  const afterNote = useRef<(() => void) | null>(null)
   // Details has its column again, so the overlay has nothing to show.
   if (mode === 'docked' && detailsOverlay.open) detailsOverlay.change(false)
 
@@ -257,16 +266,55 @@ export function OneInbox({
       )
       return
     }
-    // The text in the message box is not part of a decision: it stays where it is.
-    const queued = pending.decide(item, move, {
-      note: choice.note ?? '',
-      tier: choice.tier ?? item.decision.defaultTier ?? undefined,
-      cycle,
-    })
-    if (!queued) return
+    if (isNoteMove(move)) {
+      beforeNote.current = document.activeElement as HTMLElement | null
+      setAsked({ key: item.key, move, copy: choiceKey(item) })
+      noteModal.show()
+      return
+    }
+    if (!queueDecision(item, move)) return
     if (columnVisible) return focus.afterRender(focusMarked('undo'))
     // The pending line lands in the thread, which the overlay covers.
     focusInPage(focusMarked('title'))
+  }
+
+  const queueDecision = (item: ItemThread, move: AdminMove) => {
+    const choice = state.choices[choiceKey(item)] ?? {}
+    // The text in the message box is not part of a decision: it stays where it is.
+    return pending.decide(item, move, {
+      note: choice.note ?? '',
+      tier: choice.tier ?? item.decision.defaultTier ?? undefined,
+      cycle: choice.cycle ?? item.decision.defaultCycle ?? undefined,
+    })
+  }
+
+  const askedItem = asked ? view.threads[asked.key] : undefined
+  // A newer copy or another admin's decision takes the question away, for good.
+  const stillAsked = Boolean(
+    asked &&
+    askedItem &&
+    choiceKey(askedItem) === asked.copy &&
+    movesFor(statusOf(askedItem), askedItem.decision).includes(asked.move),
+  )
+
+  const confirmNote = () => {
+    noteModal.change(false)
+    if (!asked || !askedItem || !queueDecision(askedItem, asked.move)) return
+    // Never to Undo: Enter or Space is still down from the hold, and its repeat would press it.
+    if (!detailsOverlay.open) {
+      afterNote.current = focusMarked('title')
+      return
+    }
+    afterNote.current = () => {}
+    detailsOverlay.change(false)
+    focus.afterClose(focusMarked('title'))
+  }
+
+  const noteClosed = (event: Event) => {
+    event.preventDefault()
+    const run = afterNote.current ?? (() => beforeNote.current?.focus())
+    afterNote.current = null
+    run()
   }
 
   const undoDecision = (key: string, from: 'details' | 'thread') => {
@@ -371,6 +419,7 @@ export function OneInbox({
         problem={owner.problems[item.key]}
         onChoose={(choice) => dispatch({ type: 'choose', key: choiceKey(item), choice })}
         onDecide={(move) => startDecision(item, move)}
+        onNoteIntent={NoteModal.preload}
         onWithdraw={() => void ownerMove(item, 'withdraw')}
         onSendVersion={() => void ownerMove(item, 'send')}
         onUndo={() => undoDecision(item.key, 'details')}
@@ -576,6 +625,20 @@ export function OneInbox({
         >
           {detailsOf(thread)}
         </DetailsOverlay>
+      )}
+      {noteModal.used && asked && askedItem && (
+        <NoteModal
+          open={noteModal.open && stillAsked}
+          move={asked.move}
+          title={askedItem.title}
+          note={state.choices[choiceKey(askedItem)]?.note ?? ''}
+          onNote={(note) =>
+            dispatch({ type: 'choose', key: choiceKey(askedItem), choice: { note } })
+          }
+          onConfirm={confirmNote}
+          onOpenChange={noteModal.change}
+          onCloseAutoFocus={noteClosed}
+        />
       )}
       {keys.used && (
         <KeysDialog

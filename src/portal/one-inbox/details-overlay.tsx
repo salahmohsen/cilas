@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import { isRtl, localeOf } from '@/i18n/routing'
 
+import { useSheetLabels } from './use-sheet-labels'
 import styles from './details.module.css'
 
 /** Details when there is no room for the column: a drawer beside the thread, a sheet on one pane. */
@@ -25,6 +26,7 @@ export function DetailsOverlay({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.details')
   const locale = localeOf(useLocale())
+  const sheetLabels = useSheetLabels()
   if (sheet) {
     return (
       <BottomSheet
@@ -34,13 +36,7 @@ export function DetailsOverlay({
         title={t('title')}
         detents={[0.82]}
         closeLabel={t('close')}
-        labels={{
-          expand: t('sheetExpand'),
-          collapse: t('sheetCollapse'),
-          expanded: t('sheetExpanded'),
-          collapsed: t('sheetCollapsed'),
-          height: (percent) => t('sheetHeight', { percent }),
-        }}
+        labels={sheetLabels}
       >
         {children}
       </BottomSheet>

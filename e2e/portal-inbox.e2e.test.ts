@@ -311,6 +311,39 @@ test.describe('portal Inbox: review', () => {
           })
         })
 
+        test(`Decline asks for a note and sends it after a held key (${at})`, async ({
+          browser,
+        }) => {
+          const doc = article(0)
+          await inContext(browser, 'admin', async (page) => {
+            await open(page, doc)
+            await openDecision(page, doc)
+            await move(page, 'decline').click()
+            const dialog = page.getByRole('dialog').last()
+            const confirm = dialog.getByRole('button', {
+              name: t('oneInbox.noteModal.decline.hold'),
+              exact: true,
+            })
+            await expect(confirm).toBeDisabled()
+            await dialog
+              .getByRole('textbox', { name: t('oneInbox.noteModal.note') })
+              .fill('Please add a source.')
+            const sent = committed(page, doc)
+            await confirm.focus()
+            await page.keyboard.down('Space')
+            await expect(confirm).toBeHidden()
+            await page.keyboard.up('Space')
+            await expect(undoOf(page)).toBeVisible()
+            const response = await sent
+            expect(response.ok()).toBe(true)
+            expect(response.request().postDataJSON()).toMatchObject({
+              to: 'rejected',
+              note: 'Please add a source.',
+            })
+          })
+          await expect.poll(async () => (await storedState(doc)).review?.status).toBe('rejected')
+        })
+
         test(`approve a course with cycle and tier, undo, approve again and let the timer end (${at})`, async ({
           browser,
         }) => {

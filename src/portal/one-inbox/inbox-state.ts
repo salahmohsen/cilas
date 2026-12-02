@@ -11,7 +11,6 @@ export type DecisionChoice = {
   cycle?: string
   cycleMissing?: boolean
   note?: string
-  noteMissing?: boolean
 }
 
 /** A message on its way: shown at once, and not yet an event of the thread. */
