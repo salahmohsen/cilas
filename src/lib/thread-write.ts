@@ -30,6 +30,7 @@ export const writeThreadEvent = async (
     version,
     actor,
     at,
+    resend = false,
   }: {
     collection: ReviewedCollection
     id: number
@@ -37,13 +38,15 @@ export const writeThreadEvent = async (
     version: number | null
     actor: number | null
     at: string
+    /** A new version sent while the document is already submitted. */
+    resend?: boolean
   },
 ) => {
   const write = threadWriteOf(move)
   // The owner's send carries what it changed, found once, now.
   const parts =
     write.kind === 'change' && write.source === 'owner-send'
-      ? await ownerSendParts(req, collection, id)
+      ? await ownerSendParts(req, collection, id, { resend })
       : null
   await req.payload.create({
     collection: 'thread-events',

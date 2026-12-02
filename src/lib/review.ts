@@ -47,6 +47,13 @@ export const canMove = (
   AUTHOR_MOVES[from].includes(to) ||
   (live && (LIVE_AUTHOR_MOVES[from] ?? []).includes(to))
 
+/**
+ * The `req.context` key an owner's "Send new version" sets (`ownerMove`). A
+ * write that stays at `submitted` is a draft save, and it makes no thread
+ * event, unless this key says the owner sent it.
+ */
+export const SEND_NEW_VERSION = 'sendsNewVersion'
+
 /** What an owner asks of a published document. */
 export const REVIEW_REQUESTS = ['changes', 'removal'] as const
 export type ReviewRequest = (typeof REVIEW_REQUESTS)[number]

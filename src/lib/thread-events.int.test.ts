@@ -410,19 +410,26 @@ describe('thread-events: who reads and writes', () => {
 })
 
 describe('thread-reads: own rows only', () => {
-  it('an account writes and reads its own marker; it cannot see, move or fake another', async () => {
+  it('an account reads and deletes only its own marker; REST create and update are refused for everyone', async () => {
     const id = await draftArticle('thread-reads')
     await move(id, owner, 'submitted')
     await move(id, admin, 'changes_requested', 'Please revise.')
     const [first, second] = await threadOf(id)
 
-    const created = await rest('POST', 'thread-reads', {
+    for (const token of [ownerToken, adminToken, undefined]) {
+      const created = await rest('POST', 'thread-reads', {
+        token,
+        json: { user: other.id, article: id, last_read_event: first!.id },
+      })
+      expect([401, 403]).toContain(created.status)
+    }
+    const marked = await rest('POST', 'thread-reads/mark', {
       token: ownerToken,
-      json: { user: other.id, article: id, last_read_event: first!.id },
+      json: { article: id, event: first!.id },
+      headers: { origin: 'http://localhost:3000' },
     })
-    expect(created.status).toBe(201)
-    const row = (await created.json()).doc as { id: number; user: number | { id: number } }
-    expect(typeof row.user === 'object' ? row.user.id : row.user).toBe(owner.id)
+    expect(marked.status).toBe(200)
+    const row = (await marked.json()).doc as { id: number }
 
     expect(await idsFrom(await rest('GET', 'thread-reads?depth=0', { token: ownerToken }))).toEqual(
       [row.id],
@@ -431,38 +438,15 @@ describe('thread-reads: own rows only', () => {
       [],
     )
     expect((await rest('GET', 'thread-reads')).status).toBe(403)
-    const patched = await rest('PATCH', `thread-reads/${row.id}`, {
-      token: otherToken,
-      json: { last_read_event: second!.id },
-    })
-    expect([403, 404]).toContain(patched.status)
+    for (const token of [ownerToken, otherToken]) {
+      const patched = await rest('PATCH', `thread-reads/${row.id}`, {
+        token,
+        json: { last_read_event: second!.id },
+      })
+      expect([403, 404]).toContain(patched.status)
+    }
     const deleted = await rest('DELETE', `thread-reads/${row.id}`, { token: otherToken })
     expect([403, 404]).toContain(deleted.status)
-    const updated = await rest('PATCH', `thread-reads/${row.id}`, {
-      token: ownerToken,
-      json: { last_read_event: second!.id },
-    })
-    expect(updated.status).toBe(200)
-    const twice = await rest('POST', 'thread-reads', { token: ownerToken, json: { article: id } })
-    expect(twice.status).toBeGreaterThanOrEqual(400)
-    const stranger = await rest('POST', 'thread-reads', {
-      token: otherToken,
-      json: { article: id },
-    })
-    expect(stranger.status).toBe(403)
-  })
-
-  it('an event of another thread is refused as the last read', async () => {
-    const id = await draftArticle('thread-reads-a')
-    const elsewhere = await draftArticle('thread-reads-b')
-    await move(id, owner, 'submitted')
-    await move(elsewhere, owner, 'submitted')
-    const [foreign] = await threadOf(elsewhere)
-    const response = await rest('POST', 'thread-reads', {
-      token: ownerToken,
-      json: { article: id, last_read_event: foreign!.id },
-    })
-    expect(response.status).toBe(400)
   })
 })
 

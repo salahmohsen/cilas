@@ -164,8 +164,8 @@ export const Courses: CollectionConfig = {
     readVersions: isAdminOrOwn(ownsViaFellows, { versions: true }),
     // A fellow saves drafts; an admin approves a course by publishing it.
     create: adminPublishes(canTeach),
-    // A fellow edits while the course is with them; submitted, it waits for the
-    // admin. Published, their edits are a draft for review beside it.
+    // A fellow edits while the course is with them and while it is submitted.
+    // Published, their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaFellows, { allow: ['fellow'], while: OWNER_EDITS })),
     // Closed so the panel's stock delete never shows: a course is deleted
     // through the delete dialog, which lists what goes with it first

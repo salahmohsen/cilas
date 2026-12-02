@@ -16,3 +16,13 @@ export const requestOrigin = (req: { headers: Headers; url?: string }) => {
   const url = proto && host ? `${proto}://${host}` : (req.url ?? '')
   return URL.canParse(url) ? new URL(url).origin : null
 }
+
+/**
+ * Whether a request came from this site's own pages. Payload takes the session
+ * cookie from any origin on a custom endpoint, so a write endpoint checks that
+ * a page of another site did not send it.
+ */
+export const isOwnOrigin = (req: { headers: Headers; url?: string }) => {
+  const origin = req.headers.get('origin')
+  return Boolean(origin) && (origin === siteOrigin() || origin === requestOrigin(req))
+}

@@ -123,6 +123,7 @@ export const ownerSendParts = async (
   req: PayloadRequest,
   collection: ReviewedCollection,
   id: number,
+  { resend = false }: { resend?: boolean } = {},
 ): Promise<ChangePart[]> => {
   const [current] = await latestCopies(req, collection, id, 1)
   if (!current) return []
@@ -147,10 +148,11 @@ export const ownerSendParts = async (
     overrideAccess: true,
     req,
   })) as unknown as ReviewedDoc | null
-  const baseId = diffBaseId(
-    moves.map(({ to, version }) => ({ to, version: version ?? null })),
-    main?._status === 'published',
-  )
+  const history = moves.map(({ to, version }) => ({ to, version: version ?? null }))
+  // A resend is read against the version sent before it: the second newest `submitted`
+  // move, the newest being this send (its row is written first).
+  const sentBefore = resend ? history.filter(({ to }) => to === 'submitted').at(-2) : undefined
+  const baseId = sentBefore?.version ?? diffBaseId(history, main?._status === 'published')
   if (baseId === null) return partsBetween(req, collection, null, current.doc)
   const base = baseId === 'live' ? main : (await copyById(req, collection, id, baseId))?.doc
   return base ? partsBetween(req, collection, base, current.doc) : []

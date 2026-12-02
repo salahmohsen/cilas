@@ -169,8 +169,7 @@ describe('the Payload Inbox source', () => {
         article: articleId,
         last_read_event: Number(events.at(-1)!.id),
       } as never,
-      user: owner,
-      overrideAccess: false,
+      overrideAccess: true,
     })
     const after = await load(owner)
     expect(after.threads[key('articles', articleId)]!.lastReadEventId).toBe(events.at(-1)!.id)

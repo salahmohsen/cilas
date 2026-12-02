@@ -65,10 +65,10 @@ export const Articles: CollectionConfig = {
     readVersions: isAdminOrOwn(ownsViaAuthors, { versions: true }),
     // Only an admin publishes: authors get Save draft and Submit for review.
     create: adminPublishes(canAuthor),
-    // Authors edit or delete only while the article is with them, not once
-    // submitted. `_status` alone would let them delete a submitted article,
-    // and the review status alone a published one. Published, their edits are
-    // a draft for review beside it.
+    // Authors edit while the article is with them and while it is submitted, and
+    // delete it only before that. `_status` alone would let them delete a
+    // submitted article, and the review status alone a published one. Published,
+    // their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaAuthors, { while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaAuthors, { draft: true, while: OWNER_DELETE }),
   },

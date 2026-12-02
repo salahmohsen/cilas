@@ -73,3 +73,25 @@ export const whereOwnedDocument = (owned: OwnedDocuments): Where | null => {
   )
   return clauses.length > 0 ? { or: clauses } : null
 }
+
+/** The reviewed document a thread row names: its collection, its column and its id. */
+export type ThreadDocument = {
+  collection: ReviewedCollection
+  kind: (typeof REVIEWED)[number]['kind']
+  id: number
+}
+
+/**
+ * The document a request body or a row names. Exactly one column of a thread
+ * row is set (`thread-events`, `thread-reads`), so none or two is `null`.
+ */
+export const threadDocumentOf = (
+  row: Record<string, unknown> | undefined,
+): ThreadDocument | null => {
+  const named = REVIEWED.flatMap(({ collection, kind }) => {
+    const id = relId(row?.[kind] as never)
+    return id == null ? [] : [{ collection, kind, id: Number(id) }]
+  })
+  const [only] = named
+  return named.length === 1 && Number.isSafeInteger(only.id) && only.id > 0 ? only : null
+}

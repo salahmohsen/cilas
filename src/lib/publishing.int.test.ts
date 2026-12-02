@@ -98,7 +98,7 @@ describe('publishing', () => {
       ).rejects.toThrow(/Only an admin/)
     })
 
-    it('lets the author submit, emails admins, then locks the article to them', async () => {
+    it('lets the author submit, emails admins, then keeps it editable for them', async () => {
       const send = vi.spyOn(payload, 'sendEmail')
       await payload.update({
         collection: 'articles',
@@ -115,11 +115,11 @@ describe('publishing', () => {
         payload.update({
           collection: 'articles',
           id: articleId,
-          data: { title: 'Sneaky edit' },
+          data: { title: 'Review Probe' },
           user: author,
           overrideAccess: false,
         }),
-      ).rejects.toThrow()
+      ).resolves.toBeDefined()
     })
 
     it('publishes on approval at the requested tier', async () => {
@@ -274,7 +274,7 @@ describe('publishing', () => {
       ).rejects.toThrow(/one document at a time/)
     })
 
-    it('queues a submitted change and locks it, while the site keeps the published one', async () => {
+    it('queues a submitted change that its author keeps editing, while the site keeps the published one', async () => {
       await payload.update({
         collection: 'articles',
         id: liveId,
@@ -287,14 +287,17 @@ describe('publishing', () => {
       )
       expect(queued?.title).toBe('Live Probe, edited')
 
-      await expect(
-        payload.update({
-          collection: 'articles',
-          id: liveId,
-          data: { title: 'Sneaky edit' },
-          ...as(author),
-        }),
-      ).rejects.toThrow(/waits for review/)
+      await payload.update({
+        collection: 'articles',
+        id: liveId,
+        data: { title: 'Edited while submitted' },
+        ...as(author),
+      })
+      expect((await live()).title).toBe('Live Probe')
+      const after = (await getReviewQueue(payload)).find(
+        (i) => i.kind === 'article' && i.id === liveId,
+      )
+      expect(after?.title).toBe('Edited while submitted')
     })
 
     it('keeps the published version when an admin asks for changes', async () => {

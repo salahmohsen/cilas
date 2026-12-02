@@ -26,8 +26,12 @@ export const MOVE_OF: Record<OwnerButton, Exclude<OwnerMove['move'], 'restore'>>
   discard: 'discard',
 }
 
-/** Where the owner cannot edit: the document waits with an admin. */
-const WAITING: readonly StatusKey[] = ['submitted', 'published_edits', 'published_removal']
+/**
+ * Where the owner cannot edit: a removal request waits with an admin. A
+ * submission does not freeze: the owner edits while the admins review, and
+ * sends a new version when ready.
+ */
+const WAITING: readonly StatusKey[] = ['published_removal']
 
 /** Whether the owner may open the editor from this state. */
 export const ownerMayEdit = (key: StatusKey): boolean => !WAITING.includes(key)

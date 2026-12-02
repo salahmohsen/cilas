@@ -38,7 +38,7 @@ export const Publications: CollectionConfig = {
     read: publishedOrOwn(ownsViaEditors),
     readVersions: isAdminOrOwn(ownsViaEditors, { versions: true }),
     create: adminPublishes(canProposePublication),
-    // An owner edits while it is with them; submitted, it waits for the admin.
+    // An owner edits while it is with them and while it is submitted.
     // Published, their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, draft: true, while: WITH_OWNER }),

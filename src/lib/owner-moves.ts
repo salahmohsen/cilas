@@ -3,6 +3,7 @@ import { APIError, createLocalReq, NotFound, type Payload, type PayloadRequest }
 import type { User } from '@/payload-types'
 
 import { inTransaction } from './in-transaction'
+import { SEND_NEW_VERSION } from './review'
 import { latestVersionOf } from './latest-version'
 import { dataForLocale, type SplitBlock, type SplitField } from './locale-split'
 import { requireRowLock } from './row-lock'
@@ -11,6 +12,8 @@ import { statusInputOf, statusOf, waitsOn, type ReviewedDoc } from './review-sta
 import { REVIEWED_FIELDS, type ReviewedCollection } from './reviewed-fields'
 
 export type OwnerMove =
+  /** A new version of a document the owner has with the admins, or has been sent back: the next change event. */
+  | { move: 'send' }
   /** Submitted to draft: a new submission, edits, or a removal request. */
   | { move: 'withdraw' }
   /** A live document: the copy goes to submitted with `request: removal`. */
@@ -175,6 +178,21 @@ export const ownerMove = async (
           depth: 0,
         })
       switch (move.move) {
+        case 'send':
+          // A full save: on a live document the review hook turns it into a draft save. The
+          // flag makes a send that stays at `submitted` the next owner change event.
+          await payload.update({
+            collection,
+            id,
+            data: { review: { status: 'submitted' } } as never,
+            draft: false,
+            context: { [SEND_NEW_VERSION]: true },
+            req,
+            user,
+            overrideAccess: false,
+            depth: 0,
+          })
+          return { ok: true } as const
         case 'withdraw':
           // A full save on a document that is not live. On a live one the
           // review hook turns it into a draft save.

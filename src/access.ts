@@ -7,11 +7,17 @@ import type {
   FieldBase,
   FieldHook,
   JoinField,
+  PayloadRequest,
   TabAsField,
   Where,
 } from 'payload'
 import { appendVersionToQueryKey } from 'payload'
-import { ownedDocuments, whereOwnedDocument } from '@/lib/document-owners'
+import {
+  ownedDocuments,
+  whereOwnedDocument,
+  type OwnedDocuments,
+  type ThreadDocument,
+} from '@/lib/document-owners'
 import type { User } from '@/payload-types'
 
 /* ============================================================== primitives */
@@ -192,7 +198,7 @@ export const canProposeCourse = (user: RoleHolder): boolean =>
 /**
  * Review states in which a document is still with its owner: before it is
  * submitted, or once changes are asked for. Submitted, it waits for the
- * admin unchanged, so what is approved is what was submitted.
+ * admin, and an owner can no longer delete it (editing stays open).
  */
 export const WITH_OWNER: Where = { 'review.status': { in: ['draft', 'changes_requested'] } }
 
@@ -215,7 +221,7 @@ export const OWNER_DELETE: Where = {
  * Payload tests this rule on the latest draft version too, and edits that
  * version when it passes, else the published one, dropping the owner's
  * draft. So no review status is refused here: the review hooks refuse an
- * edit to a submitted document, or to a decided one never published.
+ * edit to a decided document never published, or to a pending removal request.
  */
 export const OWNER_EDITS: Where = { _status: { in: ['draft', 'published'] } }
 
@@ -504,16 +510,32 @@ export const throughRelation = (field: string, access: Access): Access => {
 /* ============================================================ review threads */
 
 /**
- * A review thread (`thread-events`, `thread-reads`): admins read every one,
- * owners read the threads of the documents they own now. "Own" is the
- * latest version's owner list, the copy `readableLatestVersion` reads, so the
- * REST rule and the Inbox source never disagree. When more people may read a
- * thread (course fellows reviewing course-space articles), this is the one
- * rule to change.
+ * Who may use review threads: admins (`'all'`), else the documents the account
+ * owns now, `null` for an account that can own none. The one definition behind
+ * the thread rules, so a new reader (course fellows reviewing course-space
+ * articles) is one change here. "Own" is the latest version's owner list, the
+ * copy `readableLatestVersion` reads, so the REST rule and the Inbox source
+ * never disagree.
  */
-export const adminOrDocumentOwners: Access = async ({ req }) => {
-  if (isAdminUser(req.user)) return true
+const threadReach = async (req: PayloadRequest): Promise<'all' | OwnedDocuments | null> => {
+  if (!req.user) return null
+  if (isAdminUser(req.user)) return 'all'
   const person = personOf(req.user)
-  if (!req.user || person === null) return false
-  return whereOwnedDocument(await ownedDocuments(req.payload, req, person)) ?? false
+  return person === null ? null : ownedDocuments(req.payload, req, person)
+}
+
+/** Reading a review thread (`thread-events`, `thread-reads`): see `threadReach`. */
+export const adminOrDocumentOwners: Access = async ({ req }) => {
+  const reach = await threadReach(req)
+  if (reach === 'all') return true
+  return reach ? (whereOwnedDocument(reach) ?? false) : false
+}
+
+/** Writing to the thread of one document (a message, a read mark): see `threadReach`. */
+export const mayOpenThread = async (
+  req: PayloadRequest,
+  { collection, id }: ThreadDocument,
+): Promise<boolean> => {
+  const reach = await threadReach(req)
+  return reach === 'all' || Boolean(reach?.[collection].includes(id))
 }

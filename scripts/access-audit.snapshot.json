@@ -7860,7 +7860,7 @@
     "field": "*",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "adminOrDocumentOwners#37dd299c",
+      "read": "adminOrDocumentOwners#119ab9a5",
       "update": "nobody#c75af6b3",
       "delete": "nobody#c75af6b3",
       "unlock": "payload:defaultUnlock"
@@ -8005,9 +8005,9 @@
     "entity": "collection:thread-reads",
     "field": "*",
     "rules": {
-      "create": "isAuthenticated#d9ac4323",
+      "create": "nobody#c75af6b3",
       "read": "ownThreadReads#ecc892a9",
-      "update": "ownThreadReads#ecc892a9",
+      "update": "nobody#c75af6b3",
       "delete": "ownThreadReads#ecc892a9",
       "unlock": "payload:defaultUnlock"
     }
