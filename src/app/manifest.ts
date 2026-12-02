@@ -39,8 +39,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
-        name: 'Spaces',
-        short_name: 'Spaces',
+        name: 'Pigeon Tower',
+        short_name: 'Pigeon Tower',
         url: PORTAL_PATH,
         icons: [{ src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },

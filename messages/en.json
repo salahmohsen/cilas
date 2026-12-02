@@ -931,7 +931,7 @@
         "hint": "An invited person signs in for the first time. Shown to admins."
       }
     },
-    "spaceGroup": "Spaces",
+    "spaceGroup": "Pigeon Tower",
     "spaceHint": "Email from the spaces you belong to. The bell and device alerts are set below and are not changed here.",
     "spaceEmailLabel": "Email from spaces",
     "spaceEmailHint": "Digests and announcements from every space. Turn it off to stop them all; your digest choice is kept.",
@@ -1060,8 +1060,8 @@
     }
   },
   "Spaces": {
-    "metaTitle": "My spaces | CILAS",
-    "title": "My spaces",
+    "metaTitle": "Pigeon Tower | CILAS",
+    "title": "Pigeon Tower",
     "community": "Community space",
     "cohort": "Cohort space",
     "course": "Course space",
@@ -1191,7 +1191,7 @@
     "readOnlyNotice": "This space is archived and read-only.",
     "placeAnnouncementLabel": "Announcement",
     "filesDrop": "Add photos",
-    "saveError_mode": "Spaces are off right now.",
+    "saveError_mode": "Pigeon Tower is off right now.",
     "saveError_not_member": "Only members post here.",
     "saveError_read_only": "This space is read-only.",
     "saveError_posting_level": "Your posting level does not allow this here.",
@@ -1729,7 +1729,7 @@
       "home": "Home",
       "calendar": "Calendar",
       "openDashboard": "Open dashboard",
-      "spaces": "Spaces",
+      "spaces": "Pigeon Tower",
       "unread": "{count, plural, one {, {shown} unread post} other {, {shown} unread posts}}",
       "unreadMany": ", more than {cap} unread posts",
       "more": "More",
@@ -1782,7 +1782,7 @@
     },
     "workspace": {
       "label": "Switch area",
-      "portal": "Pigeon tower",
+      "portal": "Pigeon Tower",
       "portalHint": "Your courses, articles and reviews",
       "site": "Public website",
       "siteHint": "The CILAS site"

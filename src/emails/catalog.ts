@@ -140,7 +140,7 @@ export const EMAILS = {
     versions: { digest: 'Digest', announcement: 'Announcement' },
     texts: {
       en: {
-        kicker: 'Spaces',
+        kicker: 'Pigeon Tower',
         digest_subject_one: 'Your CILAS spaces: {count} new item',
         digest_subject_other: 'Your CILAS spaces: {count} new items',
         digest_heading: 'What happened in your spaces',
@@ -157,7 +157,7 @@ export const EMAILS = {
         stop: 'Stop all space email',
       },
       ar: {
-        kicker: 'المساحات',
+        kicker: 'برج الحمام',
         digest_subject_one: 'مساحاتك في سيلاس: {count} جديد',
         digest_subject_other: 'مساحاتك في سيلاس: {count} جديد',
         digest_heading: 'ما جرى في مساحاتك',
