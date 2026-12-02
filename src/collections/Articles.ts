@@ -18,8 +18,10 @@ import {
   OWNER_DELETE,
   OWNER_EDITS,
   ownsViaAuthors,
+  reviewFiltersForOwners,
   readTiers,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 
 import { creditsField } from '@/fields/credits'
@@ -61,7 +63,7 @@ const articleReview = reviewHooks(articleNoun, {
 export const Articles: CollectionConfig = {
   slug: 'articles',
   access: {
-    read: readTiers(ownsViaAuthors, { drafts: true }),
+    read: reviewFiltersForOwners(readTiers(ownsViaAuthors, { drafts: true }), ownsViaAuthors),
     readVersions: isAdminOrOwn(ownsViaAuthors, { versions: true }),
     // Only an admin publishes: authors get Save draft and Submit for review.
     create: adminPublishes(canAuthor),
@@ -88,7 +90,7 @@ export const Articles: CollectionConfig = {
   hooks: {
     ...articleReview,
     beforeOperation: [...articleReview.beforeOperation, recordRevalidationDraft],
-    beforeValidate: [addSelfAs('authors')],
+    beforeValidate: [addSelfAs(OWNER_FIELD.articles)],
     beforeChange: [...(articleReview.beforeChange ?? []), stampLastEditor],
     afterChange: [...articleReview.afterChange, revalidateAfterChange('articles')],
     afterDelete: [revalidateAfterDelete('articles')],
@@ -103,7 +105,7 @@ export const Articles: CollectionConfig = {
       type: 'collapsible',
       admin: { position: 'sidebar' },
       fields: [
-        ...reviewFields(articleNoun, { owners: 'authors', required: true }),
+        ...reviewFields(articleNoun, { owners: OWNER_FIELD.articles, required: true }),
         {
           name: 'requested_tier',
           type: 'select',

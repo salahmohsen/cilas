@@ -73,7 +73,7 @@ describe('access audit', () => {
       update: 'open',
     })
     expect(rules('collection:articles', '*')).toMatchObject({
-      read: 'readTiers(ownsVia(authors),drafts)',
+      read: 'reviewFiltersForOwners(readTiers(ownsVia(authors),drafts),ownsVia(authors))',
       update:
         'adminPublishes(isAdminOrOwn(ownsVia(authors),while={"_status":{"in":["draft","published"]}}))',
     })

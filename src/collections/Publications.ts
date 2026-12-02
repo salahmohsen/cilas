@@ -8,10 +8,12 @@ import {
   ownList,
   OWNER_EDITS,
   ownsViaEditors,
+  reviewFiltersForOwners,
   publishedOrOwn,
   type Role,
   WITH_OWNER,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { reviewEndpoint } from '@/lib/review-endpoint'
 import { reviewHooks } from '@/lib/review-hooks'
 import { creditsField } from '@/fields/credits'
@@ -35,7 +37,7 @@ const OWNER_ROLES: { allow: Role[] } = { allow: ['member', 'non_degree_seeking',
 export const Publications: CollectionConfig = {
   slug: 'publications',
   access: {
-    read: publishedOrOwn(ownsViaEditors),
+    read: reviewFiltersForOwners(publishedOrOwn(ownsViaEditors), ownsViaEditors),
     readVersions: isAdminOrOwn(ownsViaEditors, { versions: true }),
     create: adminPublishes(canProposePublication),
     // An owner edits while it is with them and while it is submitted.
@@ -53,7 +55,7 @@ export const Publications: CollectionConfig = {
   },
   hooks: {
     ...publicationReview,
-    beforeValidate: [addSelfAs('editors')],
+    beforeValidate: [addSelfAs(OWNER_FIELD.publications)],
     beforeChange: [...(publicationReview.beforeChange ?? []), stampLastEditor],
   },
   fields: [
@@ -62,7 +64,7 @@ export const Publications: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(publicationNoun, { owners: 'editors' }),
+      fields: reviewFields(publicationNoun, { owners: OWNER_FIELD.publications }),
     },
     { name: 'cover_image', type: 'upload', relationTo: 'media', admin: { position: 'sidebar' } },
     { name: 'title', type: 'text', required: true, localized: true },

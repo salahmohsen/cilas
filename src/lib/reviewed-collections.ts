@@ -23,10 +23,15 @@ export const REVIEW_EVENT_FIELD = Object.fromEntries(
 export const isReviewedCollection = (value: string): value is ReviewedCollection =>
   REVIEWED.some(({ collection }) => collection === value)
 
-/** The field of each reviewed collection that lists who owns a document. */
+/**
+ * The field of each reviewed collection that lists who owns a document. The one
+ * place a collection's owner field is named: every other mention reads it here.
+ */
 export const OWNER_FIELD = Object.fromEntries(
   REVIEWED.map(({ collection, owners }) => [collection, owners]),
-) as Record<ReviewedCollection, string>
+) as { [R in (typeof REVIEWED)[number] as R['collection']]: R['owners'] }
+
+export type OwnerField = (typeof OWNER_FIELD)[ReviewedCollection]
 
 /** The To review pane route of a document, without the locale. The one place its shape is written. */
 export const reviewPath = (collection: ReviewedCollection, id: number) =>

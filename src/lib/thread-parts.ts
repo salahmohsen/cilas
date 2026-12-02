@@ -3,6 +3,7 @@
  * writes these (`src/lib/change-parts.ts`) and the Inbox shows them
  * (`src/portal/one-inbox`). Pure types, so both sides import them from here.
  */
+import type { OwnerField } from './reviewed-collections'
 import type { PublishedTier } from './thread-state'
 
 /** A run of text in a changed paragraph. */
@@ -55,7 +56,7 @@ export type ChangePart =
   | { op: 'sessions'; lang?: ContentLang; allNew?: boolean; items: SessionChange[] }
   | {
       op: 'people'
-      role: 'fellows' | 'authors' | 'editors'
+      role: OwnerField
       added: string[]
       removed: string[]
       kept: string[]

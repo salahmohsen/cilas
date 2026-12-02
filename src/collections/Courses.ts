@@ -17,8 +17,10 @@ import {
   OWNER_DELETE,
   OWNER_EDITS,
   ownsViaFellows,
+  reviewFiltersForOwners,
   readTiers,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { activitiesField } from '@/fields/activities'
 import { bibliographyField } from '@/fields/bibliography'
 import { COURSE_TYPE_OPTIONS } from '@/fields/course-type'
@@ -144,7 +146,10 @@ export const revokeDeletedCourseFellows: CollectionAfterDeleteHook<Course> = asy
 }
 
 /** Who reads a course; its sessions follow it (collections/Sessions.ts). */
-export const readCourse = readTiers(ownsViaFellows, { drafts: true })
+export const readCourse = reviewFiltersForOwners(
+  readTiers(ownsViaFellows, { drafts: true }),
+  ownsViaFellows,
+)
 
 /**
  * Who may delete a course: an admin, or a fellow their own never-published
@@ -215,7 +220,7 @@ export const Courses: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(courseNoun, { owners: 'fellows' }),
+      fields: reviewFields(courseNoun, { owners: OWNER_FIELD.courses }),
     },
     tierField({
       sidebar: true,
@@ -614,7 +619,7 @@ export const Courses: CollectionConfig = {
   hooks: {
     beforeOperation: [...courseReview.beforeOperation, recordRevalidationDraft],
     beforeValidate: [
-      addSelfAs('fellows'),
+      addSelfAs(OWNER_FIELD.courses),
       copyRegistrationTemplate(
         'workshop_template',
         (course) => course.registration?.mode === 'own',

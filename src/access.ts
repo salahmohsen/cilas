@@ -12,6 +12,7 @@ import type {
   Where,
 } from 'payload'
 import { appendVersionToQueryKey } from 'payload'
+import { OWNER_FIELD, type OwnerField } from '@/lib/reviewed-collections'
 import {
   ownedDocuments,
   whereOwnedDocument,
@@ -118,7 +119,7 @@ const named = <Rule extends (...args: never[]) => unknown>(
  */
 export type Ownership = (user: User) => Where | false
 
-export const ownsVia = (field: 'fellows' | 'authors' | 'editors' | 'person'): Ownership => {
+export const ownsVia = (field: OwnerField | 'person'): Ownership => {
   const owns: Ownership = (user) => {
     const person = personOf(user)
     return person === null
@@ -127,9 +128,9 @@ export const ownsVia = (field: 'fellows' | 'authors' | 'editors' | 'person'): Ow
   }
   return named(owns, 'ownsVia', [field])
 }
-export const ownsViaFellows = ownsVia('fellows')
-export const ownsViaAuthors = ownsVia('authors')
-export const ownsViaEditors = ownsVia('editors')
+export const ownsViaFellows = ownsVia(OWNER_FIELD.courses)
+export const ownsViaAuthors = ownsVia(OWNER_FIELD.articles)
+export const ownsViaEditors = ownsVia(OWNER_FIELD.publications)
 export const ownsViaPerson = ownsVia('person')
 
 /* =========================================================== access rules */
@@ -408,8 +409,6 @@ export const adminOnlyField: FieldAccess = ({ req }) => {
 const listsPerson = (owners: unknown, person: number): boolean =>
   Array.isArray(owners) && owners.some((entry) => relId(entry) === person)
 
-type OwnerField = 'authors' | 'fellows' | 'editors'
-
 /**
  * The owner test both field rules share. It reads the owner list on the row
  * Payload passes as `doc`, so it costs no query. A read that selects the field
@@ -426,7 +425,8 @@ const ownerRead =
     const person = personOf(req.user)
     if (person === null) return false
     return doc === undefined
-      ? withoutDocument
+      ? // GraphQL sends no query string the collection rule could check, so it never filters.
+        withoutDocument && req.payloadAPI !== 'GraphQL'
       : listsPerson((doc as Record<string, unknown>)[owners], person)
   }
 
@@ -435,10 +435,46 @@ const ownerRead =
  * else, a signed-out reader included, does not. `owners` is the relationship
  * that lists a document's owners, the same field `ownsVia` builds its Where
  * on. A `where` or `sort` check, which has no row, passes for an account with
- * a linked person: owners filter their lists on `review.status`.
+ * a linked person: owners filter their lists on `review.status`. That check
+ * cannot tell whose documents the filter reaches, so the collection's read
+ * rule does (`reviewFiltersForOwners`).
  */
 export const adminOrOwnerField = (owners: OwnerField): FieldAccess =>
   named(ownerRead(owners, true), 'adminOrOwnerField', [owners])
+
+/**
+ * Whether the request filters, sorts or groups on `review.status` or
+ * `review.request`: in its parsed query or in its URL (REST, count and
+ * distinct included). The step `adminOrOwnerField` cannot take: a field rule
+ * sees no document when Payload checks a path, so it cannot limit a filter to
+ * the caller's own documents.
+ */
+const namesReviewPath = (req: PayloadRequest): boolean => {
+  const asked = `${JSON.stringify(req.query ?? {})} ${req.url ?? ''}`
+  return /review(\.|%2E)(status|request)/i.test(asked)
+}
+
+/**
+ * A read rule that lets a request filter or sort on the review state only over
+ * the caller's own documents. Anyone else who names `review.status` or
+ * `review.request` reads the same empty result for every value, so the filter
+ * is no oracle for the review state of documents they do not own. Admins and
+ * requests that name neither path pass through unchanged. An account with no
+ * linked person owns nothing and is refused.
+ */
+export const reviewFiltersForOwners = (rule: Access, owned: Ownership): Access => {
+  const guarded: Access = async (args) => {
+    const result = await rule(args)
+    const { req } = args
+    if (result === false || !req.user || isAdminUser(req.user) || !namesReviewPath(req)) {
+      return result
+    }
+    const owns = owned(req.user)
+    if (!owns) return false
+    return result === true ? owns : { and: [result, owns] }
+  }
+  return named(guarded, 'reviewFiltersForOwners', [rule, owned])
+}
 
 /**
  * Like `adminOrOwnerField`, but only an admin may filter or sort on the field.

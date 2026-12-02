@@ -7,6 +7,7 @@ import {
   adminWrites,
   nobody,
 } from '@/access'
+import type { OwnerField } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { THREAD_STATUSES } from '@/lib/thread-state'
 import { storedThreadStatus } from '@/lib/thread-write'
@@ -20,7 +21,7 @@ import { storedThreadStatus } from '@/lib/thread-write'
 /** `required` stays on articles, which had it first; elsewhere the default is enough. */
 export const reviewFields = (
   noun: string,
-  { owners, required = false }: { owners: 'authors' | 'fellows' | 'editors'; required?: boolean },
+  { owners, required = false }: { owners: OwnerField; required?: boolean },
 ): Field[] => [
   {
     name: 'submit_for_review',
