@@ -103,7 +103,7 @@ export const Articles: CollectionConfig = {
       type: 'collapsible',
       admin: { position: 'sidebar' },
       fields: [
-        ...reviewFields(articleNoun, { required: true }),
+        ...reviewFields(articleNoun, { owners: 'authors', required: true }),
         {
           name: 'requested_tier',
           type: 'select',

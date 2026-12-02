@@ -396,6 +396,53 @@ export const adminOnlyField: FieldAccess = ({ req }) => {
 }
 
 /**
+ * Whether the account named by `person` is in the owner list of a document
+ * row. The list arrives as ids, or populated when depth > 0.
+ */
+const listsPerson = (owners: unknown, person: number): boolean =>
+  Array.isArray(owners) && owners.some((entry) => relId(entry) === person)
+
+type OwnerField = 'authors' | 'fellows' | 'editors'
+
+/**
+ * The owner test both field rules share. It reads the owner list on the row
+ * Payload passes as `doc`, so it costs no query. A read that selects the field
+ * without the owner list sees none of it. `withoutDocument` is the answer for
+ * an account with a person when Payload passes no row: it asks that way when it
+ * checks a `where` or `sort` path a caller sent. Constraints a collection rule
+ * returns (`WITH_OWNER`) are not checked this way. When the request has a body,
+ * Payload passes `req.data` as the row, which has no owner list.
+ */
+const ownerRead =
+  (owners: OwnerField, withoutDocument: boolean): FieldAccess =>
+  ({ req, doc }) => {
+    if (isAdminUser(req.user)) return true
+    const person = personOf(req.user)
+    if (person === null) return false
+    return doc === undefined
+      ? withoutDocument
+      : listsPerson((doc as Record<string, unknown>)[owners], person)
+  }
+
+/**
+ * Admins, and the owners of the document being read, see the field. Everyone
+ * else, a signed-out reader included, does not. `owners` is the relationship
+ * that lists a document's owners, the same field `ownsVia` builds its Where
+ * on. A `where` or `sort` check, which has no row, passes for an account with
+ * a linked person: owners filter their lists on `review.status`.
+ */
+export const adminOrOwnerField = (owners: OwnerField): FieldAccess =>
+  named(ownerRead(owners, true), 'adminOrOwnerField', [owners])
+
+/**
+ * Like `adminOrOwnerField`, but only an admin may filter or sort on the field.
+ * For text an admin writes to the owner: a `like` or `exists` filter on a row
+ * the account can read would show the text without reading it.
+ */
+export const adminOrOwnerFieldAdminFilters = (owners: OwnerField): FieldAccess =>
+  named(ownerRead(owners, false), 'adminOrOwnerFieldAdminFilters', [owners])
+
+/**
  * A denied field keeps its stored value. On an update Payload puts the stored
  * value back itself, but not when a non-admin restores a version: it saves the
  * field empty (a group as `{}`), so a restored draft would lose its

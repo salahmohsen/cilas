@@ -215,7 +215,7 @@ export const Courses: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(courseNoun),
+      fields: reviewFields(courseNoun, { owners: 'fellows' }),
     },
     tierField({
       sidebar: true,

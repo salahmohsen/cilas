@@ -1689,7 +1689,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(fellows)#12ad3dce",
       "update": "open"
     }
   },
@@ -1716,7 +1716,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "open",
+      "read": "adminOrOwnerFieldAdminFilters(fellows)#12ad3dce",
       "update": "adminOnlyField#e1eb4a50"
     }
   },
@@ -4483,7 +4483,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(authors)#12ad3dce",
       "update": "open"
     }
   },
@@ -4510,7 +4510,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "open",
+      "read": "adminOrOwnerFieldAdminFilters(authors)#12ad3dce",
       "update": "adminOnlyField#e1eb4a50"
     }
   },
@@ -4828,7 +4828,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(editors)#12ad3dce",
       "update": "open"
     }
   },
@@ -4855,7 +4855,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "open",
+      "read": "adminOrOwnerFieldAdminFilters(editors)#12ad3dce",
       "update": "adminOnlyField#e1eb4a50"
     }
   },

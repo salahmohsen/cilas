@@ -62,7 +62,7 @@ export const Publications: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(publicationNoun),
+      fields: reviewFields(publicationNoun, { owners: 'editors' }),
     },
     { name: 'cover_image', type: 'upload', relationTo: 'media', admin: { position: 'sidebar' } },
     { name: 'title', type: 'text', required: true, localized: true },
