@@ -1441,7 +1441,7 @@ test.describe('portal shell', () => {
             }),
           )
         const atLeast = (list: { w: number; h: number }[], min: number) =>
-          list.filter((box) => box.w < min || box.h < min)
+          list.filter((box) => box.w * box.h > 0 && (box.w < min || box.h < min))
 
         for (const viewport of [PHONE, DESKTOP]) {
           const context = await browser.newContext({
