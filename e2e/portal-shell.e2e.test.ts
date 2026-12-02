@@ -435,34 +435,22 @@ test.describe('portal shell', () => {
 
     for (const locale of LOCALES)
       for (const viewport of Object.values(WIDTHS)) {
-        const portal = MESSAGES[locale].Portal
         const phone = viewport.width < 700
         const at = `${locale} ${viewport.width}`
         const scopeOf = async (page: Page) =>
           phone ? await openMore(page, locale) : portalNavOf(page, locale)
 
-        test(`an admin sees To review in the admin group with its count (${at})`, async ({
-          browser,
-        }) => {
-          await inContext(browser, { viewport, role: 'admin' }, async (page) => {
-            await page.goto(localePath('/en/tower', locale))
-            const link = (await scopeOf(page)).getByRole('link', {
-              name: navName(portal.nav.review),
-            })
-            await expect(link).toHaveCount(1)
-            await expect(link).toHaveAttribute('data-group', 'admin')
-            await expect(link).toHaveAttribute('href', `/${locale}/tower/review`)
-            await expect(link).toHaveAccessibleName(new RegExp(`^${portal.nav.review}[,\u060C] .+`))
-          })
-        })
-
-        for (const role of ['fellow', 'student'] as const)
-          test(`a ${role} has no To review item (${at})`, async ({ browser }) => {
+        for (const role of ['admin', 'fellow', 'student'] as const)
+          test(`a ${role} has one Inbox item and no To review item (${at})`, async ({
+            browser,
+          }) => {
             await inContext(browser, { viewport, role }, async (page) => {
               await page.goto(localePath('/en/tower', locale))
+              const scope = await scopeOf(page)
+              await expect(scope.locator('a[href$="/tower/review"]')).toHaveCount(0)
               await expect(
-                (await scopeOf(page)).getByRole('link', { name: navName(portal.nav.review) }),
-              ).toHaveCount(0)
+                page.locator(`a[data-portal-item][href$="/tower/inbox"]`),
+              ).not.toHaveCount(0)
             })
           })
       }

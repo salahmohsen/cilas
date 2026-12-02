@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
@@ -7,6 +8,7 @@ import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
+import { itemKeyOf, itemParamOf } from '@/lib/reviewed-collections'
 import { showThread } from '@/lib/realtime/shown-threads'
 import type { OwnerMoveResult } from '@/lib/owner-moves'
 import type { OwnerMoveInput } from '@/portal/document/owner-actions'
@@ -54,6 +56,19 @@ const TYPING = 'textarea, input:not([type="radio"]), select, [contenteditable], 
 /** The selector of the decision region of one item. */
 const decisionSelector = (key: string) => `[data-inbox-decision="${CSS.escape(key)}"]`
 
+/**
+ * Writes the open thread in the address, so a reload keeps it and a link to
+ * another item is a change. Next reads the write as its own navigation, without
+ * a request to the server.
+ */
+const writeAddress = (key: string | null) => {
+  const url = new URL(window.location.href)
+  const value = key === null ? null : itemParamOf(key)
+  if (value) url.searchParams.set('item', value)
+  else url.searchParams.delete('item')
+  window.history.replaceState(null, '', url)
+}
+
 /** An overlay that loads on its first use, and then stays mounted so it can leave. */
 const useOverlay = () => {
   const [{ open, used }, set] = useState({ open: false, used: false })
@@ -83,7 +98,13 @@ export function OneInbox({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const router = useRouter()
-  const { state, view, dispatch, select, send, markRead } = useInbox(data, fetcher)
+  /** The thread the address names: a link, a bell row or an email led here. */
+  const named = itemKeyOf(useSearchParams()?.get('item'))
+  const { state, view, dispatch, select, markUnread, send, markRead } = useInbox(
+    data,
+    fetcher,
+    named,
+  )
   const pending = usePendingDecisions(view.threads)
   const { viewer } = view
   const { selected } = state
@@ -158,11 +179,28 @@ export function OneInbox({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [unseenOnScreen, selected])
 
+  /** The reader picks an item. */
+  const pick = (key: string, seen: boolean) => {
+    select(key, seen)
+    writeAddress(key)
+  }
+
   /** Shows an item, in the pane of its own where there is room for one only. */
   const show = (key: string) => {
-    select(key, true)
+    pick(key, true)
     dispatch({ type: 'pane', pane: 'item' })
   }
+
+  // A link followed while the Inbox is open (a bell row) names another item. The first render
+  // already shows the one it was opened with.
+  const linked = view.rows.some((candidate) => candidate.key === named) ? named : null
+  useEffect(() => {
+    if (!linked || (linked === selected && state.pane === 'item')) return
+    select(linked, true)
+    dispatch({ type: 'pane', pane: 'item' })
+    // Only the address moves this: what the reader picks writes the address itself.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked])
 
   const open = (key: string) => {
     show(key)
@@ -172,9 +210,11 @@ export function OneInbox({
   /** The row `step` places away in the list, or the first when the open item is filtered out. */
   const neighbour = (step: 1 | -1) => (at === -1 ? order[0] : order[at + step])
 
-  const goTo = (key: string) => select(key, itemShown)
+  const goTo = (key: string) => pick(key, itemShown)
 
   const back = () => {
+    // The list is shown: the same link must open the item again.
+    if (mode === 'single') writeAddress(null)
     dispatch({ type: 'pane', pane: 'list' })
     focus.afterRender(() => list.current?.focus(selected))
   }
@@ -362,15 +402,16 @@ export function OneInbox({
     if (row.nature === 'update') {
       return (
         <>
-          <ItemHeader title={row.text} {...nav}>
+          <ItemHeader title={rowTitle(row)} {...nav}>
             <TypeLabel type="update" />
             <span>{text.ago(row.at)}</span>
           </ItemHeader>
           <UpdatePane
             row={row}
+            title={rowTitle(row)}
             keptUnread={state.keptUnread === row.key}
             onMarkUnread={() => {
-              dispatch({ type: 'markUnread', key: row.key })
+              markUnread(row.key)
               // The button leaves the page, so focus goes to the title.
               focus.afterRender(focusMarked('title'))
             }}
@@ -486,7 +527,7 @@ export function OneInbox({
             pending={pending.waiting}
             selected={selected}
             text={text}
-            onSelect={(key) => select(key, mode !== 'single')}
+            onSelect={(key) => pick(key, mode !== 'single')}
             onOpen={open}
             onShowUpdates={
               all.updates.length > 0

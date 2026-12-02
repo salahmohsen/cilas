@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { unreadCount } from '@/lib/unread-count'
 import { subscribeFocusRefresh } from '@/portal/needs/focus-refresh'
-import type { NeedsCounts } from '@/portal/needs/needs'
+import type { PortalCounts } from '@/portal/one-inbox/inbox-badge'
 import { subscribeWorkRefresh } from '@/portal/needs/work-refresh'
 
 import type { PortalNavItem } from './portal-nav'
@@ -15,17 +15,16 @@ import styles from './shell.module.css'
  * The number each nav item shows, from the reader's counts: the one table. An
  * item with no row has no number. A later item with a count adds one row.
  */
-const COUNT_OF: Partial<Record<PortalNavItem['key'], (counts: NeedsCounts) => number | null>> = {
-  inbox: (counts) => counts.total,
+const COUNT_OF: Partial<Record<PortalNavItem['key'], (counts: PortalCounts) => number | null>> = {
+  inbox: (counts) => counts.inbox,
   articles: (counts) => counts.by.ownArticles ?? null,
   courses: (counts) => counts.by.ownCourses ?? null,
-  review: (counts) => counts.by.reviewQueue ?? null,
 }
 
-const NavCountsContext = createContext<NeedsCounts | null>(null)
+const NavCountsContext = createContext<PortalCounts | null>(null)
 
 export function NavCountsProvider({ children }: { children: ReactNode }) {
-  const [counts, setCounts] = useState<NeedsCounts | null>(null)
+  const [counts, setCounts] = useState<PortalCounts | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,7 +40,7 @@ export function NavCountsProvider({ children }: { children: ReactNode }) {
           signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
           priority: 'low',
         })
-        const next = response.ok ? ((await response.json()) as NeedsCounts) : null
+        const next = response.ok ? ((await response.json()) as PortalCounts) : null
         if (!signal.aborted) setCounts(next)
       } catch {
         if (!signal.aborted) setCounts(null)

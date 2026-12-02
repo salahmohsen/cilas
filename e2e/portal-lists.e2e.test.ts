@@ -207,7 +207,7 @@ test.describe('portal lists', () => {
             for (const key of ['submitted', 'published_edits', 'published_removal'] as const)
               await expect(
                 sectionOf(page, 'needsYou').locator(
-                  `a[href="/${locale}/tower/review/articles/${lists.articles[key]}"]`,
+                  `a[href="/${locale}/tower/inbox?item=articles:${lists.articles[key]}"]`,
                 ),
               ).toHaveCount(1)
           })

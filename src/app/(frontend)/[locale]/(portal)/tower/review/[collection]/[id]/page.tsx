@@ -1,13 +1,11 @@
-import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
-import { localeOf } from '@/i18n/routing'
-import { ReviewPage, reviewMetadata } from '@/portal/review/review-page'
+import { inboxLinkOf } from '@/lib/reviewed-collections'
 
 type Props = { params: Promise<{ locale: string; collection: string; id: string }> }
 
-export const generateMetadata = (): Promise<Metadata> => reviewMetadata()
-
-export default async function ReviewPaneRoute({ params }: Props) {
+/** An old review link, as emails and notifications hold it, opens the item in the Inbox. */
+export default async function ReviewItemRoute({ params }: Props) {
   const { locale, collection, id } = await params
-  return <ReviewPage locale={localeOf(locale)} target={{ collection, id }} />
+  redirect(`/${locale}${inboxLinkOf(collection, id)}`)
 }

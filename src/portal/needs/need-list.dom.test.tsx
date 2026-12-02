@@ -155,11 +155,11 @@ describe('NeedList', () => {
     )
     expect(screen.getByRole('link', { name: /^Review 2 items / })).toHaveAttribute(
       'href',
-      '/en/tower/review',
+      '/en/tower/inbox',
     )
     expect(screen.getByRole('link', { name: /^Review 1 set of changes / })).toHaveAttribute(
       'href',
-      '/en/tower/review',
+      '/en/tower/inbox',
     )
     expect(screen.getByRole('link', { name: 'Decide on 3 applicants' })).toHaveAttribute(
       'href',

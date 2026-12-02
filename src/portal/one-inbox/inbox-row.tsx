@@ -28,9 +28,11 @@ export function useSearchText(text: EventText) {
 /** The words of a row's title; the applicants row writes its count. */
 export function useRowTitle() {
   const t = useTranslations('Portal.oneInbox.applicants')
+  const kinds = useTranslations('Notifications.kinds')
   return (row: InboxRow) => {
     if (row.nature === 'thread') return row.title
-    if (row.nature === 'update') return row.text
+    // A note with no words of its own is named by its kind.
+    if (row.nature === 'update') return row.text || kinds(row.kind)
     return t('title', { n: row.courses.reduce((sum, course) => sum + course.count, 0) })
   }
 }
@@ -112,6 +114,7 @@ function ThreadRowLines({
 /** An applicants row and an update are two lines: the title, then what it is. */
 function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text: EventText }) {
   const t = useTranslations('Portal.oneInbox.types')
+  const kinds = useTranslations('Notifications.kinds')
   const type = typeOf(row)
   return (
     <>
@@ -122,7 +125,7 @@ function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text:
       <Age at={row.at} text={text} />
       <span className={styles.foot}>
         <span className={styles.detail}>
-          {t(type)}
+          {row.nature === 'update' ? kinds(row.kind) : t(type)}
           {row.nature === 'applicants' && (
             <>
               {' · '}

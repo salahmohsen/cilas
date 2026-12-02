@@ -1,6 +1,6 @@
 import { isNotificationKind, type NotificationKind } from '@/lib/notification-kinds'
 import type { ClientNotificationEvent } from '@/lib/realtime/events'
-import { subscribeNotifications } from '@/lib/realtime/stream-client'
+import { subscribeNotifications, tabId } from '@/lib/realtime/stream-client'
 
 import { subscribeOwnWork } from './own-work'
 
@@ -37,7 +37,11 @@ export const refreshes = (event: ClientNotificationEvent): boolean =>
 
 const QUIET_MS = 1_000
 
-/** Coalesces work events and stream reconnects using the existing quiet period. */
+/**
+ * Coalesces work events and stream reconnects using the existing quiet period. A review
+ * thread event is work too: the Inbox badge counts it. This tab's own events say nothing
+ * new: its writes call `workChanged`.
+ */
 export function subscribeWorkRefresh(refresh: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   const queue = () => {
@@ -47,6 +51,9 @@ export function subscribeWorkRefresh(refresh: () => void): () => void {
   const unsubscribe = subscribeNotifications({
     event: (event) => {
       if (refreshes(event)) queue()
+    },
+    thread: (event) => {
+      if (event.origin !== tabId()) queue()
     },
     sync: queue,
   })

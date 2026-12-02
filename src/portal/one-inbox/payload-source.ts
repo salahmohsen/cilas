@@ -4,26 +4,33 @@ import type { Payload, PayloadRequest, Where } from 'payload'
 import { createLocalReq } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
-import type { Locale } from '@/i18n/routing'
+import { waitingApplicantChoices } from '@/forms/applicants'
+import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
+import { documentLinks, localizedLink, notificationHref } from '@/lib/document-href'
 import { ownedDocuments } from '@/lib/document-owners'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
+import { isNotificationKind } from '@/lib/notification-kinds'
+import { noteText } from '@/lib/notifications-client'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { relId, relIds } from '@/lib/relation'
 import type { ReviewRequest, ReviewState } from '@/lib/review'
 import { personNames } from '@/lib/review-history'
-import { REVIEWED } from '@/lib/reviewed-collections'
+import { REVIEWED, reviewKey } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { ChangePart } from '@/lib/thread-parts'
 import { startedLive, type PublishedTier } from '@/lib/thread-state'
+import { titleOf } from '@/lib/title-of'
 import type { User } from '@/payload-types'
-import { reviewKey } from '@/portal/review/review-key'
+import { latestRows } from '@/portal/needs/latest'
 
 import { threadRow } from './thread-model'
 import type {
   Actor,
+  ApplicantsRow,
   DecisionOptions,
   InboxData,
+  InboxFeed,
   InboxRow,
   InboxSource,
   ItemOwner,
@@ -31,6 +38,7 @@ import type {
   PublishTier,
   Side,
   ThreadEvent,
+  UpdateRow,
 } from './types'
 
 export type EventRow = {
@@ -84,12 +92,94 @@ export const eventOf = (row: EventRow, actor: Actor, sendNumber: number): Thread
   }
 }
 
-const docOf = (row: EventRow) => {
+export const docOf = (row: EventRow) => {
   for (const { collection, kind } of REVIEWED) {
     const id = relId(row[kind] as never)
     if (id != null) return { collection, id: Number(id) }
   }
   return null
+}
+
+/** The most updates the list holds: the newest notifications of the viewer. */
+const UPDATES = 30
+
+/** The people who wait for a decision on a course, as one row. An admin decides them elsewhere. */
+export const applicantsRow = async (
+  payload: Payload,
+  req: PayloadRequest,
+  user: User,
+  locale: Locale,
+): Promise<ApplicantsRow | null> => {
+  if (!isAdminUser(user)) return null
+  const waiting = await waitingApplicantChoices(payload, user)
+  if (waiting.length === 0) return null
+  const courses = [...new Set(waiting.map(({ course }) => course))]
+  const [titles, newest] = await Promise.all([
+    payload.find({
+      collection: 'courses',
+      where: { id: { in: courses } },
+      sort: 'id',
+      depth: 0,
+      pagination: false,
+      draft: true,
+      select: { title: true },
+      locale,
+      fallbackLocale: otherLocale(locale),
+      overrideAccess: true,
+      req,
+    }),
+    payload.find({
+      collection: 'form-submissions',
+      where: { id: { in: waiting.map(({ submission }) => submission) } },
+      sort: '-createdAt',
+      limit: 1,
+      depth: 0,
+      select: { createdAt: true },
+      overrideAccess: true,
+      req,
+    }),
+  ])
+  return {
+    nature: 'applicants',
+    key: 'applicants',
+    courses: titles.docs.map((course) => ({
+      title: titleOf(course.title, locale) ?? '',
+      count: waiting.filter((choice) => choice.course === course.id).length,
+    })),
+    at: newest.docs[0]?.createdAt ?? new Date().toISOString(),
+    unread: true,
+    href: '/admin/applicants',
+  }
+}
+
+/** The viewer's newest notifications that belong to no thread in the list. */
+const updateRows = async (
+  payload: Payload,
+  user: User,
+  locale: Locale,
+  threads: ItemThread[],
+): Promise<UpdateRow[]> => {
+  const inThread = new Set(
+    threads.flatMap(({ collection, documentId }) => documentLinks(collection, documentId)),
+  )
+  const { rows } = await latestRows(payload, user, UPDATES)
+  return rows
+    .filter((note) => !(note.link && inThread.has(note.link)))
+    .flatMap((note): UpdateRow[] => {
+      if (!isNotificationKind(note.kind)) return []
+      const link = notificationHref(note.link)
+      return [
+        {
+          nature: 'update',
+          key: `update:${note.id}`,
+          kind: note.kind,
+          text: noteText(note).detail ?? '',
+          at: note.createdAt,
+          unread: !note.read_at,
+          href: link && localizedLink(link, locale),
+        },
+      ]
+    })
 }
 
 const asTier = (value: unknown): PublishTier | null =>
@@ -203,14 +293,6 @@ const decisionFor = ({
   }
 }
 
-const emptyData = (viewer: InboxData['viewer'], now: string): InboxData => ({
-  viewer,
-  now,
-  rows: [],
-  threads: {},
-  failed: [],
-})
-
 /**
  * The real One Inbox source: the threads the signed-in viewer may read, with
  * what the viewer may do on each. Threads come from `thread-events` under the
@@ -250,9 +332,40 @@ export const createPayloadSource = ({
     }
     const stamp = now.toISOString()
 
+    /** The rows that are not threads. A feed that fails is named, and the other rows still show. */
+    const withPlainRows = async (
+      threadRows: InboxRow[],
+      threads: Record<string, ItemThread>,
+    ): Promise<InboxData> => {
+      const failed: InboxFeed[] = []
+      const feed = async <Row extends InboxRow>(name: InboxFeed, read: () => Promise<Row[]>) => {
+        try {
+          return await read()
+        } catch (error) {
+          payload.logger.error({ err: error }, `inbox: the ${name} feed failed`)
+          failed.push(name)
+          return []
+        }
+      }
+      const [applicants, updates] = await Promise.all([
+        feed('applicants', async () => {
+          const row = await applicantsRow(payload, req, user, locale)
+          return row ? [row] : []
+        }),
+        feed('updates', () => updateRows(payload, user, locale, Object.values(threads))),
+      ])
+      return {
+        viewer,
+        now: stamp,
+        rows: [...threadRows, ...applicants, ...updates],
+        threads,
+        failed,
+      }
+    }
+
     // Nothing to read: an owner of no document. The rule would refuse the find.
     if (!viewerIsAdmin && !REVIEWED.some(({ collection }) => owned?.[collection].length)) {
-      return emptyData(viewer, stamp)
+      return withPlainRows([], {})
     }
 
     const { docs: events } = (await payload.find({
@@ -262,7 +375,7 @@ export const createPayloadSource = ({
       user,
       overrideAccess: false,
     })) as unknown as { docs: EventRow[] }
-    if (events.length === 0) return emptyData(viewer, stamp)
+    if (events.length === 0) return withPlainRows([], {})
 
     const idsOf = (collection: ReviewedCollection) => [
       ...new Set(
@@ -449,10 +562,11 @@ export const createPayloadSource = ({
         requestedTier: requested,
         links: {
           dashboard: `/admin/collections/${target.collection}/${target.id}`,
+          // `from` gives an admin the way back to this item (`backLinkFor`).
           read:
             entry.kind === 'publication'
               ? null
-              : `${PORTAL_PATH}/${target.collection}/${target.id}`,
+              : `${PORTAL_PATH}/${target.collection}/${target.id}?from=${reviewKey(target.collection, target.id)}`,
           live: null,
         },
         events: eventsOfThread,
@@ -472,7 +586,7 @@ export const createPayloadSource = ({
       threads[thread.key] = thread
       rows.push(threadRow(thread, viewer))
     }
-    return { viewer, now: stamp, rows, threads, failed: [] }
+    return withPlainRows(rows, threads)
   },
 })
 

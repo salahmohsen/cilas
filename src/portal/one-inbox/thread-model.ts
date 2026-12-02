@@ -35,11 +35,11 @@ export const lastVersion = (events: readonly ThreadEvent[]) =>
   )
 
 /** What other people did after the last event the viewer read. */
-export const unreadEvents = (
-  events: readonly ThreadEvent[],
+export const unreadEvents = <Event extends { id: string; actor: { id: string } }>(
+  events: readonly Event[],
   lastReadEventId: string | null,
-  viewer: Viewer,
-): ThreadEvent[] => {
+  viewer: { id: string },
+): Event[] => {
   const read = events.findIndex((event) => event.id === lastReadEventId)
   return events.slice(read + 1).filter((event) => event.actor.id !== viewer.id)
 }

@@ -1,14 +1,22 @@
 import { useReducer, useRef, useState } from 'react'
 
+import { workChanged } from '@/portal/needs/own-work'
+
 import { flatRows, groupRows, NO_FILTER } from './thread-model'
 import { inboxReducer, initialState, selectAction, viewOf } from './inbox-state'
-import { postMessage, postRead } from './thread-writes'
+import { patchUpdate, postMessage, postRead } from './thread-writes'
 import type { InboxData, ItemThread } from './types'
 
-/** The first row of the list, which the page shows before the reader picks one. */
-const firstState = (data: InboxData) => {
-  const first = flatRows(groupRows(data.rows, NO_FILTER, () => ''))[0]
-  return first ? inboxReducer(initialState, selectAction(data, first.key, false)) : initialState
+/**
+ * What the page shows first: the item the link names, open also where there is
+ * one pane only; else the first row of the list.
+ */
+const firstState = ({ data, item }: { data: InboxData; item: string | null }) => {
+  const linked = data.rows.find((row) => row.key === item)
+  const first = linked ?? flatRows(groupRows(data.rows, NO_FILTER, () => ''))[0]
+  if (!first) return initialState
+  const picked = inboxReducer(initialState, selectAction(data, first.key, false))
+  return linked ? { ...picked, pane: 'item' as const } : picked
 }
 
 /**
@@ -16,8 +24,8 @@ const firstState = (data: InboxData) => {
  * reading and writing: messages and read marks. A decision is the pending
  * provider's.
  */
-export function useInbox(data: InboxData, fetcher: typeof fetch) {
-  const [state, dispatch] = useReducer(inboxReducer, data, firstState)
+export function useInbox(data: InboxData, fetcher: typeof fetch, item: string | null) {
+  const [state, dispatch] = useReducer(inboxReducer, { data, item }, firstState)
   const view = viewOf(data, state)
   /** The newest event of each thread the server has been told about. */
   const marked = useRef(new Map<string, string>())
@@ -27,7 +35,18 @@ export function useInbox(data: InboxData, fetcher: typeof fetch) {
     state,
     view,
     dispatch,
-    select: (key: string, seen: boolean) => dispatch(selectAction(view, key, seen)),
+    select: (key: string, seen: boolean) => {
+      dispatch(selectAction(view, key, seen))
+      const row = view.rows.find((candidate) => candidate.key === key)
+      // An update is read once, by its notification. A failed write leaves it unread on the server.
+      if (seen && row?.nature === 'update' && row.unread) {
+        patchUpdate(fetcher, key, true).catch(() => {})
+      }
+    },
+    markUnread: (key: string) => {
+      dispatch({ type: 'markUnread', key })
+      patchUpdate(fetcher, key, false).catch(() => {})
+    },
     /** Sends the message box. It shows at once, and goes back to the box if it does not save. */
     send: (thread: ItemThread) => {
       const body = state.drafts[thread.key]?.trim()
@@ -54,7 +73,11 @@ export function useInbox(data: InboxData, fetcher: typeof fetch) {
       if (known === eventId) return
       marked.current.set(key, eventId)
       // A mark that did not save is tried again at the next visit.
-      postRead(fetcher, thread, eventId).catch(() => marked.current.delete(key))
+      postRead(fetcher, thread, eventId).then(
+        // The nav badge counts this thread no more.
+        workChanged,
+        () => marked.current.delete(key),
+      )
     },
   }
 }

@@ -6,7 +6,7 @@
  */
 import type { Locale } from '@/i18n/routing'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
-import { reviewKey } from '@/portal/review/review-key'
+import { reviewKey } from '@/lib/reviewed-collections'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import type { ChangePart, ContentLang } from '@/lib/thread-parts'
 import { isOpenStatus, threadStatusOf, type ThreadStatus } from '@/lib/thread-state'

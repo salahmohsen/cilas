@@ -111,16 +111,15 @@ test.describe('portal Inbox on the empty seed', () => {
             await page.waitForURL(`**${target}`)
             const portal = MESSAGES[locale].Portal
             await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.inbox.title)
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.oneInbox.title)
             const main = page.locator('#main')
-            await expect(main.getByText(portal.needs.empty, { exact: true })).toBeVisible()
-            await expect(main.getByText(portal.latest.empty, { exact: true })).toBeVisible()
+            await expect(main.getByText(portal.oneInbox.empty.title, { exact: true })).toBeVisible()
             const link = page
               .getByRole('navigation', { name: portal.nav.label, exact: true })
               .getByRole('link', { name: navName(portal.nav.inbox) })
             const countsResponse = await counts
             expect(countsResponse.ok()).toBe(true)
-            expect(await countsResponse.json()).toMatchObject({ total: 0 })
+            expect(await countsResponse.json()).toMatchObject({ total: 0, inbox: 0 })
             await expect(link).toHaveAccessibleName(portal.nav.inbox)
             await expect(link.locator('[data-nav-count]')).toHaveCount(0)
             expect(errors).toEqual([])
@@ -135,7 +134,6 @@ const inboxLink = (page: Page) =>
     .getByRole('navigation', { name: portal.nav.label, exact: true })
     .getByRole('link', { name: navName(portal.nav.inbox) })
 const chipOf = (page: Page) => inboxLink(page).locator('[data-nav-count]')
-const totalOf = (page: Page) => page.locator('main section[data-needs] h2 > span')
 const write = (page: Page, id: number, data: object) =>
   page.request.patch(`/api/articles/${id}?depth=0&locale=en`, { data })
 
@@ -169,7 +167,7 @@ test.describe('portal Inbox with a small review queue', () => {
             tier: 'owner',
             review: { status: 'draft' },
           })
-          links.push(`/admin/collections/articles/${id}`, `/tower/review/articles/${id}`)
+          links.push(`/admin/collections/articles/${id}`, `/tower/inbox?item=articles:${id}`)
           return id
         }
         await submit('articles', await article('waiting'))
@@ -201,10 +199,7 @@ test.describe('portal Inbox with a small review queue', () => {
         await expect(page.locator('html')).toHaveAttribute('data-work-stream-open', 'true')
         await expect(inboxLink(page)).toHaveAccessibleName('Inbox, 1 task')
         await expect(chipOf(page)).toHaveText('1')
-        await expect(totalOf(page)).toHaveText('1')
-        const newRow = page.locator('main section[data-needs]').getByText('next-review', {
-          exact: true,
-        })
+        const newRow = page.getByRole('option').filter({ hasText: 'next-review' })
         await expect(newRow).toHaveCount(0)
         await page.evaluate(() => {
           document.body.dataset.noReloadMark = 'true'
@@ -231,7 +226,6 @@ test.describe('portal Inbox with a small review queue', () => {
           })
           await expect(inboxLink(page)).toHaveAccessibleName('Inbox, 2 tasks', { timeout: 5_000 })
           await expect(chipOf(page)).toHaveText('2')
-          await expect(totalOf(page)).toHaveText('2')
           await expect(newRow).toBeVisible()
         } finally {
           clearInterval(watch)
@@ -258,9 +252,10 @@ test.describe('portal Inbox with a small review queue', () => {
           })
           expect(response.ok(), await response.text()).toBe(true)
           await reader.reload()
+          await expect(inboxLink(reader)).toHaveAccessibleName('Inbox, 2 tasks')
+          await reader.getByRole('option').filter({ hasText: 'next-review' }).click()
           await expect(inboxLink(reader)).toHaveAccessibleName('Inbox, 1 task')
           await expect(chipOf(reader)).toHaveText('1')
-          await expect(totalOf(reader)).toHaveText('1')
         })
       })
     },

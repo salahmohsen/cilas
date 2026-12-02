@@ -13,16 +13,19 @@ import { renderWithBrowserNavigation } from '../../../testing/browser-navigation
 import { NavCountsProvider, useNavCount } from './nav-counts'
 import type { PortalNavItem } from './portal-nav'
 
-type Message = { event: 'notification' | 'resync'; data: string }
+type Message = { event: 'notification' | 'resync' | 'thread'; data: string }
 const open: { send: (message: Message) => void; close: () => void }[] = []
 let countRequests = 0
 let countsResponse: () => Response | Promise<Response> = () =>
-  HttpResponse.json({ total: countRequests, by: {} })
+  HttpResponse.json({ total: countRequests, by: {}, inbox: countRequests })
 
 mockNetwork(
-  sse<{ notification: string; resync: string }>('/api/notifications/stream', ({ client }) => {
-    open.push({ send: (message) => client.send(message), close: () => client.close() })
-  }),
+  sse<{ notification: string; resync: string; thread: string }>(
+    '/api/notifications/stream',
+    ({ client }) => {
+      open.push({ send: (message) => client.send(message), close: () => client.close() })
+    },
+  ),
   http.get('/api/portal/counts', () => {
     countRequests++
     return countsResponse()
@@ -37,7 +40,7 @@ afterEach(() => {
   cleanup()
   open.length = 0
   countRequests = 0
-  countsResponse = () => HttpResponse.json({ total: countRequests, by: {} })
+  countsResponse = () => HttpResponse.json({ total: countRequests, by: {}, inbox: countRequests })
 })
 
 const mount = async (children?: ReactNode) => {
@@ -128,6 +131,19 @@ describe('NavCountsProvider work refresh', () => {
     expect(refreshes()).toBe(1)
   })
 
+  it('a review thread event of another tab refreshes the Inbox count', async () => {
+    await mount()
+    await act(async () =>
+      open[0]!.send({
+        event: 'thread',
+        data: JSON.stringify({ collection: 'articles', document: 1, self: false }),
+      }),
+    )
+    await wait(QUIET + 2 * MARGIN)
+    expect(refreshes()).toBe(1)
+    await waitFor(() => expect(countOf('inbox')).toBe('2'))
+  })
+
   it('a sync refreshes', async () => {
     await mount()
     await act(async () => open[0]!.send({ event: 'resync', data: '' }))
@@ -147,20 +163,20 @@ describe('NavCountsProvider work refresh', () => {
 
 describe('NavCountsProvider request lifecycle', () => {
   it.each([
-    { total: 5, by: {}, expected: ['5', 'null', 'null'] },
-    { total: 3, by: { ownArticles: 2, ownCourses: 1 }, expected: ['3', '2', '1'] },
-    { total: 4, by: { reviewQueue: 3, applicants: 1 }, expected: ['4', 'null', 'null'] },
-    { total: null, by: { ownArticles: null }, expected: ['null', 'null', 'null'] },
+    { inbox: 5, by: {}, expected: ['5', 'null', 'null'] },
+    { inbox: 3, by: { ownArticles: 2, ownCourses: 1 }, expected: ['3', '2', '1'] },
+    { inbox: 4, by: { reviewQueue: 3, applicants: 1 }, expected: ['4', 'null', 'null'] },
+    { inbox: null, by: { ownArticles: null }, expected: ['null', 'null', 'null'] },
   ])(
-    'maps the total and the reader’s own sources to items ($total)',
-    async ({ total, by, expected }) => {
+    'maps the Inbox count and the reader’s own sources to items ($inbox)',
+    async ({ inbox, by, expected }) => {
       let settle!: () => void
       const pending = new Promise<void>((resolve) => {
         settle = resolve
       })
       countsResponse = async () => {
         await pending
-        return HttpResponse.json({ total, by })
+        return HttpResponse.json({ total: 9, by, inbox })
       }
       await mount()
       await act(async () => settle())
@@ -225,14 +241,15 @@ describe('NavCountsProvider request lifecycle', () => {
     const pending = new Promise<Response>((resolve) => {
       settle = resolve
     })
-    countsResponse = () => (countRequests === 1 ? pending : HttpResponse.json({ total: 4, by: {} }))
+    countsResponse = () =>
+      countRequests === 1 ? pending : HttpResponse.json({ total: 4, by: {}, inbox: 4 })
     await mount()
     window.dispatchEvent(new Event('focus'))
     await send(created('submitted'))
     await wait(QUIET + MARGIN)
     expect(countRequests).toBe(1)
     expect(countOf('inbox')).toBe('null')
-    await act(async () => settle(HttpResponse.json({ total: 3, by: {} })))
+    await act(async () => settle(HttpResponse.json({ total: 3, by: {}, inbox: 3 })))
     await waitFor(() => expect(countOf('inbox')).toBe('4'))
     expect(countRequests).toBe(2)
   })
@@ -253,7 +270,7 @@ describe('NavCountsProvider request lifecycle', () => {
       expect(signal?.aborted).toBe(true)
     } finally {
       fetch.mockRestore()
-      settle(HttpResponse.json({ total: 1, by: {} }))
+      settle(HttpResponse.json({ total: 1, by: {}, inbox: 1 }))
     }
   })
 })

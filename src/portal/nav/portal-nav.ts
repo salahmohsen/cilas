@@ -1,5 +1,6 @@
 import { adminViewOf, type AdminView } from '@/access'
 import { PORTAL_PATH } from '@/lib/portal-path'
+import { INBOX_PATH } from '@/lib/reviewed-collections'
 
 export type PortalNavGroup = 'top' | 'myWork' | 'teaching' | 'admin'
 export type PortalNavIcon =
@@ -10,11 +11,10 @@ export type PortalNavIcon =
   | 'profile'
   | 'articles'
   | 'courses'
-  | 'review'
 
 /** One entry of the portal nav. A count comes from `COUNT_OF` (`nav-counts.tsx`), never from the item. `href` has no locale; `external` is a full load (its own root layout). */
 export type PortalNavItem = {
-  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'review' | 'openDashboard'
+  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'openDashboard'
   labelKey: `nav.${string}`
   group: PortalNavGroup
   href: string
@@ -35,7 +35,7 @@ const INBOX: PortalNavItem = {
   key: 'inbox',
   labelKey: 'nav.inbox',
   group: 'top',
-  href: `${PORTAL_PATH}/inbox`,
+  href: INBOX_PATH,
   icon: 'inbox',
   external: false,
 }
@@ -46,15 +46,6 @@ const CALENDAR: PortalNavItem = {
   group: 'top',
   href: `${PORTAL_PATH}/calendar`,
   icon: 'calendar',
-  external: false,
-}
-
-const REVIEW: PortalNavItem = {
-  key: 'review',
-  labelKey: 'nav.review',
-  group: 'admin',
-  href: `${PORTAL_PATH}/review`,
-  icon: 'review',
   external: false,
 }
 
@@ -80,7 +71,7 @@ const listItem = (key: 'articles' | 'courses', group: PortalNavGroup): PortalNav
 const ITEMS_BY_VIEW: Record<AdminView, PortalNavItem[]> = {
   student: [listItem('articles', 'myWork')],
   fellow: [listItem('articles', 'myWork'), listItem('courses', 'myWork')],
-  admin: [listItem('articles', 'admin'), listItem('courses', 'admin'), REVIEW, OPEN_DASHBOARD],
+  admin: [listItem('articles', 'admin'), listItem('courses', 'admin'), OPEN_DASHBOARD],
 }
 
 /** What the account can open from the portal nav. Later phases add items here only. */

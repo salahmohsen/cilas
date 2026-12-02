@@ -7,7 +7,7 @@ import { page, userEvent } from 'vitest/browser'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
 import { unreadCount } from '@/lib/unread-count'
-import type { NeedsCounts } from '@/portal/needs/needs'
+import type { PortalCounts } from '@/portal/one-inbox/inbox-badge'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
@@ -37,7 +37,7 @@ const INBOX: PortalNavItem = {
   external: false,
 }
 
-const countsOf = (total: number | null) => ({ total, by: {} }) satisfies NeedsCounts
+const countsOf = (inbox: number | null) => ({ total: inbox, by: {}, inbox }) satisfies PortalCounts
 
 const LONG_ARABIC = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.repeat(3).slice(0, 60)
 const LONG_ENGLISH = 'Reading photographs as documents of everyday life in Cairo'

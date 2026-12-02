@@ -1,10 +1,11 @@
 import { act, render } from '@testing-library/react'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import { isRtl, type Locale } from '@/i18n/routing'
-import type { ClientThreadEvent } from '@/lib/realtime/events'
+import type { ClientNotificationEvent, ClientThreadEvent } from '@/lib/realtime/events'
 import { PendingProvider } from '@/portal/pending/pending-provider'
 
 import { createBrowserRouter } from '../../../testing/browser-navigation.test-utils'
@@ -64,6 +65,9 @@ export const stream = {
   /** A `thread` event, as the stream route writes it. */
   thread: (event: ClientThreadEvent) =>
     act(() => each(() => new MessageEvent('thread', { data: JSON.stringify(event) }))),
+  /** A `notification` event, as the stream route writes it. */
+  note: (event: ClientNotificationEvent) =>
+    act(() => each(() => new MessageEvent('notification', { data: JSON.stringify(event) }))),
   /** The stream opens: the second time, after a gap. */
   open: () => act(() => each(() => new Event('open'))),
 }
@@ -96,6 +100,7 @@ export const renderInbox = async ({
   ),
   reply = accepts,
   act = async () => ({ ok: true }),
+  item,
 }: {
   locale?: Locale
   side?: Side
@@ -110,7 +115,11 @@ export const renderInbox = async ({
   reply?: (write: Write) => Promise<Response>
   /** The `ownerMoveAction` server action. */
   act?: ComponentProps<typeof OneInbox>['act']
+  /** The `?item=` of the address the page opens with. */
+  item?: string
 } = {}) => {
+  // The Inbox writes the open item in the address: each test starts from the plain one.
+  window.history.replaceState(null, '', item ? `?item=${item}` : window.location.pathname)
   const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()
   const router = createBrowserRouter()
   const writes: Write[] = []
@@ -119,26 +128,35 @@ export const renderInbox = async ({
     writes.push(write)
     return reply(write)
   }
+  let search = new URLSearchParams(item ? { item } : {})
   const tree = (shown: InboxData) => (
     <AppRouterContext.Provider value={router.router}>
-      <IntlProvider locale={locale}>
-        <ToastStackProvider>
-          <PendingProvider undoMs={undoMs} fetcher={fetcher}>
-            <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
-              {frame(<OneInbox data={shown} act={act} fetcher={fetcher} />)}
-            </div>
-          </PendingProvider>
-        </ToastStackProvider>
-      </IntlProvider>
+      <SearchParamsContext.Provider value={search}>
+        <IntlProvider locale={locale}>
+          <ToastStackProvider>
+            <PendingProvider undoMs={undoMs} fetcher={fetcher}>
+              <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
+                {frame(<OneInbox data={shown} act={act} fetcher={fetcher} />)}
+              </div>
+            </PendingProvider>
+          </ToastStackProvider>
+        </IntlProvider>
+      </SearchParamsContext.Provider>
     </AppRouterContext.Provider>
   )
   const view = render(tree(data))
+  let current = data
   return {
     ...view,
     data,
     router,
     writes,
     /** The page loads again, as after a write: the same Inbox gets new data. */
-    reload: (next: InboxData) => view.rerender(tree(next)),
+    reload: (next: InboxData) => view.rerender(tree((current = next))),
+    /** A link to `?item=` is followed while the Inbox is open. */
+    follow: (next: string) => {
+      search = new URLSearchParams({ item: next })
+      view.rerender(tree(current))
+    },
   }
 }

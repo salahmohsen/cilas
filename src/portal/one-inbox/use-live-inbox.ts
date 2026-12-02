@@ -1,9 +1,13 @@
 import { useLocale } from 'next-intl'
 import { useEffect, useRef, type Dispatch } from 'react'
 
-import type { ClientThreadEvent, LiveThreadEvent } from '@/lib/realtime/events'
+import type {
+  ClientNotificationEvent,
+  ClientThreadEvent,
+  LiveThreadEvent,
+} from '@/lib/realtime/events'
 import { subscribeNotifications, tabId } from '@/lib/realtime/stream-client'
-import { reviewKey } from '@/portal/review/review-key'
+import { reviewKey } from '@/lib/reviewed-collections'
 
 import type { InboxAction } from './inbox-state'
 import type { InboxData, ItemThread, ThreadEvent, Viewer } from './types'
@@ -47,7 +51,8 @@ const readSince = async (
 }
 
 /**
- * Keeps the open Inbox live on the tab's notifications stream. A message
+ * Keeps the open Inbox live on the tab's notifications stream. A new
+ * notification reads the page again, for its update and applicants rows. A message
  * shows at once. A change or a status shows at once too, and the page data
  * is read again: it holds the change's parts, the copy a decision names and
  * the owner's unsent changes. A text cut on the stream, or an event too big
@@ -104,7 +109,10 @@ export function useLiveInbox({
       refresh()
     }
     const back = () => document.visibilityState === 'visible' && sync()
-    const unsubscribe = subscribeNotifications({ thread: onThread, sync })
+    const onNotification = (event: ClientNotificationEvent) => {
+      if (event.op === 'created' && event.origin !== tabId()) latest.current.refresh()
+    }
+    const unsubscribe = subscribeNotifications({ event: onNotification, thread: onThread, sync })
     document.addEventListener('visibilitychange', back)
     return () => {
       unsubscribe()

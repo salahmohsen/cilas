@@ -3,7 +3,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
-import { Link } from '@/i18n/navigation'
 
 import type { ApplicantsRow, UpdateRow } from './types'
 import styles from './thread.module.css'
@@ -13,21 +12,26 @@ const PRIMARY_LINK = `${buttonStyles.button} ${buttonStyles.primary} ${buttonSty
 /** An update is not a conversation: its one action is at the top, and it has no message box. */
 export function UpdatePane({
   row,
+  title,
   keptUnread,
   onMarkUnread,
 }: {
+  title: string
   row: UpdateRow
   keptUnread: boolean
   onMarkUnread: () => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   return (
-    <ScrollArea className={styles.scroll} fade={0} viewportTabIndex={-1} scrollLabel={row.text}>
+    <ScrollArea className={styles.scroll} fade={0} viewportTabIndex={-1} scrollLabel={title}>
       <div className={styles.plain}>
         <div className={styles.plainActions}>
-          <Link href={row.href} className={PRIMARY_LINK}>
-            {t('update.open')}
-          </Link>
+          {/* A plain load: a soft one to a post from outside the rooms shows its dialog over nothing. */}
+          {row.href && (
+            <a href={row.href} className={PRIMARY_LINK}>
+              {t('update.open')}
+            </a>
+          )}
           {!row.unread && (
             <Button type="button" variant="ghost" onClick={onMarkUnread}>
               {t('update.markUnread')}

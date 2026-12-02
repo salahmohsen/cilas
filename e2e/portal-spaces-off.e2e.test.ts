@@ -199,14 +199,16 @@ test.describe('portal spaces', () => {
               await expect(page.getByRole('heading', { name: portal.home.spaces })).toHaveCount(0)
               await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
               await expect(page.getByText(MESSAGES[locale].Portal.home.noSpaces)).toHaveCount(0)
-              for (const path of ['/en/tower', '/en/tower/inbox']) {
-                if (path !== '/en/tower') await page.goto(localePath(path, locale))
-                const row = page.locator('main section[data-latest] ol > li')
-                await expect(row).toHaveText(
-                  new RegExp(MESSAGES[locale].Notifications.kinds.comment),
-                )
-                await expect(row.locator('a')).toHaveCount(0)
-              }
+              const kind = new RegExp(MESSAGES[locale].Notifications.kinds.comment)
+              const latest = page.locator('main section[data-latest] ol > li')
+              await expect(latest).toHaveText(kind)
+              await expect(latest.locator('a')).toHaveCount(0)
+              await page.goto(localePath('/en/tower/inbox', locale))
+              const row = page.getByRole('option').filter({ hasText: kind })
+              await row.click()
+              const item = page.getByRole('region', { name: portal.oneInbox.itemLabel })
+              await expect(item.getByRole('heading')).toHaveText(kind)
+              await expect(item.getByRole('link')).toHaveCount(0)
               await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
             })
           })

@@ -14,7 +14,11 @@ import { resendInbox } from '../../../testing/resend.test-utils'
 import { ownerMove } from '@/lib/owner-moves'
 import { siteOrigin } from '@/lib/origin'
 
+import { documentLinks } from '@/lib/document-href'
+
+import { inboxBadge } from './inbox-badge'
 import { createPayloadSource } from './payload-source'
+import { badgeCount } from './thread-model'
 
 const inbox = resendInbox()
 mockNetwork(inbox.handler, ...localServices)
@@ -368,4 +372,44 @@ describe('the Payload Inbox source: what a decision and a send name', () => {
     const returned = (await load(admin)).threads[key('articles', articleId)]!
     expect(returned.decision.copy).toBeNull()
   })
+})
+
+describe('the Payload Inbox source: updates and the nav count', () => {
+  const note = async (recipient: User, link: string, description: string) =>
+    track(
+      'notifications',
+      await payload.create({
+        collection: 'notifications',
+        data: { recipient: recipient.id, kind: 'comment', title: 'New comment', description, link },
+        overrideAccess: true,
+      }),
+    )
+
+  it('lists the viewer’s notifications that belong to no thread, with a localized link', async () => {
+    const oldReview = documentLinks('articles', articleId).find((link) =>
+      link.startsWith('/tower/review/'),
+    )!
+    const inThread = await note(admin, oldReview, 'A note of the thread')
+    const apart = await note(admin, '/tower/articles', 'A note of its own')
+    const data = await load(admin)
+    const updates = data.rows.filter((row) => row.nature === 'update')
+    expect(updates.map((row) => row.key)).toContain(`update:${apart.id}`)
+    expect(updates.map((row) => row.key)).not.toContain(`update:${inThread.id}`)
+    expect(updates.find((row) => row.key === `update:${apart.id}`)).toMatchObject({
+      text: 'A note of its own',
+      href: '/en/tower/articles',
+      unread: true,
+      kind: 'comment',
+    })
+  })
+
+  it.each(['admin', 'owner', 'stranger'] as const)(
+    'counts on the nav what the list counts for the %s',
+    async (who) => {
+      const user = { admin, owner, stranger: other }[who]
+      const data = await load(user)
+      expect(data.failed).toEqual([])
+      expect(await inboxBadge(payload, user)).toBe(badgeCount(data.rows))
+    },
+  )
 })

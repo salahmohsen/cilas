@@ -120,7 +120,7 @@ describe('the review queue', () => {
         removal: false,
         by: expect.any(String),
         since: expect.any(String),
-        href: `/tower/review/articles/${world.lists.articles.submitted}`,
+        href: `/tower/inbox?item=articles:${world.lists.articles.submitted}`,
       })
       expect(items.map((i) => i.since)).toEqual([...items.map((i) => i.since)].sort())
     })

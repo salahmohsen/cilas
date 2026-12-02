@@ -1,7 +1,7 @@
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { latestPage } from '@/portal/needs/latest'
+import { latestRows } from '@/portal/needs/latest'
 import { workSetsOf } from '@/portal/needs/needs'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -82,13 +82,13 @@ describe('portalNeedsWorld', () => {
       new Set([createdAt]),
     )
 
-    const result = await latestPage(payload, await userOf(account), 1)
+    const result = await latestRows(payload, await userOf(account), 30)
     expect(result.rows.map(({ id }) => id)).toEqual(
       notes
         .map(({ id }) => id)
         .sort((a, b) => b - a)
         .slice(0, 30),
     )
-    expect(result.more).toBe('link')
+    expect(result.hasNextPage).toBe(true)
   })
 })

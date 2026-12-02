@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import buttonStyles from '@/components/arc/button/button.module.css'
@@ -134,7 +134,7 @@ describe('the list', () => {
     const applicants = row('applicants wait for a decision')
     expect(applicants).toHaveTextContent('Applicants · the space lab · Writing Capitalism')
     expect(applicants.querySelector('[data-status]')).toBeNull()
-    expect(row('New comment in CILAS community')).toHaveTextContent(/Update$/)
+    expect(row('New comment in CILAS community')).toHaveTextContent(/New comment$/)
   })
 
   it('shows the waiting decision in the place of the status chip', async () => {
@@ -1108,5 +1108,84 @@ describe('live updates', () => {
     expect(sinces(writes)).toHaveLength(1)
     expect(sinces(writes)[0]!.url).toContain('id=150')
     expect(router.refreshes).toBe(1)
+  })
+})
+
+describe('the item in the address', () => {
+  const itemOf = async (title: RegExp) => {
+    const { data } = await renderInbox()
+    const thread = Object.values(data.threads).find((item) => title.test(item.title))!
+    cleanup()
+    return thread.key.slice('review:'.length)
+  }
+  const COURSE = /Materialities of Empire/
+  const ARTICLE = /Walking through History/
+  const addressed = () => new URL(window.location.href).searchParams.get('item')
+
+  it('opens the item a link names, over the first row', async () => {
+    const item = await itemOf(ARTICLE)
+    await renderInbox({ item })
+    await settle()
+    expect(heading()).toHaveTextContent(ARTICLE)
+  })
+
+  it('follows a link to another item while the Inbox is open, and keeps the pick after new data', async () => {
+    const article = await itemOf(ARTICLE)
+    const course = await itemOf(COURSE)
+    const view = await renderInbox({ item: article })
+    await settle()
+    view.follow(course)
+    await settle()
+    expect(heading()).toHaveTextContent(COURSE)
+    await openRow('Walking through History')
+    expect(addressed()).toBe(article)
+    view.reload(view.data)
+    await settle()
+    expect(heading()).toHaveTextContent(ARTICLE)
+  })
+
+  it('writes the picked item in the address', async () => {
+    await renderInbox()
+    await settle()
+    expect(addressed()).toBeNull()
+    await openRow('Walking through History')
+    expect(addressed()).toMatch(/^articles:\d+$/)
+  })
+
+  it('shows the plain list for an item the viewer cannot see', async () => {
+    await renderInbox({ item: 'articles:999999' })
+    await settle()
+    expect(row(/Walking through History/)).toBeInTheDocument()
+    expect(screen.getAllByRole('option', { selected: true })).toHaveLength(1)
+  })
+})
+
+describe('the updates of the list', () => {
+  const UPDATE = 'New comment in CILAS community'
+  const patches = (writes: Write[]) =>
+    writes.filter(({ url }) => url.startsWith('/api/notifications/'))
+
+  it('marks the notification read when the update is opened, and unread again on request', async () => {
+    const { writes } = await renderInbox()
+    await openRow(UPDATE)
+    expect(patches(writes)).toHaveLength(1)
+    expect(patches(writes)[0]).toMatchObject({
+      url: expect.stringMatching(/^\/api\/notifications\/\d+$/),
+      body: { read_at: expect.any(String) },
+    })
+    await press('Mark as unread')
+    expect(patches(writes).at(-1)!.body).toEqual({ read_at: null })
+  })
+
+  it('reads the page again for a new notification of another tab', async () => {
+    const { router } = await renderInbox()
+    await settle()
+    const before = router.refreshes
+    await stream.note({ op: 'created', id: 77 })
+    await settle()
+    expect(router.refreshes).toBe(before + 1)
+    await stream.note({ op: 'updated', id: 77 })
+    await settle()
+    expect(router.refreshes).toBe(before + 1)
   })
 })

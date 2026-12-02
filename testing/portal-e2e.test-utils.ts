@@ -37,8 +37,6 @@ export const PAGE_SHAPES = [
   ['/tower/calendar', /^\/[a-z]{2}\/tower\/calendar$/],
   ['/tower/articles/*', /^\/[a-z]{2}\/tower\/articles\/\d+$/],
   ['/tower/courses/*', /^\/[a-z]{2}\/tower\/courses\/\d+$/],
-  ['/tower/review', /^\/[a-z]{2}\/tower\/review$/],
-  ['/tower/review/*/*', /^\/[a-z]{2}\/tower\/review\/[a-z]+\/\d+$/],
 ] as const
 
 export type RouteShape =
@@ -133,7 +131,6 @@ export const NAV_BY_ROLE = {
     { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
     { key: 'articles', href: '/tower/articles', group: 'admin', external: false },
     { key: 'courses', href: '/tower/courses', group: 'admin', external: false },
-    { key: 'review', href: '/tower/review', group: 'admin', external: false },
     { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
   ],
   fellow: [

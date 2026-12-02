@@ -11,7 +11,7 @@ import { adminViewOf, isAdminUser } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
-import { reviewPath } from '@/lib/reviewed-collections'
+import { inboxPath } from '@/lib/reviewed-collections'
 import { detailPath } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
@@ -102,10 +102,10 @@ export async function DocumentPage({
         <a
           className={styles.back}
           data-document-back
-          href={localizedLink(reviewPath(back.collection, back.id), locale)}
+          href={localizedLink(inboxPath(back.collection, back.id), locale)}
         >
           <ChevronLeft size={16} aria-hidden="true" />
-          {t('backToReview')}
+          {t('backToInbox')}
         </a>
       )}
       <PortalPageHeader title={<bdi>{doc.title || t('untitled')}</bdi>}>

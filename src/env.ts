@@ -94,10 +94,6 @@ export const env = createEnv({
 
     // The port the production server listens on, for fetching its own pages.
     PORT: z.string().optional(),
-
-    // "1" opens the new One Inbox preview (sample data, nothing saved) to admins
-    // at /{locale}/tower/inbox-next. Any other value, or none, keeps it not found.
-    PORTAL_INBOX_NEXT: z.string().optional(),
   },
 
   // Read by the admin live-preview iframe, which postMessages back to Payload.

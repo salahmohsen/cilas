@@ -206,7 +206,7 @@ describe('review-events: one email per recipient', () => {
       )
     }
     expect(hrefsOf(inbox.to(arabicAdmin.email)[0]!.html)).toContainEqual(
-      expect.stringContaining('/ar/tower/review/articles/'),
+      expect.stringContaining('/ar/tower/inbox?item=articles:'),
     )
     expect(inbox.sent.filter((mail) => [mail.to].flat().length !== 1)).toEqual([])
     expect(inbox.to(optedOut.email)).toHaveLength(0)

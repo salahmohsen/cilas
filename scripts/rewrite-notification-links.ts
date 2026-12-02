@@ -7,7 +7,7 @@
  *   npx tsx scripts/rewrite-notification-links.ts --apply    writes
  *
  * The rule is `documentHref`, the one link function: an admin recipient of a
- * document that waits on an admin gets its To review page, an owner gets the
+ * document that waits on an admin gets it open in the Inbox, an owner gets the
  * portal page of an article or a course. Run it once on each database. A
  * deploy never runs it, and nothing calls it: not `package.json`, not the
  * Dockerfile, not a migration.

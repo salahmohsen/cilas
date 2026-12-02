@@ -135,7 +135,8 @@ export type UpdateRow = {
   text: string
   at: string
   unread: boolean
-  href: string
+  /** Where it opens, in the viewer's language. `null`: it opens nothing. */
+  href: string | null
 }
 
 export type InboxRow = ThreadRow | ApplicantsRow | UpdateRow

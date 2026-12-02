@@ -7,6 +7,7 @@ import {
   applicantsHref,
   absoluteLink,
   documentHref,
+  documentLinks,
   localizedLink,
 } from './document-href'
 
@@ -23,7 +24,7 @@ describe('documentHref', () => {
     if (viewer === 'owner' && (collection === 'articles' || collection === 'courses'))
       return `/tower/${collection}/42`
     if (viewer === 'admin' && wait && collection !== 'users')
-      return `/tower/review/${collection}/42`
+      return `/tower/inbox?item=${collection}:42`
     return `/admin/collections/${collection}/42`
   }
 
@@ -33,9 +34,9 @@ describe('documentHref', () => {
     )
   })
 
-  it.each(collections)('sends a waiting admin to To review for %s', (collection) => {
+  it.each(collections)('sends a waiting admin to the Inbox item for %s', (collection) => {
     expect(documentHref({ collection, id: 5, viewer: 'admin', waiting: true })).toBe(
-      `/tower/review/${collection}/5`,
+      `/tower/inbox?item=${collection}:5`,
     )
   })
 
@@ -70,6 +71,22 @@ describe('documentHref', () => {
   })
 })
 
+describe('documentLinks', () => {
+  it.each(collections)(
+    'holds the Inbox item, the old To review page and the old root of a %s',
+    (collection) => {
+      expect(documentLinks(collection, 42)).toEqual(
+        expect.arrayContaining([
+          `/tower/inbox?item=${collection}:42`,
+          `/tower/review/${collection}/42`,
+          `/spaces/review/${collection}/42`,
+          `/admin/collections/${collection}/42`,
+        ]),
+      )
+    },
+  )
+})
+
 describe('adminCreateHref', () => {
   it.each(collections)('gives the create page for %s', (collection) => {
     expect(adminCreateHref(collection)).toBe(`/admin/collections/${collection}/create`)
@@ -88,8 +105,8 @@ describe('applicantsHref', () => {
 
 describe('localizedLink', () => {
   it.each(['en', 'ar'] as const)('prefixes a Spaces path with %s', (locale) => {
-    expect(localizedLink('/tower/review/articles/5', locale)).toBe(
-      `/${locale}/tower/review/articles/5`,
+    expect(localizedLink('/tower/inbox?item=articles:5', locale)).toBe(
+      `/${locale}/tower/inbox?item=articles:5`,
     )
   })
 
