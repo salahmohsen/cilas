@@ -1,9 +1,11 @@
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, PanelRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, PanelRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode, Ref } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
+import { ButtonGroup } from '@/components/arc/button-group/button-group'
+import { openNewTab } from '@/lib/open-new-tab'
 
 import type { RowType } from './thread-model'
 import { TypeIcon } from './type-icon'
@@ -31,6 +33,76 @@ export type DetailsButton = {
   onIntent: () => void
 }
 
+/** Where the open item opens: its draft preview and its dashboard page, when the viewer has them. */
+export type ItemOpen = {
+  dashboard: string | null
+  preview: string | null
+  onPreview: () => void
+  /** The pointer or focus is on Preview: fetch its dialog. */
+  onPreviewIntent: () => void
+}
+
+/**
+ * Preview and the dashboard. With a preview, one split button: Preview, and a
+ * menu that opens the dashboard in a new tab. A publication has no page, so
+ * it keeps the single dashboard link.
+ */
+function OpenButtons({ dashboard, preview, onPreview, onPreviewIntent }: ItemOpen) {
+  const t = useTranslations('Portal.oneInbox')
+  if (preview) {
+    return (
+      <span
+        className={styles.openGroup}
+        onPointerEnter={onPreviewIntent}
+        onPointerDown={onPreviewIntent}
+        onFocus={onPreviewIntent}
+      >
+        <ButtonGroup
+          label={t('preview.actions')}
+          size="sm"
+          collapseLabels
+          items={[
+            {
+              id: 'preview',
+              label: t('preview.open'),
+              icon: <Eye size={16} aria-hidden="true" />,
+              onSelect: onPreview,
+            },
+          ]}
+          menu={
+            dashboard
+              ? {
+                  label: t('preview.more'),
+                  items: [
+                    {
+                      id: 'dashboard',
+                      label: t('item.openDashboard'),
+                      icon: <ExternalLink size={16} aria-hidden="true" />,
+                      onSelect: () => openNewTab(dashboard),
+                    },
+                  ],
+                }
+              : undefined
+          }
+        />
+      </span>
+    )
+  }
+  if (!dashboard) return null
+  return (
+    <a
+      href={dashboard}
+      target="_blank"
+      rel="noopener"
+      aria-label={t('item.openDashboard')}
+      className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
+    >
+      <ExternalLink size={16} aria-hidden="true" />
+      <span className={styles.dashboardLabel}>{t('item.openDashboard')}</span>
+    </a>
+  )
+}
+
 /**
  * The header of the open item. One slim row: the way around the list (back,
  * previous, next, the place in it), then the buttons of the item. Then the
@@ -40,7 +112,7 @@ export function ItemHeader({
   title,
   position,
   details,
-  dashboardHref,
+  open,
   children,
   onBack,
   onPrevious,
@@ -51,7 +123,7 @@ export function ItemHeader({
   position: { at: number; of: number } | null
   /** Opens Details where it has no column. */
   details?: DetailsButton
-  dashboardHref?: string
+  open?: ItemOpen
   children?: ReactNode
   onBack: () => void
   onPrevious: (() => void) | undefined
@@ -119,18 +191,7 @@ export function ItemHeader({
             <PanelRight size={16} aria-hidden="true" />
           </Button>
         )}
-        {dashboardHref && (
-          <a
-            href={dashboardHref}
-            target="_blank"
-            rel="noopener"
-            aria-label={t('item.openDashboard')}
-            className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
-          >
-            <ExternalLink size={16} aria-hidden="true" />
-            <span className={styles.dashboardLabel}>{t('item.openDashboard')}</span>
-          </a>
-        )}
+        {open && <OpenButtons {...open} />}
       </div>
       <div className={styles.itemTitle}>
         <h2 tabIndex={-1} dir="auto" data-inbox-focus="title">

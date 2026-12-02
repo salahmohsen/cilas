@@ -177,10 +177,10 @@ describe('the list', () => {
     expect(waiting).toHaveTextContent('in 5 s')
   })
 
-  it('has no preview words, with the title at the start and no count line', async () => {
+  it('has no sample-data words, with the title at the start and no count line', async () => {
     await renderInbox()
     await openRow('Walking through History')
-    expect(document.body).not.toHaveTextContent(/Preview|Nothing is saved/)
+    expect(document.body).not.toHaveTextContent(/Nothing is saved/)
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).not.toHaveClass('sr-only')
     expect(screen.queryByText(/\d+ open · \d+ unread/)).toBeNull()
   })
@@ -404,12 +404,19 @@ describe('the thread', () => {
     expect(thread()).toContainElement(document.activeElement as HTMLElement)
   })
 
-  it('links to the document in the dashboard', async () => {
+  it('opens a draft in a preview, the dashboard in its menu; a publication only in the dashboard', async () => {
     await renderInbox()
     await openRow('Walking through History')
+    const open = screen.getByRole('group', { name: 'Open this item' })
+    expect(within(open).getByRole('button', { name: 'Preview' })).toBeInTheDocument()
+    expect(within(open).getByRole('button', { name: 'More ways to open' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open in dashboard' })).toBeNull()
+
+    await openRow('Translation as Education')
+    expect(screen.queryByRole('group', { name: 'Open this item' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open in dashboard' })).toHaveAttribute(
       'href',
-      '/admin/collections/articles/150',
+      '/admin/collections/publications/3670',
     )
   })
 

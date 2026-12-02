@@ -275,9 +275,7 @@ test.describe('portal Inbox: review', () => {
           })
         })
 
-        test(`a course approval needs a cycle, and the full course returns to the item (${at})`, async ({
-          browser,
-        }) => {
+        test(`a course approval needs a cycle (${at})`, async ({ browser }) => {
           const doc = course()
           await inContext(browser, 'admin', async (page) => {
             await open(page, doc)
@@ -286,14 +284,6 @@ test.describe('portal Inbox: review', () => {
             await expect(
               page.getByRole('combobox', { name: t('oneInbox.decision.cycle') }),
             ).toBeFocused()
-            await page
-              .getByRole('link', { name: t('oneInbox.details.readFull'), exact: true })
-              .last()
-              .click()
-            await page.waitForURL(`**/${locale}/tower/courses/${doc.id}?from=**`)
-            await expect(page.locator('[data-review-banner]')).toBeVisible()
-            await page.locator('[data-document-back]').click()
-            await expect(rowOf(page, doc)).toHaveAttribute('aria-selected', 'true')
           })
         })
 

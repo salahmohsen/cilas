@@ -6,7 +6,7 @@ import { ChangeParts } from './change-parts'
 import type { ChangePart } from '@/lib/thread-parts'
 
 const show = (parts: ChangePart[], locale: 'en' | 'ar' = 'en') =>
-  renderWithIntl(<ChangeParts parts={parts} readHref="/tower/articles/1" />, { locale })
+  renderWithIntl(<ChangeParts parts={parts} />, { locale })
 
 const seen = (node: Element) =>
   [...node.childNodes]
@@ -17,13 +17,10 @@ const inserted = (root: ParentNode) => [...root.querySelectorAll('ins')].map(see
 const deleted = (root: ParentNode) => [...root.querySelectorAll('del')].map(seen)
 
 describe('the view of each change', () => {
-  it('a submission shows the start of the text and the way to all of it', () => {
+  it('a submission shows the start of the text and no link away from the Inbox', () => {
     show([{ op: 'submission', lang: 'en', excerpt: 'CILAS is located in Cairo.' }])
     expect(screen.getByText('CILAS is located in Cairo.')).toHaveAttribute('dir', 'ltr')
-    expect(screen.getByRole('link', { name: 'Read the full text' })).toHaveAttribute(
-      'href',
-      '/en/tower/articles/1',
-    )
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('a text change says where it is and marks the words as text, never as markup', () => {

@@ -39,7 +39,8 @@ export async function GET(request: Request) {
 
   // Editing a course is admin, or a fellow listed on it; an article, admin or
   // one of its authors. The live preview renders the whole document, so the
-  // same bar applies to it.
+  // same bar applies to it. An assigned reviewer previews the document they
+  // review, and no other (read only).
   const canUpdate = await previewWhere(payload, collection, user)
   if (!canUpdate) {
     return new Response('You are not allowed to preview this page', { status: 403 })

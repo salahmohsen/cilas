@@ -44,6 +44,12 @@
   display: var(--one-inbox-dashboard-label, none);
 }
 
+/* Preview and its menu: one control, which never wraps. */
+.openGroup {
+  display: inline-flex;
+  min-inline-size: 0;
+}
+
 .position {
   margin-inline-start: var(--space-2);
   color: var(--text-secondary);
@@ -270,13 +276,6 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-xs);
-}
-
-.readLink {
-  justify-self: start;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .excerpt,
@@ -660,8 +659,7 @@
     min-inline-size: var(--control-height-md);
   }
 
-  .disclosure,
-  .readLink {
+  .disclosure {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-height-md);

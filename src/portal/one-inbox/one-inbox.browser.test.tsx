@@ -50,6 +50,7 @@ const option = (name: RegExp) => within(list()).getByRole('option', { name })
 const selected = () => within(list()).getByRole('option', { selected: true })
 const heading = () => screen.getByRole('heading', { level: 2 })
 const WALKING = /Walking through History/
+const TRANSLATION = /Translation as Education/
 const composer = () => screen.getByRole('textbox', { name: /^Message to / })
 const statusButton = () => screen.getByRole('button', { name: /, open details$/ })
 const box = (element: Element) => element.getBoundingClientRect()
@@ -139,7 +140,7 @@ describe('the layout follows the room of the Inbox', () => {
 
   it('has one slim row of buttons of the same height above the title on one pane', async () => {
     await show('single')
-    await userEvent.click(option(WALKING))
+    await userEvent.click(option(TRANSLATION))
     await waitFor(() => expect(heading()).toHaveFocus())
     const toolbar = [
       screen.getByRole('button', { name: 'Back to the list' }),
@@ -160,8 +161,8 @@ describe('the layout follows the room of the Inbox', () => {
 
   it('writes the dashboard button as a normal Arc button, with its words where there is room', async () => {
     await show('docked')
-    await userEvent.click(option(WALKING))
-    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+    await userEvent.click(option(TRANSLATION))
+    await waitFor(() => expect(heading()).toHaveTextContent('Translation as Education'))
     const link = screen.getByRole('link', { name: 'Open in dashboard' })
     const arc = screen.getByRole('button', { name: 'Next item' })
     const a = getComputedStyle(link)
@@ -828,7 +829,8 @@ describe('on a phone', () => {
       screen.getByRole('button', { name: 'Previous item' }),
       screen.getByRole('button', { name: 'Next item' }),
       statusButton(),
-      screen.getByRole('link', { name: 'Open in dashboard' }),
+      screen.getByRole('button', { name: 'Preview' }),
+      screen.getByRole('button', { name: 'More ways to open' }),
       screen.getByRole('button', { name: 'Send' }),
       screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
     ]
@@ -867,7 +869,6 @@ describe('on a phone', () => {
                 to: null,
               },
             ]}
-            readHref={null}
           />
         </div>,
         { locale },

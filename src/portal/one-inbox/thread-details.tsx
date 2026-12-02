@@ -78,18 +78,21 @@ function ThreadTimeline({
   )
 }
 
-/** The sidebar of an item: the decision, then the facts, then versions and edits. */
+/** The sidebar of an item: the decision, the facts, the reviewers, then versions and edits. */
 export function ThreadDetails({
   thread,
   text,
   now,
   decision,
+  reviewers,
   onJump,
 }: {
   thread: ItemThread
   text: EventText
   now: string
   decision: ReactNode
+  /** The assigned reviewers, after the facts. */
+  reviewers: ReactNode
   onJump: (eventId: string) => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
@@ -132,13 +135,13 @@ export function ThreadDetails({
             </>
           )}
         </dl>
-        {(thread.links.read || thread.links.live) && (
+        {thread.links.live && (
           <p className={styles.links}>
-            {thread.links.read && <Link href={thread.links.read}>{t('details.readFull')}</Link>}
-            {thread.links.live && <Link href={thread.links.live}>{t('details.openLive')}</Link>}
+            <Link href={thread.links.live}>{t('details.openLive')}</Link>
           </p>
         )}
       </section>
+      {reviewers}
       <ThreadTimeline thread={thread} text={text} now={now} onJump={onJump} />
     </div>
   )
