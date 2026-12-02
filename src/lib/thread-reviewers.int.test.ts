@@ -3,6 +3,7 @@ import pg from 'pg'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { getArticleForReading } from '@/api/articles.api'
 import { GET as preview } from '@/app/(frontend)/api/preview/route'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -157,6 +158,9 @@ const reach = async (id: number, who: Session) => {
   ])
   return { events: events.docs.length, draft: draft.docs.length, versions: versions.docs.length }
 }
+
+const draftAs = (slug: string, who: Session) =>
+  getArticleForReading(payload, slug, { locale: 'en', preview: true, user: who.user })
 
 const previewAs = async (slug: string, who: Session) => {
   const { result } = await runInRequest(
@@ -379,10 +383,13 @@ describe('live events and the preview', () => {
     const allowed = await previewAs(slug, reviewer)
     expect(allowed.outcome).toEqual({ redirect: expect.stringContaining(slug) })
     expect(allowed.enabled).toBe(true)
+    expect(await draftAs(slug, reviewer)).toMatchObject({ draft: true })
+    expect(await draftAs(elsewhere, reviewer)).toBeUndefined()
     const refused = await previewAs(elsewhere, reviewer)
     expect(refused.enabled).toBe(false)
     expect((refused.outcome as { returned?: Response }).returned?.status).toBe(404)
     await unassign(id, reviewer.user.id)
+    expect(await draftAs(slug, reviewer)).toBeUndefined()
     const gone = await previewAs(slug, reviewer)
     expect(gone.enabled).toBe(false)
     expect([403, 404]).toContain((gone.outcome as { returned?: Response }).returned?.status)
