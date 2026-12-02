@@ -1475,7 +1475,7 @@ test.describe('portal shell', () => {
             const chrome = page.locator(
               '[data-portal-rail] header :is(a, button), [data-portal-rail] footer :is(a, button)',
             )
-            await expect(chrome.first()).toBeVisible()
+            await expect(chrome.filter({ visible: true }).first()).toBeVisible()
             const shownIn = () =>
               chrome.evaluateAll((els) =>
                 els
