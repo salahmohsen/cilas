@@ -19,16 +19,27 @@ export const liveEvent = (event: LiveThreadEvent, self: boolean, viewer: Viewer)
     at: event.at,
     actor: { id: self ? viewer.id : 'other-live', name: event.actorName ?? '', side: event.side },
   }
-  if (event.kind === 'message') return { ...base, kind: 'message', body: event.body ?? '' }
-  if (event.kind === 'change') {
-    return { ...base, kind: 'change', source: event.source ?? 'owner-send', parts: [] }
-  }
-  return {
-    ...base,
-    kind: 'status',
-    status: event.status ?? 'withdrawn',
-    ...(event.tier ? { tier: event.tier } : {}),
-    ...(event.note ? { note: event.note } : {}),
+  switch (event.kind) {
+    case 'message':
+      return { ...base, kind: 'message', body: event.body ?? '' }
+    case 'change':
+      return { ...base, kind: 'change', source: event.source ?? 'owner-send', parts: [] }
+    case 'status':
+      return {
+        ...base,
+        kind: 'status',
+        status: event.status ?? 'withdrawn',
+        ...(event.tier ? { tier: event.tier } : {}),
+        ...(event.note ? { note: event.note } : {}),
+      }
+    case 'reviewer':
+      return {
+        ...base,
+        kind: 'reviewer',
+        move: event.reviewerMove ?? 'assigned',
+        reviewer: { name: event.reviewerName ?? '' },
+        ...(event.version !== undefined ? { version: event.version } : {}),
+      }
   }
 }
 
@@ -87,8 +98,8 @@ export function useLiveInbox({
       if (!thread) return
       readSince(fetcher, thread, locale).then(
         (events) => events.length > 0 && dispatch({ type: 'arrived', key, events }),
-        // The next gap or event reads it again.
-        () => {},
+        // Refused (the viewer was taken off the thread) or failed: the page is read again.
+        () => latest.current.refresh(),
       )
     }
     const onThread = (event: ClientThreadEvent) => {

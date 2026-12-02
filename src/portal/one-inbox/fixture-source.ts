@@ -163,6 +163,9 @@ const fixtureInbox = ({
             seed.liveTier ??
             (seed.type === 'course' ? 'public' : 'community')),
       cycles: seed.type === 'course' ? cycles : null,
+      canAssignReviewers: side === 'admin',
+      canInitialApprove: false,
+      initialApproval: null,
     }
   }
 
@@ -191,9 +194,13 @@ const fixtureInbox = ({
       ...(seed.space === undefined ? {} : { space: seed.space }),
       links: {
         dashboard: `/admin/collections/${collection}/${seed.id}`,
-        read: seed.type === 'publication' ? null : `${PORTAL_PATH}/${collection}/${seed.id}`,
+        preview:
+          seed.type === 'publication'
+            ? null
+            : `/api/preview?collection=${collection}&slug=sample-${seed.id}&locale=en`,
         live: null,
       },
+      reviewers: [],
       events,
       lastReadEventId: events[readCount - 1]?.id ?? null,
       decision,

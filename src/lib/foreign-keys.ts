@@ -40,6 +40,10 @@ const CASCADE = new Set([
   'thread_reads.course_id',
   'thread_reads.publication_id',
   'thread_reads.user_id',
+  'thread_reviewers.article_id',
+  'thread_reviewers.course_id',
+  'thread_reviewers.publication_id',
+  'thread_reviewers.user_id',
 ])
 
 /** A raw table holds a foreign key on its column, or (in array tables) in its own list. */

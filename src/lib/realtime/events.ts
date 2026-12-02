@@ -2,6 +2,7 @@ import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type {
   ChangeSource,
   PublishedTier,
+  ReviewerMove,
   StatusOutcome,
   ThreadKind,
   ThreadSide,
@@ -59,6 +60,10 @@ export type LiveThreadEvent = {
   tier?: PublishedTier
   note?: string
   source?: ChangeSource
+  /** A `reviewer` event: what happened, to whom, and the send an initial approval names. */
+  reviewerMove?: ReviewerMove
+  reviewerName?: string | null
+  version?: number
   whole: boolean
 }
 

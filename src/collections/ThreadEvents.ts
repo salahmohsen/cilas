@@ -1,24 +1,31 @@
 import type { CollectionConfig } from 'payload'
 
-import { adminOrDocumentOwners, nobody } from '@/access'
+import { adminOrThreadParticipants, nobody } from '@/access'
 import { publishThreadEvent } from '@/lib/realtime/thread-publish'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import { messageEndpoint } from '@/lib/thread-endpoints'
-import { CHANGE_SOURCES, STATUS_OUTCOMES, THREAD_KINDS, THREAD_SIDES } from '@/lib/thread-state'
+import {
+  CHANGE_SOURCES,
+  REVIEWER_MOVES,
+  STATUS_OUTCOMES,
+  THREAD_KINDS,
+  THREAD_SIDES,
+} from '@/lib/thread-state'
 
 /**
  * One event of a review thread (src/lib/thread-state.ts). Only server code
  * writes one: the review hooks, and `POST /api/thread-events/message`
- * (src/lib/thread-endpoints.ts), which makes a message for an admin or an
- * owner. So REST create, update and delete are `nobody`, admins too. Reading
- * follows `adminOrDocumentOwners`. Never public, never in search, the sitemap
- * or an export.
+ * (src/lib/thread-endpoints.ts), which makes a message for an admin, an
+ * owner or an assigned reviewer, and the reviewer endpoints
+ * (src/lib/thread-reviewers.ts). So REST create, update and delete are
+ * `nobody`, admins too. Reading follows `adminOrThreadParticipants`. Never
+ * public, never in search, the sitemap or an export.
  */
 export const ThreadEvents: CollectionConfig = {
   slug: 'thread-events',
   admin: { hidden: true },
   timestamps: false,
-  access: { read: adminOrDocumentOwners, create: nobody, update: nobody, delete: nobody },
+  access: { read: adminOrThreadParticipants, create: nobody, update: nobody, delete: nobody },
   endpoints: [messageEndpoint],
   // Each new or changed event goes live to the tabs of its readers.
   hooks: { afterChange: [publishThreadEvent] },
@@ -44,5 +51,8 @@ export const ThreadEvents: CollectionConfig = {
     { name: 'version', type: 'number' },
     { name: 'parts', type: 'json' },
     { name: 'payload_version', type: 'number' },
+    // A `reviewer` event: what happened, and to whom. `version` holds the send an initial approval names.
+    { name: 'reviewer_move', type: 'select', options: [...REVIEWER_MOVES] },
+    { name: 'reviewer', type: 'relationship', relationTo: 'users' },
   ],
 }

@@ -62,15 +62,92 @@ export const ownedDocuments = async (
   return Object.fromEntries(entries) as OwnedDocuments
 }
 
+const noDocuments = (): OwnedDocuments => ({ articles: [], courses: [], publications: [] })
+
+/** The reviewed documents an account reviews: a `thread-reviewers` row names it. One find. */
+export const assignedDocuments = async (
+  payload: Payload,
+  req: PayloadRequest,
+  account: number,
+): Promise<OwnedDocuments> => {
+  const { docs } = await payload.find({
+    collection: 'thread-reviewers',
+    where: { user: { equals: account } },
+    select: { article: true, course: true, publication: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  const assigned = noDocuments()
+  for (const row of docs) {
+    const document = threadDocumentOf(row as Record<string, unknown>)
+    if (document) assigned[document.collection].push(document.id)
+  }
+  return assigned
+}
+
+/** The accounts assigned to review one document. */
+export const reviewerAccounts = async (
+  payload: Payload,
+  req: PayloadRequest,
+  { kind, id }: Pick<ThreadDocument, 'kind' | 'id'>,
+): Promise<number[]> => {
+  const { docs } = await payload.find({
+    collection: 'thread-reviewers',
+    where: { [kind]: { equals: id } },
+    select: { user: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  return docs.flatMap((row) => {
+    const account = relId(row.user as never)
+    return typeof account === 'number' ? [account] : []
+  })
+}
+
+/**
+ * The threads a non-admin account takes part in: the documents its person
+ * owns now, and those it is an assigned reviewer of. The one answer behind
+ * every thread read, write, the Inbox source and its badge.
+ */
+export type ThreadParticipation = { owned: OwnedDocuments; assigned: OwnedDocuments }
+
+export const threadParticipation = async (
+  payload: Payload,
+  req: PayloadRequest,
+  { account, person }: { account: number; person: number | null },
+): Promise<ThreadParticipation> => {
+  const [owned, assigned] = await Promise.all([
+    person === null ? noDocuments() : ownedDocuments(payload, req, person),
+    assignedDocuments(payload, req, account),
+  ])
+  return { owned, assigned }
+}
+
+/** The part an account plays in one thread. An owner who is also assigned speaks as the owner. */
+export const roleIn = (
+  { owned, assigned }: ThreadParticipation,
+  { collection, id }: { collection: ReviewedCollection; id: number },
+): 'owner' | 'reviewer' | null =>
+  owned[collection].includes(id) ? 'owner' : assigned[collection].includes(id) ? 'reviewer' : null
+
+/** Whether the account takes part in any thread. */
+export const takesPart = ({ owned, assigned }: ThreadParticipation): boolean =>
+  REVIEWED.some(({ collection }) => owned[collection].length + assigned[collection].length > 0)
+
 /**
  * The rows of a table that names a reviewed document (one column per kind,
- * `thread-events` and `thread-reads` among them) whose document the person owns.
- * `null`: they own none.
+ * `thread-events`, `thread-reads` and `thread-reviewers` among them) whose
+ * thread the account takes part in. `null`: it takes part in none.
  */
-export const whereOwnedDocument = (owned: OwnedDocuments): Where | null => {
-  const clauses = REVIEWED.flatMap(({ collection, kind }) =>
-    owned[collection].length > 0 ? [{ [kind]: { in: owned[collection] } }] : [],
-  )
+export const whereParticipant = ({ owned, assigned }: ThreadParticipation): Where | null => {
+  const clauses = REVIEWED.flatMap(({ collection, kind }) => {
+    const ids = [...new Set([...owned[collection], ...assigned[collection]])]
+    return ids.length > 0 ? [{ [kind]: { in: ids } }] : []
+  })
   return clauses.length > 0 ? { or: clauses } : null
 }
 

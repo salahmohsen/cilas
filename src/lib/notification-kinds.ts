@@ -37,6 +37,18 @@ export const NOTIFICATION_KINDS = {
     audience: 'admins',
   },
   withdrawn: { name: 'Withdrawn', tone: 'info', icon: 'undo-2', audience: 'admins' },
+  review_assigned: {
+    name: 'Review assigned',
+    tone: 'info',
+    icon: 'file-search',
+    audience: null,
+  },
+  initially_approved: {
+    name: 'Initially approved',
+    tone: 'success',
+    icon: 'circle-check',
+    audience: null,
+  },
 } as const satisfies Record<
   string,
   {

@@ -31,11 +31,16 @@ export type StatusOutcome = (typeof STATUS_OUTCOMES)[number]
 export const CHANGE_SOURCES = ['owner-send', 'dashboard-edit', 'removal-request'] as const
 export type ChangeSource = (typeof CHANGE_SOURCES)[number]
 
-export const THREAD_KINDS = ['message', 'change', 'status'] as const
+export const THREAD_KINDS = ['message', 'change', 'status', 'reviewer'] as const
 export type ThreadKind = (typeof THREAD_KINDS)[number]
 
-export const THREAD_SIDES = ['owner', 'admin'] as const
+/** An assigned reviewer reads the draft and the thread, writes and gives an initial approval. */
+export const THREAD_SIDES = ['owner', 'admin', 'reviewer'] as const
 export type ThreadSide = (typeof THREAD_SIDES)[number]
+
+/** What a `reviewer` event says. None of them changes the status: only an admin decides. */
+export const REVIEWER_MOVES = ['assigned', 'unassigned', 'initial-approved'] as const
+export type ReviewerMove = (typeof REVIEWER_MOVES)[number]
 
 export type PublishedTier = 'community' | 'public'
 
@@ -44,6 +49,7 @@ export type StateEvent =
   | { kind: 'message' }
   | { kind: 'change'; source: ChangeSource }
   | { kind: 'status'; status: StatusOutcome; tier?: PublishedTier | null }
+  | { kind: 'reviewer' }
 
 export type ThreadHistory<Event extends StateEvent = StateEvent> = {
   events: readonly Event[]
@@ -66,6 +72,8 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
         status = live ? 'edits' : 'sent'
     } else if (event.kind === 'message') {
       if (status === 'sent' || status === 'edits') status = 'discussion'
+    } else if (event.kind === 'reviewer') {
+      continue
     } else if (event.status === 'published') {
       live = true
       liveTier = event.tier ?? liveTier
@@ -82,6 +90,15 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
   }
   return { status, live, liveTier }
 }
+
+/**
+ * The number of the owner's newest send, 0 before the first: the version an
+ * initial approval names, and the `vN` the thread shows.
+ */
+export const sendCount = (events: readonly { kind: string; source?: string | null }[]): number =>
+  events.filter(
+    (event) => event.kind === 'change' && (event.source ?? 'owner-send') === 'owner-send',
+  ).length
 
 /** The status a thread caches in `thread_status`. */
 export const threadStatusOf = (history: ThreadHistory): ThreadStatus => threadState(history).status

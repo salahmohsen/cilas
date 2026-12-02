@@ -1054,7 +1054,9 @@
       "moderation": "ملاحظة إشراف",
       "report": "بلاغ جديد",
       "event_changed": "تغيّر موعد فعالية",
-      "joined": "قُبلت دعوة"
+      "joined": "قُبلت دعوة",
+      "review_assigned": "طُلبت مراجعتك",
+      "initially_approved": "موافقة أولية"
     }
   },
   "Spaces": {
@@ -2227,7 +2229,10 @@
         "declined": "{self, select, true {<who>أنت</who> رفضته} other {<who>{name}</who> رفضه}}",
         "removed": "{self, select, true {<who>أنت</who> حذفته من الموقع} other {<who>{name}</who> حذفه من الموقع}}",
         "kept": "{self, select, true {<who>أنت</who> أبقيته منشورًا} other {<who>{name}</who> أبقاه منشورًا}}",
-        "withdrawn": "{self, select, true {<who>أنت</who> سحبته} other {<who>{name}</who> سحبه}}"
+        "withdrawn": "{self, select, true {<who>أنت</who> سحبته} other {<who>{name}</who> سحبه}}",
+        "reviewerAssigned": "{self, select, true {<who>أنت</who> طلبت من {reviewer} مراجعته} other {<who>{name}</who> طلب من {reviewer} مراجعته}}",
+        "reviewerUnassigned": "{self, select, true {<who>أنت</who> أزلت {reviewer} من المراجعة} other {<who>{name}</who> أزال {reviewer} من المراجعة}}",
+        "initialApproved": "{self, select, true {<who>أنت</who> وافقت موافقة أولية على النسخة {version, number, digits}} other {<who>{name}</who> وافق موافقة أولية على النسخة {version, number, digits}}}"
       },
       "messagePreview": "<who>{name}</who>: {body}",
       "summary": {
@@ -2259,7 +2264,6 @@
           "ar": "العربية",
           "mixed": "العربية والإنجليزية"
         },
-        "readFull": "اقرأ النص كاملًا",
         "addedStart": "مُضاف:",
         "addedEnd": "نهاية المُضاف.",
         "removedStart": "محذوف:",
@@ -2327,7 +2331,6 @@
           "started": "البداية"
         },
         "newSpace": "تُنشأ مساحة عند الموافقة",
-        "readFull": "اقرأ النص كاملًا",
         "openLive": "افتح الصفحة المنشورة",
         "sheetExpand": "وسّع التفاصيل",
         "sheetCollapse": "صغّر التفاصيل",
@@ -2436,6 +2439,43 @@
           "hold": "اضغط مطوّلاً لإبقائه منشورًا",
           "done": "أُبقي"
         }
+      },
+      "reviewerTag": "مراجِع",
+      "reviewers": {
+        "heading": "المراجعون المكلَّفون",
+        "none": "لا مراجعين بعد.",
+        "assign": "تكليف مراجِع",
+        "unassign": "إزالة {name} من المراجعين",
+        "waiting": "في الانتظار",
+        "approved": "موافقة أولية",
+        "approvedOlder": "وافق على النسخة {version, number, digits}",
+        "assignTitle": "تكليف مراجِع",
+        "assignDescription": "يقرأ المراجِع مسودة «{title}» ويكتب في محادثتها. القرار للمشرف وحده.",
+        "close": "إغلاق",
+        "searchLabel": "الحساب",
+        "searchPlaceholder": "ابحث بالاسم أو البريد",
+        "searchHint": "الحسابات المفعّلة فقط. حتى 20 نتيجة.",
+        "searching": "جارٍ البحث…",
+        "searchFailed": "لم ينجح البحث. حاول مرة أخرى.",
+        "noMatch": "لا حساب يطابق.",
+        "assigning": "جارٍ التكليف…",
+        "assignFailed": "لم يُكلَّف المراجِع. حاول مرة أخرى.",
+        "unassignFailed": "لم تتم إزالة المراجِع. حاول مرة أخرى."
+      },
+      "initial": {
+        "approve": "موافقة أولية",
+        "hint": "أخبر المشرفين أن مراجعتك للنسخة {version, number, digits} انتهت. القرار يبقى للمشرف.",
+        "done": "وافقت عليه موافقة أولية، {date}",
+        "newer": "وافقت على النسخة {approved, number, digits}. النسخة {version, number, digits} جديدة.",
+        "failed": "لم تُحفظ الموافقة. حاول مرة أخرى."
+      },
+      "preview": {
+        "open": "معاينة",
+        "title": "معاينة «{title}»",
+        "frame": "مسودة «{title}» كما يعرضها الموقع",
+        "close": "إغلاق المعاينة",
+        "more": "طرق أخرى للفتح",
+        "actions": "فتح هذا العنصر"
       }
     }
   }

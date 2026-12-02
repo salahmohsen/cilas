@@ -1054,7 +1054,9 @@
       "moderation": "Moderation issue",
       "report": "New report",
       "event_changed": "Event changed",
-      "joined": "Invitation accepted"
+      "joined": "Invitation accepted",
+      "review_assigned": "Review assigned",
+      "initially_approved": "Initially approved"
     }
   },
   "Spaces": {
@@ -2227,7 +2229,10 @@
         "declined": "{self, select, true {<who>{name}</who> declined it} other {<who>{name}</who> declined it}}",
         "removed": "{self, select, true {<who>{name}</who> removed it from the site} other {<who>{name}</who> removed it from the site}}",
         "kept": "{self, select, true {<who>{name}</who> kept it published} other {<who>{name}</who> kept it published}}",
-        "withdrawn": "{self, select, true {<who>{name}</who> withdrew it} other {<who>{name}</who> withdrew it}}"
+        "withdrawn": "{self, select, true {<who>{name}</who> withdrew it} other {<who>{name}</who> withdrew it}}",
+        "reviewerAssigned": "{self, select, true {<who>{name}</who> asked {reviewer} to review it} other {<who>{name}</who> asked {reviewer} to review it}}",
+        "reviewerUnassigned": "{self, select, true {<who>{name}</who> took {reviewer} off the review} other {<who>{name}</who> took {reviewer} off the review}}",
+        "initialApproved": "{self, select, true {<who>{name}</who> gave an initial approval to version {version, number, digits}} other {<who>{name}</who> gave an initial approval to version {version, number, digits}}}"
       },
       "messagePreview": "<who>{name}</who>: {body}",
       "summary": {
@@ -2259,7 +2264,6 @@
           "ar": "Arabic",
           "mixed": "Arabic and English"
         },
-        "readFull": "Read the full text",
         "addedStart": "Added:",
         "addedEnd": "End of added text.",
         "removedStart": "Removed:",
@@ -2327,7 +2331,6 @@
           "started": "Started"
         },
         "newSpace": "A space is made on approval",
-        "readFull": "Read the full text",
         "openLive": "Open the live page",
         "sheetExpand": "Expand details",
         "sheetCollapse": "Collapse details",
@@ -2436,6 +2439,43 @@
           "hold": "Hold to keep it published",
           "done": "Kept"
         }
+      },
+      "reviewerTag": "Reviewer",
+      "reviewers": {
+        "heading": "Assigned reviewers",
+        "none": "No reviewers yet.",
+        "assign": "Assign reviewer",
+        "unassign": "Remove {name} as reviewer",
+        "waiting": "Waiting",
+        "approved": "Initially approved",
+        "approvedOlder": "Approved v{version, number, digits}",
+        "assignTitle": "Assign a reviewer",
+        "assignDescription": "The reviewer reads the draft of “{title}” and writes in its thread. Only an admin decides.",
+        "close": "Close",
+        "searchLabel": "Account",
+        "searchPlaceholder": "Search by name or email",
+        "searchHint": "Active accounts only. Shows up to 20.",
+        "searching": "Searching…",
+        "searchFailed": "The search did not work. Try again.",
+        "noMatch": "No account matches.",
+        "assigning": "Assigning…",
+        "assignFailed": "The reviewer was not assigned. Try again.",
+        "unassignFailed": "The reviewer was not removed. Try again."
+      },
+      "initial": {
+        "approve": "Initial approve",
+        "hint": "Tell the admins your review of version {version, number, digits} is done. An admin still decides.",
+        "done": "Initially approved by you, {date}",
+        "newer": "You approved version {approved, number, digits}. Version {version, number, digits} is new.",
+        "failed": "The approval was not saved. Try again."
+      },
+      "preview": {
+        "open": "Preview",
+        "title": "Preview of “{title}”",
+        "frame": "Draft of “{title}” as the site shows it",
+        "close": "Close preview",
+        "more": "More ways to open",
+        "actions": "Open this item"
       }
     }
   }

@@ -1,7 +1,7 @@
 /**
- * The writes of the Inbox over HTTP: a message and a read mark of a thread, and the read mark of
- * an update. Components take
- * props and never fetch; the Inbox calls these. A decision is not here: it goes
+ * The writes of the Inbox over HTTP: a message and a read mark of a thread, the read mark of
+ * an update, reviewer assignments and initial approvals, and the reviewer search. Components
+ * take props and never fetch; the Inbox calls these. A decision is not here: it goes
  * through the pending provider (`pending-decisions.ts`).
  */
 import type { ItemThread } from './types'
@@ -43,3 +43,50 @@ export const patchUpdate = async (fetcher: typeof fetch, key: string, read: bool
 
 export const postRead = (fetcher: typeof fetch, target: Target, eventId: string) =>
   post(fetcher, '/api/thread-reads/mark', { ...documentOf(target), event: Number(eventId) })
+
+/** An assigned reviewer, by account. Only an admin calls `assign` and `unassign`. */
+type ReviewerTarget = Pick<ItemThread, 'collection' | 'documentId'>
+
+const reviewerBody = ({ collection, documentId }: ReviewerTarget) => ({
+  collection,
+  id: documentId,
+})
+
+export const assignReviewer = (fetcher: typeof fetch, target: ReviewerTarget, account: number) =>
+  post(fetcher, '/api/thread-reviewers/assign', { ...reviewerBody(target), userId: account })
+
+export const unassignReviewer = (fetcher: typeof fetch, target: ReviewerTarget, account: number) =>
+  post(fetcher, '/api/thread-reviewers/unassign', { ...reviewerBody(target), userId: account })
+
+/** An assigned reviewer's initial approval of the owner's newest send. */
+export const approveInitially = (fetcher: typeof fetch, target: ReviewerTarget) =>
+  post(fetcher, '/api/thread-reviewers/approve', reviewerBody(target))
+
+/** An account an admin may assign: at most `CANDIDATES_MAX`, read for one query. */
+export type Candidate = { id: number; name: string; email: string }
+
+export const searchCandidates = async (
+  fetcher: typeof fetch,
+  target: ReviewerTarget,
+  query: string,
+  signal: AbortSignal,
+): Promise<Candidate[]> => {
+  const params = new URLSearchParams({
+    q: query,
+    collection: target.collection,
+    id: String(target.documentId),
+  })
+  const response = await fetcher(`/api/thread-reviewers/candidates?${params}`, {
+    credentials: 'include',
+    signal,
+  })
+  if (!response.ok) throw new Error(`candidates answered ${response.status}`)
+  return ((await response.json()) as { candidates: Candidate[] }).candidates
+}
+
+/** Turns draft mode off again when the Preview dialog closes. */
+export const exitPreview = (fetcher: typeof fetch) =>
+  fetcher('/api/preview/exit', { method: 'POST', credentials: 'include' }).then(
+    () => undefined,
+    () => undefined,
+  )

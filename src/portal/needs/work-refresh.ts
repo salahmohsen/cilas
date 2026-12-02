@@ -25,6 +25,8 @@ export const REFRESHES_WORK: Record<NotificationKind, boolean> = {
   report: false,
   event_changed: false,
   joined: false,
+  review_assigned: true,
+  initially_approved: true,
 }
 
 /**

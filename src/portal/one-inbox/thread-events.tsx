@@ -6,17 +6,25 @@ import { Avatar } from '@/components/arc/avatar/avatar'
 
 import { Age } from './age'
 import { ChangeParts } from './change-parts'
-import type { ChangeEvent, MessageEvent, StatusEvent, Viewer } from './types'
+import type { ChangeEvent, MessageEvent, ReviewerEvent, StatusEvent, Viewer } from './types'
 import type { EventText } from './use-event-text'
 import styles from './thread.module.css'
 
 /** The element of an event in the thread, which the Details timeline jumps to. */
 export const eventElementId = (eventId: string) => `inbox-event-${eventId}`
 
-function AdminTag({ event, text }: { event: { actor: MessageEvent['actor'] }; text: EventText }) {
+/** The tag of a side that is not the owner's: Admin, or Reviewer. Never on the viewer's own entries. */
+const SIDE_TAGS = { admin: 'adminTag', reviewer: 'reviewerTag' } as const
+
+function SideTag({ event, text }: { event: { actor: MessageEvent['actor'] }; text: EventText }) {
   const t = useTranslations('Portal.oneInbox')
-  if (event.actor.side !== 'admin' || text.isSelf(event.actor)) return null
-  return <span className={styles.adminTag}>{t('adminTag')}</span>
+  const side = event.actor.side
+  if (side === 'owner' || text.isSelf(event.actor)) return null
+  return (
+    <span className={styles.adminTag} data-side={side}>
+      {t(SIDE_TAGS[side])}
+    </span>
+  )
 }
 
 /**
@@ -81,7 +89,7 @@ export function MessageBubble({
           <b>
             <bdi>{text.name(event.actor)}</bdi>
           </b>
-          <AdminTag event={event} text={text} />
+          <SideTag event={event} text={text} />
         </>
       }
     >
@@ -142,7 +150,7 @@ export function StatusLine({
     >
       <span className={styles.statusWords}>
         {text.sentence(event)}
-        <AdminTag event={event} text={text} />
+        <SideTag event={event} text={text} />
         <Age at={event.at} text={text} />
       </span>
       {event.note && (
@@ -150,6 +158,29 @@ export function StatusLine({
           {event.note}
         </p>
       )}
+    </li>
+  )
+}
+
+/** A reviewer assigned, taken off, or their initial approval: a quiet divider like a status. */
+export function ReviewerLine({
+  event,
+  text,
+}: {
+  event: ReviewerEvent
+  text: EventText
+}): React.JSX.Element {
+  return (
+    <li
+      className={styles.statusEvent}
+      data-reviewer={event.move}
+      id={eventElementId(event.id)}
+      tabIndex={-1}
+    >
+      <span className={styles.statusWords}>
+        {text.sentence(event)}
+        <Age at={event.at} text={text} />
+      </span>
     </li>
   )
 }
@@ -167,13 +198,11 @@ export function ChangeCard({
   text,
   open,
   onToggle,
-  readHref,
 }: {
   event: ChangeEvent
   text: EventText
   open: boolean
   onToggle: (open: boolean) => void
-  readHref: string | null
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.change')
   const bodyId = useId()
@@ -189,7 +218,7 @@ export function ChangeCard({
       line={
         <>
           <span>{text.sentence(event)}</span>
-          <AdminTag event={event} text={text} />
+          <SideTag event={event} text={text} />
         </>
       }
     >
@@ -206,7 +235,7 @@ export function ChangeCard({
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       <div className={styles.changeBody} id={bodyId} hidden={!open}>
-        {open && <ChangeParts parts={event.parts} readHref={readHref} />}
+        {open && <ChangeParts parts={event.parts} />}
       </div>
     </Entry>
   )

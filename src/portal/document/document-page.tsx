@@ -7,7 +7,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
-import { adminViewOf, isAdminUser } from '@/access'
+import { adminViewOf, isAdminUser, personOf } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
@@ -15,6 +15,8 @@ import { inboxPath } from '@/lib/reviewed-collections'
 import { detailPath } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
+import { relIds } from '@/lib/relation'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { PortalPageHeader } from '@/portal/lists/page-header'
 import { DocumentBody } from '@/portal/review/document-body'
 import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
@@ -49,7 +51,16 @@ const load = cache(async (collection: DocumentCollection, rawId: string, locale:
     if (view !== 'fellow' && view !== 'admin') return { user, id, read: null }
   }
   const payload = await getPayload({ config })
-  return { user, id, read: await readDocument(payload, user, { collection, id }, locale) }
+  const read = await readDocument(payload, user, { collection, id }, locale)
+  // An assigned reviewer may read the latest copy too, but in the Inbox only: this page is the owner's.
+  const person = personOf(user)
+  const owns =
+    read &&
+    person !== null &&
+    relIds((read.latest as unknown as Record<string, unknown>)[OWNER_FIELD[collection]]).includes(
+      person,
+    )
+  return { user, id, read: isAdminUser(user) || owns ? read : null }
 })
 
 /** The page title: the document's name, then the site. Nothing when the reader may not open it. */

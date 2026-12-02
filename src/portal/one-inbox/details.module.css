@@ -131,3 +131,64 @@
 .drawer[role='dialog'] {
   --drawer-size: min(22.5rem, calc(100vw - var(--space-4)));
 }
+
+/* The day headings of the timeline sit on the sidebar itself, in both themes. */
+.details {
+  --timeline-surface: transparent;
+}
+
+.reviewers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+}
+
+.reviewer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.reviewerName {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.reviewerName > small {
+  color: var(--text-secondary);
+}
+
+/* The preview fills the screen less a margin; on a phone, all of it. The role outranks Arc's width. */
+.previewDialog[role='dialog'] {
+  width: min(calc(100vw - var(--space-8)), 72rem);
+}
+
+.previewBody {
+  padding: 0;
+}
+
+.previewFrame {
+  display: block;
+  inline-size: 100%;
+  block-size: min(calc(100dvh - var(--space-8) - 4.5rem), 56rem);
+  border: 0;
+  background: var(--background);
+}
+
+@media (width < 40rem) {
+  .previewDialog[role='dialog'] {
+    width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .previewFrame {
+    block-size: calc(100dvh - 4.5rem);
+  }
+}

@@ -10,16 +10,17 @@ import type { CollectionConfig } from 'payload'
 
 import {
   adminPublishes,
-  canAuthor,
   adminWrites,
+  canAuthor,
   isAdminOrOwn,
   isAdminUser,
-  ownList,
+  orAssignedReviewer,
   OWNER_DELETE,
   OWNER_EDITS,
+  ownList,
   ownsViaAuthors,
-  reviewFiltersForOwners,
   readTiers,
+  reviewFiltersForOwners,
 } from '@/access'
 import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -63,8 +64,13 @@ const articleReview = reviewHooks(articleNoun, {
 export const Articles: CollectionConfig = {
   slug: 'articles',
   access: {
-    read: reviewFiltersForOwners(readTiers(ownsViaAuthors, { drafts: true }), ownsViaAuthors),
-    readVersions: isAdminOrOwn(ownsViaAuthors, { versions: true }),
+    read: reviewFiltersForOwners(
+      orAssignedReviewer('articles', readTiers(ownsViaAuthors, { drafts: true })),
+      ownsViaAuthors,
+    ),
+    readVersions: orAssignedReviewer('articles', isAdminOrOwn(ownsViaAuthors, { versions: true }), {
+      versions: true,
+    }),
     // Only an admin publishes: authors get Save draft and Submit for review.
     create: adminPublishes(canAuthor),
     // Authors edit while the article is with them and while it is submitted, and

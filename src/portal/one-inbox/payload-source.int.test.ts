@@ -126,7 +126,7 @@ describe('the Payload Inbox source', () => {
     expect(publication.decision.tiers).toEqual([])
     expect(publication.decision.defaultTier).toBeNull()
     const row = data.rows.find((entry) => entry.key === key('articles', articleId))
-    expect(row).toMatchObject({ nature: 'thread', status: 'discussion', canDecide: true })
+    expect(row).toMatchObject({ nature: 'thread', status: 'discussion', waitsOnViewer: true })
   })
 
   it('the owner sends and withdraws, never decides, and reads only own threads', async () => {

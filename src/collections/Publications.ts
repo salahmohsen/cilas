@@ -5,11 +5,12 @@ import {
   adminPublishes,
   canProposePublication,
   isAdminOrOwn,
-  ownList,
+  orAssignedReviewer,
   OWNER_EDITS,
+  ownList,
   ownsViaEditors,
-  reviewFiltersForOwners,
   publishedOrOwn,
+  reviewFiltersForOwners,
   type Role,
   WITH_OWNER,
 } from '@/access'
@@ -37,8 +38,15 @@ const OWNER_ROLES: { allow: Role[] } = { allow: ['member', 'non_degree_seeking',
 export const Publications: CollectionConfig = {
   slug: 'publications',
   access: {
-    read: reviewFiltersForOwners(publishedOrOwn(ownsViaEditors), ownsViaEditors),
-    readVersions: isAdminOrOwn(ownsViaEditors, { versions: true }),
+    read: reviewFiltersForOwners(
+      orAssignedReviewer('publications', publishedOrOwn(ownsViaEditors)),
+      ownsViaEditors,
+    ),
+    readVersions: orAssignedReviewer(
+      'publications',
+      isAdminOrOwn(ownsViaEditors, { versions: true }),
+      { versions: true },
+    ),
     create: adminPublishes(canProposePublication),
     // An owner edits while it is with them and while it is submitted.
     // Published, their edits are a draft for review beside it.

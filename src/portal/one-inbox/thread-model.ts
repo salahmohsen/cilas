@@ -3,7 +3,7 @@
  * and the badge are derived from the one ordered list of events.
  */
 import type { ChangePart } from '@/lib/thread-parts'
-import { isOpenStatus, threadState, threadStatusOf } from '@/lib/thread-state'
+import { isOpenStatus, sendCount, threadState, threadStatusOf } from '@/lib/thread-state'
 
 import type {
   ChangeEvent,
@@ -27,13 +27,6 @@ export const liveOf = (thread: History): { live: boolean; tier: PublishTier | nu
   return { live, tier: liveTier }
 }
 
-/** The newest version an owner sent; 0 before the first. */
-export const lastVersion = (events: readonly ThreadEvent[]) =>
-  events.reduce(
-    (max, event) => (event.kind === 'change' ? Math.max(max, event.version ?? 0) : max),
-    0,
-  )
-
 /** What other people did after the last event the viewer read. */
 export const unreadEvents = <Event extends { id: string; actor: { id: string } }>(
   events: readonly Event[],
@@ -51,6 +44,20 @@ export const newLineEventId = (
   viewer: Viewer,
 ): string | null => unreadEvents(events, lastReadEventId, viewer)[0]?.id ?? null
 
+/**
+ * Whether an initial approval names the owner's newest send. A newer send
+ * makes it stale: the reviewer may approve again.
+ */
+export const approvesNewest = (
+  approval: { version: number } | null | undefined,
+  events: readonly ThreadEvent[],
+): boolean => approval != null && approval.version >= sendCount(events)
+
+/** An item waits for the viewer: a decision, or a reviewer's approval of the newest send. */
+const waitsOn = ({ decision, events }: ItemThread): boolean =>
+  decision.canDecide ||
+  (decision.canInitialApprove && !approvesNewest(decision.initialApproval, events))
+
 export const threadRow = (thread: ItemThread, viewer: Viewer): ThreadRow => {
   const last = thread.events.at(-1)
   if (!last) throw new Error(`The thread ${thread.key} has no event`)
@@ -62,17 +69,17 @@ export const threadRow = (thread: ItemThread, viewer: Viewer): ThreadRow => {
     owners: thread.owners.map(({ name }) => name),
     ...(thread.space ? { space: thread.space } : {}),
     status: statusOf(thread),
-    canDecide: thread.decision.canDecide,
+    waitsOnViewer: waitsOn(thread),
     at: last.at,
     unread: unreadEvents(thread.events, thread.lastReadEventId, viewer).length,
     last,
   }
 }
 
-/** An open thread the viewer may decide waits for them. So do the applicants in their list. */
+/** An open thread that waits on the viewer needs them. So do the applicants in their list. */
 export const needsDecision = (row: InboxRow): boolean => {
   if (row.nature === 'applicants') return true
-  return row.nature === 'thread' && row.canDecide && isOpenStatus(row.status)
+  return row.nature === 'thread' && row.waitsOnViewer && isOpenStatus(row.status)
 }
 
 export const isUnread = (row: InboxRow) => (row.nature === 'thread' ? row.unread > 0 : row.unread)

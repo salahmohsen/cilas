@@ -9,16 +9,17 @@ import { addSelfAs } from '@/lib/review-ownership'
 import {
   adminPublishes,
   adminWrites,
-  isAdminUser,
   canTeach,
   isAdminOrOwn,
-  ownList,
+  isAdminUser,
   nobody,
+  orAssignedReviewer,
   OWNER_DELETE,
   OWNER_EDITS,
+  ownList,
   ownsViaFellows,
-  reviewFiltersForOwners,
   readTiers,
+  reviewFiltersForOwners,
 } from '@/access'
 import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { activitiesField } from '@/fields/activities'
@@ -147,7 +148,7 @@ export const revokeDeletedCourseFellows: CollectionAfterDeleteHook<Course> = asy
 
 /** Who reads a course; its sessions follow it (collections/Sessions.ts). */
 export const readCourse = reviewFiltersForOwners(
-  readTiers(ownsViaFellows, { drafts: true }),
+  orAssignedReviewer('courses', readTiers(ownsViaFellows, { drafts: true })),
   ownsViaFellows,
 )
 
@@ -166,7 +167,9 @@ export const Courses: CollectionConfig = {
   access: {
     read: readCourse,
     // Without this, any signed-in account reads drafts via the versions endpoint.
-    readVersions: isAdminOrOwn(ownsViaFellows, { versions: true }),
+    readVersions: orAssignedReviewer('courses', isAdminOrOwn(ownsViaFellows, { versions: true }), {
+      versions: true,
+    }),
     // A fellow saves drafts; an admin approves a course by publishing it.
     create: adminPublishes(canTeach),
     // A fellow edits while the course is with them and while it is submitted.

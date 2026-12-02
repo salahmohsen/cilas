@@ -96,6 +96,7 @@ export interface Config {
     'review-events': ReviewEvent;
     'thread-events': ThreadEvent;
     'thread-reads': ThreadRead;
+    'thread-reviewers': ThreadReviewer;
     'push-subscriptions': PushSubscription;
     'space-files': SpaceFile;
     'space-reactions': SpaceReaction;
@@ -165,6 +166,7 @@ export interface Config {
     'review-events': ReviewEventsSelect<false> | ReviewEventsSelect<true>;
     'thread-events': ThreadEventsSelect<false> | ThreadEventsSelect<true>;
     'thread-reads': ThreadReadsSelect<false> | ThreadReadsSelect<true>;
+    'thread-reviewers': ThreadReviewersSelect<false> | ThreadReviewersSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'space-files': SpaceFilesSelect<false> | SpaceFilesSelect<true>;
     'space-reactions': SpaceReactionsSelect<false> | SpaceReactionsSelect<true>;
@@ -2761,7 +2763,9 @@ export interface Notification {
     | 'question'
     | 'event_changed'
     | 'joined'
-    | 'withdrawn';
+    | 'withdrawn'
+    | 'review_assigned'
+    | 'initially_approved';
   title: string;
   description?: string | null;
   actor_name?: string | null;
@@ -2799,8 +2803,8 @@ export interface ThreadEvent {
   publication?: (number | null) | Publication;
   at: string;
   actor?: (number | null) | User;
-  side: 'owner' | 'admin';
-  kind: 'message' | 'change' | 'status';
+  side: 'owner' | 'admin' | 'reviewer';
+  kind: 'message' | 'change' | 'status' | 'reviewer';
   body?: string | null;
   status?: ('published' | 'declined' | 'removed' | 'kept' | 'withdrawn') | null;
   tier?: ('community' | 'public') | null;
@@ -2817,6 +2821,8 @@ export interface ThreadEvent {
     | boolean
     | null;
   payload_version?: number | null;
+  reviewer_move?: ('assigned' | 'unassigned' | 'initial-approved') | null;
+  reviewer?: (number | null) | User;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2829,6 +2835,21 @@ export interface ThreadRead {
   course?: (number | null) | Course;
   publication?: (number | null) | Publication;
   last_read_event?: (number | null) | ThreadEvent;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-reviewers".
+ */
+export interface ThreadReviewer {
+  id: number;
+  user: number | User;
+  article?: (number | null) | Article;
+  course?: (number | null) | Course;
+  publication?: (number | null) | Publication;
+  assigned_by?: (number | null) | User;
+  assigned_at: string;
+  approved_at?: string | null;
+  approved_version?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3444,6 +3465,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'thread-reads';
         value: number | ThreadRead;
+      } | null)
+    | ({
+        relationTo: 'thread-reviewers';
+        value: number | ThreadReviewer;
       } | null)
     | ({
         relationTo: 'push-subscriptions';
@@ -4863,6 +4888,8 @@ export interface ThreadEventsSelect<T extends boolean = true> {
   version?: T;
   parts?: T;
   payload_version?: T;
+  reviewer_move?: T;
+  reviewer?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4874,6 +4901,20 @@ export interface ThreadReadsSelect<T extends boolean = true> {
   course?: T;
   publication?: T;
   last_read_event?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-reviewers_select".
+ */
+export interface ThreadReviewersSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  course?: T;
+  publication?: T;
+  assigned_by?: T;
+  assigned_at?: T;
+  approved_at?: T;
+  approved_version?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -6096,6 +6137,7 @@ export interface TaskCreateCollectionExport {
       | 'review-events'
       | 'thread-events'
       | 'thread-reads'
+      | 'thread-reviewers'
       | 'push-subscriptions'
       | 'places'
       | 'spaces'

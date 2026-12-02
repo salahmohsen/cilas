@@ -23,6 +23,7 @@ import { choiceKey } from './inbox-state'
 import { usePendingDecisions, type AdminMove } from './pending-decisions'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
+import { ReviewerList } from './reviewer-list'
 import { ThreadComposer } from './thread-composer'
 import { ThreadDecision, type OwnerProblem } from './thread-decision'
 import { ThreadDetails } from './thread-details'
@@ -48,11 +49,17 @@ import { useInbox } from './use-inbox'
 import { useLiveInbox } from './use-live-inbox'
 import { useDetailsColumn } from './use-details-column'
 import { useLayoutMode } from './use-layout-mode'
+import { useReviewerMoves } from './use-reviewer-moves'
+import { exitPreview } from './thread-writes'
 import styles from './one-inbox.module.css'
 
 const DetailsOverlay = preloadable(() => import('./details-overlay').then((m) => m.DetailsOverlay))
 const NoteModal = preloadable(() => import('./note-modal').then((m) => m.NoteModal))
 const KeysDialog = preloadable(() => import('./keys-dialog').then((m) => m.KeysDialog))
+const AssignReviewerModal = preloadable(() =>
+  import('./assign-reviewer-modal').then((m) => m.AssignReviewerModal),
+)
+const PreviewDialog = preloadable(() => import('./preview-dialog').then((m) => m.PreviewDialog))
 
 /** Where a letter is text, or picks an option: no key of the Inbox acts there. */
 const TYPING = 'textarea, input:not([type="radio"]), select, [contenteditable], [role="combobox"]'
@@ -113,6 +120,7 @@ export function OneInbox({
   const { viewer } = view
   const { selected } = state
   useLiveInbox({ view, selected, dispatch, refresh: () => router.refresh(), fetcher })
+  const reviewerMoves = useReviewerMoves(fetcher, () => router.refresh())
   const [owner, setOwner] = useState<{
     busy: { key: string; move: 'send' | 'withdraw' } | null
     problems: Record<string, OwnerProblem>
@@ -133,6 +141,13 @@ export function OneInbox({
   const columnVisible = mode === 'docked' && columnShown
   const keys = useOverlay()
   const noteModal = useOverlay()
+  const assignModal = useOverlay()
+  const preview = useOverlay()
+  /** Closing the preview turns draft mode off, so it never lingers in the reader's other tabs. */
+  const previewChange = (open: boolean) => {
+    preview.change(open)
+    if (!open) void exitPreview(fetcher)
+  }
   /** The move a note is asked for, and the copy the reader saw when they asked. */
   const [asked, setAsked] = useState<{ key: string; move: NoteMove; copy: string } | null>(null)
   const beforeNote = useRef<HTMLElement | null>(null)
@@ -424,6 +439,10 @@ export function OneInbox({
         onSendVersion={() => void ownerMove(item, 'send')}
         onUndo={() => undoDecision(item.key, 'details')}
         onRetry={() => pending.retry(item.key)}
+        approval={{
+          state: reviewerMoves.approvalOf(item.key),
+          onApprove: () => void reviewerMoves.approve(item),
+        }}
       />
     )
   }
@@ -435,6 +454,16 @@ export function OneInbox({
       text={text}
       now={view.now}
       decision={decisionOf(item)}
+      reviewers={
+        <ReviewerList
+          thread={item}
+          busy={reviewerMoves.removing}
+          failed={reviewerMoves.removeFailed === item.key}
+          onAssign={assignModal.show}
+          onAssignIntent={AssignReviewerModal.preload}
+          onUnassign={(account) => void reviewerMoves.unassign(item, account)}
+        />
+      }
       onJump={jump}
     />
   )
@@ -484,7 +513,12 @@ export function OneInbox({
       <>
         <ItemHeader
           title={thread.title}
-          dashboardHref={thread.links.dashboard}
+          open={{
+            dashboard: thread.links.dashboard,
+            preview: thread.links.preview,
+            onPreview: preview.show,
+            onPreviewIntent: PreviewDialog.preload,
+          }}
           details={{
             status: row.status,
             ref: statusButton,
@@ -638,6 +672,24 @@ export function OneInbox({
           onConfirm={confirmNote}
           onOpenChange={noteModal.change}
           onCloseAutoFocus={noteClosed}
+        />
+      )}
+      {assignModal.used && thread && (
+        <AssignReviewerModal
+          open={assignModal.open}
+          title={thread.title}
+          target={thread}
+          search={reviewerMoves.search}
+          onAssign={(account) => reviewerMoves.assign(thread, account)}
+          onOpenChange={assignModal.change}
+        />
+      )}
+      {preview.used && thread?.links.preview && (
+        <PreviewDialog
+          open={preview.open}
+          title={thread.title}
+          src={thread.links.preview}
+          onOpenChange={previewChange}
         />
       )}
       {keys.used && (

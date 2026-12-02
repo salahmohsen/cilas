@@ -2,7 +2,7 @@ import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 
 import { ADMIN_ROLES } from '@/access'
 import { routing } from '@/i18n/routing'
-import { threadDocumentOf, type ThreadDocument } from '@/lib/document-owners'
+import { reviewerAccounts, threadDocumentOf, type ThreadDocument } from '@/lib/document-owners'
 import { latestVersionOf } from '@/lib/latest-version'
 import { relId, relIds } from '@/lib/relation'
 import { personNames } from '@/lib/review-history'
@@ -21,14 +21,18 @@ const isCut = (text: string | null | undefined) => (text?.length ?? 0) > LIVE_TE
 
 /**
  * Every account that may read a document's thread, the same people as the
- * read rule (`adminOrDocumentOwners`): all admins, and the accounts of the
- * people on the document's latest version. Two finds, whatever their number.
+ * read rule (`adminOrThreadParticipants`): all admins, the accounts of the
+ * people on the document's latest version, and its assigned reviewers. Three
+ * finds, whatever their number.
  */
 export const threadRecipients = async (
   req: PayloadRequest,
-  { collection, id }: ThreadDocument,
+  { collection, kind, id }: ThreadDocument,
 ): Promise<number[]> => {
-  const latest = await latestVersionOf(req.payload, collection, id, { req, overrideAccess: true })
+  const [latest, reviewers] = await Promise.all([
+    latestVersionOf(req.payload, collection, id, { req, overrideAccess: true }),
+    reviewerAccounts(req.payload, req, { kind, id }),
+  ])
   const version = latest?.version as unknown as Record<string, unknown> | undefined
   const people = relIds(version?.[OWNER_FIELD[collection]])
   const { docs } = await req.payload.find({
@@ -37,6 +41,7 @@ export const threadRecipients = async (
       or: [
         { roles: { in: ADMIN_ROLES } },
         ...(people.length > 0 ? [{ person: { in: people } }] : []),
+        ...(reviewers.length > 0 ? [{ id: { in: reviewers } }] : []),
       ],
     },
     select: {},
@@ -49,7 +54,11 @@ export const threadRecipients = async (
 }
 
 /** The stream's copy of an event: short texts, no parts. */
-export const liveEventOf = (row: ThreadEvent, actorName: string | null): LiveThreadEvent => {
+export const liveEventOf = (
+  row: ThreadEvent,
+  actorName: string | null,
+  reviewerName: string | null,
+): LiveThreadEvent => {
   const body = cut(row.body)
   const note = cut(row.note)
   return {
@@ -63,6 +72,13 @@ export const liveEventOf = (row: ThreadEvent, actorName: string | null): LiveThr
     ...(row.tier ? { tier: row.tier } : {}),
     ...(note !== undefined ? { note } : {}),
     ...(row.source ? { source: row.source } : {}),
+    ...(row.reviewer_move
+      ? {
+          reviewerMove: row.reviewer_move,
+          reviewerName,
+          ...(row.version != null ? { version: row.version } : {}),
+        }
+      : {}),
     whole: row.kind !== 'change' && !isCut(row.body) && !isCut(row.note),
   }
 }
@@ -83,13 +99,16 @@ export const threadWireText = (wire: ThreadWire): string => {
 export const publishThreadEvent: CollectionAfterChangeHook<ThreadEvent> = async ({ doc, req }) => {
   const document = threadDocumentOf(doc as unknown as Record<string, unknown>)
   if (!document) return doc
-  const actor = relId(doc.actor as never)
+  const actor: unknown = relId(doc.actor as never)
   const account = typeof actor === 'number' ? actor : null
+  const subject: unknown = relId(doc.reviewer as never)
+  const reviewer = typeof subject === 'number' ? subject : null
+  const named = [account, reviewer].flatMap((id) => (id === null ? [] : [id]))
   const [recipients, names] = await Promise.all([
     threadRecipients(req, document),
-    account === null
+    named.length === 0
       ? new Map<number, string | null>()
-      : personNames(req.payload, req, [account], routing.defaultLocale),
+      : personNames(req.payload, req, named, routing.defaultLocale),
   ])
   if (recipients.length === 0) return doc
   const text = threadWireText({
@@ -99,7 +118,11 @@ export const publishThreadEvent: CollectionAfterChangeHook<ThreadEvent> = async 
     origin: await originOf(req),
     collection: document.collection,
     document: document.id,
-    event: liveEventOf(doc, account === null ? null : (names.get(account) ?? null)),
+    event: liveEventOf(
+      doc,
+      account === null ? null : (names.get(account) ?? null),
+      reviewer === null ? null : (names.get(reviewer) ?? null),
+    ),
   })
   await sendInTransaction(req, text, `Live thread event ${doc.id}`)
   return doc

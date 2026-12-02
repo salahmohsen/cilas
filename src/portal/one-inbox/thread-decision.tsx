@@ -7,12 +7,12 @@ import { Button, type ButtonVariant } from '@/components/arc/button/button'
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { RadioGroup } from '@/components/arc/radio-group/radio-group'
 import { Select } from '@/components/arc/select/select'
-import { isOpenStatus, type StatusOutcome } from '@/lib/thread-state'
+import { isOpenStatus, sendCount, type StatusOutcome } from '@/lib/thread-state'
 
 import type { DecisionChoice } from './inbox-state'
 import type { AdminMove, PendingDecision, Refusal } from './pending-decisions'
 import { usePendingLabel } from './pending-line'
-import { isNoteMove, lastVersion, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
+import { approvesNewest, isNoteMove, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
 import type { Actor, ItemStatus, ItemThread, PublishTier, StatusEvent } from './types'
 import type { EventText } from './use-event-text'
 import styles from './details.module.css'
@@ -129,6 +129,59 @@ function WaitingDecision({
 }
 
 /**
+ * An assigned reviewer's part of the decision: Initial approve for the owner's
+ * newest send, or the approval they gave. It decides nothing: an admin does.
+ */
+function InitialApproval({
+  thread,
+  text,
+  state,
+  onApprove,
+}: {
+  thread: ItemThread
+  text: EventText
+  state: 'idle' | 'busy' | 'failed'
+  onApprove: () => void
+}) {
+  const t = useTranslations('Portal.oneInbox.initial')
+  const hintId = useId()
+  const given = thread.decision.initialApproval
+  const version = sendCount(thread.events)
+  if (given && approvesNewest(given, thread.events)) {
+    return (
+      <p className={styles.decided} data-initial-approval="given">
+        {t('done', { date: text.day(given.at) })}
+      </p>
+    )
+  }
+  return (
+    <>
+      {given && <p className={styles.line}>{t('newer', { approved: given.version, version })}</p>}
+      <p className={styles.line} id={hintId}>
+        {t('hint', { version })}
+      </p>
+      <div className={styles.buttons}>
+        <Button
+          type="button"
+          data-inbox-focus="decide"
+          data-inbox-move="initial-approve"
+          aria-describedby={hintId}
+          loading={state === 'busy'}
+          onClick={state === 'busy' ? undefined : onApprove}
+        >
+          {t('approve')}
+        </Button>
+      </div>
+      {state === 'failed' && (
+        <p className={`${styles.line} ${styles.error}`} role="alert">
+          {t('failed')}
+        </p>
+      )}
+    </>
+  )
+}
+
+/**
  * The status of an item and what the viewer may do with it (`thread.decision`),
  * in the first part of Details. A decided item says who decided and when.
  */
@@ -142,6 +195,7 @@ export function ThreadDecision({
   text,
   busy,
   problem,
+  approval,
   onChoose,
   onDecide,
   onNoteIntent,
@@ -162,6 +216,8 @@ export function ThreadDecision({
   busy: 'send' | 'withdraw' | null
   /** Why the last owner move did not go through. */
   problem: OwnerProblem | undefined
+  /** A reviewer's initial approval: its state, and the move. */
+  approval: { state: 'idle' | 'busy' | 'failed'; onApprove: () => void }
   onChoose: (choice: DecisionChoice) => void
   onDecide: (move: AdminMove) => void
   /** The reader is about to press a move that asks for a note. */
@@ -201,7 +257,7 @@ export function ThreadDecision({
 
   const draft = thread.ownerDraft
   const draftCount = draft?.length ?? 0
-  const version = lastVersion(thread.events)
+  const version = sendCount(thread.events)
   // A closed item says its last decision. An item that opens again says nothing of it.
   const decided = isOpenStatus(status)
     ? undefined
@@ -345,6 +401,14 @@ export function ThreadDecision({
             <p className={`${styles.line} ${styles.error}`} role="alert">
               {t(`decision.owner.${problem}`)}
             </p>
+          )}
+          {thread.decision.canInitialApprove && isOpenStatus(status) && (
+            <InitialApproval
+              thread={thread}
+              text={text}
+              state={approval.state}
+              onApprove={approval.onApprove}
+            />
           )}
           {canDecide && moves.length === 0 && !decided && <p className={styles.line}>{hint}</p>}
           {canSend && !canDecide && moves.length > 0 && (

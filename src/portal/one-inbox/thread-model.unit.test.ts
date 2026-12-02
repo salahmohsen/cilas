@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { sendCount } from '@/lib/thread-state'
+
 import { createFixtureSource } from './fixture-source'
 import {
   badgeCount,
   changeEvents,
   flatRows,
   groupRows,
-  lastVersion,
   liveOf,
   movesFor,
   newLineEventId,
@@ -114,8 +115,8 @@ describe('unread and the New line', () => {
   })
 
   it('numbers only the sends of the owner', () => {
-    expect(lastVersion([sendBy(1), dashboardEdit, sendBy(2), removalAsk])).toBe(2)
-    expect(lastVersion([say(admin)])).toBe(0)
+    expect(sendCount([sendBy(1), dashboardEdit, sendBy(2), removalAsk])).toBe(2)
+    expect(sendCount([say(admin)])).toBe(0)
   })
 })
 
@@ -221,7 +222,7 @@ describe('the list under a filter', () => {
     expect(needs.length).toBeGreaterThan(0)
     expect(
       needs.every(
-        (row) => row.nature === 'applicants' || (row.nature === 'thread' && row.canDecide),
+        (row) => row.nature === 'applicants' || (row.nature === 'thread' && row.waitsOnViewer),
       ),
     ).toBe(true)
     expect(rowsOf('all').length).toBe(rows.length)
@@ -282,6 +283,35 @@ describe('decisions and long changes', () => {
       )
     expect(badgeCount([rowOf(true)])).toBe(1)
     expect(badgeCount([rowOf(false)])).toBe(0)
+  })
+
+  it('an open item waits on a reviewer until they approve the newest version', async () => {
+    const { threads, viewer } = await createFixtureSource({
+      locale: 'en',
+      now: new Date('2036-03-04T12:00:00.000Z'),
+    }).load()
+    const thread = Object.values(threads).find(({ type }) => type === 'article')!
+    const sent = [sendBy(1)]
+    const rowOf = (initialApproval: { at: string; version: number } | null, events = sent) =>
+      threadRow(
+        {
+          ...thread,
+          events,
+          lastReadEventId: events.at(-1)!.id,
+          decision: {
+            ...thread.decision,
+            canDecide: false,
+            canInitialApprove: true,
+            initialApproval,
+          },
+        },
+        viewer,
+      )
+    const at = '2036-03-04T10:00:00.000Z'
+    expect(badgeCount([rowOf(null)])).toBe(1)
+    expect(badgeCount([rowOf({ at, version: 1 })])).toBe(0)
+    const resent = [sendBy(1), sendBy(2)]
+    expect(badgeCount([rowOf({ at, version: 1 }, resent)])).toBe(1)
   })
 
   it('opens a short change and closes a long one', () => {

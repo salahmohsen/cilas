@@ -7,11 +7,11 @@ import type { NotificationKind } from '@/lib/notification-kinds'
 import type { ReviewRequest, Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { ChangePart } from '@/lib/thread-parts'
-import type { StatusOutcome, ThreadStatus } from '@/lib/thread-state'
+import type { ReviewerMove, StatusOutcome, ThreadSide, ThreadStatus } from '@/lib/thread-state'
 
 export type PublishTier = Exclude<Tier, 'owner'>
 
-export type Side = 'owner' | 'admin'
+export type Side = ThreadSide
 
 export type Actor = { id: string; name: string; side: Side }
 
@@ -39,7 +39,17 @@ export type ChangeEvent = EventBase & {
   parts: ChangePart[]
 }
 
-export type ThreadEvent = MessageEvent | StatusEvent | ChangeEvent
+/** A reviewer was assigned or taken off, or gave an initial approval. It changes no status. */
+export type ReviewerEvent = EventBase & {
+  kind: 'reviewer'
+  move: ReviewerMove
+  /** The reviewer the event is about, by name. */
+  reviewer: { name: string }
+  /** The send an initial approval names. */
+  version?: number
+}
+
+export type ThreadEvent = MessageEvent | StatusEvent | ChangeEvent | ReviewerEvent
 
 export type ItemType = 'article' | 'course' | 'publication'
 
@@ -71,6 +81,23 @@ export type DecisionOptions = {
   cycles: { id: string; title: string }[] | null
   /** Where the Cycle select starts: the cycle of a live course. */
   defaultCycle: string | null
+  /** May assign and unassign reviewers. */
+  canAssignReviewers: boolean
+  /** Is an assigned reviewer: may give an initial approval while the item is open. */
+  canInitialApprove: boolean
+  /** The viewer's own initial approval: when, and of which send. */
+  initialApproval: { at: string; version: number } | null
+}
+
+/** An assigned reviewer of an item. */
+export type ItemReviewer = {
+  name: string
+  /** The account an unassign names: only for a viewer who may unassign. */
+  account: number | null
+  assignedAt: string
+  approvedAt: string | null
+  /** The send the reviewer approved. Older than the newest send: the approval is stale. */
+  approvedVersion: number | null
 }
 
 /** One reviewed item: its facts, its thread and what can be decided on it. */
@@ -89,7 +116,12 @@ export type ItemThread = {
   requestedTier: PublishTier | null
   /** The space it belongs to, by name. `null`: an approval makes one. Left out: none. */
   space?: { name: string } | null
-  links: { dashboard: string; read: string | null; live: string | null }
+  /**
+   * Where it is edited (null for a reader who may not edit it, as a reviewer),
+   * and its draft preview (null for a publication, which has no page).
+   */
+  links: { dashboard: string | null; preview: string | null; live: string | null }
+  reviewers: ItemReviewer[]
   events: ThreadEvent[]
   /** The last event the viewer has read; null when they read none. */
   lastReadEventId: string | null
@@ -109,8 +141,8 @@ export type ThreadRow = {
   /** The space it belongs to, by name, when it has one. */
   space?: { name: string }
   status: ItemStatus
-  /** An open item of this kind waits for the viewer's decision. */
-  canDecide: boolean
+  /** An open item waits for the viewer: a decision, or a reviewer's initial approval. */
+  waitsOnViewer: boolean
   /** The time of the newest event. */
   at: string
   unread: number

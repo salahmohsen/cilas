@@ -14,11 +14,14 @@ import type {
 import { appendVersionToQueryKey } from 'payload'
 import { OWNER_FIELD, type OwnerField } from '@/lib/reviewed-collections'
 import {
-  ownedDocuments,
-  whereOwnedDocument,
-  type OwnedDocuments,
+  assignedDocuments,
+  roleIn,
+  threadParticipation,
+  whereParticipant,
   type ThreadDocument,
+  type ThreadParticipation,
 } from '@/lib/document-owners'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { User } from '@/payload-types'
 
 /* ============================================================== primitives */
@@ -546,32 +549,66 @@ export const throughRelation = (field: string, access: Access): Access => {
 /* ============================================================ review threads */
 
 /**
- * Who may use review threads: admins (`'all'`), else the documents the account
- * owns now, `null` for an account that can own none. The one definition behind
- * the thread rules, so a new reader (course fellows reviewing course-space
- * articles) is one change here. "Own" is the latest version's owner list, the
- * copy `readableLatestVersion` reads, so the REST rule and the Inbox source
- * never disagree.
+ * Who may use review threads: admins (`'all'`), else the threads the account
+ * takes part in (`threadParticipation`): the documents its person owns now and
+ * those it is an assigned reviewer of. `null`: signed out. The one definition
+ * behind the thread rules, so a new reader is one change here. "Own" is the
+ * latest version's owner list, the copy `readableLatestVersion` reads, so the
+ * REST rule and the Inbox source never disagree.
  */
-const threadReach = async (req: PayloadRequest): Promise<'all' | OwnedDocuments | null> => {
+export const threadReach = async (
+  req: PayloadRequest,
+): Promise<'all' | ThreadParticipation | null> => {
   if (!req.user) return null
   if (isAdminUser(req.user)) return 'all'
-  const person = personOf(req.user)
-  return person === null ? null : ownedDocuments(req.payload, req, person)
+  return threadParticipation(req.payload, req, {
+    account: req.user.id,
+    person: personOf(req.user),
+  })
 }
 
-/** Reading a review thread (`thread-events`, `thread-reads`): see `threadReach`. */
-export const adminOrDocumentOwners: Access = async ({ req }) => {
+/** Reading a review thread (`thread-events`, `thread-reviewers`): see `threadReach`. */
+export const adminOrThreadParticipants: Access = async ({ req }) => {
   const reach = await threadReach(req)
   if (reach === 'all') return true
-  return reach ? (whereOwnedDocument(reach) ?? false) : false
+  return reach ? (whereParticipant(reach) ?? false) : false
 }
 
-/** Writing to the thread of one document (a message, a read mark): see `threadReach`. */
-export const mayOpenThread = async (
+export type ThreadRole = 'admin' | 'owner' | 'reviewer'
+
+/**
+ * The part the account plays in the thread of one document, `null` for none.
+ * An admin is an admin first, an owner who is also assigned an owner: the
+ * side of their messages.
+ */
+export const threadRoleOf = async (
   req: PayloadRequest,
-  { collection, id }: ThreadDocument,
-): Promise<boolean> => {
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<ThreadRole | null> => {
   const reach = await threadReach(req)
-  return reach === 'all' || Boolean(reach?.[collection].includes(id))
+  if (reach === 'all') return 'admin'
+  return reach ? roleIn(reach, document) : null
+}
+
+/**
+ * A reviewed collection's read rule, plus the documents the account is an
+ * assigned reviewer of (`thread-reviewers`): that document and, with
+ * `versions`, its versions, drafts included. Read only: no write rule names
+ * it. An unassign deletes the row, so the next request reads nothing more.
+ */
+export const orAssignedReviewer = (
+  collection: ReviewedCollection,
+  rule: Access,
+  options: { versions?: boolean } = {},
+): Access => {
+  const wrapped: Access = async (args) => {
+    const result = await rule(args)
+    const { req } = args
+    if (result === true || !req.user || isAdminUser(req.user)) return result
+    const ids = (await assignedDocuments(req.payload, req, req.user.id))[collection]
+    if (ids.length === 0) return result
+    const assigned: Where = { [options.versions ? 'parent' : 'id']: { in: ids } }
+    return result === false ? assigned : { or: [result, assigned] }
+  }
+  return named(wrapped, 'orAssignedReviewer', [collection, rule, ...optionsOf(options)])
 }

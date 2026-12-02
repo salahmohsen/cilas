@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import * as z from 'zod'
 
-import { isAdminUser, mayOpenThread } from '@/access'
+import { threadRoleOf, type ThreadRole } from '@/access'
 
 import { threadDocumentOf, type ThreadDocument } from './document-owners'
 import { inTransaction } from './in-transaction'
@@ -35,7 +35,7 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
   req: PayloadRequest,
   schema: Shape,
-): Promise<{ body: z.infer<Shape>; document: ThreadDocument } | Response> => {
+): Promise<{ body: z.infer<Shape>; document: ThreadDocument; role: ThreadRole } | Response> => {
   if (!req.user) return refuse(401, 'Sign in.')
   if (!isOwnOrigin(req)) return refuse(403, 'Wrong origin.')
   const raw: unknown = await req.json?.().catch(() => undefined)
@@ -43,7 +43,8 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
   if (!parsed.success) return refuse(400, parsed.error.issues[0]?.message ?? 'Bad request.')
   const document = threadDocumentOf(parsed.data)
   if (!document) return refuse(400, 'Name one document: article, course or publication.')
-  if (!(await mayOpenThread(req, document))) return refuse(403, 'Not allowed.')
+  const role = await threadRoleOf(req, document)
+  if (!role) return refuse(403, 'Not allowed.')
   const found = await req.payload.findByID({
     collection: document.collection,
     id: document.id,
@@ -53,12 +54,12 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
     overrideAccess: true,
     req,
   })
-  return found ? { body: parsed.data, document } : refuse(404, 'No such document.')
+  return found ? { body: parsed.data, document, role } : refuse(404, 'No such document.')
 }
 
 /**
  * `POST /api/thread-events/message`: the one write of a thread over HTTP. An
- * admin or an owner of the document adds a message; `change` and `status`
+ * admin, an owner or an assigned reviewer of the document adds a message; `change` and `status`
  * events come only from the review hooks. A document that was never sent for
  * review has no thread, so a message to it is refused (409) and cannot open one.
  * The server sets `actor`, `side` and `at`. It runs under the document's row lock, so the thread status it syncs
@@ -70,7 +71,7 @@ export const messageEndpoint: Endpoint = {
   handler: async (req) => {
     const opened = await openThread(req, messageSchema)
     if (opened instanceof Response) return opened
-    const { body, document } = opened
+    const { body, document, role } = opened
     const user = req.user!
     const doc = await inTransaction(req, async () => {
       await requireRowLock(req, document.collection, document.id)
@@ -81,7 +82,7 @@ export const messageEndpoint: Endpoint = {
           [THREAD_FIELD[document.collection]]: document.id,
           kind: 'message',
           // The side is the account's role, so an admin who owns a document still speaks as admin.
-          side: isAdminUser(user) ? 'admin' : 'owner',
+          side: role,
           actor: user.id,
           at: new Date().toISOString(),
           body: body.body,

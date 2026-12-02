@@ -2,7 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { createElement, type ReactNode } from 'react'
 
 import type { ChangePart } from '@/lib/thread-parts'
-import type { Actor, ChangeEvent, StatusEvent, ThreadEvent, Viewer } from './types'
+import type { Actor, ChangeEvent, ReviewerEvent, StatusEvent, ThreadEvent, Viewer } from './types'
 
 /** The words of the thread: who acted, what they did and what a save changed. */
 export function useEventText(viewer: Viewer, now: string) {
@@ -54,8 +54,20 @@ export function useEventText(viewer: Viewer, now: string) {
       .join(' · ')
   }
 
-  const verbOf = (event: ChangeEvent | StatusEvent) => {
+  const verbOf = (event: ChangeEvent | StatusEvent | ReviewerEvent) => {
     const values = { self: String(isSelf(event.actor)), name: name(event.actor) }
+    if (event.kind === 'reviewer') {
+      const reviewer = { ...values, reviewer: event.reviewer.name }
+      if (event.move === 'assigned')
+        return { key: 'verb.reviewerAssigned' as const, values: reviewer }
+      if (event.move === 'unassigned') {
+        return { key: 'verb.reviewerUnassigned' as const, values: reviewer }
+      }
+      return {
+        key: 'verb.initialApproved' as const,
+        values: { ...values, version: event.version ?? 0 },
+      }
+    }
     if (event.kind === 'status') {
       if (event.status !== 'published') return { key: `verb.${event.status}` as const, values }
       if (event.tier && event.cycle) {
@@ -79,7 +91,7 @@ export function useEventText(viewer: Viewer, now: string) {
   }
 
   /** "You sent version 2", with the name marked. */
-  const sentence = (event: ChangeEvent | StatusEvent): ReactNode => {
+  const sentence = (event: ChangeEvent | StatusEvent | ReviewerEvent): ReactNode => {
     const { key, values } = verbOf(event)
     return t.rich(key, {
       ...values,
@@ -88,7 +100,7 @@ export function useEventText(viewer: Viewer, now: string) {
   }
 
   /** The same sentence as plain text. */
-  const plainSentence = (event: ChangeEvent | StatusEvent): string => {
+  const plainSentence = (event: ChangeEvent | StatusEvent | ReviewerEvent): string => {
     const { key, values } = verbOf(event)
     return t.markup(key, { ...values, who: (chunks) => chunks })
   }

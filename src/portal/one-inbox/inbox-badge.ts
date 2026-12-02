@@ -4,10 +4,10 @@ import { createLocalReq, type Payload } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
 import { waitingApplicantChoices } from '@/forms/applicants'
-import { ownedDocuments } from '@/lib/document-owners'
+import { takesPart, threadParticipation } from '@/lib/document-owners'
 import { relId, relIds } from '@/lib/relation'
 import { REVIEWED } from '@/lib/reviewed-collections'
-import { isOpenStatus, type ThreadStatus } from '@/lib/thread-state'
+import { isOpenStatus, sendCount, type ThreadStatus } from '@/lib/thread-state'
 import type { User } from '@/payload-types'
 import { needsCounts, type NeedsCounts } from '@/portal/needs/needs'
 
@@ -19,40 +19,61 @@ export type PortalCounts = NeedsCounts & { inbox: number | null }
 
 /**
  * The number on the Inbox: what `badgeCount` gives for the rows of the page, read without the
- * page. A thread counts once, when it has unread activity for the viewer or, for an admin,
- * while it is open. The applicants row counts once. Updates never count. The status is the
- * document's own `thread_status`, which the thread writes keep.
+ * page. A thread counts once, when it has unread activity for the viewer or while it is open
+ * and waits on them: for an admin, a decision; for an assigned reviewer, an initial approval
+ * of the owner's newest send. The applicants row counts once. Updates never count. The status
+ * is the document's own `thread_status`, which the thread writes keep.
  */
 export const inboxBadge = async (payload: Payload, user: User): Promise<number> => {
   const req = await createLocalReq({ user }, payload)
   const admin = isAdminUser(user)
   const applicants = admin && (await waitingApplicantChoices(payload, user)).length > 0 ? 1 : 0
-  if (!admin) {
-    const person = personOf(user)
-    const owned = person === null ? null : await ownedDocuments(payload, req, person)
-    // The thread read rule refuses an owner of nothing.
-    if (!REVIEWED.some(({ collection }) => owned?.[collection].length)) return applicants
-  }
+  const participation = admin
+    ? null
+    : await threadParticipation(payload, req, { account: user.id, person: personOf(user) })
+  // The thread read rule refuses an account that takes part in no thread.
+  if (participation && !takesPart(participation)) return applicants
   const read = { depth: 0, pagination: false, user, overrideAccess: false, req } as const
   const links = { article: true, course: true, publication: true } as const
-  const [events, reads] = await Promise.all([
+  const [events, reads, reviewing] = await Promise.all([
     payload.find({
       ...read,
       collection: 'thread-events',
       sort: ['at', 'id'],
-      select: { actor: true, ...links },
+      select: { actor: true, kind: true, source: true, ...links },
     }),
     payload.find({ ...read, collection: 'thread-reads' }),
+    payload.find({
+      ...read,
+      collection: 'thread-reviewers',
+      where: { user: { equals: user.id } },
+      select: { approved_version: true, ...links },
+    }),
   ])
-  const threads = new Map<string, { id: string; actor: { id: string } }[]>()
+  type Entry = { id: string; actor: { id: string }; kind: string; source?: string | null }
+  const threads = new Map<string, Entry[]>()
   for (const row of events.docs as unknown as EventRow[]) {
     const target = docOf(row)
     if (!target) continue
     const key = `${target.collection}:${target.id}`
     const list = threads.get(key) ?? []
-    list.push({ id: String(row.id), actor: { id: String(relIds(row.actor)[0] ?? 'system') } })
+    list.push({
+      id: String(row.id),
+      actor: { id: String(relIds(row.actor)[0] ?? 'system') },
+      kind: row.kind,
+      source: row.source,
+    })
     threads.set(key, list)
   }
+  // The send each thread the viewer reviews was approved at; -1: not approved.
+  const approved = new Map<string, number>(
+    (reviewing.docs as unknown as (EventRow & { approved_version?: number | null })[]).flatMap(
+      (row) => {
+        const target = docOf(row)
+        return target ? [[`${target.collection}:${target.id}`, row.approved_version ?? -1]] : []
+      },
+    ),
+  )
   const lastRead = new Map<string, string>(
     reads.docs.flatMap((row) => {
       const target = docOf(row as unknown as EventRow)
@@ -61,11 +82,15 @@ export const inboxBadge = async (payload: Payload, user: User): Promise<number> 
     }),
   )
   const open = new Set<string>()
-  if (admin) {
+  const reviewed = (collection: (typeof REVIEWED)[number]['collection']) =>
+    participation?.assigned[collection] ?? []
+  if (admin || approved.size > 0) {
     await Promise.all(
       REVIEWED.map(async ({ collection }) => {
+        if (!admin && reviewed(collection).length === 0) return
         const { docs } = await payload.find({
           collection,
+          ...(admin ? {} : { where: { id: { in: reviewed(collection) } } }),
           depth: 0,
           pagination: false,
           draft: false,
@@ -80,9 +105,11 @@ export const inboxBadge = async (payload: Payload, user: User): Promise<number> 
     )
   }
   const viewer = { id: String(user.id) }
+  const waits = (key: string, list: Entry[]) =>
+    open.has(key) && (admin || (approved.get(key) ?? Infinity) < sendCount(list))
   const counted = [...threads].filter(
     ([key, list]) =>
-      open.has(key) || unreadEvents(list, lastRead.get(key) ?? null, viewer).length > 0,
+      waits(key, list) || unreadEvents(list, lastRead.get(key) ?? null, viewer).length > 0,
   )
   return counted.length + applicants
 }
