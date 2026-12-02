@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { adminOrOwnerField } from '@/access'
+import { adminOrOwnerField, adminOrOwnerFieldAdminFilters } from '@/access'
 
 const rule = adminOrOwnerField('authors')
 const as = (user: unknown, doc?: unknown) => rule({ req: { user }, doc } as never)
@@ -39,5 +39,16 @@ describe('adminOrOwnerField', () => {
   it('names itself after its owner field, so the access audit tells the three apart', () => {
     expect(rule.name).toBe('adminOrOwnerField(authors)')
     expect(adminOrOwnerField('fellows').name).toBe('adminOrOwnerField(fellows)')
+  })
+
+  it('lets only an admin filter or sort on the note and the request', async () => {
+    const strict = adminOrOwnerFieldAdminFilters('authors')
+    const asStrict = (user: unknown, doc?: unknown) => strict({ req: { user }, doc } as never)
+    expect(await asStrict(admin)).toBe(true)
+    expect(await asStrict(student)).toBe(false)
+    expect(await asStrict(student, { authors: [7] })).toBe(true)
+    expect(await asStrict(student, { authors: [4] })).toBe(false)
+    expect(await asStrict(null, { authors: [7] })).toBe(false)
+    expect(strict.name).toBe('adminOrOwnerFieldAdminFilters(authors)')
   })
 })

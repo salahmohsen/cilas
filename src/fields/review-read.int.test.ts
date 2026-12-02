@@ -162,6 +162,58 @@ describe('who reads the review fields', () => {
   })
 })
 
+describe('who filters on the note', () => {
+  const probes = [
+    'where[review.review_note][like]=note',
+    'where[review.review_note][exists]=true',
+    'sort=review.review_note',
+  ]
+
+  it.each(probes)('refuses a non-owner with a person: %s', async (query) => {
+    const response = await rest('GET', `articles?${query}&where[id][equals]=${articleId}&depth=0`, {
+      token: other.token,
+    })
+    expect(response.status).toBe(400)
+  })
+
+  it.each(probes)(
+    'refuses the owner too, who reads the values but filters on status only: %s',
+    async (query) => {
+      const response = await rest(
+        'GET',
+        `articles?${query}&where[id][equals]=${articleId}&depth=0`,
+        { token: owner.token },
+      )
+      expect(response.status).toBe(400)
+    },
+  )
+
+  it('refuses a signed-out reader', async () => {
+    const response = await rest('GET', `articles?where[review.review_note][like]=note&depth=0`)
+    expect(response.status).toBe(400)
+  })
+
+  it('lets an admin filter on the note', async () => {
+    const response = await rest(
+      'GET',
+      `articles?where[review.review_note][like]=note&where[id][equals]=${articleId}&draft=true&depth=0`,
+      { token: admin.token },
+    )
+    expect(response.status).toBe(200)
+    const { docs } = (await response.json()) as { docs: unknown[] }
+    expect(docs).toHaveLength(1)
+  })
+
+  it('still lets an account with a person filter on the status and the request, as owner lists do', async () => {
+    const response = await rest(
+      'GET',
+      `articles?where[review.status][equals]=approved&where[review.request][exists]=false&where[id][equals]=${articleId}&depth=0`,
+      { token: other.token },
+    )
+    expect(response.status).toBe(200)
+  })
+})
+
 describe('what owners keep doing', () => {
   it('lets the owner filter on the review status', async () => {
     const response = await rest(

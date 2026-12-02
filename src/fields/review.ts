@@ -1,6 +1,12 @@
 import type { Field } from 'payload'
 
-import { adminOnlyField, adminOrOwnerField, adminWrites, nobody } from '@/access'
+import {
+  adminOnlyField,
+  adminOrOwnerField,
+  adminOrOwnerFieldAdminFilters,
+  adminWrites,
+  nobody,
+} from '@/access'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { THREAD_STATUSES } from '@/lib/thread-state'
 import { storedThreadStatus } from '@/lib/thread-write'
@@ -51,6 +57,8 @@ export const reviewFields = (
         // decline, so a declined edit and a kept removal differ.
         name: 'request',
         type: 'select',
+        // Owners filter their lists on this, as on `status` (KEY_WHERE in
+        // src/lib/review-status.ts), so it keeps the group's read rule.
         options: [
           { label: 'Publish changes', value: 'changes' },
           { label: 'Remove from the site', value: 'removal' },
@@ -65,6 +73,9 @@ export const reviewFields = (
       adminWrites({
         name: 'review_note',
         type: 'textarea',
+        // No live code filters on the note. Only an admin may, so a `like` filter
+        // cannot show the note of a document the caller does not own.
+        access: { read: adminOrOwnerFieldAdminFilters(owners) },
         hooks: { beforeDuplicate: [() => null] },
         admin: {
           description: `The editor’s note to the owner when asking for changes or declining, e.g. “Shorten the second section.” It goes in the email.`,
