@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import {
   countUnread,
-  isOwnTab,
+  isQuietHere,
   loadNotifications,
   markAllRead,
   markRead,
@@ -55,7 +55,7 @@ export function NotificationBell() {
       // "Mark all read" sends one event per row: look once, after the burst.
       clearTimeout(soon.current)
       soon.current = setTimeout(() => void load(), 150)
-      if (event.op !== 'created' || !event.doc || isOwnTab(event)) return
+      if (event.op !== 'created' || !event.doc || isQuietHere(event)) return
       const { label, detail } = noteText(event.doc)
       toast.info(label, { description: detail })
     },

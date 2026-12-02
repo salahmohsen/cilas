@@ -33,7 +33,7 @@ import type {
   ThreadEvent,
 } from './types'
 
-type EventRow = {
+export type EventRow = {
   id: number
   at: string
   actor?: number | { id: number } | null
@@ -59,8 +59,11 @@ type DocRow = {
 
 const OWNER_NAME_FALLBACK = ''
 
+/** The viewer's own opaque id: what the client compares an actor with. */
+export const VIEWER_ACTOR_ID = 'person-0'
+
 /** The one event row, with the facts the union needs. A change's `parts` are the ones its save stored. */
-const eventOf = (row: EventRow, actor: Actor, sendNumber: number): ThreadEvent => {
+export const eventOf = (row: EventRow, actor: Actor, sendNumber: number): ThreadEvent => {
   const base = { id: String(row.id), at: row.at, actor }
   if (row.kind === 'message') return { ...base, kind: 'message', body: row.body ?? '' }
   if (row.kind === 'change') {
@@ -235,9 +238,9 @@ export const createPayloadSource = ({
     const [viewerName] = person === null ? [] : await personNamesOf(payload, req, [person], locale)
     const side: Side = viewerIsAdmin ? 'admin' : 'owner'
     // An opaque id for each account, new on every load: the client compares ids, it never gets a database id.
-    const opaque = new Map<number, string>()
+    const opaque = new Map<number, string>([[user.id, VIEWER_ACTOR_ID]])
     const identity = (account: number) => {
-      if (!opaque.has(account)) opaque.set(account, `person-${opaque.size + 1}`)
+      if (!opaque.has(account)) opaque.set(account, `person-${opaque.size}`)
       return opaque.get(account)!
     }
     const viewer = {

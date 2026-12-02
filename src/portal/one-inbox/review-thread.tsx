@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
@@ -60,42 +60,88 @@ export function ReviewThread({
     const node = viewport.current
     if (!node) return
     const line = newLine.current
+    // A thread opens in place: the stylesheet's smooth scroll is for what comes later.
+    node.style.scrollBehavior = 'auto'
     node.scrollTop = line
       ? node.scrollTop +
         line.getBoundingClientRect().top -
         node.getBoundingClientRect().top -
         OPEN_OFFSET
       : node.scrollHeight
+    node.style.scrollBehavior = ''
   }, [])
+
+  // The newest event and `onSeen` as they are now, for the scroll listener.
+  const last = thread.events.at(-1)
+  const newest = last?.id
+  const seen = useRef({ newest, onSeen })
+  useEffect(() => {
+    seen.current = { newest, onSeen }
+  })
 
   /** Whether the reader was at the end before the entries changed. */
   const atBottom = useRef(true)
+  /**
+   * The view is on its way to the end (the scroll is smooth where the reader
+   * allows motion): it counts as at the end until it is there, or until the
+   * reader scrolls themselves.
+   */
+  const jumping = useRef(false)
+  /** Entries that came while the reader was scrolled up: the New messages button shows. */
+  const [unseen, setUnseen] = useState(false)
   useEffect(() => {
     const node = viewport.current
     if (!node) return
     const read = () => {
-      atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight <= AT_BOTTOM
+      const end = node.scrollHeight - node.scrollTop - node.clientHeight <= AT_BOTTOM
+      if (jumping.current && !end) return
+      jumping.current = false
+      atBottom.current = end
+      if (!end) return
+      // The reader has come down to what arrived: it is read now.
+      setUnseen(false)
+      const { newest, onSeen } = seen.current
+      if (newest && onSeen) onSeen(newest)
     }
+    const takeOver = () => {
+      jumping.current = false
+    }
+    const input = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
     read()
     node.addEventListener('scroll', read, { passive: true })
-    return () => node.removeEventListener('scroll', read)
+    for (const name of input) node.addEventListener(name, takeOver, { passive: true })
+    return () => {
+      node.removeEventListener('scroll', read)
+      for (const name of input) node.removeEventListener(name, takeOver)
+    }
   }, [])
 
+  /** Down to the end. The motion is the stylesheet's: none for a reader who asks for none. */
+  const toEnd = () => {
+    const node = viewport.current
+    if (!node) return
+    jumping.current = true
+    setUnseen(false)
+    node.scrollTop = node.scrollHeight
+  }
+
   // The view follows a new entry at the bottom, and the viewer's own wherever they are.
+  // Scrolled up, it stays, and the New messages button shows.
   const entries = thread.events.length + sending.length + (pending ? 1 : 0)
   const shown = useRef(entries)
-  const last = thread.events.at(-1)
   const own = sending.length > 0 || Boolean(pending) || last?.actor.id === viewer.id
   useEffect(() => {
-    const node = viewport.current
-    if (node && entries > shown.current && (own || atBottom.current))
-      node.scrollTop = node.scrollHeight
+    if (entries > shown.current) {
+      if (own || atBottom.current || jumping.current) toEnd()
+      else setUnseen(true)
+    }
     shown.current = entries
+    // `toEnd` reads only refs.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, own])
 
   // Opening a thread reads it. A later event is read only when the view follows it.
   const opened = useRef(false)
-  const newest = last?.id
   const watching = Boolean(onSeen)
   useEffect(() => {
     if (!onSeen || !newest) return
@@ -108,6 +154,7 @@ export function ReviewThread({
   return (
     <ScrollArea
       className={styles.scroll}
+      viewportClassName={styles.follow}
       fade={0}
       viewportRef={viewport}
       viewportTabIndex={-1}
@@ -168,6 +215,17 @@ export function ReviewThread({
           </li>
         )}
       </ol>
+      {unseen && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className={styles.toNewest}
+          onClick={toEnd}
+        >
+          {t('newMessages')}
+        </Button>
+      )}
     </ScrollArea>
   )
 }

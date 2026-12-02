@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import buttonStyles from '@/components/arc/button/button.module.css'
 
-import { renderInbox, type Write } from './one-inbox.test-utils'
+import { tabId } from '@/lib/realtime/stream-client'
+import type { LiveThreadEvent } from '@/lib/realtime/events'
+
+import { renderInbox, stream, type Write } from './one-inbox.test-utils'
 import type { InboxData, StatusEvent } from './types'
 
 beforeEach(() => {
@@ -957,5 +960,153 @@ describe('the Details button where the column has room', () => {
     expect(column()).not.toBeVisible()
     await key('i', heading())
     expect(column()).toBeVisible()
+  })
+})
+
+describe('live updates', () => {
+  const WALKING = { collection: 'articles', document: 150 } as const
+  const live = (event: Partial<LiveThreadEvent> = {}) =>
+    ({
+      id: 7001,
+      at: new Date().toISOString(),
+      kind: 'message',
+      side: 'owner',
+      actorName: 'Nadia',
+      body: 'A live hello',
+      whole: true,
+      ...event,
+    }) satisfies LiveThreadEvent
+  const sinces = (writes: Write[]) =>
+    writes.filter(({ url }) => url.startsWith('/api/portal/thread-since'))
+
+  const layOut = () => {
+    const viewport = thread().closest<HTMLElement>('[tabindex="-1"]')!
+    let top = 800
+    let height = 1000
+    Object.defineProperties(viewport, {
+      scrollHeight: { configurable: true, get: () => height },
+      clientHeight: { configurable: true, get: () => 200 },
+      scrollTop: {
+        configurable: true,
+        get: () => top,
+        set: (value: number) => (top = Math.min(value, height - 200)),
+      },
+    })
+    return {
+      grow: () => (height += 120),
+      scroll: (to: number) => {
+        top = to
+        fireEvent.scroll(viewport)
+      },
+      get top() {
+        return top
+      },
+    }
+  }
+
+  it('shows a message from another tab in the open thread and its row, and follows it at the bottom', async () => {
+    await renderInbox()
+    await openRow('Walking through History')
+    const box_ = layOut()
+    const before = events().length
+    box_.grow()
+    await stream.thread({ ...WALKING, self: false, event: live() })
+    await settle()
+    expect(events()).toHaveLength(before + 1)
+    expect(events().at(-1)).toHaveTextContent('A live hello')
+    expect(row('Walking through History')).toHaveTextContent('A live hello')
+    expect(box_.top).toBe(920)
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+  })
+
+  it('stays where a reader scrolled up, shows New messages, and goes down when asked', async () => {
+    const { writes } = await renderInbox()
+    await openRow('Walking through History')
+    const box_ = layOut()
+    box_.scroll(100)
+    await settle()
+    const marked = marks(writes).length
+    box_.grow()
+    await stream.thread({ ...WALKING, self: false, event: live() })
+    await settle()
+    expect(box_.top).toBe(100)
+    expect(marks(writes)).toHaveLength(marked)
+    await press('New messages')
+    expect(box_.top).toBe(920)
+    box_.scroll(920)
+    await settle()
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+    expect(marks(writes).at(-1)?.body).toEqual({ article: 150, event: 7001 })
+  })
+
+  it('skips an event that this tab caused', async () => {
+    const { router } = await renderInbox()
+    await openRow('Walking through History')
+    const before = events().length
+    await stream.thread({
+      ...WALKING,
+      origin: tabId(),
+      self: true,
+      event: live({ kind: 'change' }),
+    })
+    await settle()
+    expect(events()).toHaveLength(before)
+    expect(router.refreshes).toBe(0)
+  })
+
+  it('reads the page again for a change, a status and a thread it does not hold', async () => {
+    const { router } = await renderInbox()
+    await openRow('Walking through History')
+    const before = events().length
+    await stream.thread({
+      ...WALKING,
+      self: false,
+      event: live({ kind: 'change', source: 'owner-send', whole: false }),
+    })
+    await settle()
+    expect(events()).toHaveLength(before + 1)
+    expect(router.refreshes).toBe(1)
+    await stream.thread({ collection: 'articles', document: 999_999, self: false, event: live() })
+    expect(router.refreshes).toBe(2)
+  })
+
+  it('reads a cut message, and an event too big for the stream, from the thread', async () => {
+    const { writes } = await renderInbox({
+      reply: async ({ url }) =>
+        url.startsWith('/api/portal/thread-since')
+          ? Response.json({
+              events: [
+                {
+                  id: '7001',
+                  at: new Date().toISOString(),
+                  kind: 'message',
+                  body: 'A live hello, all of it.',
+                  actor: { id: 'other-0', name: 'Nadia', side: 'owner' },
+                },
+              ],
+            })
+          : Response.json({}),
+    })
+    await openRow('Walking through History')
+    await stream.thread({ ...WALKING, self: false, event: live({ whole: false }) })
+    await settle()
+    expect(events().at(-1)).toHaveTextContent('A live hello, all of it.')
+    expect(sinces(writes)).toHaveLength(1)
+    expect(sinces(writes)[0]!.url).toMatch(/collection=articles&id=150&locale=en&at=.+&after=.+/)
+    await stream.thread({ ...WALKING, self: false })
+    await settle()
+    expect(sinces(writes)).toHaveLength(2)
+  })
+
+  it('after a gap reads the open thread and the list again', async () => {
+    const { writes, router } = await renderInbox()
+    await openRow('Walking through History')
+    await stream.open()
+    expect(sinces(writes)).toHaveLength(0)
+    await stream.open()
+    await settle()
+    expect(sinces(writes)).toHaveLength(1)
+    expect(sinces(writes)[0]!.url).toContain('id=150')
+    expect(router.refreshes).toBe(1)
   })
 })

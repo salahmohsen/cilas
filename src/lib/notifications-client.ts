@@ -4,6 +4,7 @@ import {
   type NotificationKind,
 } from '@/lib/notification-kinds'
 import type { ClientNotificationEvent, StoredNotification } from '@/lib/realtime/events'
+import { isThreadShown } from '@/lib/realtime/shown-threads'
 import { tabId } from '@/lib/realtime/stream-client'
 
 const API = '/api/notifications'
@@ -45,8 +46,12 @@ export const markAllRead = () => call('/read-all', { method: 'POST' })
 
 export const dismiss = (id: number | string) => call(`/${id}`, { method: 'DELETE' })
 
-/** Whether this tab's own request caused the change, so it shows no toast. */
-export const isOwnTab = (event: ClientNotificationEvent) => event.origin === tabId()
+/**
+ * Whether the change shows no toast in this tab: its own request caused it,
+ * or the tab shows the thread of the document it links to.
+ */
+export const isQuietHere = (event: ClientNotificationEvent) =>
+  event.origin === tabId() || isThreadShown(event.doc?.link)
 
 /**
  * A row as the bells show it: a known kind carries the short name (`nameOf`

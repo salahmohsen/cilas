@@ -1,9 +1,10 @@
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import { isRtl, type Locale } from '@/i18n/routing'
+import type { ClientThreadEvent } from '@/lib/realtime/events'
 import { PendingProvider } from '@/portal/pending/pending-provider'
 
 import { createBrowserRouter } from '../../../testing/browser-navigation.test-utils'
@@ -34,12 +35,47 @@ globalThis.ResizeObserver ??= class implements ResizeObserver {
   disconnect() {}
 }
 
-/** One POST the Inbox made. */
+/**
+ * The tab's notifications stream, played by the test: no request leaves the
+ * page, and `stream` sends what the server would.
+ */
+class TestEventSource extends EventTarget {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSED = 2
+  static open = new Set<TestEventSource>()
+  readyState = TestEventSource.OPEN
+  constructor(readonly url: string) {
+    super()
+    TestEventSource.open.add(this)
+  }
+  close() {
+    this.readyState = TestEventSource.CLOSED
+    TestEventSource.open.delete(this)
+  }
+}
+globalThis.EventSource = TestEventSource as unknown as typeof EventSource
+
+const each = (event: () => Event) => {
+  for (const source of TestEventSource.open) source.dispatchEvent(event())
+}
+
+export const stream = {
+  /** A `thread` event, as the stream route writes it. */
+  thread: (event: ClientThreadEvent) =>
+    act(() => each(() => new MessageEvent('thread', { data: JSON.stringify(event) }))),
+  /** The stream opens: the second time, after a gap. */
+  open: () => act(() => each(() => new Event('open'))),
+}
+
+/** One request the Inbox made. */
 export type Write = { url: string; body: Record<string, unknown> }
 
 /** A server that takes every write: a message answers with its saved row. */
-const accepts = async ({ body }: Write) =>
-  Response.json({ doc: { id: 9001, at: new Date().toISOString(), body: body.body } })
+const accepts = async ({ url, body }: Write) =>
+  url.startsWith('/api/portal/thread-since')
+    ? Response.json({ events: [] })
+    : Response.json({ doc: { id: 9001, at: new Date().toISOString(), body: body.body } })
 
 /**
  * The whole Inbox on its sample data, as the route renders it: inside the pending
@@ -79,7 +115,7 @@ export const renderInbox = async ({
   const router = createBrowserRouter()
   const writes: Write[] = []
   const fetcher: typeof fetch = (url, init) => {
-    const write = { url: String(url), body: JSON.parse(String(init?.body)) }
+    const write = { url: String(url), body: init?.body ? JSON.parse(String(init.body)) : {} }
     writes.push(write)
     return reply(write)
   }

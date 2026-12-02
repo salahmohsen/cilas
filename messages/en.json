@@ -2371,6 +2371,7 @@
         }
       },
       "newDivider": "New",
+      "newMessages": "New messages",
       "composer": {
         "label": "Message to {name}",
         "admins": "the admins",

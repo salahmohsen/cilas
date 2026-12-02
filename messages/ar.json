@@ -2371,6 +2371,7 @@
         }
       },
       "newDivider": "جديد",
+      "newMessages": "رسائل جديدة",
       "composer": {
         "label": "رسالة إلى {name}",
         "admins": "المشرفين",

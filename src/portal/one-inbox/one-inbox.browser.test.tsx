@@ -11,7 +11,7 @@ import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { ChangeParts } from './change-parts'
-import { renderInbox } from './one-inbox.test-utils'
+import { renderInbox, stream } from './one-inbox.test-utils'
 
 afterEach(() => {
   cleanup()
@@ -660,6 +660,62 @@ describe('reduced motion', () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     expect(getComputedStyle(ring()).animationName).toBe('none')
     expect(getComputedStyle(arrow()).transitionDuration).toBe('0s')
+  })
+
+  it('scrolls the thread smoothly only for a reader who allows motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    const scroller = () => screen.getByRole('list', { name: 'Conversation' }).parentElement!
+    expect(getComputedStyle(scroller()).scrollBehavior).toBe('smooth')
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    expect(getComputedStyle(scroller()).scrollBehavior).toBe('auto')
+  })
+})
+
+describe('live updates', () => {
+  const live = (id: number) => ({
+    collection: 'articles' as const,
+    document: 150,
+    self: false,
+    event: {
+      id,
+      at: new Date().toISOString(),
+      kind: 'message' as const,
+      side: 'owner' as const,
+      actorName: 'Nadia',
+      body: `Live message ${id}`,
+      whole: true,
+    },
+  })
+  const scroller = () => screen.getByRole('list', { name: 'Conversation' }).parentElement!
+  const fromEnd = () => scroller().scrollHeight - scroller().scrollTop - scroller().clientHeight
+  const scrollTo = async (top: number) => {
+    scroller().scrollTop = top
+    await new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame)))
+  }
+
+  it('follows a new event at the end; scrolled up, it stays and New messages takes the reader down', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await show('docked')
+    await page.viewport(ROOMS.docked.window, 420)
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight))
+    await scrollTo(scroller().scrollHeight)
+
+    await stream.thread(live(7001))
+    await screen.findByText('Live message 7001')
+    await waitFor(() => expect(fromEnd()).toBeLessThanOrEqual(1))
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+
+    await scrollTo(0)
+    await stream.thread(live(7002))
+    await screen.findByText('Live message 7002')
+    const button = await screen.findByRole('button', { name: 'New messages' })
+    expect(scroller().scrollTop).toBe(0)
+    await userEvent.click(button)
+    expect(fromEnd()).toBeLessThanOrEqual(1)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull())
   })
 })
 

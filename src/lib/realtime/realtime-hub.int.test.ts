@@ -3,7 +3,12 @@ import net from 'node:net'
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NOTIFICATION_CHANNEL, type ClientNotificationEvent } from '@/lib/realtime/events'
+import {
+  NOTIFICATION_CHANNEL,
+  type ClientNotificationEvent,
+  type ClientThreadEvent,
+  type ThreadWire,
+} from '@/lib/realtime/events'
 
 const database = new URL(process.env.DATABASE_URL!)
 
@@ -74,9 +79,17 @@ const sink = () => {
   const events: ClientNotificationEvent[] = []
   const waiting: ((event: ClientNotificationEvent) => void)[] = []
   const resyncs: (() => void)[] = []
+  const threads: ClientThreadEvent[] = []
+  const threadWaiting: ((event: ClientThreadEvent) => void)[] = []
   let resynced = 0
   return {
     events,
+    threads,
+    thread: (event: ClientThreadEvent) => {
+      threads.push(event)
+      for (const resolve of threadWaiting.splice(0)) resolve(event)
+    },
+    nextThread: () => new Promise<ClientThreadEvent>((resolve) => threadWaiting.push(resolve)),
     get resynced() {
       return resynced
     },
@@ -179,5 +192,44 @@ describe('notification hub', () => {
     const received = open.nextEvent()
     await notify(me, 5)
     expect(await received).toMatchObject({ id: 5 })
+  })
+
+  it('sends a thread event to its recipients only, each told whether it was their own', async () => {
+    const [actor, reader, stranger] = [account(), account(), account()]
+    const [actorTab, readerTab, strangerTab] = [sink(), sink(), sink()]
+    const up = proxy.listening()
+    subscribe(actor, actorTab)
+    subscribe(reader, readerTab)
+    subscribe(stranger, strangerTab)
+    await up
+    const wire: ThreadWire = {
+      stream: 'thread',
+      recipients: [actor, reader],
+      actor,
+      origin: 'tab-a',
+      collection: 'articles',
+      document: 7,
+      event: {
+        id: 3,
+        at: '2026-12-02T10:00:00.000Z',
+        kind: 'message',
+        side: 'owner',
+        actorName: 'Sam',
+        body: 'Hello',
+        whole: true,
+      },
+    }
+    const toActor = actorTab.nextThread()
+    const toReader = readerTab.nextThread()
+    await notifier.query('select pg_notify($1, $2)', [NOTIFICATION_CHANNEL, JSON.stringify(wire)])
+    const { stream: _s, recipients: _r, actor: _a, ...forTabs } = wire
+    expect(await toActor).toEqual({ ...forTabs, self: true })
+    expect(await toReader).toEqual({ ...forTabs, self: false })
+    const later = strangerTab.nextEvent()
+    await notify(stranger, 9)
+    await later
+    expect(strangerTab.threads).toEqual([])
+    expect(strangerTab.events).toHaveLength(1)
+    expect(actorTab.events).toEqual([])
   })
 })

@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
+import { showThread } from '@/lib/realtime/shown-threads'
 import type { OwnerMoveResult } from '@/lib/owner-moves'
 import type { OwnerMoveInput } from '@/portal/document/owner-actions'
 
@@ -39,6 +40,7 @@ import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
 import { focusMarked, useFocusAfter } from './use-focus-after'
 import { useInbox } from './use-inbox'
+import { useLiveInbox } from './use-live-inbox'
 import { useDetailsColumn } from './use-details-column'
 import { useLayoutMode } from './use-layout-mode'
 import styles from './one-inbox.module.css'
@@ -85,6 +87,7 @@ export function OneInbox({
   const pending = usePendingDecisions(view.threads)
   const { viewer } = view
   const { selected } = state
+  useLiveInbox({ view, selected, dispatch, refresh: () => router.refresh(), fetcher })
   const [owner, setOwner] = useState<{
     busy: { key: string; move: 'send' | 'withdraw' } | null
     problems: Record<string, OwnerProblem>
@@ -133,6 +136,17 @@ export function OneInbox({
   const thread = row?.nature === 'thread' ? view.threads[row.key] : undefined
   const at = order.findIndex((candidate) => candidate.key === selected)
   const itemShown = mode !== 'single' || state.pane === 'item'
+
+  // The bells show no toast for the thread on screen: the thread shows what happened.
+  const shownCollection = itemShown ? thread?.collection : undefined
+  const shownDocument = itemShown ? thread?.documentId : undefined
+  useEffect(
+    () =>
+      shownCollection && shownDocument !== undefined
+        ? showThread(shownCollection, shownDocument)
+        : undefined,
+    [shownCollection, shownDocument],
+  )
 
   // The first item is on screen at load in a layout with room for it, so it counts as read. Not before the layout is measured.
   const unseenOnScreen = Boolean(

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOrDocumentOwners, nobody } from '@/access'
+import { publishThreadEvent } from '@/lib/realtime/thread-publish'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import { messageEndpoint } from '@/lib/thread-endpoints'
 import { CHANGE_SOURCES, STATUS_OUTCOMES, THREAD_KINDS, THREAD_SIDES } from '@/lib/thread-state'
@@ -19,6 +20,8 @@ export const ThreadEvents: CollectionConfig = {
   timestamps: false,
   access: { read: adminOrDocumentOwners, create: nobody, update: nobody, delete: nobody },
   endpoints: [messageEndpoint],
+  // Each new or changed event goes live to the tabs of its readers.
+  hooks: { afterChange: [publishThreadEvent] },
   fields: [
     // Exactly one of these is set (a CHECK in the migration). Each is a foreign key
     // that cascades (src/lib/foreign-keys.ts), so a document's thread goes with it.

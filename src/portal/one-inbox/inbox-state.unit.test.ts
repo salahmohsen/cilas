@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createFixtureSource } from './fixture-source'
 import { inboxReducer, initialState, selectAction, viewOf } from './inbox-state'
 import { liveOf } from './thread-model'
-import type { MessageEvent } from './types'
+import type { ChangeEvent, MessageEvent } from './types'
 
 const load = async (side: 'admin' | 'owner' = 'admin') =>
   createFixtureSource({ locale: 'en', side, now: new Date() }).load()
@@ -107,5 +107,64 @@ describe('a publication', () => {
       expect(liveOf(thread).tier).toBeNull()
     }
     expect(publications.some((thread) => liveOf(thread).live)).toBe(true)
+  })
+})
+
+describe('events that arrive after the load', () => {
+  const change = (id: string, at: string, parts: ChangeEvent['parts'] = []) =>
+    ({
+      id,
+      at,
+      actor: { id: 'other-live', name: 'Nadia', side: 'owner' },
+      kind: 'change',
+      source: 'owner-send',
+      parts,
+    }) satisfies ChangeEvent
+
+  it('keep one copy of each event: the later one, and on a tie the data or the newest arrival', async () => {
+    const { data, thread } = await walking()
+    const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString()
+    const cut = { ...saved('80', data.viewer), at: later(5), body: 'Thank' }
+    const arrived = inboxReducer(initialState, {
+      type: 'arrived',
+      key: thread.key,
+      events: [cut, change('81', later(1)), { ...cut, body: 'Thank you, all of it.' }],
+    })
+    const events = viewOf(data, arrived).threads[thread.key]!.events
+    expect(events.slice(-2).map(({ id }) => id)).toEqual(['81', '80'])
+    expect(events.at(-1)).toMatchObject({ body: 'Thank you, all of it.' })
+
+    const withParts = change('81', later(1), [{ op: 'title', before: 'A', after: 'B' }] as never)
+    const loaded = {
+      ...data,
+      threads: {
+        ...data.threads,
+        [thread.key]: { ...thread, events: [...thread.events, withParts] },
+      },
+    }
+    expect(
+      viewOf(loaded, arrived).threads[thread.key]!.events.find(({ id }) => id === '81'),
+    ).toMatchObject({ parts: withParts.parts })
+    const edit = change('81', later(9))
+    const edited = inboxReducer(arrived, { type: 'arrived', key: thread.key, events: [edit] })
+    const merged = viewOf(loaded, edited).threads[thread.key]!.events
+    expect(merged.filter(({ id }) => id === '81')).toHaveLength(1)
+    expect(merged.at(-1)).toMatchObject({ id: '81', at: edit.at })
+  })
+
+  it('counts an arriving send as the next version', async () => {
+    const { data, thread } = await walking()
+    const sends = thread.events.filter(
+      (event) => event.kind === 'change' && event.source === 'owner-send',
+    ).length
+    const arrived = inboxReducer(initialState, {
+      type: 'arrived',
+      key: thread.key,
+      events: [change('90', new Date(Date.now() + 1000).toISOString())],
+    })
+    expect(viewOf(data, arrived).threads[thread.key]!.events.at(-1)).toMatchObject({
+      id: '90',
+      version: sends + 1,
+    })
   })
 })

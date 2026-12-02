@@ -17,7 +17,7 @@ import { unreadCount } from '@/lib/unread-count'
 import { isNotificationKind, NOTIFICATION_KINDS } from '@/lib/notification-kinds'
 import {
   dismiss,
-  isOwnTab,
+  isQuietHere,
   loadNotifications,
   markRead as saveRead,
   noteText,
@@ -102,7 +102,7 @@ export function SiteNotifications() {
         return
       }
       setItems((list) => [item, ...(list ?? []).filter((entry) => entry.id !== id)].slice(0, LIMIT))
-      if (isOwnTab(event)) return
+      if (isQuietHere(event)) return
       toast({
         type: item.tone ?? 'info',
         title: item.title,

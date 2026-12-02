@@ -4,7 +4,7 @@
  * write, or a refresh) shows at once and the reader keeps their place.
  */
 import { newLineEventId, NO_FILTER, threadRow, type ListFilter } from './thread-model'
-import type { InboxData, ItemThread, MessageEvent, PublishTier } from './types'
+import type { InboxData, ItemThread, MessageEvent, PublishTier, ThreadEvent } from './types'
 
 export type DecisionChoice = {
   tier?: PublishTier
@@ -34,8 +34,11 @@ export type InboxState = {
   /** Updates and applicants rows the reader read, or marked unread again. */
   rowUnread: Record<string, boolean>
   sending: Record<string, SendingMessage[]>
-  /** Messages the server saved, until the data holds them. */
-  sent: Record<string, MessageEvent[]>
+  /**
+   * Events the server saved after the data was read: the reader's own messages,
+   * and events that came live or from a catch-up. By thread key.
+   */
+  added: Record<string, ThreadEvent[]>
   /** The threads whose last message did not save. */
   sendFailed: Record<string, boolean>
   /** The update the reader marked as unread again, for its status line. */
@@ -53,6 +56,8 @@ export type InboxAction =
   | { type: 'sending'; key: string; message: SendingMessage }
   | { type: 'sentMessage'; key: string; id: string; event: MessageEvent }
   | { type: 'sendFailed'; key: string; id: string }
+  /** Events of a thread from the stream or a catch-up. */
+  | { type: 'arrived'; key: string; events: ThreadEvent[] }
   | { type: 'choose'; key: string; choice: DecisionChoice }
   | { type: 'expand'; eventId: string; open: boolean }
 
@@ -62,6 +67,41 @@ export const choiceKey = (thread: ItemThread) => `${thread.key}@${thread.decisio
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => {
   const { [key]: _gone, ...rest } = record
   return rest
+}
+
+const addTo = (added: InboxState['added'], key: string, events: ThreadEvent[]) => ({
+  ...added,
+  [key]: [...(added[key] ?? []), ...events],
+})
+
+/** Thread order: time, then id. */
+const byOrder = (a: ThreadEvent, b: ThreadEvent) =>
+  a.at.localeCompare(b.at) || Number(a.id) - Number(b.id)
+
+/**
+ * The thread's events with those added since the load. One copy of each event:
+ * the later one (a dashboard edit keeps its id and gets a new time); on a tie
+ * the data's, which holds a change's parts, else the one added last (a whole
+ * message after its cut live copy). An owner's sends are counted
+ * again, as the load counts them.
+ */
+const mergeEvents = (events: ThreadEvent[], added: readonly ThreadEvent[]): ThreadEvent[] => {
+  if (added.length === 0) return events
+  const fromData = new Set(events.map(({ id }) => id))
+  const byId = new Map(events.map((event) => [event.id, event]))
+  for (const event of added) {
+    const held = byId.get(event.id)
+    const tie = held?.at === event.at
+    if (!held || event.at > held.at || (tie && !fromData.has(event.id))) byId.set(event.id, event)
+  }
+  let sends = 0
+  return [...byId.values()]
+    .sort(byOrder)
+    .map((event) =>
+      event.kind === 'change' && event.source === 'owner-send'
+        ? { ...event, version: (sends += 1) }
+        : event,
+    )
 }
 
 const sendingWithout = (state: InboxState, key: string, id: string) => ({
@@ -120,9 +160,11 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
       return {
         ...state,
         sending: sendingWithout(state, action.key, action.id),
-        sent: { ...state.sent, [action.key]: [...(state.sent[action.key] ?? []), action.event] },
+        added: addTo(state.added, action.key, [action.event]),
         read: { ...state.read, [action.key]: action.event.id },
       }
+    case 'arrived':
+      return { ...state, added: addTo(state.added, action.key, action.events) }
     case 'sendFailed': {
       const failed = state.sending[action.key]?.find(({ id }) => id === action.id)
       if (!failed) return state
@@ -162,16 +204,14 @@ export const initialState: InboxState = {
   read: {},
   rowUnread: {},
   sending: {},
-  sent: {},
+  added: {},
   sendFailed: {},
   keptUnread: null,
 }
 
-/** The server's thread with the messages and the read mark it does not hold yet. */
+/** The server's thread with the events and the read mark it does not hold yet. */
 const threadView = (thread: ItemThread, state: InboxState): ItemThread => {
-  const held = new Set(thread.events.map(({ id }) => id))
-  const added = (state.sent[thread.key] ?? []).filter(({ id }) => !held.has(id))
-  const events = added.length > 0 ? [...thread.events, ...added] : thread.events
+  const events = mergeEvents(thread.events, state.added[thread.key] ?? [])
   // The later of the two marks: the data may be older than what the reader has seen here.
   const at = (id: string | null | undefined) => events.findIndex((event) => event.id === id)
   const local = state.read[thread.key]
@@ -191,8 +231,8 @@ export const viewOf = (data: InboxData, state: InboxState): InboxData => {
     }
     return { ...row, unread: state.rowUnread[row.key] ?? row.unread }
   })
-  // A message sent here is newer than the load, and every age counts from the newest.
-  const now = Object.values(state.sent)
+  // An event added here is newer than the load, and every age counts from the newest.
+  const now = Object.values(state.added)
     .flat()
     .reduce((newest, { at }) => (at > newest ? at : newest), data.now)
   return { ...data, now, rows, threads }

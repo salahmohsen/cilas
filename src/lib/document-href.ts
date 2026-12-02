@@ -26,6 +26,15 @@ export const documentHref = ({ collection, id, viewer, waiting }: DocumentTarget
   return `/admin/collections/${collection}/${id}`
 }
 
+/** Every path `documentHref` gives for a reviewed document, whoever the viewer. */
+export const documentLinks = (collection: ReviewedCollection, id: number): string[] => [
+  ...new Set(
+    (['owner', 'admin'] as const).flatMap((viewer) =>
+      [true, false].map((waiting) => documentHref({ collection, id, viewer, waiting })),
+    ),
+  ),
+]
+
 export const applicantsHref = (target: { application: number } | { course: number }): string =>
   '/admin/applicants?' +
   ('application' in target ? `application=${target.application}` : `course=${target.course}`)

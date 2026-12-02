@@ -1,0 +1,114 @@
+import { useLocale } from 'next-intl'
+import { useEffect, useRef, type Dispatch } from 'react'
+
+import type { ClientThreadEvent, LiveThreadEvent } from '@/lib/realtime/events'
+import { subscribeNotifications, tabId } from '@/lib/realtime/stream-client'
+import { reviewKey } from '@/portal/review/review-key'
+
+import type { InboxAction } from './inbox-state'
+import type { InboxData, ItemThread, ThreadEvent, Viewer } from './types'
+
+/** The stream's copy of an event as a thread event. A change has its parts only after a read. */
+export const liveEvent = (event: LiveThreadEvent, self: boolean, viewer: Viewer): ThreadEvent => {
+  const base = {
+    id: String(event.id),
+    at: event.at,
+    actor: { id: self ? viewer.id : 'other-live', name: event.actorName ?? '', side: event.side },
+  }
+  if (event.kind === 'message') return { ...base, kind: 'message', body: event.body ?? '' }
+  if (event.kind === 'change') {
+    return { ...base, kind: 'change', source: event.source ?? 'owner-send', parts: [] }
+  }
+  return {
+    ...base,
+    kind: 'status',
+    status: event.status ?? 'withdrawn',
+    ...(event.tier ? { tier: event.tier } : {}),
+    ...(event.note ? { note: event.note } : {}),
+  }
+}
+
+/** The events of a thread after the newest one the tab holds (`threadSince`). */
+const readSince = async (
+  fetcher: typeof fetch,
+  thread: ItemThread,
+  locale: string,
+): Promise<ThreadEvent[]> => {
+  const newest = thread.events.at(-1)
+  const query = new URLSearchParams({
+    collection: thread.collection,
+    id: String(thread.documentId),
+    locale,
+    ...(newest ? { at: newest.at, after: newest.id } : {}),
+  })
+  const response = await fetcher(`/api/portal/thread-since?${query}`, { credentials: 'include' })
+  if (!response.ok) throw new Error(`thread-since answered ${response.status}`)
+  return ((await response.json()) as { events: ThreadEvent[] }).events
+}
+
+/**
+ * Keeps the open Inbox live on the tab's notifications stream. A message
+ * shows at once. A change or a status shows at once too, and the page data
+ * is read again: it holds the change's parts, the copy a decision names and
+ * the owner's unsent changes. A text cut on the stream, or an event too big
+ * for it, is read from the thread. The tab that caused an event skips it.
+ * After a gap (a reconnect, a `resync`, the stream's 15-minute end) and when
+ * the tab comes back, the open thread and the list are read again.
+ */
+export function useLiveInbox({
+  view,
+  selected,
+  dispatch,
+  refresh,
+  fetcher,
+}: {
+  view: InboxData
+  selected: string | null
+  dispatch: Dispatch<InboxAction>
+  /** Reads the page data again: the list, its counts and every thread. */
+  refresh: () => void
+  fetcher: typeof fetch
+}) {
+  const locale = useLocale()
+  const latest = useRef({ view, selected, dispatch, refresh, fetcher, locale })
+  useEffect(() => {
+    latest.current = { view, selected, dispatch, refresh, fetcher, locale }
+  })
+
+  useEffect(() => {
+    const catchUp = (key: string) => {
+      const { view, dispatch, fetcher, locale } = latest.current
+      const thread = view.threads[key]
+      if (!thread) return
+      readSince(fetcher, thread, locale).then(
+        (events) => events.length > 0 && dispatch({ type: 'arrived', key, events }),
+        // The next gap or event reads it again.
+        () => {},
+      )
+    }
+    const onThread = (event: ClientThreadEvent) => {
+      if (event.origin && event.origin === tabId()) return
+      const { view, dispatch, refresh } = latest.current
+      const key = reviewKey(event.collection, event.document)
+      // A thread the page does not hold yet: the list is read again.
+      if (!view.threads[key]) return refresh()
+      const live = event.event
+      if (!live) return catchUp(key)
+      dispatch({ type: 'arrived', key, events: [liveEvent(live, event.self, view.viewer)] })
+      if (live.kind !== 'message') return refresh()
+      if (!live.whole) catchUp(key)
+    }
+    const sync = () => {
+      const { selected, refresh } = latest.current
+      if (selected) catchUp(selected)
+      refresh()
+    }
+    const back = () => document.visibilityState === 'visible' && sync()
+    const unsubscribe = subscribeNotifications({ thread: onThread, sync })
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      unsubscribe()
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [])
+}

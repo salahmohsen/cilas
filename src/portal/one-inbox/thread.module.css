@@ -681,3 +681,31 @@
     transform: none;
   }
 }
+
+/* The view glides to a new entry and to the New messages button's end, unless the reader asks for no motion. */
+.follow {
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Over the end of the thread while the reader is scrolled up and something new came. */
+.toNewest {
+  position: sticky;
+  inset-block-end: var(--space-3);
+  display: flex;
+  margin-inline: auto;
+  margin-block-end: var(--space-3);
+  box-shadow: var(--shadow-raised);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: to-newest-in var(--duration-fast) var(--ease-standard);
+  }
+}
+
+@keyframes to-newest-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
