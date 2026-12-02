@@ -24,16 +24,13 @@ export function useLayoutMode(ref: RefObject<HTMLElement | null>): {
   useLayoutEffect(() => {
     const node = ref.current
     if (!node) return
-    if (typeof ResizeObserver === 'undefined') {
-      setMeasured(true)
-      return
-    }
     const read = () => {
       const value = getComputedStyle(node).getPropertyValue('--one-inbox-layout').trim()
       if (isMode(value)) setMode(value)
       setMeasured(true)
     }
     read()
+    if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(read)
     observer.observe(node)
     return () => observer.disconnect()
