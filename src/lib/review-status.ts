@@ -156,7 +156,17 @@ export const statusInputOf = ({
 }
 
 /** The fields `statusInputOf` and `statusOf` read when no field compare is needed. */
-export const KEY_SELECT = { title: true, review: true, updatedAt: true, _status: true } as const
+export const KEY_SELECT = {
+  title: true,
+  review: true,
+  updatedAt: true,
+  _status: true,
+  // The review group is read only by admins and the owners of the row
+  // (`adminOrOwnerField`), and that rule reads the owner list on the same row.
+  authors: true,
+  fellows: true,
+  editors: true,
+} as const
 
 /** `KEY_SELECT` plus each reviewed field: what a field compare also needs. A main row's select. */
 export const statusSelect = (collection: ReviewedCollection) => ({

@@ -1689,7 +1689,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(fellows)#d640240c",
       "update": "open"
     }
   },
@@ -4483,7 +4483,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(authors)#d640240c",
       "update": "open"
     }
   },
@@ -4828,7 +4828,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "open",
+      "read": "adminOrOwnerField(editors)#d640240c",
       "update": "open"
     }
   },

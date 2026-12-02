@@ -1,6 +1,6 @@
 import type { Field } from 'payload'
 
-import { adminOnlyField, adminWrites, nobody } from '@/access'
+import { adminOnlyField, adminOrOwnerField, adminWrites, nobody } from '@/access'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { THREAD_STATUSES } from '@/lib/thread-state'
 import { storedThreadStatus } from '@/lib/thread-write'
@@ -14,7 +14,7 @@ import { storedThreadStatus } from '@/lib/thread-write'
 /** `required` stays on articles, which had it first; elsewhere the default is enough. */
 export const reviewFields = (
   noun: string,
-  { required = false }: { required?: boolean } = {},
+  { owners, required = false }: { owners: 'authors' | 'fellows' | 'editors'; required?: boolean },
 ): Field[] => [
   {
     name: 'submit_for_review',
@@ -24,6 +24,8 @@ export const reviewFields = (
   {
     name: 'review',
     type: 'group',
+    // Review state is for admins and the owners of the document, never the public.
+    access: { read: adminOrOwnerField(owners) },
     fields: [
       {
         name: 'status',

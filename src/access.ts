@@ -396,6 +396,36 @@ export const adminOnlyField: FieldAccess = ({ req }) => {
 }
 
 /**
+ * Whether the account named by `person` is in the owner list of a document
+ * row. The list arrives as ids, or populated when depth > 0.
+ */
+const listsPerson = (owners: unknown, person: number): boolean =>
+  Array.isArray(owners) && owners.some((entry) => relId(entry) === person)
+
+/**
+ * Admins, and the owners of the document being read, see the field. Everyone
+ * else, a signed-out reader included, does not. `owners` is the relationship
+ * that lists a document's owners, the same field `ownsVia` builds its Where
+ * on. The owner test reads that list on the row Payload passes as `doc`, so it
+ * costs no query. A read that selects the field without the owner list sees
+ * none of it.
+ *
+ * Payload also asks a field rule with no `doc` when it checks a `where` or
+ * `sort` path a caller sent. There the rule only asks "could this account
+ * own anything": an admin, or an account with a linked person. Constraints a
+ * collection rule returns (`WITH_OWNER`) are not checked this way.
+ */
+export const adminOrOwnerField = (owners: 'authors' | 'fellows' | 'editors'): FieldAccess => {
+  const rule: FieldAccess = ({ req, doc }) => {
+    if (isAdminUser(req.user)) return true
+    const person = personOf(req.user)
+    if (person === null) return false
+    return doc === undefined ? true : listsPerson((doc as Record<string, unknown>)[owners], person)
+  }
+  return named(rule, 'adminOrOwnerField', [owners])
+}
+
+/**
  * A denied field keeps its stored value. On an update Payload puts the stored
  * value back itself, but not when a non-admin restores a version: it saves the
  * field empty (a group as `{}`), so a restored draft would lose its
