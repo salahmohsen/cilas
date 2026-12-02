@@ -158,81 +158,85 @@ export function ReviewThread({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [newest, watching])
 
+  // The New messages button sits over the scroller, not in it: clicking or focusing it never
+  // scrolls the thread, which would hide it before the click lands.
   return (
-    <ScrollArea
-      className={styles.scroll}
-      viewportClassName={styles.follow}
-      fade={0}
-      viewportRef={viewport}
-      viewportTabIndex={-1}
-      scrollLabel={t('threadLabel')}
-    >
-      {/* Mounted with no text, so a screen reader hears the words that arrive in it. */}
-      <p className="sr-only" role="status">
-        {announcePending && pending && pending.state !== 'failed' ? label(pending) : ''}
-      </p>
-      <ol className={styles.thread} aria-label={t('threadLabel')}>
-        {thread.events.map((event) => (
-          <Fragment key={event.id}>
-            {event.id === newLineId && (
-              <li className={styles.newLine} ref={newLine}>
-                {t('newDivider')}
-              </li>
-            )}
-            {event.kind === 'message' ? (
-              event.visibility === 'internal' ? (
-                <NoteCard event={event} text={text} />
+    <div className={styles.scrollFrame}>
+      <ScrollArea
+        className={styles.scroll}
+        viewportClassName={styles.follow}
+        fade={0}
+        viewportRef={viewport}
+        viewportTabIndex={-1}
+        scrollLabel={t('threadLabel')}
+      >
+        {/* Mounted with no text, so a screen reader hears the words that arrive in it. */}
+        <p className="sr-only" role="status">
+          {announcePending && pending && pending.state !== 'failed' ? label(pending) : ''}
+        </p>
+        <ol className={styles.thread} aria-label={t('threadLabel')}>
+          {thread.events.map((event) => (
+            <Fragment key={event.id}>
+              {event.id === newLineId && (
+                <li className={styles.newLine} ref={newLine}>
+                  {t('newDivider')}
+                </li>
+              )}
+              {event.kind === 'message' ? (
+                event.visibility === 'internal' ? (
+                  <NoteCard event={event} text={text} />
+                ) : (
+                  <MessageBubble event={event} text={text} />
+                )
+              ) : event.kind === 'status' ? (
+                <StatusLine event={event} text={text} />
+              ) : event.kind === 'reviewer' ? (
+                <ReviewerLine event={event} text={text} />
               ) : (
-                <MessageBubble event={event} text={text} />
-              )
-            ) : event.kind === 'status' ? (
-              <StatusLine event={event} text={text} />
-            ) : event.kind === 'reviewer' ? (
-              <ReviewerLine event={event} text={text} />
-            ) : (
-              <ChangeCard
-                event={event}
-                text={text}
-                open={expanded[event.id] ?? startsOpen(event)}
-                onToggle={(open) => onExpand(event.id, open)}
-              />
-            )}
-          </Fragment>
-        ))}
-        {sending.map((message) => (
-          <SendingBubble
-            key={message.id}
-            body={message.body}
-            note={message.visibility === 'internal'}
-            viewer={viewer}
-            text={text}
-          />
-        ))}
-        {pending && pending.state !== 'failed' && (
-          <li className={styles.pendingEvent}>
-            <UndoRing pending={pending} />
-            <span>
-              {label(pending)}
-              <span aria-hidden="true">
-                {' '}
-                <Countdown pending={pending} />
+                <ChangeCard
+                  event={event}
+                  text={text}
+                  open={expanded[event.id] ?? startsOpen(event)}
+                  onToggle={(open) => onExpand(event.id, open)}
+                />
+              )}
+            </Fragment>
+          ))}
+          {sending.map((message) => (
+            <SendingBubble
+              key={message.id}
+              body={message.body}
+              note={message.visibility === 'internal'}
+              viewer={viewer}
+              text={text}
+            />
+          ))}
+          {pending && pending.state !== 'failed' && (
+            <li className={styles.pendingEvent}>
+              <UndoRing pending={pending} />
+              <span>
+                {label(pending)}
+                <span aria-hidden="true">
+                  {' '}
+                  <Countdown pending={pending} />
+                </span>
               </span>
-            </span>
-            {(pending.state === 'pending' || pending.state === 'paused') && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={t('pending.undoItem', { action: label(pending) })}
-                aria-keyshortcuts="U"
-                onClick={onUndo}
-              >
-                {t('pending.undo')}
-              </Button>
-            )}
-          </li>
-        )}
-      </ol>
+              {(pending.state === 'pending' || pending.state === 'paused') && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('pending.undoItem', { action: label(pending) })}
+                  aria-keyshortcuts="U"
+                  onClick={onUndo}
+                >
+                  {t('pending.undo')}
+                </Button>
+              )}
+            </li>
+          )}
+        </ol>
+      </ScrollArea>
       {unseen && (
         <Button
           type="button"
@@ -244,6 +248,6 @@ export function ReviewThread({
           {t('newMessages')}
         </Button>
       )}
-    </ScrollArea>
+    </div>
   )
 }

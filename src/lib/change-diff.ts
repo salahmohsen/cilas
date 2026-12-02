@@ -11,12 +11,13 @@ import type { ReviewedCollection } from './reviewed-fields'
 import type { ChangePart } from './thread-parts'
 
 /** A saved copy of a document, with every locale and no relation loaded. */
-export type Copy = { versionId: number; doc: ReviewedDoc }
+export type Copy = { versionId: number; autosave: boolean; doc: ReviewedDoc }
 
-type Stored = { id: number | string; updatedAt: string; version: object }
+type Stored = { id: number | string; updatedAt: string; autosave?: boolean | null; version: object }
 
 const copyOf = (id: number, row: Stored): Copy => ({
   versionId: Number(row.id),
+  autosave: row.autosave === true,
   doc: { ...row.version, id, updatedAt: row.updatedAt } as ReviewedDoc,
 })
 

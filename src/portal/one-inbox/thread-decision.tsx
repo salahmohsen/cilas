@@ -256,7 +256,9 @@ export function ThreadDecision({
   }, [undoable, pending, focusInside])
 
   const draft = thread.ownerDraft
-  const draftCount = draft?.length ?? 0
+  const unread = draft === 'unavailable'
+  // An unread draft may hold changes: the button stays on, and the server decides.
+  const draftCount = unread ? null : (draft?.length ?? 0)
   const version = sendCount(thread.events)
   // A closed item says its last decision. An item that opens again says nothing of it.
   const decided = isOpenStatus(status)
@@ -351,9 +353,11 @@ export function ThreadDecision({
           )}
           {draft && (
             <p className={styles.line} id={draftId}>
-              {draftCount > 0
-                ? t('decision.draftHas', { n: draftCount, version })
-                : t('decision.draftNone', { version })}
+              {draftCount === null
+                ? t('decision.draftUnavailable')
+                : draftCount > 0
+                  ? t('decision.draftHas', { n: draftCount, version })
+                  : t('decision.draftNone', { version })}
             </p>
           )}
           {(moves.length > 0 || draft) && (

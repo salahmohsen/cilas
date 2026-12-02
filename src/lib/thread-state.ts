@@ -79,7 +79,8 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
         status = live ? 'edits' : 'sent'
     } else if (event.kind === 'message') {
       // An internal note is no talk with the owner: the owner's status must not show it.
-      if (event.visibility === 'internal') continue
+      // A stored null hides the note from owners too; only an event with no field (a fixture) is public.
+      if (event.visibility !== undefined && event.visibility !== 'public') continue
       if (status === 'sent' || status === 'edits') status = 'discussion'
     } else if (event.kind === 'reviewer') {
       continue

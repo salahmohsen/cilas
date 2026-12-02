@@ -111,14 +111,20 @@ export function AssignReviewerModal({
     if (assigning || queued.length === 0) return
     setAssigning(true)
     setFailed(false)
-    const refused = new Set(await onAssign(queued.map(({ id }) => id)))
-    const added = queued.filter(({ id }) => !refused.has(id))
-    setQueued((was) => was.filter(({ id }) => refused.has(id)))
-    setSaid(added.map((candidate) => t('added', { name: nameOf(candidate) })).join(' '))
-    setFailed(refused.size > 0)
-    setAssigning(false)
-    // The button goes off when the queue empties, so focus goes back to the field.
-    if (refused.size === 0) searchInput.current?.focus()
+    try {
+      const refused = new Set(await onAssign(queued.map(({ id }) => id)))
+      const added = queued.filter(({ id }) => !refused.has(id))
+      setQueued((was) => was.filter(({ id }) => refused.has(id)))
+      setSaid(added.map((candidate) => t('added', { name: nameOf(candidate) })).join(' '))
+      setFailed(refused.size > 0)
+      // The button goes off when the queue empties, so focus goes back to the field.
+      if (refused.size === 0) searchInput.current?.focus()
+    } catch {
+      // The queue stays, so the reader can try again.
+      setFailed(true)
+    } finally {
+      setAssigning(false)
+    }
   }
 
   const wanted = filter.trim().toLocaleLowerCase()

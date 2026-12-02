@@ -146,6 +146,30 @@ describe('the assigned reviewers in Details', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('offers no Assign reviewer on a closed thread: it has no reviewers', async () => {
+    const base = await articleThread()
+    const last = base.events.at(-1)!
+    const thread: ItemThread = {
+      ...base,
+      decision: { ...base.decision, canAssignReviewers: true },
+      reviewers: [],
+      events: [
+        ...base.events,
+        { id: 'withdrawn', at: last.at, actor: last.actor, kind: 'status', status: 'withdrawn' },
+      ],
+    }
+    const { container } = renderWithIntl(
+      <ReviewerList
+        thread={thread}
+        onAssign={vi.fn()}
+        onAssignIntent={() => {}}
+        onUnassign={vi.fn()}
+      />,
+      { locale: 'en' },
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('has every reviewer word in Arabic too', async () => {
     const keys = (node: object) =>
       Object.entries(node).flatMap(([key, value]) =>

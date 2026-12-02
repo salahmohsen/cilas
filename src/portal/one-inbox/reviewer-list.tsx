@@ -3,8 +3,10 @@ import { useTranslations } from 'next-intl'
 import { useCallback, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/arc/button/button'
+import { isOpenStatus } from '@/lib/thread-state'
 
 import { ReviewerRows } from './reviewer-rows'
+import { statusOf } from './thread-model'
 import type { ItemThread } from './types'
 import styles from './details.module.css'
 
@@ -20,7 +22,8 @@ export function ReviewersHeading({ id, count }: { id: string; count: number }): 
 
 /**
  * The assigned reviewers of an item in Details. A viewer who may assign
- * (`canAssignReviewers`) adds and removes them.
+ * (`canAssignReviewers`) adds and removes them while the thread is open: a
+ * closed thread has no reviewers.
  */
 export function ReviewerList({
   thread,
@@ -39,7 +42,8 @@ export function ReviewerList({
   const focusAssign = useCallback(() => assignButton.current?.focus(), [])
   const [said, setSaid] = useState('')
   const { reviewers, decision } = thread
-  if (reviewers.length === 0 && !decision.canAssignReviewers) return null
+  const assigns = decision.canAssignReviewers && isOpenStatus(statusOf(thread))
+  if (reviewers.length === 0 && !assigns) return null
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <ReviewersHeading id={headingId} count={reviewers.length} />
@@ -52,7 +56,7 @@ export function ReviewerList({
       <p className="sr-only" role="status" aria-live="polite">
         {said}
       </p>
-      {decision.canAssignReviewers && (
+      {assigns && (
         <Button
           ref={assignButton}
           type="button"

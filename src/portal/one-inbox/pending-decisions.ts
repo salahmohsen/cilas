@@ -100,6 +100,8 @@ export function usePendingDecisions(threads: Record<string, ItemThread>) {
             message: typeof result?.error === 'string' ? result.error : null,
           },
         }))
+        // A stale copy: read the new one, so the next decision names it.
+        if (item.status === 409) router.refresh()
       }
       queueMicrotask(() => store.dismiss(key))
     }

@@ -118,12 +118,13 @@ export const recopyReviewEvents = async (db: MigrateUpArgs['db']): Promise<void>
         EXECUTE format('SELECT "from" = ''approved'' FROM review_events WHERE %I = $1 ORDER BY "at", "id" LIMIT 1', c.col) INTO live USING doc.id;
         live := COALESCE(live, false);
         st := CASE WHEN live THEN 'published' ELSE 'sent' END;
-        FOR ev IN EXECUTE format('SELECT kind::text AS kind, source::text AS source, status::text AS status FROM thread_events WHERE %I = $1 ORDER BY "at", "id"', c.col) USING doc.id LOOP
+        FOR ev IN EXECUTE format('SELECT kind::text AS kind, source::text AS source, status::text AS status, visibility::text AS visibility FROM thread_events WHERE %I = $1 ORDER BY "at", "id"', c.col) USING doc.id LOOP
           IF ev.kind = 'change' THEN
             IF ev.source = 'removal-request' THEN st := 'removal';
             ELSIF ev.source = 'owner-send' AND st <> 'discussion' THEN st := CASE WHEN live THEN 'edits' ELSE 'sent' END;
             END IF;
           ELSIF ev.kind = 'message' THEN
+            IF ev.visibility IS DISTINCT FROM 'public' THEN CONTINUE; END IF;
             IF st IN ('sent', 'edits') THEN st := 'discussion'; END IF;
           ELSIF ev.kind = 'reviewer' THEN CONTINUE;
           ELSIF ev.status = 'published' THEN live := true; st := 'published';
@@ -194,8 +195,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
    -- Hand-written: the old enums have no place for these rows, so they go first.
   DELETE FROM "thread_events" WHERE "kind" = 'reviewer' OR "side" = 'reviewer';
   DELETE FROM "notifications" WHERE "kind" IN ('review_assigned', 'initially_approved');
-  -- Hand-written: without the column an internal note would read as a message every owner sees.
-  DELETE FROM "thread_events" WHERE "visibility" = 'internal';
+  -- Hand-written: without the column an internal note (or one with no visibility) would read as a message every owner sees.
+  DELETE FROM "thread_events" WHERE "visibility" IS DISTINCT FROM 'public';
   -- Hand-moved: dropping the table first drops this constraint with it.
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_thread_reviewers_fk";
   ALTER TABLE "thread_reviewers" DISABLE ROW LEVEL SECURITY;

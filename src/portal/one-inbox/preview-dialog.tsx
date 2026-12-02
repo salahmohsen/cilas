@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useEffect, useEffectEvent } from 'react'
 
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog'
 
@@ -9,21 +10,30 @@ import styles from './details.module.css'
 /**
  * The draft of an item as the site will show it, in a large dialog: the page
  * `/api/preview` opens in draft mode, the same one the dashboard's live
- * preview shows. Full screen on a phone. Closing it turns draft mode off
- * (`onOpenChange`), so the reader's other tabs read the site as published.
+ * preview shows. Full screen on a phone. `onEnd` runs when an open preview
+ * ends: closed, or unmounted while open (the reader left, or a refresh took
+ * the preview link away). The Inbox turns draft mode off there, so the
+ * reader's other tabs read the site as published.
  */
 export function PreviewDialog({
   open,
   title,
   src,
   onOpenChange,
+  onEnd,
 }: {
   open: boolean
   title: string
   src: string
   onOpenChange: (open: boolean) => void
+  onEnd: () => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.preview')
+  const end = useEffectEvent(onEnd)
+  useEffect(() => {
+    if (!open) return
+    return () => end()
+  }, [open])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent

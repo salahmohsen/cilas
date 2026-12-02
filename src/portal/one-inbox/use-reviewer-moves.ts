@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
 
+import { sendCount } from '@/lib/thread-state'
+
 import {
   approveInitially,
   assignReviewer,
@@ -46,16 +48,18 @@ export function useReviewerMoves(fetcher: typeof fetch, refresh: () => void) {
     refresh()
   }
 
-  const approve = async (target: Target) => {
+  /** Approves the newest send in `target.events`; a newer one on the server is refused. */
+  const approve = async (target: Target & Pick<ItemThread, 'events'>) => {
     if (approvals[target.key] === 'busy') return
     setApprovals((was) => ({ ...was, [target.key]: 'busy' }))
     try {
-      await approveInitially(fetcher, target)
+      await approveInitially(fetcher, target, sendCount(target.events))
       setApprovals((was) => ({ ...was, [target.key]: 'idle' }))
-      refresh()
     } catch {
       setApprovals((was) => ({ ...was, [target.key]: 'failed' }))
     }
+    // Also after a refusal: a newer send shows, and the next approval names it.
+    refresh()
   }
 
   return {

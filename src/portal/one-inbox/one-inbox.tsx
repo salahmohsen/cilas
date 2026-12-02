@@ -144,10 +144,10 @@ export function OneInbox({
   const noteModal = useOverlay()
   const assignModal = useOverlay()
   const preview = useOverlay()
-  /** Closing the preview turns draft mode off, so it never lingers in the reader's other tabs. */
-  const previewChange = (open: boolean) => {
-    preview.change(open)
-    if (!open) void exitPreview(fetcher)
+  /** An ended preview turns draft mode off, so it never lingers in the reader's other tabs. */
+  const previewEnded = () => {
+    preview.change(false)
+    void exitPreview(fetcher)
   }
   /** The move a note is asked for, and the copy the reader saw when they asked. */
   const [asked, setAsked] = useState<{ key: string; move: NoteMove; copy: string } | null>(null)
@@ -181,6 +181,15 @@ export function OneInbox({
     order.length === 0 ? undefined : view.rows.find((candidate) => candidate.key === selected)
   const thread = row?.nature === 'thread' ? view.threads[row.key] : undefined
   const at = order.findIndex((candidate) => candidate.key === selected)
+
+  // The assign dialog belongs to one item: another item (a link, history) closes it, so a
+  // queue picked for one item never goes to the next.
+  const threadKey = thread?.key
+  useEffect(() => {
+    if (assignModal.open) assignModal.change(false)
+    // `assignModal` is new on each render: only another item closes the dialog.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadKey])
   const itemShown = mode !== 'single' || state.pane === 'item'
 
   // The bells show no toast for the thread on screen: the thread shows what happened.
@@ -204,10 +213,14 @@ export function OneInbox({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [unseenOnScreen, selected])
 
-  /** The reader picks an item. */
-  const pick = (key: string, seen: boolean) => {
-    select(key, seen)
-    writeAddress(key)
+  /**
+   * The reader picks an item. Only a shown item goes in the address: a phone
+   * list that only moves its highlight must not open the item through the
+   * linked-item effect.
+   */
+  const pick = (key: string, shown: boolean) => {
+    select(key, shown)
+    if (shown) writeAddress(key)
   }
 
   /** Shows an item, in the pane of its own where there is room for one only. */
@@ -714,7 +727,8 @@ export function OneInbox({
           open={preview.open}
           title={thread.title}
           src={thread.links.preview}
-          onOpenChange={previewChange}
+          onOpenChange={preview.change}
+          onEnd={previewEnded}
         />
       )}
       {keys.used && (

@@ -5,6 +5,7 @@ import { relId } from './relation'
 import { REVIEW_EVENT_FIELD } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
 import {
+  isOpenStatus,
   startedLive,
   threadStatusOf,
   threadWriteOf,
@@ -121,6 +122,11 @@ export const storedThreadStatus = async (
  * field. It writes through the database adapter, so no version is made, no
  * review hook runs again and the review endpoint's stale check (the latest
  * version's time) does not move.
+ *
+ * A thread that closes loses its assigned reviewers: they read nothing more
+ * of the document, its later drafts or a later round. The closing event goes
+ * live before this runs, so it still reaches them. The `reviewer` events keep
+ * who reviewed.
  */
 export const syncThreadStatus = async (
   req: PayloadRequest,
@@ -134,6 +140,12 @@ export const syncThreadStatus = async (
     id,
     data: { thread_status: status },
     returning: false,
+    req,
+  })
+  if (isOpenStatus(status)) return
+  await req.payload.db.deleteMany({
+    collection: 'thread-reviewers',
+    where: { [THREAD_FIELD[collection]]: { equals: id } },
     req,
   })
 }
@@ -159,7 +171,10 @@ export const writeDashboardEdit = async (
     at,
   }: { collection: ReviewedCollection; id: number; actor: number; at: string },
 ) => {
-  const [current, previous] = await latestCopies(req, collection, id, 2)
+  // An autosave copy is no baseline: it already holds what this save keeps. Autosave updates
+  // its own copy in place, so between two manual copies there is at most one.
+  const [current, ...older] = await latestCopies(req, collection, id, 3)
+  const previous = older.find((copy) => !copy.autosave)
   if (!current || !previous) return
   const {
     docs: [last],

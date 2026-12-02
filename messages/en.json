@@ -2375,6 +2375,7 @@
         "sendVersion": "Send new version",
         "draftHas": "{n, plural, one {Your draft has {n, number, digits} change since version {version, number, digits}.} other {Your draft has {n, number, digits} changes since version {version, number, digits}.}}",
         "draftNone": "No changes since version {version, number, digits}. Edit it in the dashboard first.",
+        "draftUnavailable": "Could not read the changes in your draft. You can still send it.",
         "ownerNote": "The admins see this conversation. Nothing is final until an admin publishes it.",
         "publishedHint": "Published as {tier}. The conversation stays open. A new version from the owner opens it for review again.",
         "publishedHintNoTier": "Published. The conversation stays open. A new version from the owner opens it for review again.",

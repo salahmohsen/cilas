@@ -42,6 +42,23 @@
   white-space: nowrap;
 }
 
+/* The name and its status: a long name is cut, the status always shows. */
+.nameLine {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.nameLine > bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nameLine > span {
+  flex-shrink: 0;
+  white-space: pre;
+}
+
 .role {
   color: var(--text-muted);
   font-size: 12px;

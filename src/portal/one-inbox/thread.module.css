@@ -91,6 +91,15 @@
   gap: var(--space-1);
 }
 
+/* The thread's scroller, and the New messages button over its end. */
+.scrollFrame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
 .scroll {
   flex: 1;
   min-block-size: 0;
@@ -355,7 +364,8 @@
   color: var(--text-muted);
 }
 
-:global([dir='rtl']) .arrow > svg {
+/* The text's own direction, not the page's: an English title in the Arabic UI still reads old → new. */
+.arrow > svg:dir(rtl) {
   transform: scaleX(-1);
 }
 
@@ -715,7 +725,7 @@
     transform: rotate(90deg);
   }
 
-  :global([dir='rtl']) .covers > .arrow > svg {
+  .covers > .arrow > svg:dir(rtl) {
     transform: none;
   }
 }
@@ -729,11 +739,11 @@
 
 /* Over the end of the thread while the reader is scrolled up and something new came. */
 .toNewest {
-  position: sticky;
+  position: absolute;
   inset-block-end: var(--space-3);
-  display: flex;
+  inset-inline: 0;
+  inline-size: fit-content;
   margin-inline: auto;
-  margin-block-end: var(--space-3);
   box-shadow: var(--shadow-raised);
 
   @media (prefers-reduced-motion: no-preference) {

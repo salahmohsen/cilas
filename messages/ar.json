@@ -2375,6 +2375,7 @@
         "sendVersion": "أرسل نسخة جديدة",
         "draftHas": "{n, plural, zero {لا تغييرات في مسودتك منذ النسخة {version, number, digits}.} one {في مسودتك تغيير واحد منذ النسخة {version, number, digits}.} two {في مسودتك تغييران منذ النسخة {version, number, digits}.} few {في مسودتك {n, number, digits} تغييرات منذ النسخة {version, number, digits}.} many {في مسودتك {n, number, digits} تغييرًا منذ النسخة {version, number, digits}.} other {في مسودتك {n, number, digits} تغيير منذ النسخة {version, number, digits}.}}",
         "draftNone": "لا تغييرات منذ النسخة {version, number, digits}. عدّلها في لوحة التحكم أولًا.",
+        "draftUnavailable": "تعذّرت قراءة التغييرات في مسودتك. يمكنك إرسالها مع ذلك.",
         "ownerNote": "المشرفون يرون هذه المحادثة. لا شيء نهائي حتى ينشره مشرف.",
         "publishedHint": "منشور كـ{tier}. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
         "publishedHintNoTier": "منشور. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",

@@ -16,7 +16,7 @@ import { latestVersionOf } from '../latest-version'
 import { siteOrigin } from '../origin'
 import { NOTIFICATION_CHANNEL, TAB_HEADER, type ThreadWire } from './events'
 import { MAX_PAYLOAD } from './send'
-import { LIVE_TEXT_MAX, threadWireText } from './thread-publish'
+import { LIVE_TEXT_MAX, threadWireTexts } from './thread-publish'
 
 const inbox = resendInbox()
 mockNetwork(inbox.handler, ...localServices)
@@ -215,12 +215,39 @@ describe('live thread events', () => {
         whole: true,
       },
     }
-    const text = threadWireText(wire)
+    const [text, ...more] = threadWireTexts(wire)
+    expect(more).toEqual([])
     expect(Buffer.byteLength(JSON.stringify(wire))).toBeGreaterThan(MAX_PAYLOAD)
-    const sent = JSON.parse(text) as ThreadWire
+    const sent = JSON.parse(text!) as ThreadWire
     expect(sent.event).toBeUndefined()
     expect(sent).toMatchObject({ stream: 'thread', collection: 'articles', document: 4 })
     const small = { ...wire, event: { ...wire.event!, actorName: 'Sam' } }
-    expect(JSON.parse(threadWireText(small))).toEqual(small)
+    expect(threadWireTexts(small).map((one) => JSON.parse(one))).toEqual([small])
+  })
+
+  it('splits a recipient list over the NOTIFY limit, each text keeping the event', () => {
+    const recipients = Array.from({ length: 2000 }, (_, at) => 100000 + at)
+    const wire: ThreadWire = {
+      stream: 'thread',
+      recipients,
+      actor: 1,
+      collection: 'articles',
+      document: 4,
+      event: {
+        id: 9,
+        at: '2026-12-02T10:00:00.000Z',
+        kind: 'message',
+        side: 'admin',
+        actorName: 'Sam',
+        body: 'Hi',
+        whole: true,
+      },
+    }
+    const texts = threadWireTexts(wire)
+    expect(texts.length).toBeGreaterThan(1)
+    for (const text of texts) expect(Buffer.byteLength(text)).toBeLessThanOrEqual(MAX_PAYLOAD)
+    const sent = texts.map((text) => JSON.parse(text) as ThreadWire)
+    expect(sent.flatMap((one) => one.recipients)).toEqual(recipients)
+    for (const one of sent) expect(one.event).toEqual(wire.event)
   })
 })

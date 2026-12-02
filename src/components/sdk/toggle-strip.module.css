@@ -44,7 +44,7 @@
  * Arc's segmented control: labels on a muted track; the pressed one sits on a
  * raised surface. Labels never change weight or size, only colour.
  */
-:where([data-look='segmented']) {
+:where(.strip[data-look='segmented']) {
   display: inline-flex;
   gap: 2px;
   padding: 3px;

@@ -107,6 +107,38 @@ const threadArticle = async (label: string) => {
   return { id, slug }
 }
 
+const threadCourse = async (label: string) => {
+  const id = await trustedWrites(payload, track).create('courses', {
+    title: uniq(label),
+    slug: uniq(label),
+    course_type: 'THEMATIC',
+    tier: 'owner',
+    fellows: [Number(owner.user.person)],
+    review: { status: 'draft' },
+  })
+  track(
+    'sessions',
+    await payload.create({
+      collection: 'sessions',
+      data: {
+        course: id,
+        title: `${label} session`,
+        meetings: [{ date: '2036-10-05', start_time: '10:00', end_time: '12:00' }],
+      },
+      overrideAccess: true,
+    }),
+  )
+  await payload.update({
+    collection: 'courses',
+    id,
+    data: { review: { status: 'submitted' } },
+    user: owner.user,
+    overrideAccess: true,
+    depth: 0,
+  })
+  return id
+}
+
 const post = (path: string, json: unknown, who?: Session) =>
   rest('POST', path, { token: who?.token, json, headers: { Origin: siteOrigin() } })
 
@@ -114,10 +146,7 @@ const candidates = (id: number, q: string, who?: Session) =>
   rest(
     'GET',
     `thread-reviewers/candidates?${new URLSearchParams({ q, collection: 'articles', id: String(id) })}`,
-    {
-      token: who?.token,
-      headers: { Origin: siteOrigin() },
-    },
+    { token: who?.token },
   )
 
 const assign = (id: number, userId: number, who: Session | null = admin) =>
@@ -126,8 +155,8 @@ const assign = (id: number, userId: number, who: Session | null = admin) =>
 const unassign = (id: number, userId: number, who: Session | null = admin) =>
   post('thread-reviewers/unassign', { collection: 'articles', id, userId }, who ?? undefined)
 
-const approve = (id: number, who?: Session) =>
-  post('thread-reviewers/approve', { collection: 'articles', id }, who)
+const approve = (id: number, who?: Session, version = 1) =>
+  post('thread-reviewers/approve', { collection: 'articles', id, version }, who)
 
 const as = (who: Session) => ({ user: who.user, overrideAccess: false, depth: 0 }) as const
 
@@ -300,6 +329,7 @@ describe('an assigned reviewer', () => {
     expect((await approve(id, reviewer)).status).toBe(403)
     await assign(id, reviewer.user.id)
     for (const who of [owner, admin, other]) expect((await approve(id, who)).status).toBe(403)
+    expect((await approve(id, reviewer, 2)).status).toBe(409)
     const approved = await approve(id, reviewer)
     expect(approved.status).toBe(200)
     const { doc } = (await approved.json()) as {
@@ -350,6 +380,82 @@ describe('an assigned reviewer', () => {
       reviewer_move: 'unassigned',
       reviewer: reviewer.user.id,
     })
+  })
+
+  it('loses every read once the thread closes, a later draft and a new round included', async () => {
+    const { id, slug } = await threadArticle('closed')
+    await assign(id, reviewer.user.id)
+    expect((await reach(id, reviewer)).draft).toBe(1)
+    const asOwner = { user: owner.user, overrideAccess: false, depth: 0 } as const
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { review: { status: 'draft' } },
+      ...asOwner,
+    })
+    const rows = await payload.find({
+      collection: 'thread-reviewers',
+      where: { article: { equals: id } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(rows.docs).toEqual([])
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { title: uniq('Private edit') },
+      draft: true,
+      ...asOwner,
+    })
+    expect(await reach(id, reviewer)).toEqual({ events: 0, draft: 0, versions: 0 })
+    expect(await draftAs(slug, reviewer)).toBeUndefined()
+    expect((await previewAs(slug, reviewer)).enabled).toBe(false)
+
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { review: { status: 'submitted' } },
+      ...asOwner,
+    })
+    const note = await post(
+      'thread-events/message',
+      { article: id, body: 'Admins only', visibility: 'internal' },
+      admin,
+    )
+    expect(note.status).toBe(201)
+    expect(await reach(id, reviewer)).toEqual({ events: 0, draft: 0, versions: 0 })
+    expect((await approve(id, reviewer, 2)).status).toBe(403)
+  })
+
+  it('reads the sessions of the assigned draft course only, until unassigned', async () => {
+    const id = await threadCourse('course')
+    const elsewhere = await threadCourse('course-other')
+    const sessionsOf = async (course: number) =>
+      (
+        await payload.find({
+          collection: 'sessions',
+          where: { course: { equals: course } },
+          ...as(reviewer),
+        })
+      ).docs.length
+    expect(await sessionsOf(id)).toBe(0)
+    expect(
+      (
+        await post(
+          'thread-reviewers/assign',
+          { collection: 'courses', id, userId: reviewer.user.id },
+          admin,
+        )
+      ).status,
+    ).toBe(201)
+    expect(await sessionsOf(id)).toBe(1)
+    expect(await sessionsOf(elsewhere)).toBe(0)
+    await post(
+      'thread-reviewers/unassign',
+      { collection: 'courses', id, userId: reviewer.user.id },
+      admin,
+    )
+    expect(await sessionsOf(id)).toBe(0)
   })
 })
 

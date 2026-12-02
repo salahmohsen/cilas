@@ -65,9 +65,9 @@ export const assignReviewer = (fetcher: typeof fetch, target: ReviewerTarget, ac
 export const unassignReviewer = (fetcher: typeof fetch, target: ReviewerTarget, account: number) =>
   post(fetcher, '/api/thread-reviewers/unassign', { ...reviewerBody(target), userId: account })
 
-/** An assigned reviewer's initial approval of the owner's newest send. */
-export const approveInitially = (fetcher: typeof fetch, target: ReviewerTarget) =>
-  post(fetcher, '/api/thread-reviewers/approve', reviewerBody(target))
+/** An assigned reviewer's initial approval of `version`, the newest send they saw. */
+export const approveInitially = (fetcher: typeof fetch, target: ReviewerTarget, version: number) =>
+  post(fetcher, '/api/thread-reviewers/approve', { ...reviewerBody(target), version })
 
 /** An account an admin may assign: at most `CANDIDATES_MAX`, read for one query. */
 export type Candidate = { id: number; name: string; email: string }

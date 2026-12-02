@@ -31,6 +31,8 @@ const id = z.coerce.number().int().positive()
 const documentSchema = z.object({ collection: collectionSchema, id })
 const assignSchema = documentSchema.extend({ userId: id })
 const candidatesSchema = documentSchema.extend({ q: z.string().trim().max(QUERY_MAX) })
+/** `version`: the send the reviewer saw, so a newer send is never approved unseen. */
+const approveSchema = documentSchema.extend({ version: id })
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status })
 
@@ -41,16 +43,15 @@ const documentOf = ({ collection, id }: z.infer<typeof documentSchema>): ThreadD
 })
 
 /**
- * The checks every reviewer write shares: this site's own pages, a body of
- * the schema, a document that exists. The caller's role is checked before,
- * so a stranger learns nothing about ids.
+ * The checks every reviewer request shares: a body of the schema, a document
+ * that exists. The caller's role is checked before, so a stranger learns
+ * nothing about ids.
  */
 const readBody = async <Shape extends z.ZodType<z.infer<typeof documentSchema>>>(
   req: PayloadRequest,
   schema: Shape,
   raw: unknown,
 ): Promise<{ body: z.infer<Shape>; document: ThreadDocument } | Response> => {
-  if (!isOwnOrigin(req)) return refuse(403, 'Wrong origin.')
   const parsed = schema.safeParse(raw)
   if (!parsed.success) return refuse(400, parsed.error.issues[0]?.message ?? 'Bad request.')
   const document = documentOf(parsed.data)
@@ -68,6 +69,16 @@ const readBody = async <Shape extends z.ZodType<z.infer<typeof documentSchema>>>
 
 const jsonOf = (req: PayloadRequest): Promise<unknown> =>
   req.json?.().catch(() => undefined) ?? Promise.resolve(undefined)
+
+/**
+ * A write also comes from this site's own pages. A same-origin GET carries no
+ * `Origin` header, so the search reads with `readBody` alone.
+ */
+const readWrite = <Shape extends z.ZodType<z.infer<typeof documentSchema>>>(
+  req: PayloadRequest,
+  schema: Shape,
+  raw: unknown,
+) => (isOwnOrigin(req) ? readBody(req, schema, raw) : refuse(403, 'Wrong origin.'))
 
 /** Only an admin assigns, unassigns and searches. A signed-out caller gets the same answer. */
 const adminOnly = (req: PayloadRequest): Response | null =>
@@ -203,7 +214,7 @@ export const assignEndpoint: Endpoint = {
   handler: async (req) => {
     const denied = adminOnly(req)
     if (denied) return denied
-    const opened = await readBody(req, assignSchema, await jsonOf(req))
+    const opened = await readWrite(req, assignSchema, await jsonOf(req))
     if (opened instanceof Response) return opened
     const { body, document } = opened
     const account = (await req.payload.findByID({
@@ -216,14 +227,15 @@ export const assignEndpoint: Endpoint = {
     if (!account || !hasSignedIn(account)) return refuse(400, 'Choose an active account.')
     if (isAdminUser(account)) return refuse(400, 'An admin reads every thread already.')
     const person = personOf(account)
-    if (
-      person !== null &&
-      (await ownedDocuments(req.payload, req, person))[document.collection].includes(document.id)
-    ) {
-      return refuse(400, 'An owner reads this thread already.')
-    }
     const result = await inTransaction(req, async () => {
+      // Under the lock, so an owner added meanwhile is never made a reviewer.
       await requireRowLock(req, document.collection, document.id)
+      if (
+        person !== null &&
+        (await ownedDocuments(req.payload, req, person))[document.collection].includes(document.id)
+      ) {
+        return 'owner' as const
+      }
       if (!isOpenStatus(await storedThreadStatus(req, document.collection, document.id))) {
         return 'closed' as const
       }
@@ -258,6 +270,7 @@ export const assignEndpoint: Endpoint = {
       )
       return { row, created: true }
     })
+    if (result === 'owner') return refuse(400, 'An owner reads this thread already.')
     if (result === 'closed') return refuse(409, 'This thread is closed.')
     return Response.json({ doc: result.row }, { status: result.created ? 201 : 200 })
   },
@@ -277,7 +290,7 @@ export const unassignEndpoint: Endpoint = {
   handler: async (req) => {
     const denied = adminOnly(req)
     if (denied) return denied
-    const opened = await readBody(req, assignSchema, await jsonOf(req))
+    const opened = await readWrite(req, assignSchema, await jsonOf(req))
     if (opened instanceof Response) return opened
     const { body, document } = opened
     const removed = await inTransaction(req, async () => {
@@ -297,8 +310,9 @@ export const unassignEndpoint: Endpoint = {
 }
 
 /**
- * `POST /api/thread-reviewers/approve` `{ collection, id }`: an assigned
- * reviewer says the review is done for the newest version the owner sent. It
+ * `POST /api/thread-reviewers/approve` `{ collection, id, version }`: an
+ * assigned reviewer says the review is done for the newest version the owner
+ * sent. A `version` older than the newest send is refused (409). It
  * tells the admins and changes no review state: only an admin publishes or
  * declines. Approving the same version again changes nothing (200).
  */
@@ -312,9 +326,9 @@ export const approveEndpoint: Endpoint = {
     if (parsed.success && (await threadRoleOf(req, parsed.data)) !== 'reviewer') {
       return refuse(403, 'Only an assigned reviewer may do this.')
     }
-    const opened = await readBody(req, documentSchema, raw)
+    const opened = await readWrite(req, approveSchema, raw)
     if (opened instanceof Response) return opened
-    const { document } = opened
+    const { body, document } = opened
     const user = req.user
     const result = await inTransaction(req, async () => {
       await requireRowLock(req, document.collection, document.id)
@@ -331,6 +345,7 @@ export const approveEndpoint: Endpoint = {
         ...read(req),
       })
       const version = sendCount(events)
+      if (body.version !== version) return 'stale' as const
       if (stored.approved_at && stored.approved_version === version) return stored
       const row = await req.payload.update({
         collection: 'thread-reviewers',
@@ -361,6 +376,7 @@ export const approveEndpoint: Endpoint = {
     })
     if (result === 'closed') return refuse(409, 'This thread is closed.')
     if (result === 'refused') return refuse(403, 'Only an assigned reviewer may do this.')
+    if (result === 'stale') return refuse(409, 'A newer version was sent.')
     return Response.json({ doc: result })
   },
 }

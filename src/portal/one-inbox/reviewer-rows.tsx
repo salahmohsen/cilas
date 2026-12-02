@@ -152,7 +152,7 @@ export function ReviewerRows({
                   <div className={styles.row}>
                     <Avatar name={name} size="sm" />
                     <span className={styles.text}>
-                      <span>
+                      <span className={styles.nameLine}>
                         <bdi>{name}</bdi>
                         <span className={styles[state]}>
                           {' · '}

@@ -375,7 +375,7 @@ export const createPayloadSource = ({
   now: Date
 }): InboxSource => ({
   async load() {
-    const req: PayloadRequest = await createLocalReq({ user }, payload)
+    const req: PayloadRequest = await createLocalReq({ user, locale }, payload)
     const read = { depth: 0, pagination: false, locale, req } as const
     const viewerIsAdmin = isAdminUser(user)
     const person = personOf(user)
@@ -641,14 +641,15 @@ export const createPayloadSource = ({
       const copy = copies.get(target.collection)?.get(target.id)
       const main = mains.get(target.collection)?.get(target.id)
       // One document at a time: an owner has few, and a viewer who owns none pays nothing.
+      // A failed read leaves this item without its summary, not the Inbox without its rows.
       const ownerDraft =
         owns && copy && maySendVersion(target.collection, copy, main?._status === 'published')
-          ? await unsentParts(
-              await createLocalReq({ user, locale }, payload),
-              target.collection,
-              target.id,
-              { waiting: copy.state === 'submitted' },
-            )
+          ? await unsentParts(req, target.collection, target.id, {
+              waiting: copy.state === 'submitted',
+            }).catch((error: unknown) => {
+              payload.logger.error({ err: error, msg: `Unsent changes of ${key} not read` })
+              return 'unavailable' as const
+            })
           : null
       const thread: ItemThread = {
         key: reviewKey(target.collection, target.id),
@@ -717,6 +718,7 @@ const reviewerAccounts = async (
   accounts: number[],
   locale: Locale,
 ) => {
+  if (accounts.length === 0) return new Map<number, never>()
   const { docs } = await payload.find({
     collection: 'users',
     where: { id: { in: accounts } },

@@ -83,6 +83,11 @@ export const messageEndpoint: Endpoint = {
     const user = req.user!
     const doc = await inTransaction(req, async () => {
       await requireRowLock(req, document.collection, document.id)
+      // Again under the lock, which an unassign also takes: a reviewer removed meanwhile writes nothing.
+      const now = await threadPartOf(req, document)
+      if (!now || now.role !== role || (body.visibility === 'internal' && !now.internal)) {
+        return 'refused' as const
+      }
       if (!(await storedThreadStatus(req, document.collection, document.id))) return null
       const created = await req.payload.create({
         collection: 'thread-events',
@@ -103,6 +108,7 @@ export const messageEndpoint: Endpoint = {
       await syncThreadStatus(req, document.collection, document.id)
       return created
     })
+    if (doc === 'refused') return refuse(403, 'Not allowed.')
     return doc
       ? Response.json({ doc }, { status: 201 })
       : refuse(409, 'This document has no thread. Send it for review first.')
@@ -139,7 +145,8 @@ export const markEndpoint: Endpoint = {
         ...read,
       })
       if (!event || relId(event[column]) !== document.id) return null
-      if (event.visibility === 'internal' && !internal) return null
+      // No visibility hides the event from owners, as the read rule does.
+      if (event.visibility !== 'public' && !internal) return null
       const {
         docs: [stored],
       } = await req.payload.find({

@@ -144,8 +144,11 @@ export type ItemThread = {
   /** The last event the viewer has read; null when they read none. */
   lastReadEventId: string | null
   decision: DecisionOptions
-  /** What the owner changed and has not sent yet. `null`: the viewer cannot send a version. */
-  ownerDraft: ChangePart[] | null
+  /**
+   * What the owner changed and has not sent yet. `null`: the viewer cannot send a version.
+   * `unavailable`: the changes could not be read; the owner may still send.
+   */
+  ownerDraft: ChangePart[] | 'unavailable' | null
 }
 
 export type Viewer = Actor
