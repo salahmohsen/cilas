@@ -249,6 +249,21 @@ describe('the Payload Inbox source', () => {
   })
 })
 
+describe('the Payload Inbox source: assigned reviewers', () => {
+  it('names each reviewer with their highest role', async () => {
+    track(
+      'thread-reviewers',
+      await payload.create({
+        collection: 'thread-reviewers',
+        data: { user: other.id, article: articleId, assigned_at: new Date().toISOString() },
+        overrideAccess: true,
+      }),
+    )
+    const thread = (await load(admin)).threads[key('articles', articleId)]!
+    expect(thread.reviewers).toMatchObject([{ account: other.id, role: 'member' }])
+  })
+})
+
 describe('the Payload Inbox source: stored change parts', () => {
   it('shows the parts the save stored on a dashboard edit, one find for every event', async () => {
     const id = await trustedWrites(payload, track).create('articles', {

@@ -23,9 +23,6 @@ export type ApprovalState = 'idle' | 'busy' | 'failed'
  * comes live to the other readers.
  */
 export function useReviewerMoves(fetcher: typeof fetch, refresh: () => void) {
-  /** The reviewer whose removal runs now, by account. */
-  const [removing, setRemoving] = useState<number | null>(null)
-  const [removeFailed, setRemoveFailed] = useState<string | null>(null)
   const [approvals, setApprovals] = useState<Record<string, ApprovalState>>({})
 
   const search = useCallback(
@@ -34,23 +31,19 @@ export function useReviewerMoves(fetcher: typeof fetch, refresh: () => void) {
     [fetcher],
   )
 
-  const assign = async (target: Target, account: number) => {
-    await assignReviewer(fetcher, target, account)
-    refresh()
+  /** Assigns the accounts one at a time, and answers those that did not go through. */
+  const assign = async (target: Target, accounts: number[]) => {
+    const refused: number[] = []
+    for (const account of accounts) {
+      await assignReviewer(fetcher, target, account).catch(() => refused.push(account))
+    }
+    if (refused.length < accounts.length) refresh()
+    return refused
   }
 
   const unassign = async (target: Target, account: number) => {
-    if (removing !== null) return
-    setRemoving(account)
-    setRemoveFailed(null)
-    try {
-      await unassignReviewer(fetcher, target, account)
-      refresh()
-    } catch {
-      setRemoveFailed(target.key)
-    } finally {
-      setRemoving(null)
-    }
+    await unassignReviewer(fetcher, target, account)
+    refresh()
   }
 
   const approve = async (target: Target) => {
@@ -66,9 +59,6 @@ export function useReviewerMoves(fetcher: typeof fetch, refresh: () => void) {
   }
 
   return {
-    removing,
-    /** The item whose last removal failed. */
-    removeFailed,
     approvalOf: (key: string): ApprovalState => approvals[key] ?? 'idle',
     search,
     assign,

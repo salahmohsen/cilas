@@ -89,9 +89,14 @@ export type DecisionOptions = {
   initialApproval: { at: string; version: number } | null
 }
 
+/** The highest CILAS role of an account, as a reviewer row names it. */
+export type ReviewerRole = 'admin' | 'fellow' | 'student' | 'member'
+
 /** An assigned reviewer of an item. */
 export type ItemReviewer = {
   name: string
+  /** `null`: the account has no role the Inbox names. */
+  role?: ReviewerRole | null
   /** The account an unassign names: only for a viewer who may unassign. */
   account: number | null
   assignedAt: string

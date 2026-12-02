@@ -188,12 +188,14 @@ describe('the Details button', () => {
     const narrow = box(column('Open item')).width
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'false'))
-    expect(details()).not.toBeVisible()
+    await waitFor(() => expect(details()).not.toBeVisible())
+    await waitFor(() => expect(box(details()).width).toBe(0))
+    expect(details()).toHaveAttribute('inert')
     expect(box(column('Open item')).width).toBeGreaterThan(narrow)
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'true'))
-    expect(details()).toBeVisible()
-    expect(box(column('Open item')).width).toBeCloseTo(narrow, 0)
+    await waitFor(() => expect(details()).toBeVisible())
+    await waitFor(() => expect(box(column('Open item')).width).toBeCloseTo(narrow, 0))
   })
 
   it('at 1440 the I key does the same', async () => {

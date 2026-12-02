@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, PanelRight } fr
 import { useTranslations } from 'next-intl'
 import type { ReactNode, Ref } from 'react'
 
+import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ButtonGroup } from '@/components/arc/button-group/button-group'
@@ -9,7 +10,7 @@ import { openNewTab } from '@/lib/open-new-tab'
 
 import type { RowType } from './thread-model'
 import { TypeIcon } from './type-icon'
-import type { ItemStatus } from './types'
+import type { ItemStatus, ItemThread } from './types'
 import styles from './thread.module.css'
 
 /** The type of the open item: its glyph and its word. */
@@ -20,6 +21,25 @@ export function TypeLabel({ type }: { type: RowType }): React.JSX.Element {
       <TypeIcon type={type} size={14} />
       {t(type)}
     </span>
+  )
+}
+
+/** The faces of the owners and the assigned reviewers, once the item has a reviewer. */
+export function ThreadPeople({ thread }: { thread: ItemThread }): React.JSX.Element | null {
+  const t = useTranslations('Portal.oneInbox.item')
+  const { owners, reviewers } = thread
+  if (reviewers.length === 0) return null
+  const members = [
+    ...owners.map(({ name }, index) => ({ id: `owner:${index}:${name}`, name })),
+    ...reviewers.map(({ name, assignedAt }) => ({ id: `reviewer:${assignedAt}:${name}`, name })),
+  ]
+  return (
+    <AvatarGroup
+      members={members}
+      size="sm"
+      max={5}
+      label={t('people', { count: members.length })}
+    />
   )
 }
 

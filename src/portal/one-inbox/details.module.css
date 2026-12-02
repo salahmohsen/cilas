@@ -137,31 +137,59 @@
   --timeline-surface: transparent;
 }
 
-.reviewers {
+.countedHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.assign,
+.assigned {
   display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.assign > button {
+  justify-content: center;
+}
+
+.assigned {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--border);
+}
+
+.picker {
+  min-inline-size: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-xs);
 }
 
-.reviewer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.chips > li {
   min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
-.reviewerName {
-  display: grid;
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.reviewerName > small {
-  color: var(--text-secondary);
+.chipName {
+  display: inline-block;
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
 /* The preview fills the screen less a margin; on a phone, all of it. The role outranks Arc's width. */

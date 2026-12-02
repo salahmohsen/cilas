@@ -15,7 +15,7 @@ import type { OwnerMoveInput } from '@/portal/document/owner-actions'
 
 import { InboxList } from './inbox-list'
 import { useRowTitle, useSearchText } from './inbox-row'
-import { ItemHeader, TypeLabel } from './item-header'
+import { ItemHeader, ThreadPeople, TypeLabel } from './item-header'
 import { InboxHeader } from './inbox-header'
 import { ListHeader } from './list-header'
 import { StatusChip } from './status-chip'
@@ -133,10 +133,11 @@ export function OneInbox({
   const { mode, measured } = useLayoutMode(layout)
   const list = useRef<TriageListHandle>(null)
   const statusButton = useRef<HTMLButtonElement>(null)
+  const column = useRef<HTMLElement>(null)
   const beforeKeys = useRef<HTMLElement | null>(null)
   const focus = useFocusAfter()
   const detailsOverlay = useOverlay()
-  const [columnShown, toggleColumn] = useDetailsColumn()
+  const [columnShown, toggleColumn, columnToggled] = useDetailsColumn()
   const columnId = useId()
   const columnVisible = mode === 'docked' && columnShown
   const keys = useOverlay()
@@ -260,13 +261,24 @@ export function OneInbox({
     dispatch({ type: 'expand', eventId, open: true })
     focusInPage(() => {
       const target = document.getElementById(eventElementId(eventId))
-      target?.scrollIntoView({ block: 'center' })
+      target?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+        inline: 'nearest',
+      })
       target?.focus({ preventScroll: true })
     })
   }
 
   /** The Details button and the I key: the column where it has room, else the overlay. */
-  const pressDetails = () => (mode === 'docked' ? toggleColumn() : detailsOverlay.show())
+  const pressDetails = () => {
+    if (mode !== 'docked') return detailsOverlay.show()
+    // The column goes inert as it closes: focus inside it moves to its button first.
+    if (columnShown && column.current?.contains(document.activeElement)) {
+      statusButton.current?.focus()
+    }
+    toggleColumn()
+  }
 
   const startDecision = (item: ItemThread, move: AdminMove) => {
     const key = choiceKey(item)
@@ -457,11 +469,9 @@ export function OneInbox({
       reviewers={
         <ReviewerList
           thread={item}
-          busy={reviewerMoves.removing}
-          failed={reviewerMoves.removeFailed === item.key}
           onAssign={assignModal.show}
           onAssignIntent={AssignReviewerModal.preload}
-          onUnassign={(account) => void reviewerMoves.unassign(item, account)}
+          onUnassign={(account) => reviewerMoves.unassign(item, account)}
         />
       }
       onJump={jump}
@@ -540,6 +550,7 @@ export function OneInbox({
           </span>
           <StatusChip status={row.status} />
           {thread.space && thread.space.name !== thread.title && <bdi>{thread.space.name}</bdi>}
+          <ThreadPeople thread={thread} />
         </ItemHeader>
         <ReviewThread
           key={thread.key}
@@ -584,7 +595,6 @@ export function OneInbox({
         className={styles.layout}
         data-pane={state.pane}
         data-empty={allDone || undefined}
-        data-details={mode === 'docked' && !columnShown ? 'hidden' : undefined}
         onKeyDownCapture={onKeys}
         onFocus={KeysDialog.preload}
       >
@@ -634,19 +644,25 @@ export function OneInbox({
         )}
         {!allDone && thread && mode === 'docked' && (
           <aside
+            ref={column}
             id={columnId}
             className={styles.detailsColumn}
             aria-label={t('details.title')}
-            hidden={!columnShown}
+            aria-hidden={columnShown ? undefined : true}
+            inert={!columnShown}
+            data-collapsed={columnShown ? undefined : ''}
+            data-animate={columnToggled ? '' : undefined}
           >
-            <ScrollArea
-              className={styles.fill}
-              fade={0}
-              viewportTabIndex={-1}
-              scrollLabel={t('details.title')}
-            >
-              {detailsOf(thread)}
-            </ScrollArea>
+            <div className={styles.detailsInner}>
+              <ScrollArea
+                className={styles.fill}
+                fade={0}
+                viewportTabIndex={-1}
+                scrollLabel={t('details.title')}
+              >
+                {detailsOf(thread)}
+              </ScrollArea>
+            </div>
           </aside>
         )}
       </div>
@@ -677,10 +693,11 @@ export function OneInbox({
       {assignModal.used && thread && (
         <AssignReviewerModal
           open={assignModal.open}
-          title={thread.title}
-          target={thread}
+          key={thread.key}
+          thread={thread}
           search={reviewerMoves.search}
-          onAssign={(account) => reviewerMoves.assign(thread, account)}
+          onAssign={(accounts) => reviewerMoves.assign(thread, accounts)}
+          onUnassign={(account) => reviewerMoves.unassign(thread, account)}
           onOpenChange={assignModal.change}
         />
       )}

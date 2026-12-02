@@ -13,7 +13,7 @@ import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { isNotificationKind } from '@/lib/notification-kinds'
 import { noteText } from '@/lib/notifications-client'
 import { previewUrl } from '@/lib/preview-url'
-import { relId, relIds } from '@/lib/relation'
+import { relation, relId, relIds } from '@/lib/relation'
 import type { ReviewRequest, ReviewState } from '@/lib/review'
 import { personNames } from '@/lib/review-history'
 import { REVIEWED, reviewKey } from '@/lib/reviewed-collections'
@@ -26,9 +26,10 @@ import {
   type ThreadKind,
 } from '@/lib/thread-state'
 import { titleOf } from '@/lib/title-of'
-import type { User } from '@/payload-types'
+import type { Person, User } from '@/payload-types'
 import { latestRows } from '@/portal/needs/latest'
 
+import { reviewerRoleOf } from './reviewer-role'
 import { threadRow } from './thread-model'
 import type {
   Actor,
@@ -526,7 +527,7 @@ export const createPayloadSource = ({
           })
           .then(({ docs }) => docs as unknown as ReviewerRow[]),
       ])
-    const reviewerNames = await personNames(
+    const reviewerPeople = await reviewerAccounts(
       payload,
       req,
       [...new Set(reviewerRows.flatMap((row) => relIds(row.user)))],
@@ -615,8 +616,10 @@ export const createPayloadSource = ({
       const rowsOfThread = reviewersOf.get(key) ?? []
       const reviewers: ItemReviewer[] = rowsOfThread.map((row) => {
         const account = relIds(row.user)[0]!
+        const person = reviewerPeople.get(account)
         return {
-          name: reviewerNames.get(account) ?? OWNER_NAME_FALLBACK,
+          name: person?.name ?? OWNER_NAME_FALLBACK,
+          role: person?.role ?? null,
           account: viewerIsAdmin ? account : null,
           assignedAt: row.assigned_at,
           approvedAt: row.approved_at ?? null,
@@ -693,6 +696,32 @@ const selectOf = (collection: ReviewedCollection) => {
     ...(collection === 'articles' ? { requested_tier: true } : {}),
     _status: true,
   } as const
+}
+
+/** The name, in `locale`, and the highest role of each reviewer account, in one find. */
+const reviewerAccounts = async (
+  payload: Payload,
+  req: PayloadRequest,
+  accounts: number[],
+  locale: Locale,
+) => {
+  const { docs } = await payload.find({
+    collection: 'users',
+    where: { id: { in: accounts } },
+    depth: 1,
+    select: { person: true, roles: true },
+    populate: { people: { name: true } },
+    locale,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  return new Map(
+    docs.map((account) => [
+      account.id,
+      { name: relation<Person>(account.person)?.name ?? null, role: reviewerRoleOf(account) },
+    ]),
+  )
 }
 
 /** The names of people, in `locale`, in one find. */

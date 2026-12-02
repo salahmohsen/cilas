@@ -1,92 +1,60 @@
-import { UserPlus, X } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 
-import { Avatar } from '@/components/arc/avatar/avatar'
-import { Badge } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
 
-import { approvesNewest } from './thread-model'
-import type { ItemReviewer, ItemThread } from './types'
+import { ReviewerRows } from './reviewer-rows'
+import type { ItemThread } from './types'
 import styles from './details.module.css'
 
-/** Where a reviewer is: waiting, approved the newest send, or approved an older one. */
-const stateOf = (reviewer: ItemReviewer, thread: ItemThread) =>
-  reviewer.approvedVersion === null
-    ? ({ key: 'waiting', tone: 'neutral' } as const)
-    : approvesNewest({ version: reviewer.approvedVersion }, thread.events)
-      ? ({ key: 'approved', tone: 'success' } as const)
-      : ({ key: 'approvedOlder', tone: 'warning' } as const)
+/** The heading row of the assigned reviewers: the word, then how many. */
+export function ReviewersHeading({ id, count }: { id: string; count: number }): React.JSX.Element {
+  const t = useTranslations('Portal.oneInbox.reviewers')
+  return (
+    <h3 className={`${styles.heading} ${styles.countedHeading}`} id={id}>
+      <span>{t('heading')}</span> <span className={styles.count}>{t('count', { count })}</span>
+    </h3>
+  )
+}
 
 /**
- * The assigned reviewers of an item in Details, each with where their review
- * stands. A viewer who may assign (`canAssignReviewers`) adds and removes them.
+ * The assigned reviewers of an item in Details. A viewer who may assign
+ * (`canAssignReviewers`) adds and removes them.
  */
 export function ReviewerList({
   thread,
-  busy,
-  failed,
   onAssign,
   onAssignIntent,
   onUnassign,
 }: {
   thread: ItemThread
-  /** The account whose removal runs now. */
-  busy: number | null
-  /** The last removal did not go through. */
-  failed: boolean
   onAssign: () => void
   onAssignIntent: () => void
-  onUnassign: (account: number) => void
+  onUnassign: (account: number) => Promise<void>
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.oneInbox.reviewers')
   const headingId = useId()
+  const assignButton = useRef<HTMLButtonElement>(null)
+  const focusAssign = useCallback(() => assignButton.current?.focus(), [])
+  const [said, setSaid] = useState('')
   const { reviewers, decision } = thread
   if (reviewers.length === 0 && !decision.canAssignReviewers) return null
   return (
     <section className={styles.section} aria-labelledby={headingId}>
-      <h3 className={styles.heading} id={headingId}>
-        {t('heading')}
-      </h3>
-      {reviewers.length > 0 ? (
-        <ul className={styles.reviewers}>
-          {reviewers.map((reviewer) => {
-            const { key, tone } = stateOf(reviewer, thread)
-            return (
-              <li key={`${reviewer.name}:${reviewer.assignedAt}`} className={styles.reviewer}>
-                <Avatar name={reviewer.name} size="sm" />
-                <span className={styles.reviewerName}>
-                  <bdi>{reviewer.name}</bdi>
-                </span>
-                <Badge tone={tone} size="sm">
-                  {t(key, { version: reviewer.approvedVersion ?? 0 })}
-                </Badge>
-                {decision.canAssignReviewers && reviewer.account !== null && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t('unassign', { name: reviewer.name })}
-                    loading={busy === reviewer.account}
-                    onClick={() => reviewer.account !== null && onUnassign(reviewer.account)}
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className={styles.line}>{t('none')}</p>
-      )}
-      {failed && (
-        <p className={`${styles.line} ${styles.error}`} role="alert">
-          {t('unassignFailed')}
-        </p>
-      )}
+      <ReviewersHeading id={headingId} count={reviewers.length} />
+      <ReviewerRows
+        thread={thread}
+        onUnassign={onUnassign}
+        onRemoved={(name) => setSaid(t('removed', { name }))}
+        onEmptyFocus={focusAssign}
+      />
+      <p className="sr-only" role="status" aria-live="polite">
+        {said}
+      </p>
       {decision.canAssignReviewers && (
         <Button
+          ref={assignButton}
           type="button"
           variant="secondary"
           size="sm"

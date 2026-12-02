@@ -2316,7 +2316,8 @@
         "openDashboard": "Open in dashboard",
         "statusButton": "{status}, open details",
         "hideDetails": "Hide details",
-        "showDetails": "Show details"
+        "showDetails": "Show details",
+        "people": "{count, plural, =1 {1 person in this thread} other {# people in this thread}}"
       },
       "details": {
         "title": "Details",
@@ -2442,12 +2443,12 @@
       },
       "reviewerTag": "Reviewer",
       "reviewers": {
-        "heading": "Assigned reviewers",
+        "heading": "Reviewers",
         "none": "No reviewers yet.",
         "assign": "Assign reviewer",
         "unassign": "Remove {name} as reviewer",
         "waiting": "Waiting",
-        "approved": "Initially approved",
+        "approved": "Approved",
         "approvedOlder": "Approved v{version, number, digits}",
         "assignTitle": "Assign a reviewer",
         "assignDescription": "The reviewer reads the draft of “{title}” and writes in its thread. Only an admin decides.",
@@ -2458,9 +2459,31 @@
         "searching": "Searching…",
         "searchFailed": "The search did not work. Try again.",
         "noMatch": "No account matches.",
-        "assigning": "Assigning…",
-        "assignFailed": "The reviewer was not assigned. Try again.",
-        "unassignFailed": "The reviewer was not removed. Try again."
+        "assignFailed": "Some reviewers were not assigned. Try again.",
+        "unassignFailed": "The reviewer was not removed. Try again.",
+        "count": "{count, number, digits}",
+        "roles": {
+          "admin": "Admin",
+          "fellow": "Fellow",
+          "member": "Member",
+          "student": "Student"
+        },
+        "confirm": {
+          "title": "Remove {name}?",
+          "question": "Remove <bdi>{name}</bdi>?",
+          "consequence": "They lose access to this thread right away",
+          "cancel": "Cancel",
+          "remove": "Remove"
+        },
+        "removed": "Removed {name} as reviewer",
+        "added": "Added {name} as reviewer",
+        "queued": "Reviewers to assign",
+        "dequeue": "Remove {name}",
+        "dequeued": "Removed {name} from selection",
+        "submit": "{count, plural, =0 {Assign} =1 {Assign 1 reviewer} other {Assign # reviewers}}",
+        "filter": "Filter reviewers",
+        "filterClear": "Clear filter",
+        "applied": "Changes apply right away"
       },
       "initial": {
         "approve": "Initial approve",

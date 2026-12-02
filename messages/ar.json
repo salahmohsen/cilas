@@ -2316,7 +2316,8 @@
         "openDashboard": "افتح في لوحة التحكم",
         "statusButton": "{status}، افتح التفاصيل",
         "hideDetails": "أخفِ التفاصيل",
-        "showDetails": "اعرض التفاصيل"
+        "showDetails": "اعرض التفاصيل",
+        "people": "{count, plural, one {شخص واحد في هذه المحادثة} two {شخصان في هذه المحادثة} few {# أشخاص في هذه المحادثة} many {# شخصًا في هذه المحادثة} other {# شخص في هذه المحادثة}}"
       },
       "details": {
         "title": "التفاصيل",
@@ -2442,12 +2443,12 @@
       },
       "reviewerTag": "مراجِع",
       "reviewers": {
-        "heading": "المراجعون المكلَّفون",
+        "heading": "المراجعون",
         "none": "لا مراجعين بعد.",
         "assign": "تكليف مراجِع",
         "unassign": "إزالة {name} من المراجعين",
         "waiting": "في الانتظار",
-        "approved": "موافقة أولية",
+        "approved": "وافق",
         "approvedOlder": "وافق على النسخة {version, number, digits}",
         "assignTitle": "تكليف مراجِع",
         "assignDescription": "يقرأ المراجِع مسودة «{title}» ويكتب في محادثتها. القرار للمشرف وحده.",
@@ -2458,9 +2459,31 @@
         "searching": "جارٍ البحث…",
         "searchFailed": "لم ينجح البحث. حاول مرة أخرى.",
         "noMatch": "لا حساب يطابق.",
-        "assigning": "جارٍ التكليف…",
-        "assignFailed": "لم يُكلَّف المراجِع. حاول مرة أخرى.",
-        "unassignFailed": "لم تتم إزالة المراجِع. حاول مرة أخرى."
+        "assignFailed": "لم يُكلَّف بعض المراجعين. حاول مرة أخرى.",
+        "unassignFailed": "لم تتم إزالة المراجِع. حاول مرة أخرى.",
+        "count": "{count, number, digits}",
+        "roles": {
+          "admin": "مشرف",
+          "fellow": "زميل",
+          "member": "عضو",
+          "student": "طالب"
+        },
+        "confirm": {
+          "title": "إزالة {name}؟",
+          "question": "إزالة <bdi>{name}</bdi>؟",
+          "consequence": "يفقد الوصول إلى هذه المحادثة فورًا",
+          "cancel": "إلغاء",
+          "remove": "إزالة"
+        },
+        "removed": "تمت إزالة {name} من المراجعين",
+        "added": "تم تكليف {name} بالمراجعة",
+        "queued": "مراجعون للتكليف",
+        "dequeue": "إزالة {name}",
+        "dequeued": "تمت إزالة {name} من الاختيار",
+        "submit": "{count, plural, =0 {تكليف} one {تكليف مراجِع واحد} two {تكليف مراجِعَين} few {تكليف # مراجعين} many {تكليف # مراجِعًا} other {تكليف # مراجِع}}",
+        "filter": "تصفية المراجعين",
+        "filterClear": "مسح التصفية",
+        "applied": "تسري التغييرات فورًا"
       },
       "initial": {
         "approve": "موافقة أولية",

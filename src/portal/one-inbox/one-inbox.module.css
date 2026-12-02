@@ -134,20 +134,47 @@
     --one-inbox-layout: docked;
     --one-inbox-dashboard-label: inline;
 
-    grid-template-columns: clamp(340px, 28%, 360px) minmax(0, 1fr) clamp(250px, 22%, 320px);
-  }
+    /* The Details column sizes its own track, which is how it can close smoothly. */
+    --details-w: clamp(250px, 22cqi, 320px);
 
-  .layout[data-details='hidden'] {
-    grid-template-columns: clamp(340px, 28%, 360px) minmax(0, 1fr);
+    grid-template-columns: clamp(340px, 28%, 360px) minmax(0, 1fr) auto;
   }
 
   .detailsColumn {
-    display: block;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: var(--details-w);
+    block-size: 100%;
+    overflow: hidden;
     border-inline-start: 1px solid var(--border);
   }
 
-  .detailsColumn[hidden] {
-    display: none;
+  .detailsColumn[data-collapsed] {
+    inline-size: 0;
+    border-inline-start-width: 0;
+    opacity: 0;
+  }
+
+  .detailsColumn[data-animate] {
+    transition:
+      inline-size var(--duration-standard) var(--ease-standard),
+      border-inline-start-width var(--duration-standard) var(--ease-standard),
+      opacity var(--duration-standard) var(--ease-standard);
+  }
+
+  /* A fixed width, so nothing in Details wraps again while the column closes over it. */
+  .detailsInner {
+    flex: 0 0 auto;
+    inline-size: calc(var(--details-w) - 1px);
+    min-inline-size: 0;
+    block-size: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detailsColumn[data-animate] {
+      transition: none;
+    }
   }
 
   /* An item with no thread has no Details. */

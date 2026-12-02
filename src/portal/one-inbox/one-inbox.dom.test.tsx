@@ -8,7 +8,7 @@ import type { LiveThreadEvent } from '@/lib/realtime/events'
 
 // WARNING: keep this import: it builds the note dialog's chunk before a test waits for the dialog.
 import './note-modal'
-import { renderInbox, stream, type Write } from './one-inbox.test-utils'
+import { renderInbox, reviewer, stream, withReviewers, type Write } from './one-inbox.test-utils'
 import type { InboxData, StatusEvent } from './types'
 
 beforeEach(() => {
@@ -1045,12 +1045,16 @@ describe('the Details button where the column has room', () => {
     expect(toggle()).toHaveAttribute('aria-controls', column().id)
     expect(toggle()).not.toHaveAttribute('aria-haspopup')
     await press('Hide details')
-    expect(column()).not.toBeVisible()
+    expect(column()).toHaveAttribute('inert')
+    expect(column()).toHaveAttribute('aria-hidden', 'true')
+    expect(column().firstElementChild).toHaveTextContent('Versions and edits')
+    expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
     expect(toggle()).toHaveAccessibleName('Show details')
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
     expect(window.localStorage.getItem('portal.inbox.details-column')).toBe('hidden')
     await press('Show details')
-    expect(column()).toBeVisible()
+    expect(column()).not.toHaveAttribute('inert')
+    expect(column()).not.toHaveAttribute('aria-hidden')
     expect(toggle()).toHaveAttribute('aria-expanded', 'true')
   })
 
@@ -1059,13 +1063,76 @@ describe('the Details button where the column has room', () => {
     const first = await renderInbox()
     await openRow('Walking through History')
     await key('i')
-    expect(column()).not.toBeVisible()
+    expect(column()).toHaveAttribute('inert')
     first.unmount()
     await renderInbox()
     await settle()
-    expect(column()).not.toBeVisible()
+    expect(column()).toHaveAttribute('inert')
     await key('i', heading())
-    expect(column()).toBeVisible()
+    expect(column()).not.toHaveAttribute('inert')
+  })
+
+  it('moves focus to its button when it closes over the focus', async () => {
+    window.localStorage.removeItem('portal.inbox.details-column')
+    await renderInbox()
+    await openRow('Walking through History')
+    const entry = within(column()).getByRole('button', { name: /sent version 2/ })
+    entry.focus()
+    await key('i', entry)
+    expect(column()).toHaveAttribute('inert')
+    expect(document.activeElement).toBe(toggle())
+  })
+})
+
+describe('a press on the timeline', () => {
+  const jumpWith = async (reducedMotion: boolean) => {
+    await renderInbox({ reducedMotion })
+    await openRow('Walking through History')
+    const calls: unknown[] = []
+    for (const entry of events()) {
+      entry.querySelectorAll<HTMLElement>('[tabindex]').forEach((node) => {
+        node.scrollIntoView = (options) => calls.push(options)
+      })
+      entry.scrollIntoView = (options) => calls.push(options)
+    }
+    Object.defineProperty(thread().closest('[tabindex="-1"]')!, 'scrollTop', {
+      configurable: true,
+      get: () => 0,
+      set: (top: number) => calls.push({ top }),
+    })
+    const timeline = screen.getByRole('region', { name: 'Versions and edits' })
+    fireEvent.click(within(timeline).getByRole('button', { name: /sent version 2/ }))
+    await settle(1000)
+    return calls
+  }
+
+  it('scrolls smoothly to the event, and nothing takes the thread back to its end', async () => {
+    expect(await jumpWith(false)).toEqual([
+      { behavior: 'smooth', block: 'center', inline: 'nearest' },
+    ])
+  })
+
+  it('jumps at once for a reader who asks for no motion', async () => {
+    expect(await jumpWith(true)).toEqual([{ behavior: 'auto', block: 'center', inline: 'nearest' }])
+  })
+})
+
+describe('the people of a thread', () => {
+  it('shows the owners and the reviewers under the title, once there is a reviewer', async () => {
+    const view = await renderInbox()
+    await openRow('Walking through History')
+    expect(screen.queryByRole('group', { name: /in this thread/ })).toBeNull()
+    view.reload(
+      withReviewers(view.data, 'Walking through History', [
+        reviewer('Mona Fathy', 41),
+        reviewer('Omar Said', 42),
+      ]),
+    )
+    await settle()
+    const people = screen.getByRole('group', { name: '3 people in this thread' })
+    expect(within(people).getByRole('img', { name: 'Raju Hittalamani' })).toBeInTheDocument()
+    expect(within(people).getByRole('img', { name: 'Mona Fathy' })).toBeInTheDocument()
+    expect(within(people).getByRole('img', { name: 'Omar Said' })).toBeInTheDocument()
   })
 })
 

@@ -12,7 +12,7 @@ import { createBrowserRouter } from '../../../testing/browser-navigation.test-ut
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { createFixtureSource, type FixtureScenario } from './fixture-source'
 import { OneInbox } from './one-inbox'
-import type { InboxData, Side } from './types'
+import type { InboxData, ItemReviewer, Side } from './types'
 
 // jsdom has no layout and no IntersectionObserver, which the Arc timeline uses: nothing comes
 // into view. A browser keeps its own.
@@ -36,11 +36,15 @@ globalThis.ResizeObserver ??= class implements ResizeObserver {
   disconnect() {}
 }
 
-// jsdom has no media queries, which the note dialog asks to become a sheet. `phone` answers.
+// jsdom has no media queries, which the note dialog asks to become a sheet. `phone` answers,
+// and `reducedMotion` answers for a reader who asks for none.
 let phoneScreen = false
+let stillMotion = false
 globalThis.matchMedia ??= (query: string) =>
   Object.assign(new EventTarget(), {
-    matches: phoneScreen && query.includes('max-width'),
+    matches:
+      (phoneScreen && query.includes('max-width')) ||
+      (stillMotion && query.includes('prefers-reduced-motion')),
     media: query,
     onchange: null,
     addListener: () => {},
@@ -113,6 +117,7 @@ export const renderInbox = async ({
   act = async () => ({ ok: true }),
   item,
   phone = false,
+  reducedMotion = false,
 }: {
   locale?: Locale
   side?: Side
@@ -131,8 +136,10 @@ export const renderInbox = async ({
   item?: string
   /** A phone-sized screen, for what asks the screen and not the room of the Inbox. */
   phone?: boolean
+  reducedMotion?: boolean
 } = {}) => {
   phoneScreen = phone
+  stillMotion = reducedMotion
   // The Inbox writes the open item in the address: each test starts from the plain one.
   window.history.replaceState(null, '', item ? `?item=${item}` : window.location.pathname)
   const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()
@@ -175,3 +182,27 @@ export const renderInbox = async ({
     },
   }
 }
+
+/** The same data with these reviewers on the item titled `title`. */
+export const withReviewers = (data: InboxData, title: string, reviewers: ItemReviewer[]) => {
+  const thread = Object.values(data.threads).find((item) => item.title.includes(title))!
+  return {
+    ...data,
+    threads: { ...data.threads, [thread.key]: { ...thread, reviewers } },
+  } satisfies InboxData
+}
+
+export const reviewer = (
+  name: string,
+  account: number | null,
+  approvedVersion: number | null = null,
+  role: ItemReviewer['role'] = 'fellow',
+) =>
+  ({
+    name,
+    role,
+    account,
+    assignedAt: '2036-03-01T10:00:00.000Z',
+    approvedAt: approvedVersion === null ? null : '2036-03-02T10:00:00.000Z',
+    approvedVersion,
+  }) satisfies ItemReviewer
