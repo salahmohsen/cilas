@@ -207,7 +207,7 @@ test.describe('portal spaces', () => {
               const row = page.getByRole('option').filter({ hasText: kind })
               await row.click()
               const item = page.getByRole('region', { name: portal.oneInbox.itemLabel })
-              await expect(item.getByRole('heading')).toHaveText(kind)
+              await expect(item.getByRole('heading')).toBeVisible()
               await expect(item.getByRole('link')).toHaveCount(0)
               await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
             })

@@ -503,7 +503,11 @@ test.describe('portal Inbox: review', () => {
               locale === 'ar' ? 'rtl' : 'ltr',
             )
             const row = rowOf(page, doc)
-            await row.focus()
+            // WARNING: J and K step from the selected row, not the focused one. Open the item, then go back.
+            await row.click()
+            await expect(page.locator('[data-inbox-focus="title"]')).toBeFocused()
+            await page.keyboard.press('Escape')
+            await expect(row).toBeFocused()
             const focused = () =>
               page.evaluate(() => document.activeElement?.getAttribute('data-value') ?? '')
             await page.keyboard.press('j')
