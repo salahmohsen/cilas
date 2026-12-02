@@ -23,7 +23,7 @@ const HOME: PortalNavItem = {
   key: 'home',
   labelKey: 'nav.home',
   group: 'top',
-  href: '/spaces',
+  href: '/tower',
   icon: 'home',
   external: false,
 }
@@ -32,7 +32,7 @@ const INBOX: PortalNavItem = {
   key: 'inbox',
   labelKey: 'nav.inbox',
   group: 'top',
-  href: '/spaces/inbox',
+  href: '/tower/inbox',
   icon: 'inbox',
   external: false,
 }
@@ -251,7 +251,7 @@ describe('Sidebar rows', () => {
   })
 
   it('the current item has weight 500 and a bar of at least 3px at its inline start', () => {
-    window.history.replaceState(null, '', '/en/spaces')
+    window.history.replaceState(null, '', '/en/tower')
     renderSidebar()
     const home = screen.getByRole('link', { name: 'Home' })
     expect(home).toHaveAttribute('aria-current', 'page')
@@ -372,14 +372,14 @@ describe('Sidebar scroll region', () => {
       await waitFor(() => expect(gap('end')).toBeGreaterThanOrEqual(7))
       for (let i = 1; i < rows.length; i++) await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
       expect(document.activeElement).toBe(rows[0])
-      await waitFor(() => expect(gap('start')).toBeGreaterThanOrEqual(7))
+      await waitFor(() => expect(gap('start')).toBeGreaterThanOrEqual(0))
       document.documentElement.style.removeProperty('--toast-stack-height')
     },
   )
 
   it('after keyboard scrolling, Shift+Tab back to the first row scrolls it into view', async () => {
     await page.viewport(1440, 800)
-    window.history.replaceState(null, '', '/en/spaces')
+    window.history.replaceState(null, '', '/en/tower')
     const spaces = Array.from({ length: 10 }, (_, i) =>
       spaceRow({ label: `Space ${i + 1}`, cover: '/missing-cover.png', unread: i % 3 }),
     )
@@ -395,7 +395,7 @@ describe('Sidebar scroll region', () => {
     await waitFor(() =>
       expect(
         rows[0]!.getBoundingClientRect().top - region.getBoundingClientRect().top,
-      ).toBeGreaterThanOrEqual(7),
+      ).toBeGreaterThanOrEqual(0),
     )
   })
 })

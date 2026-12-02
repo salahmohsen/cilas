@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { sessionHref } from './session-link'
 
-const rooms = { courses: [{ space: { course: 7 }, href: '/en/spaces/course/studio' }] }
+const rooms = { courses: [{ space: { course: 7 }, href: '/en/tower/course/studio' }] }
 const room = (value: unknown) => value as Parameters<typeof sessionHref>[1]
 
 describe('sessionHref', () => {
   it('opens the room when the reader has one', () => {
     expect(sessionHref({ courseId: 7, href: '/study/studio' }, room(rooms), 'en')).toBe(
-      '/en/spaces/course/studio',
+      '/en/tower/course/studio',
     )
   })
 

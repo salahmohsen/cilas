@@ -8,7 +8,7 @@ const renderSearch = (props: { q?: string | null; show?: 'needsYou' | null } = {
     <ListSearch
       q={props.q ?? null}
       show={props.show ?? null}
-      action="/en/spaces/articles"
+      action="/en/tower/articles"
       label="Search"
       clearLabel="Clear search"
     />,
@@ -21,7 +21,7 @@ describe('ListSearch', () => {
     renderSearch({ q: 'notes' })
     const form = screen.getByRole('search')
     expect(form.getAttribute('method')).toBe('get')
-    expect(form.getAttribute('action')).toBe('/en/spaces/articles')
+    expect(form.getAttribute('action')).toBe('/en/tower/articles')
     const inputs = form.querySelectorAll('input[name="q"]')
     expect(inputs).toHaveLength(1)
     expect((inputs[0] as HTMLInputElement).value).toBe('notes')

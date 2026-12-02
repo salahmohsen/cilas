@@ -134,6 +134,7 @@
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vitejs/plugin-react": "4.5.2",
     "@vitest/browser-playwright": "4.1.12",
+    "axe-core": "4.14.1",
     "colorjs.io": "0.7.1",
     "esbuild": "0.25.12",
     "jose": "5.10.0",
@@ -182,7 +183,8 @@
       "glob@>=9.0.0 <14.0.6": "^14.0.6",
       "@ts-morph/common>minimatch": "^11.0.8",
       "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0",
-      "engine.io@<6.6.12": "^6.6.12"
+      "engine.io@<6.6.12": "^6.6.12",
+      "ws@>=8.0.0 <8.23.0": "^8.23.1"
     },
     "onlyBuiltDependencies": [
       "@parcel/watcher@2.6.0",

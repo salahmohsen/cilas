@@ -2,6 +2,7 @@
 
 import { ACCOUNT_PATH } from '@/lib/account-path'
 import { BRIDGE_COVER, BRIDGE_PATH } from '@/lib/paths'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import {
   BookOpen,
@@ -170,7 +171,14 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
       description: t('calendar.description'),
     },
     ...(spaces
-      ? [{ value: 'spaces', label: t('spaces.label'), href: href('/spaces'), icon: MessagesSquare }]
+      ? [
+          {
+            value: 'spaces',
+            label: t('spaces.label'),
+            href: href(PORTAL_PATH),
+            icon: MessagesSquare,
+          },
+        ]
       : []),
   ]
 

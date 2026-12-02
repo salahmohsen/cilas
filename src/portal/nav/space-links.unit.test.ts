@@ -9,7 +9,7 @@ const row = (kind: Space['kind'], id: number, overrides: Partial<SpaceSummary> =
   ({
     space: { id, kind, name: `Space ${id}` } as Space,
     title: `Space ${id}`,
-    href: kind === 'community' ? `/en/spaces/community/${id}` : `/en/spaces/${kind}/s-${id}`,
+    href: kind === 'community' ? `/en/tower/community/${id}` : `/en/tower/${kind}/s-${id}`,
     unread: id,
     lastActivity: null,
     archived: false,
@@ -32,7 +32,7 @@ describe('spaceLinks', () => {
     expect(links[3]).toEqual({
       id: 3,
       label: 'Space 3',
-      href: '/en/spaces/course/s-3',
+      href: '/en/tower/course/s-3',
       unread: 3,
       cover: null,
       archived: true,
@@ -54,12 +54,12 @@ describe('spaceLinks', () => {
       { communities: [row('community', 1)], cohorts: [], courses: [] },
       'Community',
     )
-    expect(isCurrentSpace('/en/spaces/community/1', community!.href)).toBe(true)
-    expect(shownUnread(community!, '/en/spaces/community/1')).toBe(0)
-    expect(shownUnread(community!, '/en/spaces/community/1/posts/9')).toBe(0)
-    expect(isCurrentSpace('/en/spaces/community/12', community!.href)).toBe(false)
-    expect(shownUnread(community!, '/en/spaces/community/12')).toBe(1)
-    expect(shownUnread(community!, '/en/spaces')).toBe(1)
+    expect(isCurrentSpace('/en/tower/community/1', community!.href)).toBe(true)
+    expect(shownUnread(community!, '/en/tower/community/1')).toBe(0)
+    expect(shownUnread(community!, '/en/tower/community/1/posts/9')).toBe(0)
+    expect(isCurrentSpace('/en/tower/community/12', community!.href)).toBe(false)
+    expect(shownUnread(community!, '/en/tower/community/12')).toBe(1)
+    expect(shownUnread(community!, '/en/tower')).toBe(1)
   })
 })
 
@@ -67,10 +67,10 @@ describe('isCurrentItem', () => {
   const [home, dashboard] = portalNav({ roles: ['admin'] })
 
   it('a nav item is current only on its own page, in the page language', () => {
-    expect(isCurrentItem('/en/spaces', 'en', home!)).toBe(true)
-    expect(isCurrentItem('/ar/spaces', 'ar', home!)).toBe(true)
-    expect(isCurrentItem('/ar/spaces', 'en', home!)).toBe(false)
-    expect(isCurrentItem('/en/spaces/community', 'en', home!)).toBe(false)
+    expect(isCurrentItem('/en/tower', 'en', home!)).toBe(true)
+    expect(isCurrentItem('/ar/tower', 'ar', home!)).toBe(true)
+    expect(isCurrentItem('/ar/tower', 'en', home!)).toBe(false)
+    expect(isCurrentItem('/en/tower/community', 'en', home!)).toBe(false)
   })
 
   it('an item that leaves the portal is never current', () => {

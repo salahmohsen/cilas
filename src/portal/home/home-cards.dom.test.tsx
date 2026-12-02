@@ -46,7 +46,7 @@ it('groups Needs you at six rows, and keeps the same total in its heading', () =
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Needs you6')
   expect(screen.getByRole('link', { name: /^Review 6 items / })).toHaveAttribute(
     'href',
-    '/en/spaces/review',
+    '/en/tower/review',
   )
 })
 
@@ -67,7 +67,7 @@ it('writes the Cairo wall-clock time with Arabic digits', () => {
           sessionTitle: 'اللغة',
           date: '2034-10-05',
           start: '19:30',
-          href: '/ar/spaces/course/study',
+          href: '/ar/tower/course/study',
         },
       ]}
       reach="own"
@@ -82,15 +82,15 @@ it('writes the Cairo wall-clock time with Arabic digits', () => {
   expect(time).not.toHaveTextContent(/[0-9]/)
   expect(screen.getByRole('link', { name: /اللغة/ })).toHaveAttribute(
     'href',
-    '/ar/spaces/course/study',
+    '/ar/tower/course/study',
   )
 })
 
 it.each([
-  ['student', true, 'Browse spaces', '/en/spaces/community'],
+  ['student', true, 'Browse spaces', '/en/tower/community'],
   ['student', false, 'See open courses', '/en/study'],
-  ['fellow', false, 'Open your courses', '/en/spaces/courses'],
-  ['admin', false, 'Open the calendar', '/en/spaces/calendar'],
+  ['fellow', false, 'Open your courses', '/en/tower/courses'],
+  ['admin', false, 'Open the calendar', '/en/tower/calendar'],
 ] as const)(
   'shows the next-session empty action for %s (can browse a community: %s)',
   (view, browse, label, href) => {
@@ -121,7 +121,7 @@ const studio = {
   id: 1,
   label: 'Studio',
   cover: null,
-  href: '/en/spaces/community/1',
+  href: '/en/tower/community/1',
   unread: 12,
   archived: false,
   kind: 'community',
@@ -275,7 +275,7 @@ describe.each([
     date: '2034-10-05',
     start,
     cover,
-    href: `/${locale}/spaces/course/${key}`,
+    href: `/${locale}/tower/course/${key}`,
   })
   const tile = (group: NextGroup) =>
     renderWithIntl(
@@ -293,7 +293,7 @@ describe.each([
   it('gives one session the whole tile, over its own cover', () => {
     const container = tile([at('studio')])
     expect(screen.queryByRole('list')).toBeNull()
-    expect(links()).toEqual([`/${locale}/spaces/course/studio`])
+    expect(links()).toEqual([`/${locale}/tower/course/studio`])
     expect(coverOf(container)).toContain(cover.url)
   })
 
@@ -301,8 +301,8 @@ describe.each([
     const container = tile([at('studio'), at('archive')])
     const rows = within(screen.getByRole('list')).getAllByRole('listitem')
     expect(rows.map((row) => within(row).getByRole('link').getAttribute('href'))).toEqual([
-      `/${locale}/spaces/course/studio`,
-      `/${locale}/spaces/course/archive`,
+      `/${locale}/tower/course/studio`,
+      `/${locale}/tower/course/archive`,
     ])
     expect(rows[0]).toHaveTextContent('studio course')
     expect(coverOf(container)).toContain('/assets/images/bridge-studio-drawing.webp')
@@ -322,7 +322,7 @@ describe.each([
     tile([at('a'), at('b'), at('c'), at('d'), at('e')])
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
     const more = screen.getByRole('link', { name: new RegExp(locale === 'en' ? 'more' : 'أخريان') })
-    expect(more).toHaveAttribute('href', `/${locale}/spaces/calendar?view=day&date=2034-10-05`)
+    expect(more).toHaveAttribute('href', `/${locale}/tower/calendar?view=day&date=2034-10-05`)
   })
 
   it('shows no such link for three', () => {
@@ -345,7 +345,7 @@ describe.each([
       { locale },
     )
     const card = screen.getByRole('link')
-    expect(card).toHaveAttribute('href', `/${locale}/spaces/course/studio`)
+    expect(card).toHaveAttribute('href', `/${locale}/tower/course/studio`)
     expect(card).toHaveTextContent('studio')
     expect(card).not.toHaveTextContent('archive')
     const line = locale === 'en' ? `+${digit(2)} at the same time` : 'جلستان أخريان في الوقت نفسه'
@@ -390,7 +390,7 @@ describe('This week', () => {
   ]
   const talks = [meeting('event', 'Open talk', '2034-10-12', { href: '/events/open-talk' })]
   const rooms = {
-    courses: [{ space: { course: 7 }, href: '/en/spaces/course/studio' }],
+    courses: [{ space: { course: 7 }, href: '/en/tower/course/studio' }],
   } as unknown as Parameters<typeof WeekCard>[0]['rooms']
 
   const card = (
@@ -443,7 +443,7 @@ describe('This week', () => {
     expect(dayButtons()[4]).toHaveAttribute('aria-current', 'date')
     expect(within(section()).getByRole('link', { name: 'Calendar' })).toHaveAttribute(
       'href',
-      '/en/spaces/calendar',
+      '/en/tower/calendar',
     )
   })
 
@@ -457,7 +457,7 @@ describe('This week', () => {
   it('choosing a day moves aria-pressed and shows only that day’s rows', () => {
     renderWithIntl(card())
     expect(rows().map((row) => row.getAttribute('href'))).toEqual([
-      '/en/spaces/course/studio',
+      '/en/tower/course/studio',
       '/en/study/courses/archive',
     ])
     expect(rows()[0]).toHaveTextContent(/7:00.PM Listening Studio In person · Darb 1718/)
@@ -553,9 +553,9 @@ describe('This week', () => {
   it('a row opens the room, else the public page, else the Calendar day', () => {
     renderWithIntl(card())
     const hrefs = () => rows().map((row) => row.getAttribute('href'))
-    expect(hrefs()).toEqual(['/en/spaces/course/studio', '/en/study/courses/archive'])
+    expect(hrefs()).toEqual(['/en/tower/course/studio', '/en/study/courses/archive'])
     press(/^Sun 8,/)
-    expect(hrefs()).toEqual(['/en/spaces/calendar?view=day&date=2034-10-08'])
+    expect(hrefs()).toEqual(['/en/tower/calendar?view=day&date=2034-10-08'])
   })
 
   it('an event never takes a course room’s link', () => {

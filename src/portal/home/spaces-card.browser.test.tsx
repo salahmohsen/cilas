@@ -249,7 +249,7 @@ describe.each(LANGUAGES)('a space tile’s context menu ($locale)', ({ locale, d
         <div style={{ inlineSize: 600, paddingInline: 300 }}>
           <SpacePanelsProvider actions={actions}>
             <SpacesCard
-              spaces={[tileData({ id: 7, href: '/en/spaces/course/studio', menu })]}
+              spaces={[tileData({ id: 7, href: '/en/tower/course/studio', menu })]}
               student={false}
               locale={locale}
             />

@@ -43,16 +43,18 @@
 
 .rail {
   /* WARNING: rail-drag.ts reads these two widths. */
-  --rail-open: 16rem;
-  --rail-folded: 5rem;
+  --rail-open: 15.5rem;
+  --rail-folded: 3.5rem;
+  /* The rail's padding. The folded rail is 56px: 8px, a 40px row, 8px, so each 16px icon sits at 28px. */
+  --rail-pad: var(--space-2);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 6px;
   inline-size: calc(var(--rail-open) + (var(--rail-folded) - var(--rail-open)) * var(--rail-fold));
   block-size: 100%;
   min-inline-size: 0;
-  padding: var(--space-3);
+  padding: var(--rail-pad);
   /* The nav scrolls between the fixed brand and footer. */
   overflow: hidden;
 }
@@ -67,7 +69,7 @@
   --row-clip: calc((var(--rail-open) - var(--rail-folded)) * clamp(0, var(--rail-fold), 1));
   flex: none;
   box-sizing: border-box;
-  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+  inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   clip-path: inset(0 var(--row-clip) 0 0 round var(--radius-control));
 }
 
@@ -138,8 +140,14 @@
   filter: none;
 }
 
+.head {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+/* The brand row is the phone header's logo. Wide, the area menu replaces it. */
 .top {
-  display: flex;
+  display: none;
   align-items: center;
   min-inline-size: 0;
 }
@@ -147,11 +155,9 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   min-inline-size: 0;
   min-block-size: 44px;
-  /* Centres the 19px logo in the folded rail, so it holds its place when the rail folds. */
-  padding-inline: 1.125rem;
+  padding-inline: var(--space-1);
   border-radius: var(--radius-control);
   color: var(--foreground);
 }
@@ -160,11 +166,68 @@
   flex: none;
 }
 
-.wordmark {
+.workspaceSlot {
+  min-inline-size: 0;
+}
+
+/* The area menu: its mark, its name and a chevron. The end padding is the room of the fold button. */
+.workspace {
+  --focus-outline-offset: -2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  block-size: 36px;
+  padding-block: 0;
+  padding-inline: var(--space-2) 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.workspace:hover,
+.workspace[data-state='open'] {
+  background: var(--portal-row-hover);
+}
+
+.workspaceMark {
+  display: grid;
   flex: none;
-  font-size: var(--text-xs);
-  line-height: 1.15;
-  white-space: pre;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  transition: opacity var(--portal-duration) var(--ease-standard);
+}
+
+.wordmark {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.workspaceName {
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wordmark > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.workspace:hover .wordmark > svg,
+.workspace[data-state='open'] .wordmark > svg {
+  color: var(--foreground);
 }
 
 .shell:has(.sidebar[data-folded]) .wordmark {
@@ -183,7 +246,7 @@
   --next-card-padding: var(--space-3);
   /* Its open width, also while the rail moves, so its words never reflow. */
   flex: none;
-  inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+  inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   --cover-radius: var(--radius-inner);
   position: relative;
   isolation: isolate;
@@ -300,12 +363,12 @@
 
 /* The start padding puts the avatar in the middle of the folded rail, in the rows' icon column, open or folded. */
 .account button[aria-haspopup='menu'] {
-  padding-inline: var(--space-3) var(--space-2);
+  padding-inline: var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
 }
 
 .shell:has(.sidebar[data-folded]) .account button[aria-haspopup='menu'] {
-  padding-inline-end: var(--space-3);
+  padding-inline-end: var(--space-1);
 }
 
 .main {
@@ -324,6 +387,45 @@
   outline: none;
 }
 
+/*
+ * A page marked `data-portal-bleed` fills the box the shell leaves it, inside the
+ * rounded corners, and scrolls inside itself. The shell is one screen high, so
+ * the header of a phone and the bottom bar take their room and the page gets the rest.
+ */
+.shell:has([data-portal-bleed]) {
+  block-size: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.main:has([data-portal-bleed]) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: 0;
+  /* The undo bar sits over the page's end, so the page ends above it. */
+  padding-block-end: var(--pending-bar-block-size, 0px);
+  overflow: clip;
+}
+
+.main:has([data-portal-bleed]) > .content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  max-inline-size: none;
+}
+
+/* 700px: keep in step with WIDE in breakpoint.ts */
+@media (width < 700px) {
+  .shell:has([data-portal-bleed]) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .main:has([data-portal-bleed]) {
+    padding-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
+  }
+}
+
 .sidebar {
   display: flex;
   flex: 1 1 auto;
@@ -333,71 +435,64 @@
   min-inline-size: 0;
 }
 
-/* A tab of the rail's ground on the rail edge, centred on the viewport. The button is the 44px hit area; 10px of it reaches back into the rail's padding. */
+/* Open, the panel icon at the end of the header. Folded, the same button covers the mark and shows the icon on hover or focus. */
 .fold {
+  --focus-outline-offset: -2px;
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: calc(100% - 8px);
+  inset-block-start: 12px;
+  inset-inline-end: 10px;
   z-index: 1;
-  display: block;
-  inline-size: 44px;
-  block-size: 44px;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-inner);
   background: none;
   color: var(--text-secondary);
   cursor: pointer;
   touch-action: none;
-  translate: 0 -50%;
 }
 
-/* The ring belongs to the tab that shows, not to the wider hit area around it. */
-.fold:focus-visible {
-  --focus-outline-width: 0;
+.shell[data-fold-to='folded'] .fold {
+  inset-block-start: 10px;
+  inset-inline: var(--rail-pad) auto;
+  inline-size: 40px;
+  block-size: 36px;
+  border-radius: 10px;
 }
 
-.foldTab {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 8px;
-  inline-size: 36px;
-  border-radius: 12px;
-}
-
-.fold:focus-visible .foldTab {
-  outline: 2px solid var(--focus-outline, var(--accent-strong));
-  outline-offset: 2px;
-}
-
-.foldTab > svg {
-  display: block;
-  fill: var(--surface-muted);
-}
-
-/* The part of the tab over the page: the chevron centres in it by layout. */
 .foldIcon {
-  position: absolute;
-  inset-block: 4px;
-  inset-inline-start: 8px;
-  display: grid;
-  place-items: center;
-  inline-size: 28px;
+  transition: opacity var(--portal-duration) var(--ease-standard);
 }
 
-:global([dir='rtl']) .fold svg {
+.shell[data-fold-to='folded'] .foldIcon {
+  opacity: 0;
+}
+
+:global([dir='rtl']) .foldIcon {
   scale: -1 1;
 }
 
 @media (hover: hover) {
   .fold:hover {
+    background: var(--portal-row-hover);
     color: var(--foreground);
   }
 }
 
-@media (forced-colors: active) {
-  .foldTab > svg {
-    stroke: CanvasText;
-  }
+.fold:focus-visible {
+  background: var(--portal-row-hover);
+  color: var(--foreground);
+}
+
+.shell[data-fold-to='folded'] .fold:is(:hover, :focus-visible) .foldIcon {
+  opacity: 1;
+}
+
+.shell[data-fold-to='folded'] .head:has(.fold:is(:hover, :focus-visible)) .workspaceMark {
+  opacity: 0;
 }
 
 /* The rail edge drags too: a strip across the gap, for pointers only. */
@@ -419,9 +514,15 @@
   white-space: nowrap;
 }
 
-/* The rounded square turns into a circle as the rail folds. The clamp holds both ends while a drag stretches past them. */
+/*
+ * The rounded square turns into a circle as the rail folds, and grows from 20px to the account avatar's 32px
+ * (the `sm` face of the user menu). Its margins keep its centre at 20px of the 40px row all the way, so it
+ * sits on the rail's centre line. The clamp holds both ends while a drag stretches past them.
+ */
 .sidebar .cover {
-  --cover-fold: clamp(0, var(--rail-fold), 1);
+  --cover-fold: clamp(0, var(--rail-fold, 0), 1);
+  --cover-size: calc(20px + 12px * var(--cover-fold));
+  margin-inline: calc(10px - 6px * var(--cover-fold)) calc(8px - 4px * var(--cover-fold));
   border-radius: calc(
     var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
   );
@@ -457,7 +558,10 @@
 .navScroll {
   flex: 1 1 auto;
   min-block-size: 0;
-  margin-inline: calc(-1 * var(--space-3));
+  margin-inline: calc(-1 * var(--rail-pad));
+  /* The overlay bar takes no width from the rows. Its track and its pill end on the rail's end edge, never over an icon. */
+  --scroll-track-inset: 0px;
+  --scroll-pill-inset: 0px;
 }
 
 .navScroll:focus-within > [data-axis] {
@@ -470,8 +574,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-block: var(--space-2);
-  padding-inline: var(--space-3);
+  padding-block: 0 var(--space-2);
+  padding-inline: var(--rail-pad);
   overscroll-behavior-y: contain;
   --focus-outline-offset: -2px;
   scroll-padding-block: var(--space-2);
@@ -482,7 +586,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -496,46 +600,43 @@
 }
 
 .heading {
-  margin: var(--space-3) 0 var(--space-1);
-  padding-inline: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
+  padding-inline: 12px;
   color: var(--text-muted);
   font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  line-height: 22px;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-block-size: 44px;
+  min-block-size: 32px;
   min-inline-size: 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
+  padding: 0;
+  border-radius: var(--radius-inner);
   color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.3;
+  font-size: 13px;
+  line-height: 1.4;
   text-decoration: none;
   transition: background-color var(--portal-duration) var(--ease-standard);
 }
 
 .row:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  background: var(--portal-row-hover);
   color: var(--foreground);
 }
 
-/* The current row: a raised pill, weight 500 and a bar at its inline start, so colour is never the only cue (WCAG 1.4.1). */
+/* The current row: Arc's soft ground, weight 500 and a bar at its inline start, so colour is never the only cue (WCAG 1.4.1). */
 .row[aria-current='page'] {
   position: relative;
-  background: var(--background);
+  background: var(--portal-row-current);
   color: var(--foreground);
   font-weight: 500;
-  box-shadow: var(--shadow-resting);
 }
 
 .row[aria-current='page']::before {
   position: absolute;
-  inset-block: var(--space-2);
+  inset-block: 7px;
   inset-inline-start: 0;
   border-inline-start: 3px solid var(--portal-current-mark);
   border-radius: var(--radius-pill);
@@ -544,7 +645,7 @@
 
 @media (prefers-contrast: more) {
   .row[aria-current='page']::before {
-    inset-block: var(--space-1);
+    inset-block: 5px;
     border-inline-start-width: 4px;
   }
 }
@@ -561,16 +662,19 @@
   }
 }
 
+/* The icon column is the folded rail's whole row, 40px, so a 16px icon sits at 12px, and the label starts 10px after it. */
 .icon {
   display: inline-grid;
   flex: none;
   place-items: center;
   inline-size: 40px;
   block-size: 32px;
+  margin-inline-end: -2px;
 }
 
 .cover {
-  --cover-size: 40px;
+  --cover-size: 20px;
+  margin-inline: 10px 8px;
   position: relative;
   flex: none;
   inline-size: var(--cover-size);
@@ -619,9 +723,10 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  min-inline-size: 1.5rem;
-  block-size: 1.5rem;
-  padding-inline: 0.375rem;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline-end: 8px;
+  padding-inline: 0.25rem;
   border-radius: var(--radius-pill);
   background: var(--portal-unread);
   color: var(--portal-unread-foreground);
@@ -640,23 +745,26 @@
   display: none;
 }
 
-/* The count of a nav item: muted, so a task count never reads as an alarm. Folded, it moves to the icon's corner and stays visible. */
+/* The count of a nav item: plain muted digits at the row's end, so a task count never reads as an alarm. Folded, it moves to the icon's corner and stays visible. */
 .navCount {
   display: inline-grid;
   flex: none;
-  place-items: center;
+  place-items: center end;
   inline-size: 2rem;
   block-size: 1.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  font-size: 12px;
+  padding-inline-end: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
 }
 
 .navCount:empty {
   visibility: hidden;
+}
+
+/* On the current row's darker ground the muted digits can fall under 4.5:1 (axe); they take the row's own colour. */
+.row[aria-current='page'] .navCount {
+  color: inherit;
 }
 
 .row {
@@ -665,11 +773,17 @@
 
 .sidebar[data-folded] .navCount {
   position: absolute;
-  inset-block-start: 2px;
-  inset-inline-end: 2px;
-  inline-size: 1.5rem;
-  block-size: 1rem;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 1.25rem;
+  block-size: 0.875rem;
+  padding-inline-end: 0;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
   font-size: 10px;
+  font-weight: 500;
 }
 
 .more {
@@ -724,6 +838,32 @@
 
 /* The compact controls keep 44px touch targets. */
 @media (pointer: coarse) {
+  /* The fold button is 44px, with its centre where the 32px one has it, over the room the area menu leaves it. */
+  .fold,
+  .shell[data-fold-to='folded'] .fold {
+    inline-size: 44px;
+    block-size: 44px;
+    inset-block-start: 10px;
+  }
+
+  .fold {
+    inset-inline-end: 4px;
+  }
+
+  .shell[data-fold-to='folded'] .fold {
+    inset-inline: 6px auto;
+  }
+
+  /* The area menu grows to 44px with it, so the two keep one centre line. */
+  .workspace {
+    block-size: 44px;
+    padding-inline-end: 52px;
+  }
+
+  .nav .row {
+    min-block-size: 44px;
+  }
+
   .skip,
   .brand {
     min-block-size: 44px;
@@ -758,11 +898,11 @@
   }
 
   .shell[data-fold-to='folded'] .tools > :not(.account) {
-    margin-inline-start: calc((var(--rail-folded) - 2 * var(--space-3) - 44px) / 2);
+    margin-inline-start: calc((var(--rail-folded) - 2 * var(--rail-pad) - 44px) / 2);
   }
 
   .shell[data-fold-moving]:not([data-fold-to]) .tools {
-    inline-size: calc(var(--rail-open) - 2 * var(--space-3));
+    inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   }
 }
 
@@ -850,10 +990,6 @@
     block-size: auto;
   }
 
-  .brand {
-    padding-inline: var(--space-1);
-  }
-
   /* The rail is only the phone header here: it takes the full width, folded or not. */
   .rail {
     position: static;
@@ -867,8 +1003,17 @@
     overflow: visible;
   }
 
+  .top {
+    display: flex;
+  }
+
+  .row {
+    min-block-size: 44px;
+    font-size: 15px;
+  }
+
   .rail .sidebar,
-  .wordmark,
+  .workspaceSlot,
   .nextCard,
   .account,
   .fold,

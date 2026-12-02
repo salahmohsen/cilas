@@ -10,7 +10,7 @@ import { mockNetwork } from '../../testing/msw-browser.test-utils'
 import { SiteNotifications } from './site-notifications'
 
 const docs = [
-  { id: 1, title: 'Review article', link: '/spaces/review/articles/5' },
+  { id: 1, title: 'Review article', link: '/tower/review/articles/5' },
   { id: 2, title: 'Admin account', link: '/admin/collections/users/3' },
 ].map(
   (note) =>
@@ -40,7 +40,7 @@ it('opens Spaces links in Arabic and keeps admin links', async () => {
   fireEvent.click(screen.getByRole('button', { name: `Review article. ${t.showDetails}` }))
   expect(await screen.findByRole('link', { name: t.open })).toHaveAttribute(
     'href',
-    '/ar/spaces/review/articles/5',
+    '/ar/tower/review/articles/5',
   )
 
   fireEvent.click(screen.getByRole('button', { name: `Admin account. ${t.showDetails}` }))

@@ -1,0 +1,107 @@
+/* Details: the decision, the facts, then versions and edits. In its column, a drawer or a sheet. */
+.details {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  /* In a drawer or a sheet it is outside the page surface, which sets this step. */
+  --text-sm: 0.8125rem;
+}
+
+.decision,
+.section {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+}
+
+.section {
+  border-block-start: 1px solid var(--border);
+}
+
+.buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.buttons > button {
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: var(--control-height-md);
+}
+
+.line {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.preview {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.facts dt {
+  color: var(--text-secondary);
+}
+
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.links > a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The role outranks the width that Arc sets on its own class. */
+.drawer[role='dialog'] {
+  --drawer-size: min(22.5rem, calc(100vw - var(--space-4)));
+}

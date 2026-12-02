@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { personOf } from '@/access'
 import { getEmailSettings } from '@/emails/settings'
@@ -89,7 +90,7 @@ export const postUrl = (meta: SpaceMeta, space: SpaceRef, postId: number, lang: 
   `${origin()}${spaceHref(space, meta.parent, { locale: lang, postId })}`
 
 export const settingsUrl = (lang: Lang) => `${origin()}/${lang}/settings#notifications`
-export const spacesUrl = (lang: Lang) => `${origin()}/${lang}/spaces`
+export const spacesUrl = (lang: Lang) => `${origin()}/${lang}${PORTAL_PATH}`
 
 type AnnouncementCounts = { sent: number; failed: number; skipped: number }
 

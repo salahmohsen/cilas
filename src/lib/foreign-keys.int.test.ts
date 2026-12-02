@@ -106,7 +106,7 @@ describe('foreign keys of required relationships', () => {
           recipient: user.id,
           kind: 'comment',
           title: 'T',
-          link: '/en/spaces',
+          link: '/en/tower',
         }),
       ],
     ]

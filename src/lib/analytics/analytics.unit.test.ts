@@ -39,9 +39,9 @@ describe('which pages analytics may see', () => {
   })
 
   it.each([
-    '/en/spaces',
-    '/en/spaces/12/posts/4',
-    '/ar/spaces',
+    '/en/tower',
+    '/en/tower/12/posts/4',
+    '/ar/tower',
     '/en/settings',
     '/en/settings/notifications',
     '/en/profile',
@@ -57,7 +57,7 @@ describe('which pages analytics may see', () => {
     '/en/events/preview/9',
     '/en/unknown-section',
     '/uploads/old.pdf',
-    '/en/spaces/account',
+    '/en/tower/account',
   ])('does not track %s', (path) => {
     expect(isTrackedPath(path)).toBe(false)
   })
@@ -71,8 +71,8 @@ describe('which pages analytics may see', () => {
   })
 
   it('ignores a query or hash when it decides', () => {
-    expect(isTrackedPath('/en/about?next=/en/spaces')).toBe(true)
-    expect(isTrackedPath('/en/spaces?utm_source=x#top')).toBe(false)
+    expect(isTrackedPath('/en/about?next=/en/tower')).toBe(true)
+    expect(isTrackedPath('/en/tower?utm_source=x#top')).toBe(false)
   })
 
   it('reports a person page without the name in its address', () => {
@@ -124,7 +124,7 @@ describe('the last gate before an event leaves', () => {
   it('drops page views and errors from private pages', () => {
     for (const event of ['$pageview', '$exception', '$snapshot', 'apply_started']) {
       expect(
-        gateCapture({ event, properties: { $current_url: 'https://ci-las.org/en/spaces/1' } }),
+        gateCapture({ event, properties: { $current_url: 'https://ci-las.org/en/tower/1' } }),
       ).toBeNull()
       expect(
         gateCapture({ event, properties: { $current_url: 'https://ci-las.org/admin/x' } }),
@@ -136,9 +136,9 @@ describe('the last gate before an event leaves', () => {
     const out = gateCapture({
       event: 'login',
       properties: {
-        $current_url: 'https://ci-las.org/en/login?next=/en/spaces/private',
+        $current_url: 'https://ci-las.org/en/login?next=/en/tower/private',
         $pathname: '/en/login',
-        $referrer: 'https://ci-las.org/en/spaces',
+        $referrer: 'https://ci-las.org/en/tower',
         method: 'password',
       },
     })
@@ -148,7 +148,7 @@ describe('the last gate before an event leaves', () => {
       method: 'password',
     })
     expect(mayCapture('push_enabled', '/en/settings')).toBe(true)
-    expect(mayCapture('push_enabled', '/en/spaces/account')).toBe(true)
+    expect(mayCapture('push_enabled', '/en/tower/account')).toBe(true)
     expect(mayCapture('contact_submitted', '/en/settings')).toBe(false)
   })
 
@@ -176,7 +176,7 @@ describe('the last gate before an event leaves', () => {
         $session_entry_pathname: '/en/reset',
         $session_entry_referrer: 'https://www.google.com/search?q=private',
         $session_entry_ph_keyword: 'private',
-        $prev_pageview_pathname: '/en/spaces/my-space/posts/42',
+        $prev_pageview_pathname: '/en/tower/my-space/posts/42',
         $prev_pageview_duration: 3,
         $initial_current_url: 'https://ci-las.org/en/people/jane-doe?x=1',
         $external_click_url: 'https://partner.org/page?email=a@b.c',
@@ -198,7 +198,7 @@ describe('the last gate before an event leaves', () => {
       event: '$pageview',
       properties: {
         $current_url: 'https://ci-las.org/en/about',
-        $referrer: 'https://ci-las.org/en/spaces/my-space',
+        $referrer: 'https://ci-las.org/en/tower/my-space',
         $referring_domain: 'ci-las.org',
       },
     })
@@ -302,7 +302,7 @@ describe('the last gate before an event leaves', () => {
       gateCapture({
         event: '$web_vitals',
         properties: {
-          $current_url: 'https://ci-las.org/en/spaces/my-space',
+          $current_url: 'https://ci-las.org/en/tower/my-space',
           $web_vitals_LCP_value: 1,
         },
       }),

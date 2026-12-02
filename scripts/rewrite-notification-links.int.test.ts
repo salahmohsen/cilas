@@ -93,12 +93,12 @@ describe('review-events: link script', () => {
     expect(result.samples.length).toBeLessThanOrEqual(10)
   })
 
-  it("apply rewrites an owner's article link to /spaces/articles/{id} and a waiting admin link to /spaces/review/...", async () => {
+  it("apply rewrites an owner's article link to /tower/articles/{id} and a waiting admin link to /tower/review/...", async () => {
     await rewriteNotificationLinks(payload, { apply: true, ...mine() })
 
-    expect(await linkOf(rows.ownerPublished!)).toBe(`/spaces/articles/${published}`)
-    expect(await linkOf(rows.ownerWaiting!)).toBe(`/spaces/articles/${submitted}`)
-    expect(await linkOf(rows.adminWaiting!)).toBe(`/spaces/review/articles/${submitted}`)
+    expect(await linkOf(rows.ownerPublished!)).toBe(`/tower/articles/${published}`)
+    expect(await linkOf(rows.ownerWaiting!)).toBe(`/tower/articles/${submitted}`)
+    expect(await linkOf(rows.adminWaiting!)).toBe(`/tower/review/articles/${submitted}`)
     expect(await linkOf(rows.adminSettled!)).toBe(`/admin/collections/articles/${published}`)
   })
 

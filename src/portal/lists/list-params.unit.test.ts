@@ -90,10 +90,10 @@ describe('hrefOf', () => {
   it.each(['en', 'ar'] as const)(
     'hrefOf prefixes the locale and leaves out default values, in a fixed order (%s)',
     (locale) => {
-      expect(hrefOf('/spaces/articles', DEFAULT_PARAMS, locale)).toBe(`/${locale}/spaces/articles`)
+      expect(hrefOf('/tower/articles', DEFAULT_PARAMS, locale)).toBe(`/${locale}/tower/articles`)
       expect(
         hrefOf(
-          '/spaces/courses',
+          '/tower/courses',
           params({
             focus: 'teachingNow',
             pages: { closed: 2, teachingNow: 3 },
@@ -102,7 +102,7 @@ describe('hrefOf', () => {
           }),
           locale,
         ),
-      ).toBe(`/${locale}/spaces/courses?q=a+b&show=published&teaching=3&closed=2&focus=teaching`)
+      ).toBe(`/${locale}/tower/courses?q=a+b&show=published&teaching=3&closed=2&focus=teaching`)
     },
   )
 
@@ -113,7 +113,7 @@ describe('hrefOf', () => {
       pages: { published: 4 },
       focus: 'published',
     })
-    const href = hrefOf('/spaces/articles', value, 'en')
+    const href = hrefOf('/tower/articles', value, 'en')
     const query = Object.fromEntries(new URL(href, 'http://x').searchParams)
     expect(parseListParams(query)).toEqual(value)
   })

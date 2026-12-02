@@ -25,7 +25,7 @@ const note = (recipient: number) => ({
   recipient,
   kind: 'reaction',
   description: 'Sam liked your post in “Seminar”',
-  link: '/spaces/course/x/posts/9',
+  link: '/tower/course/x/posts/9',
 })
 
 const phone = pushDevice()
@@ -110,7 +110,7 @@ describe('sendPushForNotification', () => {
     const arabic = JSON.parse(phone.open(received.get(second.id)!))
     expect(english.title).toBe('New reaction')
     expect(arabic.title).toBe('تفاعل جديد')
-    expect(english.url).toBe('/spaces/course/x/posts/9')
+    expect(english.url).toBe('/tower/course/x/posts/9')
   })
 
   it('sends nothing when the recipient turned push off for the kind', async () => {

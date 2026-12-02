@@ -40,8 +40,8 @@ describe('push body', () => {
     for (const link of ['//evil.example/x', '/\\evil.example/x', 'https://evil.example/x', '']) {
       expect(JSON.parse(pushBody({ ...note, link }, 'en')).url).toBe('/')
     }
-    expect(JSON.parse(pushBody({ ...note, link: '/spaces/a/posts/3' }, 'en')).url).toBe(
-      '/spaces/a/posts/3',
+    expect(JSON.parse(pushBody({ ...note, link: '/tower/a/posts/3' }, 'en')).url).toBe(
+      '/tower/a/posts/3',
     )
   })
 

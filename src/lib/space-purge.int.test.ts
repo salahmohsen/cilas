@@ -201,7 +201,7 @@ describe('space purge', () => {
       overrideAccess: true,
     })
     track('space-rsvps', rsvp.id)
-    const link = `/spaces/community/${spaceId}/posts/${old}`
+    const link = `/tower/community/${spaceId}/posts/${old}`
     const bell = async (path: string) => {
       const row = await payload.create({
         collection: 'notifications',
@@ -213,8 +213,8 @@ describe('space purge', () => {
     }
     const plain = await bell(link)
     const withLocale = await bell(`/en${link}`)
-    const otherPost = await bell(`/spaces/community/${spaceId}/posts/${liveOther}`)
-    const prefix = await bell(`/spaces/community/${spaceId}/posts/${old}9`)
+    const otherPost = await bell(`/tower/community/${spaceId}/posts/${liveOther}`)
+    const prefix = await bell(`/tower/community/${spaceId}/posts/${old}9`)
 
     await purgeDeleted(payload, NOW)
     const gone = async (collection: string, id: number) =>

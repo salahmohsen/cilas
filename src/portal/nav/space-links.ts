@@ -11,7 +11,7 @@ export type SpaceLink = {
   archived: boolean
 }
 
-/** The name the nav and `/spaces` give a space: an unnamed community takes the fixed label. */
+/** The name the nav and `${PORTAL_PATH}` give a space: an unnamed community takes the fixed label. */
 export const spaceLabel = (row: SpaceSummary, communityLabel: string): string =>
   row.space.kind === 'community' && !row.space.name?.trim() ? communityLabel : row.title
 

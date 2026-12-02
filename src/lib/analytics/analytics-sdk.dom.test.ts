@@ -10,7 +10,7 @@ mockNetwork(http.all('https://ci-las.test/relay-k3/*', () => HttpResponse.json({
 
 type Capture = { event: string; properties: Record<string, unknown> }
 
-const PRIVATE = ['SECRET123', 'private query', '/spaces', 'my-space', '/reset', 'jane-doe']
+const PRIVATE = ['SECRET123', 'private query', '/tower', 'my-space', '/reset', 'jane-doe']
 
 describe('what the real PostHog sends after the gate', () => {
   const seen: Capture[] = []
@@ -50,7 +50,7 @@ describe('what the real PostHog sends after the gate', () => {
     await vi.waitFor(() => expect(seen.some((c) => c.event === '$pageview')).toBe(true))
     expect(sent).toEqual([])
 
-    window.history.pushState({}, '', '/en/spaces/my-space/posts/42')
+    window.history.pushState({}, '', '/en/tower/my-space/posts/42')
     window.history.pushState({}, '', '/en/people/jane-doe')
     window.history.pushState({}, '', '/en/about')
 

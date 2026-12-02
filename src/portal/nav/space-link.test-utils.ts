@@ -7,7 +7,7 @@ export const spaceRow = (overrides: Partial<SpaceLink> = {}) => {
   return {
     id,
     label: `Space ${id}`,
-    href: `/en/spaces/community/${id}`,
+    href: `/en/tower/community/${id}`,
     unread: 0,
     cover: null,
     archived: false,

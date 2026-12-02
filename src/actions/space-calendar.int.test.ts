@@ -311,7 +311,7 @@ describe('space calendar read side', () => {
           course_type: tone === 'blue' ? 'THEMATIC' : 'CORE',
         },
         session: { number: 1, session: { id: session, title: 'Published session' } },
-        spaceHref: expect.stringMatching(/^\/en\/spaces\/course\/space-calendar-course-0/),
+        spaceHref: expect.stringMatching(/^\/en\/tower\/course\/space-calendar-course-0/),
       })
     }
   })

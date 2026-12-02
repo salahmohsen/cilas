@@ -206,7 +206,7 @@ describe('review-events: one email per recipient', () => {
       )
     }
     expect(hrefsOf(inbox.to(arabicAdmin.email)[0]!.html)).toContainEqual(
-      expect.stringContaining('/ar/spaces/review/articles/'),
+      expect.stringContaining('/ar/tower/review/articles/'),
     )
     expect(inbox.sent.filter((mail) => [mail.to].flat().length !== 1)).toEqual([])
     expect(inbox.to(optedOut.email)).toHaveLength(0)
@@ -393,6 +393,6 @@ describe('review-events: one email per recipient', () => {
       waiting: false,
     })
     expect(link).toBe(expected)
-    expect(new URL(expected).pathname).toBe(`/ar/spaces/articles/${id}`)
+    expect(new URL(expected).pathname).toBe(`/ar/tower/articles/${id}`)
   })
 })

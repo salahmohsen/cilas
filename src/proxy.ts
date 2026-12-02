@@ -1,6 +1,7 @@
 import { hasLocale } from 'next-intl'
 import createMiddleware from 'next-intl/middleware'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { clientEnv } from './env.client'
 import { routing } from './i18n/routing'
@@ -58,7 +59,7 @@ const loginFor = (request: NextRequest) => {
   url.search = ''
   url.searchParams.set(
     'next',
-    request.nextUrl.searchParams.get('redirect') ?? `/${savedLocale(request)}/spaces`,
+    request.nextUrl.searchParams.get('redirect') ?? `/${savedLocale(request)}${PORTAL_PATH}`,
   )
   return url
 }

@@ -1,5 +1,5 @@
 {
-  "/spaces/course/*": {
+  "/tower/course/*": {
     "admin en 1440": {
       "button-name": 1,
       "label-content-name-mismatch": 1
@@ -40,7 +40,7 @@
       "button-name": 1
     }
   },
-  "/spaces/community": {
+  "/tower/community": {
     "admin en 1440": {
       "button-name": 1,
       "label-content-name-mismatch": 1,
@@ -102,7 +102,7 @@
       "target-size": 4
     }
   },
-  "/spaces/community/*": {
+  "/tower/community/*": {
     "admin en 1440": {
       "button-name": 1,
       "label-content-name-mismatch": 1,
@@ -155,7 +155,7 @@
       "target-size": 3
     }
   },
-  "/spaces/calendar": {
+  "/tower/calendar": {
     "student en 1440": {
       "label-content-name-mismatch": 4
     },

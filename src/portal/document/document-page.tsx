@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { adminViewOf, isAdminUser } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
@@ -82,7 +83,7 @@ export async function DocumentPage({
 }): Promise<React.JSX.Element> {
   const { user, id, read } = await load(collection, rawId, locale)
   if (!user) {
-    const path = `/${locale}/spaces/${collection}/${rawId}`
+    const path = `/${locale}${PORTAL_PATH}/${collection}/${rawId}`
     redirect(`/${locale}/login?next=${encodeURIComponent(path)}`)
   }
   if (id === null || !read) notFound()

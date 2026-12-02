@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import type { Payload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { adminViewOf, type AdminView } from '@/access'
 import type { Locale } from '@/i18n/routing'
@@ -11,12 +12,12 @@ import { upcomingGroup } from '@/portal/home/upcoming'
 
 import { SidebarNextCard } from './sidebar-next-card'
 
-const CALENDAR = '/spaces/calendar'
+const CALENDAR = `${PORTAL_PATH}/calendar`
 
 const EMPTY_DESTINATION = {
   admin: CALENDAR,
-  fellow: '/spaces/courses',
-  student: '/spaces',
+  fellow: `${PORTAL_PATH}/courses`,
+  student: PORTAL_PATH,
 } satisfies Record<AdminView, string>
 
 export async function SidebarNextSession({

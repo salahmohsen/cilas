@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import type { EmailId, VersionOf } from './catalog'
 import { issueForEmail } from './issue'
@@ -60,7 +61,11 @@ const SAMPLES: { [K in EmailId]: Sample<K> } = {
       unsubscribe: '#unsubscribe',
     }
     const space = locale === 'ar' ? 'ورشة الكتابة' : 'Writing workshop'
-    const post = (text: string) => ({ space, text, url: `${settings.site}/${locale}/spaces` })
+    const post = (text: string) => ({
+      space,
+      text,
+      url: `${settings.site}/${locale}${PORTAL_PATH}`,
+    })
     return version === 'digest'
       ? digestMail(settings, {
           mentions: [
@@ -73,7 +78,7 @@ const SAMPLES: { [K in EmailId]: Sample<K> } = {
           replies: [post(locale === 'ar' ? 'شكرًا على الملاحظات.' : 'Thank you for the notes.')],
           posts: [post(locale === 'ar' ? 'قراءات الأسبوع القادم' : 'Readings for next week')],
           more: 2,
-          spacesUrl: `${settings.site}/${locale}/spaces`,
+          spacesUrl: `${settings.site}/${locale}${PORTAL_PATH}`,
           ...links,
         })
       : announcementMail(settings, {
@@ -82,7 +87,7 @@ const SAMPLES: { [K in EmailId]: Sample<K> } = {
             locale === 'ar'
               ? 'تبدأ جلسة الخميس في السادسة مساءً بدلًا من الخامسة.'
               : 'Thursday’s session starts at 6 pm instead of 5 pm.',
-          url: `${settings.site}/${locale}/spaces`,
+          url: `${settings.site}/${locale}${PORTAL_PATH}`,
           ...links,
         })
   },

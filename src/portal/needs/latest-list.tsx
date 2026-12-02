@@ -1,4 +1,5 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { NOTIFICATION_GLYPHS } from '@/components/notification-glyphs'
 import { clientEnv } from '@/env.client'
@@ -66,7 +67,7 @@ const notificationHref = (link: string | null | undefined) => {
 
 /**
  * The newest notification rows (information, never work), as the bell shows them. A row with a valid link
- * opens it, a `/spaces` path in the reader's locale, as a plain `<a>` (a soft navigation to a post from
+ * opens it, a `${PORTAL_PATH}` path in the reader's locale, as a plain `<a>` (a soft navigation to a post from
  * outside the rooms shows the dialog over an empty page). An unread row marks itself read when opened.
  */
 export function LatestList({ page, focus }: { page: LatestPage; focus: boolean }) {
@@ -106,7 +107,7 @@ export function LatestList({ page, focus }: { page: LatestPage; focus: boolean }
       )}
       {more === 'link' && (
         <Link
-          href={`/spaces/inbox?latest=${pages + 1}&focus=latest`}
+          href={`${PORTAL_PATH}/inbox?latest=${pages + 1}&focus=latest`}
           scroll={false}
           className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md} ${styles.more}`}
         >

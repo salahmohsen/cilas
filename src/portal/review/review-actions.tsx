@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { Button } from '@/components/arc/button/button'
 import { Select } from '@/components/arc/select/select'
@@ -222,8 +223,8 @@ function Decision({
       requestFocus(nextRow.key, nextRow.path)
       router.push(nextRow.path)
     } else {
-      requestFocus(HEADING_FOCUS, '/spaces/review')
-      router.push('/spaces/review')
+      requestFocus(HEADING_FOCUS, `${PORTAL_PATH}/review`)
+      router.push(`${PORTAL_PATH}/review`)
     }
     // The toast is up now; its own reading comes first, then how many rows are left.
     store.clock.setTimeout(() => {

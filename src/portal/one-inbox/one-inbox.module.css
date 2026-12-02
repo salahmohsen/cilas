@@ -1,0 +1,218 @@
+/*
+ * The shell of the One Inbox. The layout follows the room of the Inbox, not the
+ * window. This file is the one place that writes those widths. `.layout` sets
+ * custom properties from them: `--one-inbox-layout` (read by use-layout-mode.ts)
+ * and what the item header shows, which thread.module.css reads.
+ */
+.surface {
+  container: one-inbox / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  /* Arc's inbox sizes: 13px text, 12px beside it, 11px for meta. This page reads the small step as 13. */
+  --text-sm: 0.8125rem;
+}
+
+/* Arc's page header: one 52px row, the types at its start and the buttons at its end. */
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 52px;
+  min-inline-size: 0;
+  padding-inline: 20px 12px;
+  border-block-end: 1px solid var(--border);
+}
+
+/* The title never wraps; the chips give way to it. */
+.title {
+  flex: none;
+  margin: 0;
+  margin-inline-end: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* The chips stay on one line and scroll sideways when the room is short. */
+.types {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.headEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.previewBadge {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: default;
+}
+
+/* One pane: the list, or the item. */
+.layout {
+  --one-inbox-layout: single;
+  --one-inbox-back: inline-flex;
+  --one-inbox-step: none;
+  --one-inbox-dashboard-label: none;
+  --one-inbox-title-size: 15px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-block-size: 0;
+}
+
+.listColumn,
+.itemColumn {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.detailsColumn {
+  display: none;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.fill {
+  block-size: 100%;
+}
+
+@container one-inbox (width < 720px) {
+  .layout[data-pane='list'] > .itemColumn,
+  .layout[data-pane='item']:not([data-empty]) > .listColumn {
+    display: none;
+  }
+
+  /* The item has the page. The h1 stays for a screen reader: every page keeps one. */
+  .surface[data-pane='item'] .head {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .surface[data-pane='item'] .head > :is(.types, .headEnd) {
+    display: none;
+  }
+}
+
+/* The list and the thread. Details is a drawer. */
+@container one-inbox (width >= 720px) {
+  .layout {
+    --one-inbox-layout: split;
+    --one-inbox-back: none;
+    --one-inbox-step: inline-flex;
+    --one-inbox-title-size: 17px;
+
+    grid-template-columns: clamp(340px, 40%, 360px) minmax(0, 1fr);
+  }
+
+  .listColumn {
+    border-inline-end: 1px solid var(--border);
+  }
+}
+
+/* Three columns: the list, the thread and Details. */
+@container one-inbox (width >= 1000px) {
+  .layout {
+    --one-inbox-layout: docked;
+    --one-inbox-dashboard-label: inline;
+
+    grid-template-columns: clamp(340px, 28%, 360px) minmax(0, 1fr) clamp(250px, 22%, 320px);
+  }
+
+  .layout[data-details='hidden'] {
+    grid-template-columns: clamp(340px, 28%, 360px) minmax(0, 1fr);
+  }
+
+  .detailsColumn {
+    display: block;
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .detailsColumn[hidden] {
+    display: none;
+  }
+
+  /* An item with no thread has no Details. */
+  .itemColumn[data-plain] {
+    grid-column: 2 / -1;
+  }
+}
+
+.layout[data-empty] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout[data-empty] > .listColumn {
+  border: 0;
+}
+
+.keyList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.keyList > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keyList dt {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.keyList dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.skeletonLine {
+  max-inline-size: 20rem;
+}
+
+.skeletonRow {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* The item column when no row matches the search or the filters. */
+.noMatch {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}

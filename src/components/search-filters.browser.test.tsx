@@ -96,7 +96,7 @@ const page = {
       title: 'Current result',
       snippet: '<script>plain text</script>',
       space: 'Accessible space',
-      href: '/en/spaces/community/7/posts/1',
+      href: '/en/tower/community/7/posts/1',
     },
   ],
 }

@@ -501,7 +501,7 @@ describe('spaces write', () => {
     expect(await notesOf(a.account)).toHaveLength(0)
     const forB = await notesOf(b.account)
     expect(forB).toHaveLength(1)
-    expect(forB[0]!.link).toBe(`/spaces/course/${COURSE_SLUG}/posts/${post.data.id}`)
+    expect(forB[0]!.link).toBe(`/tower/course/${COURSE_SLUG}/posts/${post.data.id}`)
 
     const edited = await commentEdit({
       payload,
@@ -561,9 +561,9 @@ describe('spaces write', () => {
     if (!community_.ok) return
     track('space-posts', community_.data.id)
     expect(await spaceLink(payload, community, community_.data.id)).toBe(
-      `/spaces/community/${community.id}/posts/${community_.data.id}`,
+      `/tower/community/${community.id}/posts/${community_.data.id}`,
     )
-    expect(await spaceLink(payload, cohortSpace, 7)).toBe(`/spaces/cohort/${BRIDGE_SLUG}/posts/7`)
+    expect(await spaceLink(payload, cohortSpace, 7)).toBe(`/tower/cohort/${BRIDGE_SLUG}/posts/7`)
     for (const account of [a.account, b.account]) {
       const rows = await payload.find({
         collection: 'notifications',
@@ -2578,7 +2578,7 @@ describe('spaces write', () => {
     expect(mine.communities.map((c) => c.title)).not.toContain('Probe fellows hall')
     const fellowMine = await mySpaces(payload, fellow, 'en')
     expect(fellowMine.communities.find((c) => c.space.id === fellows.id)?.href).toBe(
-      `/en/spaces/community/${fellows.id}`,
+      `/en/tower/community/${fellows.id}`,
     )
 
     const fellowSet = await mentionSafelist(payload, fellows.id)

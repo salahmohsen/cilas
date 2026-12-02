@@ -84,7 +84,7 @@ test.describe('session drawer', () => {
         overrideAccess: true,
       }),
     ).id
-    spacePath = `/en/spaces/course/${slug}`
+    spacePath = `/en/tower/course/${slug}`
     modeBefore =
       (await payload.findGlobal({ slug: 'site-settings', overrideAccess: true })).spaces_mode ??
       'off'

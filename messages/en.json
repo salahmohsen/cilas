@@ -61,7 +61,7 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "spaces": {
-      "label": "Spaces"
+      "label": "Pigeon Tower"
     },
     "events": {
       "label": "Events",
@@ -1779,6 +1779,13 @@
       "folded": "Sidebar collapsed",
       "unfolded": "Sidebar expanded"
     },
+    "workspace": {
+      "label": "Switch area",
+      "portal": "Pigeon tower",
+      "portalHint": "Your courses, articles and reviews",
+      "site": "Public website",
+      "siteHint": "The CILAS site"
+    },
     "status": {
       "draft": "Draft",
       "submitted": "Submitted",
@@ -2194,6 +2201,278 @@
         "produced_by": "Produced by",
         "license": "License",
         "print_edition_url": "Print edition link"
+      }
+    },
+    "oneInbox": {
+      "metaTitle": "Inbox preview",
+      "age": {
+        "now": "now",
+        "minutes": "{n, number, digits}m",
+        "hours": "{n, number, digits}h",
+        "days": "{n, number, digits}d"
+      },
+      "moreOwners": "+{n, number, digits}",
+      "title": "Inbox",
+      "preview": "Preview with sample data. Nothing is saved. Titles and quoted text come from public CILAS content. The messages, changes and admin names are invented.",
+      "typeChip": "{type} {n, number, digits}",
+      "previewShort": "Preview",
+      "keys": "Keys",
+      "views": {
+        "label": "Views",
+        "all": "All",
+        "unread": "Unread",
+        "needs": "Needs you"
+      },
+      "search": {
+        "label": "Search the inbox",
+        "placeholder": "Search",
+        "clear": "Clear search"
+      },
+      "sort": {
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "needs": "Needs you first"
+      },
+      "types": {
+        "label": "Type",
+        "article": "Article",
+        "course": "Course",
+        "publication": "Publication",
+        "applicants": "Applicants",
+        "update": "Update"
+      },
+      "groups": {
+        "open": "Open",
+        "closed": "Closed this week",
+        "updates": "Updates"
+      },
+      "listLabel": "Inbox items",
+      "threadLabel": "Conversation",
+      "itemLabel": "Open item",
+      "empty": {
+        "title": "All done",
+        "body": "Nothing is open, and nothing is unread.",
+        "showUpdates": "Show updates",
+        "noRows": "No rows match these filters.",
+        "noMatchItem": "No item to show. Change the search or the filters.",
+        "noRowsBody": "Change the view or the type.",
+        "clear": "Clear filters"
+      },
+      "error": {
+        "applicants": "Applicants did not load.",
+        "threads": "The reviews did not load.",
+        "updates": "The updates did not load.",
+        "body": "The other rows are complete.",
+        "retry": "Try again"
+      },
+      "loading": "Loading the inbox",
+      "you": "You",
+      "adminTag": "admin",
+      "studentTag": "student",
+      "unread": "Unread",
+      "newCount": "{n, plural, one {{n, number, digits} new} other {{n, number, digits} new}}",
+      "status": {
+        "sent": "Draft sent",
+        "edits": "Edits sent",
+        "discussion": "In discussion",
+        "removal": "Removal asked",
+        "published": "Published",
+        "declined": "Declined",
+        "removed": "Removed",
+        "withdrawn": "Withdrawn"
+      },
+      "tier": {
+        "community": "Community",
+        "public": "Public"
+      },
+      "verb": {
+        "submitted": "{self, select, true {<who>{name}</who> sent it for review} other {<who>{name}</who> sent it for review}}",
+        "version": "{self, select, true {<who>{name}</who> sent version {version, number, digits}} other {<who>{name}</who> sent version {version, number, digits}}}",
+        "edited": "{self, select, true {<who>{name}</who> edited it in the dashboard} other {<who>{name}</who> edited it in the dashboard}}",
+        "removalAsked": "{self, select, true {<who>{name}</who> asked to remove it from the site} other {<who>{name}</who> asked to remove it from the site}}",
+        "publishedAs": "{self, select, true {<who>{name}</who> approved and published it as {tier}} other {<who>{name}</who> approved and published it as {tier}}}",
+        "publishedAsCycle": "{self, select, true {<who>{name}</who> approved and published it as {tier} in {cycle}} other {<who>{name}</who> approved and published it as {tier} in {cycle}}}",
+        "published": "{self, select, true {<who>{name}</who> approved and published it} other {<who>{name}</who> approved and published it}}",
+        "declined": "{self, select, true {<who>{name}</who> declined it} other {<who>{name}</who> declined it}}",
+        "removed": "{self, select, true {<who>{name}</who> removed it from the site} other {<who>{name}</who> removed it from the site}}",
+        "kept": "{self, select, true {<who>{name}</who> kept it published} other {<who>{name}</who> kept it published}}",
+        "withdrawn": "{self, select, true {<who>{name}</who> withdrew it} other {<who>{name}</who> withdrew it}}"
+      },
+      "messagePreview": "<who>{name}</who>: {body}",
+      "summary": {
+        "submission": "New submission",
+        "words": "{n, plural, one {{n, number, digits} word} other {{n, number, digits} words}}",
+        "asksTier": "asks for {tier}",
+        "text": "{n, plural, one {Text edited} other {Text edited in {n, number, digits} places}}",
+        "title": "Title changed",
+        "details": "Details changed",
+        "cover": "Cover changed",
+        "sessions": "{n, plural, one {Sessions changed ({n, number, digits})} other {Sessions changed ({n, number, digits})}}",
+        "sessionsNew": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
+        "fellows": "{n, plural, one {{n, number, digits} new fellow} other {{n, number, digits} new fellows}}",
+        "people": "People changed",
+        "order": "Reading order changed",
+        "orderNew": "{n, plural, one {{n, number, digits} article in order} other {{n, number, digits} articles in order}}",
+        "removal": "Removal asked"
+      },
+      "change": {
+        "show": "Show changes",
+        "hide": "Hide changes",
+        "showFor": "Show changes: {summary}",
+        "hideFor": "Hide changes: {summary}",
+        "paragraphOf": "Paragraph {paragraph, number, digits} of {of, number, digits} · {language}",
+        "paragraph": "Paragraph {paragraph, number, digits} · {language}",
+        "newParagraph": "New paragraph {paragraph, number, digits} · {language}",
+        "language": {
+          "en": "English",
+          "ar": "Arabic",
+          "mixed": "Arabic and English"
+        },
+        "readFull": "Read the full text",
+        "addedStart": "Added:",
+        "addedEnd": "End of added text.",
+        "removedStart": "Removed:",
+        "removedEnd": "End of removed text.",
+        "titleHeading": "Title",
+        "detailsHeading": "Details",
+        "coverHeading": "Cover",
+        "oldCover": "Old cover",
+        "newCover": "New cover",
+        "noCover": "No cover",
+        "sessionsHeading": "Sessions",
+        "added": "added",
+        "removed": "removed",
+        "renamed": "renamed",
+        "was": "was:",
+        "fellows": "Fellows",
+        "authors": "Authors",
+        "editors": "Editors",
+        "becomesFellow": "becomes a fellow on approval",
+        "orderHeading": "Reading order",
+        "moved": "moved from {from, number, digits} to {to, number, digits}",
+        "reasonHeading": "Reason from the owner",
+        "removalEffect": "Remove takes it off the site and back to a draft. Keep leaves it as it is.",
+        "to": "changed to",
+        "field": {
+          "subtitle": "Subtitle",
+          "credit": "Credits",
+          "coverCredit": "Cover credit",
+          "translator": "Translation by",
+          "licence": "Licence",
+          "requestedTier": "Asks for"
+        }
+      },
+      "newDivider": "New",
+      "composer": {
+        "label": "Message to {name}",
+        "admins": "the admins",
+        "send": "Send",
+        "placeholder": "Write a message to {name}",
+        "first": "Write the first message to {name}"
+      },
+      "item": {
+        "back": "Back to the list",
+        "position": "{at, number, digits} of {of, number, digits}",
+        "previous": "Previous item",
+        "next": "Next item",
+        "openDashboard": "Open in dashboard",
+        "statusButton": "{status}, open details",
+        "hideDetails": "Hide details",
+        "showDetails": "Show details"
+      },
+      "details": {
+        "title": "Details",
+        "close": "Close details",
+        "decision": "Status and decision",
+        "timeline": "Versions and edits",
+        "version": "version {version, number, digits}",
+        "facts": {
+          "type": "Type",
+          "owner": "Owner",
+          "tier": "Tier",
+          "space": "Space",
+          "started": "Started"
+        },
+        "askedFor": "asked for: {tier}",
+        "liveNow": "live now: {tier}",
+        "newSpace": "A space is made on approval",
+        "readFull": "Read the full text",
+        "openLive": "Open the live page",
+        "sheetExpand": "Expand details",
+        "sheetCollapse": "Collapse details",
+        "sheetExpanded": "Details expanded",
+        "sheetCollapsed": "Details collapsed",
+        "sheetHeight": "Details at {percent, number, digits} percent height"
+      },
+      "timeline": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "updates": "{n, plural, one {change} other {changes}}",
+        "now": "Now",
+        "justNow": "just now",
+        "minutesShort": "{n, number, digits}m",
+        "minutes": "{n, plural, one {{n, number, digits} minute ago} other {{n, number, digits} minutes ago}}",
+        "hoursShort": "{n, number, digits}h",
+        "hours": "{n, plural, one {{n, number, digits} hour ago} other {{n, number, digits} hours ago}}",
+        "announce": "New change: {text}"
+      },
+      "decision": {
+        "publishAs": "Publish as",
+        "courseTier": "Tier",
+        "asks": "The owner asks for {tier}.",
+        "cycle": "Cycle",
+        "chooseCycle": "Choose a cycle",
+        "cycleError": "Choose a cycle first.",
+        "approve": "Approve and publish",
+        "decline": "Decline",
+        "remove": "Remove from the site",
+        "keep": "Keep it published",
+        "withdraw": "Withdraw",
+        "withdrawRequest": "Withdraw the request",
+        "sendVersion": "Send new version",
+        "draftHas": "{n, plural, one {Your draft has {n, number, digits} change since version {version, number, digits}.} other {Your draft has {n, number, digits} changes since version {version, number, digits}.}}",
+        "draftNone": "No changes since version {version, number, digits}. Edit it in the dashboard first.",
+        "ownerNote": "The admins see this conversation. Nothing is final until an admin publishes it.",
+        "publishedHint": "Published as {tier}. The conversation stays open. A new version from the owner opens it for review again.",
+        "publishedHintNoTier": "Published. The conversation stays open. A new version from the owner opens it for review again.",
+        "closedHint": "Closed. The conversation stays open.",
+        "preview": "Preview: nothing is saved."
+      },
+      "pending": {
+        "approveAs": "Publishing as {tier}",
+        "approve": "Publishing",
+        "decline": "Declining",
+        "remove": "Removing from the site",
+        "keep": "Keeping it published",
+        "withdraw": "Withdrawing",
+        "in": "in {n, number, digits} s",
+        "undo": "Undo",
+        "undoItem": "Undo: {action}"
+      },
+      "update": {
+        "open": "Open",
+        "markUnread": "Mark as unread",
+        "markedUnread": "Marked as unread.",
+        "read": "Read. Opening an update marks it read."
+      },
+      "applicants": {
+        "title": "{n, plural, one {{n, number, digits} applicant waits for a decision} other {{n, number, digits} applicants wait for a decision}}",
+        "count": "{n, plural, one {{n, number, digits} applicant} other {{n, number, digits} applicants}}",
+        "open": "Open the applicants page",
+        "note": "Accept or decline each applicant on the applicants page."
+      },
+      "help": {
+        "title": "Keys",
+        "close": "Close",
+        "move": "Next or previous item",
+        "open": "Open the item",
+        "back": "Back to the list, close this",
+        "message": "Write a message",
+        "send": "Send the message",
+        "details": "Show or hide details",
+        "undo": "Undo the waiting decision",
+        "help": "Show the keys",
+        "scope": "Keys work when focus is in the list or the conversation, never in a text field."
       }
     }
   }

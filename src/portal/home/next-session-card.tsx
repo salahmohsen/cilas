@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import type { AdminView } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
@@ -21,7 +22,7 @@ const TITLE = { own: 'nextSession', cilas: 'nextInCilas' } as const satisfies Re
   string
 >
 
-const BROWSE_SPACES = { href: '/spaces/community', label: 'browseSpaces' } as const
+const BROWSE_SPACES = { href: `${PORTAL_PATH}/community`, label: 'browseSpaces' } as const
 
 const MOST_ROWS = 3
 
@@ -143,7 +144,7 @@ function SessionsAtOnce({ group, locale }: { group: NextGroup; locale: Locale })
       </ul>
       {more > 0 && (
         <Link
-          href={`/${locale}/spaces/calendar${calendarQuery('day', first.date)}`}
+          href={`/${locale}${PORTAL_PATH}/calendar${calendarQuery('day', first.date)}`}
           className={styles.moreAtOnce}
         >
           {t('moreAtOnce', { count: more, shown: localDigits(more, locale) })}
@@ -155,8 +156,8 @@ function SessionsAtOnce({ group, locale }: { group: NextGroup; locale: Locale })
 
 const EMPTY_ACTIONS = {
   student: { href: '/study', label: 'seeCourses' },
-  fellow: { href: '/spaces/courses', label: 'openCourses' },
-  admin: { href: '/spaces/calendar', label: 'openCalendar' },
+  fellow: { href: `${PORTAL_PATH}/courses`, label: 'openCourses' },
+  admin: { href: `${PORTAL_PATH}/calendar`, label: 'openCalendar' },
 } as const
 
 export function NextSessionCard({

@@ -23,13 +23,13 @@ const HOME: PortalNavItem = {
   key: 'home',
   labelKey: 'nav.home',
   group: 'top',
-  href: '/spaces',
+  href: '/tower',
   icon: 'home',
   external: false,
 }
 
-const OPEN = 256
-const FOLDED = 80
+const OPEN = 248
+const FOLDED = 56
 
 const LANGUAGES = [
   { locale: 'en', dir: 'ltr', toward: -1 },
@@ -93,7 +93,7 @@ const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
 const ROUNDED = 8
-const CIRCLE = 20
+const CIRCLE = 16
 
 const settled = (width: number) =>
   waitFor(
@@ -142,83 +142,79 @@ afterEach(async () => {
 
 describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   const { locale, toward } = language
-  const words = messagesOf[locale].Portal.fold
+  const fold = messagesOf[locale].Portal.fold
+  const workspace = messagesOf[locale].Portal.workspace
+  const words = {
+    ...fold,
+    portalLabel: workspace.portal,
+    portalName: workspace.portal,
+    siteName: workspace.site,
+    portalHint: workspace.portalHint,
+  }
 
-  it('sits outside the rail on its edge, centred on the viewport, with a 44px target', async () => {
+  const mark = () => document.querySelector<HTMLElement>('[data-portal-workspace] svg')!
+  const icon = () => tab().querySelector('svg')!
+
+  it('open, puts the toggle at the end of the header, beside the area menu', () => {
     renderShell(language)
     const box = tab().getBoundingClientRect()
-    expect(box.width).toBeGreaterThanOrEqual(44)
-    expect(box.height).toBeGreaterThanOrEqual(44)
-    expect(box.top + box.height / 2).toBeCloseTo(window.innerHeight / 2, 0)
-    const shape = tab().querySelector('svg')!.getBoundingClientRect()
     const side = rail().getBoundingClientRect()
-    expect([shape.width, shape.height]).toEqual([36, 44])
-    if (toward < 0) expect(shape.left).toBeCloseTo(side.right, 0)
-    else expect(shape.right).toBeCloseTo(side.left, 0)
-    const main = document.querySelector('main')!.getBoundingClientRect()
-    expect(toward < 0 ? main.left - side.right : side.left - main.right).toBeCloseTo(8, 0)
-    const visible = { x: shape.left + shape.width / 2, y: shape.top + shape.height / 2 }
-    expect(tab().contains(document.elementFromPoint(visible.x, visible.y))).toBe(true)
+    expect([box.width, box.height]).toEqual([32, 32])
+    expect(box.top - side.top).toBeCloseTo(12, 0)
+    expect(toward < 0 ? side.right - box.right : box.left - side.left).toBeCloseTo(10, 0)
+    const menu = screen.getByRole('button', { name: words.portalLabel }).getBoundingClientRect()
+    expect(menu.height).toBe(36)
+    expect(box.top).toBeGreaterThan(menu.top)
+    expect(box.bottom).toBeLessThan(menu.bottom)
+    expect([icon().getBoundingClientRect().width, icon().getBoundingClientRect().height]).toEqual([
+      16, 16,
+    ])
+    expect(getComputedStyle(icon()).opacity).toBe('1')
   })
 
-  it('draws a tab a little taller than wide past the 8px gap, with the whole chevron inside', () => {
-    renderShell(language)
-    const svg = tab().querySelector('svg')!
-    const shape = svg.getBoundingClientRect()
-    const path = svg.querySelector('path')!
-    const filled = ([x, y]: number[]) => path.isPointInFill(new DOMPoint(x, y))
-    expect(
-      [
-        [22, 4.5],
-        [35.5, 22],
-        [22, 39.5],
-      ].map(filled),
-    ).toEqual([true, true, true])
-    expect(
-      [
-        [22, 3.5],
-        [22, 40.5],
-      ].map(filled),
-    ).toEqual([false, false])
-    const body = { width: 28, height: 36 }
-    expect(body.width).toBeLessThan(body.height)
-    expect(body.height).toBeLessThanOrEqual(1.4 * body.width)
-    const left = toward < 0 ? shape.left + 8 : shape.left
-    const top = shape.top + 4
-    const icon = tab().querySelectorAll('svg')[1]!
-    const chevron = icon.getBoundingClientRect()
-    expect([chevron.width, chevron.height]).toEqual([12, 12])
-    const strokePx = Number(icon.getAttribute('stroke-width')) * (12 / icon.viewBox.baseVal.width)
-    expect(strokePx).toBe(2)
-    expect(chevron.left).toBeGreaterThanOrEqual(left)
-    expect(chevron.right).toBeLessThanOrEqual(left + body.width)
-    expect(chevron.top).toBeGreaterThanOrEqual(top)
-    expect(chevron.bottom).toBeLessThanOrEqual(top + body.height)
-    expect(chevron.left + 6).toBeCloseTo(left + body.width / 2, 0)
-    expect(chevron.top + 6).toBeCloseTo(top + body.height / 2, 0)
-    const target = tab().getBoundingClientRect()
-    expect(shape.left).toBeGreaterThanOrEqual(target.left)
-    expect(shape.right).toBeLessThanOrEqual(target.right)
+  it('folded, covers the mark, which the panel icon replaces while the pointer is on it', async () => {
+    renderShell(language, true)
+    const box = tab().getBoundingClientRect()
+    const side = rail().getBoundingClientRect()
+    expect([box.width, box.height]).toEqual([40, 36])
+    expect(toward < 0 ? box.left - side.left : side.right - box.right).toBeCloseTo(8, 0)
+    const logo = mark().getBoundingClientRect()
+    expect(logo.left + logo.width / 2).toBeCloseTo(box.left + box.width / 2, 0)
+    expect(getComputedStyle(icon()).opacity).toBe('0')
+    expect(getComputedStyle(mark().parentElement!).opacity).toBe('1')
+    await userEvent.hover(tab())
+    await waitFor(() => expect(getComputedStyle(icon()).opacity).toBe('1'))
+    expect(getComputedStyle(mark().parentElement!).opacity).toBe('0')
+    expect(tab().contains(document.elementFromPoint(logo.left + 2, logo.top + 12))).toBe(true)
   })
 
-  it('rings the visible tab on keyboard focus, not its wider target', async () => {
-    renderShell(language)
-    await userEvent.tab()
+  it('folded, shows the panel icon on keyboard focus too, and leaves the menu out of the tab order', async () => {
+    renderShell(language, true)
     await userEvent.tab()
     expect(tab()).toHaveFocus()
-    expect(getComputedStyle(tab()).outlineWidth).toBe('0px')
-    const ring = getComputedStyle(tab().firstElementChild!)
-    expect([ring.outlineStyle, ring.outlineWidth]).toEqual(['solid', '2px'])
+    await waitFor(() => expect(getComputedStyle(icon()).opacity).toBe('1'))
+    expect(document.querySelector('[data-portal-workspace]')!.closest('[inert]')).not.toBeNull()
   })
 
-  it('leaves the brand row with no button', () => {
+  it('names the area and offers the public website', async () => {
     renderShell(language)
-    expect(document.querySelector('[data-portal-brand-row] button')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: words.portalLabel }))
+    const portal = await screen.findByRole('menuitem', { name: new RegExp(words.portalName) })
+    const site = screen.getByRole('menuitem', { name: new RegExp(words.siteName) })
+    expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
+    expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
+    expect(portal.textContent).toContain(words.portalHint)
   })
 
-  it('a click toggles, writes the cookie, announces, and moves the tab with the edge', async () => {
+  it('leaves the brand row out of the wide layout', () => {
     renderShell(language)
-    const before = tab().getBoundingClientRect().left
+    expect(getComputedStyle(document.querySelector('[data-portal-brand-row]')!).display).toBe(
+      'none',
+    )
+  })
+
+  it('a click toggles, writes the cookie, announces, and moves the toggle over the mark', async () => {
+    renderShell(language)
     await userEvent.click(tab())
     expect(expanded()).toBe('false')
     expect(tab()).toHaveAccessibleName(words.unfold)
@@ -227,23 +223,27 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
       expect(document.querySelector('[data-portal-live]')).toHaveTextContent(words.folded),
     )
     await settled(FOLDED)
-    expect(tab().getBoundingClientRect().left - before).toBeCloseTo((OPEN - FOLDED) * toward, 0)
+    const box = tab().getBoundingClientRect()
+    const side = rail().getBoundingClientRect()
+    expect(toward < 0 ? box.left - side.left : side.right - box.right).toBeCloseTo(8, 0)
   })
 
-  const startOf = (element: Element) => {
+  const middleOf = (element: Element) => {
     const box = element.getBoundingClientRect()
-    return toward < 0 ? box.left : box.right
+    return box.left + box.width / 2
   }
   const homeRow = () => screen.getByRole('link', { name: messagesOf[locale].Portal.nav.home })
   const homeLabel = () => homeRow().querySelector<HTMLElement>(`.${styles.label}`)!
   const wordmark = () => document.querySelector<HTMLElement>(`.${styles.wordmark}`)!
   const iconColumn = () =>
     [
-      document.querySelector('[data-portal-brand-row] svg')!,
+      mark(),
       homeRow().firstElementChild!,
       cover(),
       screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!,
-    ].map(startOf)
+    ].map(middleOf)
+  const expectColumn = (open: number[]) =>
+    iconColumn().forEach((middle, index) => expect(middle).toBeCloseTo(open[index]!, 1))
   const reaches = (test: () => boolean) =>
     waitFor(() => expect(test()).toBe(true), { interval: 5, timeout: 2000 })
 
@@ -252,14 +252,14 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     const open = iconColumn()
     await userEvent.click(tab())
     await reaches(() => railWidth() < 200 && railWidth() > 100)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await settled(FOLDED)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await userEvent.click(tab())
     await reaches(() => railWidth() > 120 && railWidth() < 220)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
     await settled(OPEN)
-    expect(iconColumn()).toEqual(open)
+    expectColumn(open)
   })
 
   const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
@@ -458,9 +458,9 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('keeps the cover’s corners in step with the dragged edge', async () => {
     renderShell(language)
-    const end = await dragBy(tab(), 88 * toward, { release: false })
+    const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
     expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
-    expect(radiusOf(cover())).toBeCloseTo((ROUNDED + CIRCLE) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 12 / 2) / 2 - ROUNDED) / 2, 0)
     await mouse.up(end)
   })
 

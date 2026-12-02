@@ -21,9 +21,9 @@ const rows = [...collections, 'users' as const].flatMap((collection) =>
 describe('documentHref', () => {
   const expected = (collection: string, viewer: string, wait: boolean) => {
     if (viewer === 'owner' && (collection === 'articles' || collection === 'courses'))
-      return `/spaces/${collection}/42`
+      return `/tower/${collection}/42`
     if (viewer === 'admin' && wait && collection !== 'users')
-      return `/spaces/review/${collection}/42`
+      return `/tower/review/${collection}/42`
     return `/admin/collections/${collection}/42`
   }
 
@@ -35,7 +35,7 @@ describe('documentHref', () => {
 
   it.each(collections)('sends a waiting admin to To review for %s', (collection) => {
     expect(documentHref({ collection, id: 5, viewer: 'admin', waiting: true })).toBe(
-      `/spaces/review/${collection}/5`,
+      `/tower/review/${collection}/5`,
     )
   })
 
@@ -58,7 +58,7 @@ describe('documentHref', () => {
     'sends an owner of %s to the portal page',
     (collection) => {
       expect(documentHref({ collection, id: 7, viewer: 'owner', waiting: false })).toBe(
-        `/spaces/${collection}/7`,
+        `/tower/${collection}/7`,
       )
     },
   )
@@ -88,22 +88,22 @@ describe('applicantsHref', () => {
 
 describe('localizedLink', () => {
   it.each(['en', 'ar'] as const)('prefixes a Spaces path with %s', (locale) => {
-    expect(localizedLink('/spaces/review/articles/5', locale)).toBe(
-      `/${locale}/spaces/review/articles/5`,
+    expect(localizedLink('/tower/review/articles/5', locale)).toBe(
+      `/${locale}/tower/review/articles/5`,
     )
   })
 
   it('keeps other paths and already localized links', () => {
     expect(localizedLink('/admin/collections/users/3', 'ar')).toBe('/admin/collections/users/3')
     expect(localizedLink('/spaceship', 'ar')).toBe('/spaceship')
-    expect(localizedLink('/en/spaces/groups/3', 'ar')).toBe('/en/spaces/groups/3')
+    expect(localizedLink('/en/tower/groups/3', 'ar')).toBe('/en/tower/groups/3')
   })
 })
 
 describe('absoluteLink', () => {
   it('adds the site URL and joins the path with one slash', () => {
-    expect(absoluteLink('/spaces?view=admin', 'ar')).toBe(
-      new URL('/ar/spaces?view=admin', clientEnv.NEXT_PUBLIC_SERVER_URL).href,
+    expect(absoluteLink('/tower?view=admin', 'ar')).toBe(
+      new URL('/ar/tower?view=admin', clientEnv.NEXT_PUBLIC_SERVER_URL).href,
     )
     expect(absoluteLink('/admin/collections/users/3', 'ar')).toBe(
       new URL('/admin/collections/users/3', clientEnv.NEXT_PUBLIC_SERVER_URL).href,

@@ -19,12 +19,14 @@ const cssFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
 
 const GUARDED = /^--(text-muted|border-strong|warning|focus-outline|radius-.+)$/
 const SHADCN_RADIUS = /^--radius-(sm|md|lg|xl|2xl|3xl|4xl)$/
-const SCALE = new Set(['8px', '12px', '16px', '24px', '6px', '18px'])
+const SCALE = new Set(['8px', '12px', '16px', '24px', '6px', '18px', '14px'])
 
 const PAPER = new Map([
   ['--text-muted', 'var(--paper-text-muted)'],
   ['--border-strong', 'var(--paper-border-strong)'],
 ])
+
+const QUIET_BORDER = new Map([['--border-strong', 'var(--border)']])
 
 const declared = (rule: postcss.Rule, prop: string) => {
   let value: string | undefined
@@ -44,6 +46,7 @@ const violation = (decl: postcss.Declaration) => {
   if (SHADCN_RADIUS.test(decl.prop)) return false
   if (decl.prop.startsWith('--radius-')) return !SCALE.has(decl.value)
   if (PAPER.get(decl.prop) === decl.value) return false
+  if (QUIET_BORDER.get(decl.prop) === decl.value) return false
   if (decl.prop === '--focus-outline' && decl.value === 'var(--poster-ink)')
     return !rule || posterRingFails(rule)
   return true

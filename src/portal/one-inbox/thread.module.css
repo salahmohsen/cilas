@@ -1,0 +1,671 @@
+/*
+ * The item column: its header, the thread, the message box and the panes of
+ * items that are not threads. What the header shows follows the layout, through
+ * the custom properties that one-inbox.module.css sets.
+ */
+.itemHeader {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* One slim row: the way around the list on one side, the buttons of the item on the other. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 3.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.grow {
+  flex: 1;
+}
+
+.bar > a {
+  flex: none;
+}
+
+.back {
+  display: var(--one-inbox-back, none);
+  flex: none;
+}
+
+:global([dir='rtl']) .backIcon {
+  transform: scaleX(-1);
+}
+
+.step {
+  display: var(--one-inbox-step, inline-flex);
+}
+
+.dashboardLabel {
+  display: var(--one-inbox-dashboard-label, none);
+}
+
+.position {
+  margin-inline-start: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.itemTitle {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.itemTitle h2 {
+  margin: 0;
+  font-size: var(--one-inbox-title-size, var(--text-base));
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* What the item is, on one muted line. */
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.scroll {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-inline-size: 47.5rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  list-style: none;
+}
+
+.thread > li {
+  min-inline-size: 0;
+  scroll-margin-block: var(--space-6);
+}
+
+/* An entry: a round mark, then the line of who and what with its age, then the body in line with the name. */
+.entry {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.lead {
+  display: grid;
+  place-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+}
+
+.entry[data-kind='change'] .lead {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.entry[data-kind='change'][data-source='removal-request'] .lead {
+  color: var(--warning);
+}
+
+.entryMain {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.entryLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.entryWho {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.entryWho b {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.adminTag {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* A status: a quiet divider with its words and its age. */
+.statusEvent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.statusWords {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+
+.statusWords::before,
+.statusWords::after {
+  flex: 1;
+  min-inline-size: var(--space-4);
+  block-size: 1px;
+  background: var(--border);
+  content: '';
+}
+
+.statusWords b {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.statusNote {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* A quiet link under the summary. */
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.disclosure[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.changeBody {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.changeBody[hidden] {
+  display: none;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.part > p {
+  margin: 0;
+}
+
+.partHeading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.partNote {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.readLink {
+  justify-self: start;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.excerpt,
+.paragraph {
+  margin: 0;
+  /* About 60 to 75 characters a line; Arabic letters average wider. */
+  max-inline-size: 50ch;
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.excerpt:lang(ar),
+.paragraph:lang(ar) {
+  max-inline-size: 53ch;
+}
+
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* Word marks. The line under an added word and through a removed one stays without colour. */
+.changeBody ins,
+.changeBody del {
+  border-radius: 3px;
+  padding-inline: 2px;
+}
+
+.changeBody ins {
+  background: color-mix(in oklab, var(--success) 16%, transparent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.changeBody del {
+  background: color-mix(in oklab, var(--danger) 12%, transparent);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.textGroup {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.block + .block {
+  border-block-start: 1px solid var(--border);
+}
+
+.block[data-added] {
+  border-inline-start: 2px solid var(--success);
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.arrow {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+:global([dir='rtl']) .arrow > svg {
+  transform: scaleX(-1);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.fields > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.fields dt {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.fields dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.covers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cover {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.coverImage,
+.noCover {
+  inline-size: 8.5rem;
+  block-size: 6.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  object-fit: cover;
+}
+
+.noCover {
+  display: grid;
+  place-content: center;
+}
+
+.entries,
+.people,
+.courses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.entries > li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.entries > li + li {
+  border-block-start: 1px solid var(--border);
+}
+
+.entryMark {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.entryText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.entryTag {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.was {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.people > li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-3) 2px 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+
+.people > li[data-change='added'] {
+  border-color: var(--success);
+}
+
+.quote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 2px solid var(--border-strong);
+  font-size: var(--text-sm);
+}
+
+.newLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.newLine::before,
+.newLine::after {
+  flex: 1;
+  block-size: 1px;
+  background: var(--border-strong);
+  content: '';
+}
+
+.pendingEvent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.ring {
+  --ring-left: 100%;
+
+  display: inline-block;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--foreground) var(--ring-left), var(--border-strong) 0);
+}
+
+@property --ring-left {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+/* The message box and Send, in one card at the end of the item. */
+/* The card fills the pane, inset by 16px at the sides and the bottom. Events keep their readable width. */
+.composer {
+  padding-block: var(--space-2) var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+
+.card:focus-within {
+  border-color: var(--foreground);
+}
+
+.messageBox {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3em;
+  max-block-size: 9em;
+  padding: var(--space-1) var(--space-2) 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--foreground);
+  field-sizing: content;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  resize: none;
+}
+
+.messageBox::placeholder {
+  color: var(--text-muted);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.hint {
+  display: none;
+}
+
+/* A phone has no hardware keyboard, whatever its pointer says. */
+@media (hover: hover) and (pointer: fine) and (width >= 700px) {
+  .hint {
+    display: inline-flex;
+  }
+}
+
+:global([dir='rtl']) .sendIcon {
+  transform: scaleX(-1);
+}
+
+.plain {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 47.5rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.plainActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.courses > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure svg {
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .ring {
+    animation: ring-empties var(--ring-duration, 5s) linear forwards;
+  }
+
+  @keyframes ring-empties {
+    to {
+      --ring-left: 0%;
+    }
+  }
+}
+
+/* One pane, so a phone: every target of the thread is a 44px touch target. */
+@container one-inbox (width < 720px) {
+  .bar button,
+  .bar > a,
+  .cardFoot button {
+    min-block-size: var(--control-height-md);
+    min-inline-size: var(--control-height-md);
+  }
+
+  .disclosure,
+  .readLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height-md);
+  }
+
+  /* The two covers stack, so the arrow between them points down in both directions. */
+  .covers {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .covers > .arrow {
+    transform: rotate(90deg);
+  }
+
+  :global([dir='rtl']) .covers > .arrow > svg {
+    transform: none;
+  }
+}

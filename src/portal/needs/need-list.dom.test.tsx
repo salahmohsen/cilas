@@ -155,11 +155,11 @@ describe('NeedList', () => {
     )
     expect(screen.getByRole('link', { name: /^Review 2 items / })).toHaveAttribute(
       'href',
-      '/en/spaces/review',
+      '/en/tower/review',
     )
     expect(screen.getByRole('link', { name: /^Review 1 set of changes / })).toHaveAttribute(
       'href',
-      '/en/spaces/review',
+      '/en/tower/review',
     )
     expect(screen.getByRole('link', { name: 'Decide on 3 applicants' })).toHaveAttribute(
       'href',
@@ -188,11 +188,11 @@ describe('NeedList', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
     expect(screen.getByRole('link', { name: /^Read 2 notes and edit Articles / })).toHaveAttribute(
       'href',
-      '/en/spaces/articles?show=needsYou',
+      '/en/tower/articles?show=needsYou',
     )
     expect(screen.getByRole('link', { name: /^Read 1 note and edit Courses / })).toHaveAttribute(
       'href',
-      '/en/spaces/courses?show=needsYou',
+      '/en/tower/courses?show=needsYou',
     )
   })
 
@@ -210,7 +210,7 @@ describe('NeedList', () => {
         ])}
       />,
     )
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/en/spaces/courses?show=needsYou')
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/en/tower/courses?show=needsYou')
   })
 
   it('an untitled row says Untitled article or Untitled course', () => {

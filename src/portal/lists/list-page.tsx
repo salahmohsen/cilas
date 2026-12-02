@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -39,7 +40,7 @@ import { NewRowsFocus } from './show-more'
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-const pathOf = (collection: ListCollection) => `/spaces/${collection}`
+const pathOf = (collection: ListCollection) => `${PORTAL_PATH}/${collection}`
 
 /** The document title of a list: its H1, then the site. Nothing when the reader may not open it. */
 export const listMetadata = async (collection: ListCollection): Promise<Metadata> => {

@@ -119,7 +119,7 @@
 .track[data-axis='y'] {
   top: 3px;
   /* Portal patch (phase 1b, L0): the vertical bar sits at the inline end, so it moves to the left in Arabic. */
-  inset-inline-end: 1px;
+  inset-inline-end: var(--scroll-track-inset, 1px);
   bottom: 3px;
   width: 11px;
 }
@@ -168,8 +168,8 @@
 }
 .track[data-axis='y'] .thumb::after {
   top: 0;
-  /* Portal patch (phase 1b, L0): inline end, as the track. */
-  inset-inline-end: 3px;
+  /* Portal patch (phase 1b, L0): inline end, as the track. The rail sets both insets to 0: its bar sits on the edge. */
+  inset-inline-end: var(--scroll-pill-inset, 3px);
   bottom: 0;
   width: 5px;
 }

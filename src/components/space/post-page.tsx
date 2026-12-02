@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { Alert } from '@/components/arc/alert/alert'
 import { Breadcrumb } from '@/components/arc/breadcrumb/breadcrumb'
@@ -64,7 +65,7 @@ export async function PostPage({
       <header className={styles.plainHead}>
         <Breadcrumb
           items={[
-            { label: ts('title'), href: `/${locale}/spaces` },
+            { label: ts('title'), href: `/${locale}${PORTAL_PATH}` },
             { label: spaceTitle, href: spacePath },
             { label: t('postLabel') },
           ]}

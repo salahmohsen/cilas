@@ -1,5 +1,5 @@
 // TTFB probe: sequential curl requests per role against a running production server.
-// Usage: node scripts/ttfb-probe.mjs --base http://localhost:3100 --path /en/spaces \
+// Usage: node scripts/ttfb-probe.mjs --base http://localhost:3100 --path /en/tower \
 //   --cookies <file> [--warmup 5] [--samples 30] [--scratch <dir>]
 // <file> is JSON { "<role>": "<payload-token cookie value>" }. Prints one JSON line per role.
 // --base must be a local server. Each line carries bodyFile: the saved HTML of the first

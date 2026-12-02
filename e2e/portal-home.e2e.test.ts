@@ -52,7 +52,7 @@ const inContext = (
 ) =>
   inContextAt(browser, { baseURL, viewport: options.viewport, state: states[options.reader] }, run)
 
-const inboxPath = (locale: Locale, query = '') => `/${locale}/spaces/inbox${query}`
+const inboxPath = (locale: Locale, query = '') => `/${locale}/tower/inbox${query}`
 const portalOf = (locale: Locale) => MESSAGES[locale].Portal
 const translator = (locale: Locale, namespace: 'Portal' | 'Notifications') =>
   createTranslator({
@@ -67,7 +67,7 @@ const mainNav = (page: Page, locale: Locale) =>
 const inboxLink = (page: Page, locale: Locale) =>
   mainNav(page, locale).getByRole('link', { name: navName(portalOf(locale).nav.inbox) })
 const chipOf = (page: Page, locale: Locale) => inboxLink(page, locale).locator('[data-nav-count]')
-const homePath = (locale: Locale) => `/${locale}/spaces`
+const homePath = (locale: Locale) => `/${locale}/tower`
 const nextSession = (page: Page) =>
   page.locator('main section[aria-labelledby="home-next-session"]')
 const yourSpaces = (page: Page) => page.locator('main section[aria-labelledby="home-spaces"]')
@@ -102,7 +102,7 @@ test.describe('portal Home and Inbox', () => {
         await login({
           page: await context.newPage(),
           user: fixture.world.accounts[reader],
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         states[reader] = await context.storageState()
       } finally {
@@ -174,7 +174,7 @@ test.describe('portal Home and Inbox', () => {
                     ? `courses/${fixture.needs.fellowCourses.changes_requested}`
                     : `articles/${fixture.needs.lists.articles.changes_requested}`
                 await expect(
-                  needsSection(page).locator(`a[href="/${locale}/spaces/${own}"]`),
+                  needsSection(page).locator(`a[href="/${locale}/tower/${own}"]`),
                 ).toBeVisible()
               }
               await expect(
@@ -348,7 +348,7 @@ test.describe('portal Home and Inbox', () => {
       await inContext(browser, { viewport: DESKTOP, reader: 'admin' }, async (page) => {
         await page.goto(inboxPath('en'))
         const waiting = Object.entries(fixture.needs.adminWaiting).flatMap(([collection, ids]) =>
-          ids.map((id) => `/en/spaces/review/${collection}/${id}`),
+          ids.map((id) => `/en/tower/review/${collection}/${id}`),
         )
         expect(waiting.length).toBeGreaterThan(5)
         for (const href of waiting)
@@ -358,7 +358,7 @@ test.describe('portal Home and Inbox', () => {
         await expect(needsSection(page).locator('h2 > span')).toHaveText(String(total))
         const review = needsSection(page).locator('a[data-need-kind="review"]')
         await expect(review).toHaveCount(1)
-        await expect(review).toHaveAttribute('href', '/en/spaces/review')
+        await expect(review).toHaveAttribute('href', '/en/tower/review')
         await expect(review).toHaveAccessibleName(/^Review [0-9]+ items /)
       })
     })
@@ -368,7 +368,7 @@ test.describe('portal Home and Inbox', () => {
         await page.goto(homePath('en'))
         await expect(needsSection(page).getByRole('link').first()).toHaveAttribute(
           'href',
-          /^\/(admin\/|en\/spaces\/(articles|courses)\/\d+$)/,
+          /^\/(admin\/|en\/tower\/(articles|courses)\/\d+$)/,
         )
         const post = latestSection(page).locator(`a[href="${fixture.link}"]`)
         const navigation = page.waitForRequest(
@@ -399,8 +399,8 @@ test.describe('portal Home and Inbox', () => {
           page.locator('main #home-spaces + div [role="region"]'),
           page.locator('main #home-spaces + div li:first-child a'),
           page.locator('main [data-latest] li:first-child a'),
-          page.locator('main [data-latest] > a[href="/en/spaces/inbox"]'),
-          page.locator('main [data-week] a[href="/en/spaces/calendar"]'),
+          page.locator('main [data-latest] > a[href="/en/tower/inbox"]'),
+          page.locator('main [data-week] a[href="/en/tower/calendar"]'),
           page.locator('main [data-week] button[aria-pressed][tabindex="0"]'),
         ]
         for (const target of targets.slice(1)) await expect(target).toBeVisible()
@@ -481,7 +481,7 @@ test.describe('portal Home and Inbox', () => {
                 .locator('a')
                 .evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
               expect(hrefs.length).toBeGreaterThan(0)
-              for (const href of hrefs) expect(href).toMatch(/^(\/admin\/|\/(en|ar)\/spaces\/)/)
+              for (const href of hrefs) expect(href).toMatch(/^(\/admin\/|\/(en|ar)\/tower\/)/)
               const needs = fixture.needs
               const own =
                 role === 'admin'
@@ -498,7 +498,7 @@ test.describe('portal Home and Inbox', () => {
               for (const path of own)
                 expect(
                   hrefs.some((href) =>
-                    href.includes(role === 'admin' ? `/spaces/review/${path}` : `/spaces/${path}`),
+                    href.includes(role === 'admin' ? `/tower/review/${path}` : `/tower/${path}`),
                   ),
                   path,
                 ).toBe(true)
@@ -545,10 +545,10 @@ test.describe('portal Home and Inbox', () => {
       test(`the nav puts Inbox second for every role (${locale})`, async ({ browser }) => {
         for (const role of ROLES)
           await inContext(browser, { viewport: DESKTOP, reader: role }, async (page) => {
-            await page.goto(`/${locale}/spaces`)
+            await page.goto(`/${locale}/tower`)
             const links = mainNav(page, locale).getByRole('link')
-            await expect(links.nth(0)).toHaveAttribute('href', `/${locale}/spaces`)
-            await expect(links.nth(1)).toHaveAttribute('href', `/${locale}/spaces/inbox`)
+            await expect(links.nth(0)).toHaveAttribute('href', `/${locale}/tower`)
+            await expect(links.nth(1)).toHaveAttribute('href', `/${locale}/tower/inbox`)
           })
       })
 
@@ -564,7 +564,7 @@ test.describe('portal Home and Inbox', () => {
             await route.continue()
           })
           const request = page.waitForRequest(path)
-          await page.goto(`/${locale}/spaces`)
+          await page.goto(`/${locale}/tower`)
           const link = inboxLink(page, locale)
           await request
           try {
@@ -591,7 +591,7 @@ test.describe('portal Home and Inbox', () => {
             await latestSection(page)
               .getByRole('link', { name: portalOf(locale).latest.showMore })
               .click()
-            await page.waitForURL(`**/${locale}/spaces/inbox?latest=2`)
+            await page.waitForURL(`**/${locale}/tower/inbox?latest=2`)
             await expect(latestRows(page)).toHaveCount(35)
             await expect
               .poll(() =>
@@ -664,7 +664,7 @@ test.describe('portal Home and Inbox', () => {
               inNeeds: Boolean(el.closest('[data-needs]')),
               inLatest: Boolean(el.closest('[data-latest]')),
               skip: el.getAttribute('href') === '#main',
-              inbox: el.getAttribute('href') === '/en/spaces/inbox',
+              inbox: el.getAttribute('href') === '/en/tower/inbox',
               more: el.textContent === 'Show more',
             }
           })
@@ -802,7 +802,7 @@ test.describe('portal Home and Inbox', () => {
         await login({
           page: await context.newPage(),
           user: fixture.world.loners.student,
-          next: '/en/spaces',
+          next: '/en/tower',
         })
         loner = await context.storageState()
       } finally {
