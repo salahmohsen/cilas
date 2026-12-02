@@ -838,15 +838,25 @@
 
 /* The compact controls keep 44px touch targets. */
 @media (pointer: coarse) {
-  /* The fold button keeps its look and gets a 44px hit area, over the room the area menu leaves it. */
-  .fold::before {
-    position: absolute;
-    inset-block: min(0px, calc((100% - 44px) / 2));
-    inset-inline: min(0px, calc((100% - 44px) / 2));
-    content: '';
+  /* The fold button is 44px, with its centre where the 32px one has it, over the room the area menu leaves it. */
+  .fold,
+  .shell[data-fold-to='folded'] .fold {
+    inline-size: 44px;
+    block-size: 44px;
+    inset-block-start: 10px;
   }
 
+  .fold {
+    inset-inline-end: 4px;
+  }
+
+  .shell[data-fold-to='folded'] .fold {
+    inset-inline: 6px auto;
+  }
+
+  /* The area menu grows to 44px with it, so the two keep one centre line. */
   .workspace {
+    block-size: 44px;
     padding-inline-end: 52px;
   }
 
