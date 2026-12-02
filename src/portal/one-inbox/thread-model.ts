@@ -2,6 +2,8 @@
  * The rules of the thread, all pure. Status, unread, the New line, the rows
  * and the badge are derived from the one ordered list of events.
  */
+import { threadState, threadStatusOf } from '@/lib/thread-state'
+
 import type {
   ChangeEvent,
   ChangePart,
@@ -22,40 +24,10 @@ export const isOpenStatus = (status: ItemStatus) => OPEN_STATUSES.has(status)
 
 type History = Pick<ItemThread, 'events' | 'liveAtStart' | 'liveTierAtStart'>
 
-/** Walks the events once: what the item is now, and whether the site shows it, at which tier. */
-const stateOf = ({ events, liveAtStart, liveTierAtStart }: History) => {
-  let live = liveAtStart
-  let liveTier = liveTierAtStart
-  let status: ItemStatus = live ? 'published' : 'sent'
-  for (const event of events) {
-    if (event.kind === 'change') {
-      if (event.source === 'removal-request') status = 'removal'
-      // In discussion stays until a status event: a new version does not end the talk.
-      else if (event.source === 'owner-send' && status !== 'discussion')
-        status = live ? 'edits' : 'sent'
-    } else if (event.kind === 'message') {
-      if (status === 'sent' || status === 'edits') status = 'discussion'
-    } else if (event.status === 'published') {
-      live = true
-      liveTier = event.tier ?? liveTier
-      status = 'published'
-    } else if (event.status === 'kept') {
-      status = 'published'
-    } else {
-      if (event.status === 'removed') {
-        live = false
-        liveTier = null
-      }
-      status = event.status
-    }
-  }
-  return { status, live, liveTier }
-}
-
-export const statusOf = (thread: History): ItemStatus => stateOf(thread).status
+export const statusOf = (thread: History): ItemStatus => threadStatusOf(thread)
 
 export const liveOf = (thread: History): { live: boolean; tier: PublishTier | null } => {
-  const { live, liveTier } = stateOf(thread)
+  const { live, liveTier } = threadState(thread)
   return { live, tier: liveTier }
 }
 

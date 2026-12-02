@@ -1,21 +1,18 @@
 import type { Metadata, Viewport } from 'next'
+import config from '@payload-config'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
+import { getPayload } from 'payload'
 
 import { env } from '@/env'
 import { localeOf } from '@/i18n/routing'
 import { INBOX_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
-import { createFixtureSource } from '@/portal/one-inbox/fixture-source'
-import { InboxSkeleton } from '@/portal/one-inbox/inbox-skeleton'
 import { OneInbox } from '@/portal/one-inbox/one-inbox'
+import { createPayloadSource } from '@/portal/one-inbox/payload-source'
 import { requireInboxNextPreview } from '@/portal/one-inbox/preview-gate'
-import { previewParams } from '@/portal/one-inbox/preview-params'
 
-type Props = {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
+type Props = { params: Promise<{ locale: string }> }
 
 // The on-screen keyboard of a phone shrinks the page, so it does not cover the message box.
 export const viewport: Viewport = { interactiveWidget: 'resizes-content' }
@@ -27,24 +24,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('metaTitle'), robots: { index: false } }
 }
 
-/** The new One Inbox on sample data, behind `PORTAL_INBOX_NEXT`. No page links to it. */
-export default async function InboxNextRoute({ params, searchParams }: Props) {
+/** The new One Inbox on the signed-in admin's real threads, behind `PORTAL_INBOX_NEXT`. No page links to it. */
+export default async function InboxNextRoute({ params }: Props) {
   const reader = await currentReader()
   requireInboxNextPreview(reader, env.PORTAL_INBOX_NEXT)
-  const [{ locale }, query] = await Promise.all([params, searchParams])
-  const { side, scenario, loading } = previewParams(query)
+  const { locale } = await params
   // The words of this page reach the client only here (see `scoped-messages.ts`).
   const messages = scopedMessages(await getMessages(), INBOX_MESSAGES)
-  const inbox = async () => {
-    if (loading) return <InboxSkeleton />
-    const data = await createFixtureSource({
-      locale: localeOf(locale),
-      side,
-      scenario,
-      now: new Date(),
-    }).load()
-    // New data is a new Inbox: what the reader did to the old data goes with it.
-    return <OneInbox key={`${side}:${scenario}:${data.now}`} data={data} />
-  }
-  return <NextIntlClientProvider messages={messages}>{await inbox()}</NextIntlClientProvider>
+  const data = await createPayloadSource({
+    payload: await getPayload({ config }),
+    user: reader,
+    locale: localeOf(locale),
+    now: new Date(),
+  }).load()
+  return (
+    <NextIntlClientProvider messages={messages}>
+      {/* New data is a new Inbox: what the reader did to the old data goes with it. */}
+      <OneInbox key={data.now} data={data} />
+    </NextIntlClientProvider>
+  )
 }

@@ -19,7 +19,7 @@ export type ReviewHistoryRow = {
   actorName: string | null
 }
 
-const personNames = async (
+export const personNames = async (
   payload: Payload,
   req: PayloadRequest,
   accounts: number[],

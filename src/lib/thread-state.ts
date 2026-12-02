@@ -1,0 +1,151 @@
+/**
+ * The rules of a review thread that the server and the Inbox share, all pure:
+ * what an item is (its status) from its events, and which thread event a
+ * review move writes. The Inbox UI (`src/portal/one-inbox`) imports them; this
+ * folder never imports the portal.
+ */
+import type { ReviewRequest, ReviewState } from './review'
+
+/** Derived from the events, never from who wrote last. */
+export const THREAD_STATUSES = [
+  'sent',
+  'edits',
+  'discussion',
+  'removal',
+  'published',
+  'declined',
+  'removed',
+  'withdrawn',
+] as const
+export type ThreadStatus = (typeof THREAD_STATUSES)[number]
+
+export const STATUS_OUTCOMES = ['published', 'declined', 'removed', 'kept', 'withdrawn'] as const
+export type StatusOutcome = (typeof STATUS_OUTCOMES)[number]
+
+export const CHANGE_SOURCES = ['owner-send', 'dashboard-edit', 'removal-request'] as const
+export type ChangeSource = (typeof CHANGE_SOURCES)[number]
+
+export const THREAD_KINDS = ['message', 'change', 'status'] as const
+export type ThreadKind = (typeof THREAD_KINDS)[number]
+
+export const THREAD_SIDES = ['owner', 'admin'] as const
+export type ThreadSide = (typeof THREAD_SIDES)[number]
+
+export type PublishedTier = 'community' | 'public'
+
+/** The facts of an event that decide the status. */
+export type StateEvent =
+  | { kind: 'message' }
+  | { kind: 'change'; source: ChangeSource }
+  | { kind: 'status'; status: StatusOutcome; tier?: PublishedTier | null }
+
+export type ThreadHistory<Event extends StateEvent = StateEvent> = {
+  events: readonly Event[]
+  /** Whether the site showed the item before the first event of the thread. */
+  liveAtStart: boolean
+  /** The tier it had on the site before the first event of the thread. */
+  liveTierAtStart: PublishedTier | null
+}
+
+/** Walks the events once: what the item is now, and whether the site shows it, at which tier. */
+export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHistory) => {
+  let live = liveAtStart
+  let liveTier = liveTierAtStart
+  let status: ThreadStatus = live ? 'published' : 'sent'
+  for (const event of events) {
+    if (event.kind === 'change') {
+      if (event.source === 'removal-request') status = 'removal'
+      // In discussion stays until a status event: a new version does not end the talk.
+      else if (event.source === 'owner-send' && status !== 'discussion')
+        status = live ? 'edits' : 'sent'
+    } else if (event.kind === 'message') {
+      if (status === 'sent' || status === 'edits') status = 'discussion'
+    } else if (event.status === 'published') {
+      live = true
+      liveTier = event.tier ?? liveTier
+      status = 'published'
+    } else if (event.status === 'kept') {
+      status = 'published'
+    } else {
+      if (event.status === 'removed') {
+        live = false
+        liveTier = null
+      }
+      status = event.status
+    }
+  }
+  return { status, live, liveTier }
+}
+
+/** The status a thread caches in `thread_status`. */
+export const threadStatusOf = (history: ThreadHistory): ThreadStatus => threadState(history).status
+
+/**
+ * Whether the site showed an item before its first review move: the first move
+ * leaves `approved`. (Moves from any other state came after a move that is
+ * itself in the history.)
+ */
+export const startedLive = (firstFrom: ReviewState | null | undefined): boolean =>
+  firstFrom === 'approved'
+
+/** One review move, as `review-events` stores it. */
+export type Move = {
+  from: ReviewState
+  to: ReviewState
+  request: ReviewRequest | null
+  note: string | null
+  /** An admin, or a trusted server write: a write with no account counts as an admin. */
+  byAdmin: boolean
+  /** The tier an approval gives, when the item has one. */
+  tier: PublishedTier | null
+}
+
+/** What a move writes to the thread: its side comes from the move, not from the actor's role. */
+export type ThreadWrite =
+  | { side: ThreadSide; kind: 'message'; body: string | null }
+  | { side: ThreadSide; kind: 'change'; source: ChangeSource }
+  | {
+      side: ThreadSide
+      kind: 'status'
+      status: StatusOutcome
+      tier: PublishedTier | null
+      note: string | null
+    }
+
+/**
+ * The thread event of a review move: a submit is an owner change with no
+ * parts, "changes requested" is the admin's message, any other decision is a
+ * status event. Every move to a state is mapped. Only a move to `draft` from
+ * `submitted` with a removal request needs the actor: an admin's is the
+ * removal, an owner's is the withdrawal of the request.
+ */
+export const threadWriteOf = ({ from, to, request, note, byAdmin, tier }: Move): ThreadWrite => {
+  const text = note?.trim() || null
+  switch (to) {
+    case 'submitted':
+      return {
+        side: 'owner',
+        kind: 'change',
+        source: request === 'removal' ? 'removal-request' : 'owner-send',
+      }
+    case 'approved':
+      return { side: 'admin', kind: 'status', status: 'published', tier, note: text }
+    case 'changes_requested':
+      return { side: 'admin', kind: 'message', body: text }
+    case 'rejected':
+      return {
+        side: 'admin',
+        kind: 'status',
+        status: request === 'removal' ? 'kept' : 'declined',
+        tier: null,
+        note: text,
+      }
+    case 'draft': {
+      const removed =
+        from === 'approved' || (from === 'submitted' && request === 'removal' && byAdmin)
+      return removed
+        ? { side: 'admin', kind: 'status', status: 'removed', tier: null, note: text }
+        : { side: 'owner', kind: 'status', status: 'withdrawn', tier: null, note: null }
+    }
+  }
+}
