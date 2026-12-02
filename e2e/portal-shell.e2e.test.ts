@@ -1531,13 +1531,17 @@ test.describe('portal shell', () => {
             const name = MESSAGES[locale].Header.brand.replace(/\s+/g, ' ')
             const brand = rail.getByRole('link', { name, exact: true })
             const wordmark = brand.getByText(name, { exact: true })
-            await expect(brand).toBeVisible()
             if (viewport.width === 1440) {
-              await expect(wordmark).toBeVisible()
+              await expect(rail.locator('[data-portal-workspace]')).toBeVisible()
+              await expect(brand).toHaveCount(0)
               await rail.locator('[data-portal-fold]').click()
-              await expect(wordmark).toBeHidden()
-              await expect(brand).toBeVisible()
+              await expect(rail.locator('[data-portal-fold]')).toHaveAttribute(
+                'aria-expanded',
+                'false',
+              )
+              await expect(rail.locator('[data-portal-workspace]')).toBeVisible()
             } else {
+              await expect(brand).toBeVisible()
               await expect(wordmark).toBeHidden()
             }
 
