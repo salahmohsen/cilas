@@ -55,6 +55,9 @@ export const reactionNote = (i: {
  * Leaves a notification for each account, beside the email it gets. A failed
  * write is logged, never thrown: a notification must not undo a save. The
  * event kind carries the short title; `description` carries the context.
+ * With `item` (every link of one document, `documentLinks`), an account keeps
+ * one unread row for it: a newer note updates that row and brings it to the
+ * top, and only a new row sends a push (`publishChange`).
  */
 export const notify = async (
   payload: Payload,
@@ -64,27 +67,58 @@ export const notify = async (
     description?: string
     link?: string
     actor?: NotificationActor
+    item?: string[]
   },
   req?: PayloadRequest,
 ): Promise<void> => {
+  const data = {
+    kind: note.kind,
+    title: NOTIFICATION_KINDS[note.kind].name,
+    description: note.description,
+    link: note.link,
+    actor_name: note.actor?.name,
+    actor_photo: note.actor?.photo,
+  }
   for (const recipient of new Set(recipients)) {
-    const insert = (scoped?: PayloadRequest) =>
-      payload.create({
+    const write = async (scoped?: PayloadRequest) => {
+      const {
+        docs: [unread],
+      } = note.item?.length
+        ? await payload.find({
+            collection: 'notifications',
+            where: {
+              and: [
+                { recipient: { equals: recipient } },
+                { read_at: { exists: false } },
+                { link: { in: note.item } },
+              ],
+            },
+            sort: '-createdAt',
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+            req: scoped,
+          })
+        : { docs: [] }
+      if (unread) {
+        return payload.update({
+          collection: 'notifications',
+          id: unread.id,
+          data: { ...data, createdAt: new Date().toISOString() },
+          depth: 0,
+          overrideAccess: true,
+          req: scoped,
+        })
+      }
+      return payload.create({
         collection: 'notifications',
-        data: {
-          recipient,
-          kind: note.kind,
-          title: NOTIFICATION_KINDS[note.kind].name,
-          description: note.description,
-          link: note.link,
-          actor_name: note.actor?.name,
-          actor_photo: note.actor?.photo,
-        },
+        data: { recipient, ...data },
         depth: 0,
         overrideAccess: true,
         req: scoped,
       })
-    await (req ? withSavepoint(req, insert) : insert()).catch((error) =>
+    }
+    await (req ? withSavepoint(req, write) : write()).catch((error) =>
       payload.logger.error({ err: error, msg: `Notification for user ${recipient} failed` }),
     )
   }

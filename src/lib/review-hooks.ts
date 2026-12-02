@@ -6,7 +6,7 @@ import type {
   PayloadRequest,
 } from 'payload'
 
-import { documentHref, type DocumentTarget } from '@/lib/document-href'
+import { documentHref, documentLinks, type DocumentTarget } from '@/lib/document-href'
 import { requireRowLock, rowIdOf } from '@/lib/row-lock'
 import { relId } from '@/lib/relation'
 import { REVIEWED, REVIEW_EVENT_FIELD } from '@/lib/reviewed-collections'
@@ -521,6 +521,7 @@ const notifyReview =
             viewer: 'admin',
             waiting: false,
           }),
+          item: documentLinks(collection, doc.id),
           actor: await actorOf(req.payload, personOf(req.user)),
         },
         req,
@@ -563,6 +564,7 @@ const notifyReview =
         kind: (removed ? 'removed' : state) as NotificationKind,
         description: line,
         link: documentHref(target),
+        item: documentLinks(collection, doc.id),
         actor: await actorOf(req.payload, actingPerson),
       },
       req,

@@ -18,14 +18,28 @@ const publish = async (req: PayloadRequest, event: NotificationEvent) => {
   await sendInTransaction(req, payload, `Live notification ${event.id}`)
 }
 
-/** A new row, or a change to when it was read. Other updates are not possible. */
+/** What a bell shows of a row: a change to any of it is sent. */
+const SHOWN = [
+  'kind',
+  'title',
+  'description',
+  'link',
+  'read_at',
+  'actor_name',
+  'actor_photo',
+  'createdAt',
+] as const satisfies readonly (keyof StoredNotification)[]
+
+/** A new row, or a change to what a bell shows of it (a newer note on the same item, a read). */
 export const publishChange: CollectionAfterChangeHook = async ({
   doc,
   previousDoc,
   operation,
   req,
 }) => {
-  if (operation === 'update' && previousDoc?.read_at === doc.read_at) return doc
+  if (operation === 'update' && SHOWN.every((field) => previousDoc?.[field] === doc[field])) {
+    return doc
+  }
   const recipient = idOf(doc.recipient)
   if (recipient === undefined) return doc
   const row = doc as StoredNotification
