@@ -4,6 +4,7 @@ import type { Ref } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { ShortcutKeys } from '@/components/arc/kbd/kbd'
+import { MESSAGE_MAX_LENGTH } from '@/lib/message-length'
 
 import styles from './thread.module.css'
 
@@ -16,6 +17,7 @@ export function ThreadComposer({
   to,
   first,
   value,
+  failed,
   onChange,
   onSend,
 }: {
@@ -25,6 +27,8 @@ export function ThreadComposer({
   /** No message has been written yet: the placeholder says this is the first. */
   first: boolean
   value: string
+  /** The last message did not save: its words are back in the box. */
+  failed: boolean
   onChange: (value: string) => void
   onSend: () => void
 }): React.JSX.Element {
@@ -39,6 +43,11 @@ export function ThreadComposer({
         event.currentTarget.querySelector('textarea')?.focus()
       }}
     >
+      {failed && (
+        <p className={styles.sendError} role="alert">
+          {t('failed')}
+        </p>
+      )}
       <div className={styles.card}>
         <textarea
           ref={ref}
@@ -47,6 +56,7 @@ export function ThreadComposer({
           placeholder={t(first ? 'first' : 'placeholder', { name: to })}
           rows={2}
           dir="auto"
+          maxLength={MESSAGE_MAX_LENGTH}
           value={value}
           data-inbox-focus="composer"
           aria-keyshortcuts="Control+Enter Meta+Enter"

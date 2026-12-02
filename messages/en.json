@@ -2122,7 +2122,10 @@
       "notVisible": "{n, plural, one {1 item not visible to you} other {# items not visible to you}}",
       "moreNotVisible": "{names}, and {n, plural, one {1 more} other {# more}} not visible to you",
       "option": {
-        "requested_tier": { "community": "Community", "public": "Public" },
+        "requested_tier": {
+          "community": "Community",
+          "public": "Public"
+        },
         "course_type": {
           "CORE": "Core course",
           "THEMATIC": "Thematic course",
@@ -2130,8 +2133,15 @@
           "WORKSHOP": "Workshop",
           "SHORT": "Short course"
         },
-        "location": { "OFFLINE": "In person", "ONLINE": "Online", "HYBRID": "Hybrid" },
-        "teaching_languages": { "ar": "Arabic", "en": "English" },
+        "location": {
+          "OFFLINE": "In person",
+          "ONLINE": "Online",
+          "HYBRID": "Hybrid"
+        },
+        "teaching_languages": {
+          "ar": "Arabic",
+          "en": "English"
+        },
         "kind": {
           "essay_collection": "Essay collection",
           "translation_booklet": "Translation booklet",
@@ -2204,7 +2214,7 @@
       }
     },
     "oneInbox": {
-      "metaTitle": "Inbox preview",
+      "metaTitle": "Inbox",
       "age": {
         "now": "now",
         "minutes": "{n, number, digits}m",
@@ -2213,9 +2223,7 @@
       },
       "moreOwners": "+{n, number, digits}",
       "title": "Inbox",
-      "preview": "Preview with sample data. Nothing is saved. Titles and quoted text come from public CILAS content. The messages, changes and admin names are invented.",
       "typeChip": "{type} {n, number, digits}",
-      "previewShort": "Preview",
       "keys": "Keys",
       "views": {
         "label": "Views",
@@ -2368,7 +2376,9 @@
         "admins": "the admins",
         "send": "Send",
         "placeholder": "Write a message to {name}",
-        "first": "Write the first message to {name}"
+        "first": "Write the first message to {name}",
+        "sending": "Sending",
+        "failed": "Message not sent. Your words are still here."
       },
       "item": {
         "back": "Back to the list",
@@ -2389,12 +2399,9 @@
         "facts": {
           "type": "Type",
           "owner": "Owner",
-          "tier": "Tier",
           "space": "Space",
           "started": "Started"
         },
-        "askedFor": "asked for: {tier}",
-        "liveNow": "live now: {tier}",
         "newSpace": "A space is made on approval",
         "readFull": "Read the full text",
         "openLive": "Open the live page",
@@ -2436,7 +2443,18 @@
         "publishedHint": "Published as {tier}. The conversation stays open. A new version from the owner opens it for review again.",
         "publishedHintNoTier": "Published. The conversation stays open. A new version from the owner opens it for review again.",
         "closedHint": "Closed. The conversation stays open.",
-        "preview": "Preview: nothing is saved."
+        "note": "Note to the owner",
+        "noteHint": "Needed to decline.",
+        "noteHintKeep": "Needed to keep it published.",
+        "noteError": "Write a note to the owner.",
+        "stale": "This changed while you reviewed it. Check the new version, then decide again.",
+        "refused": "The decision was not saved.",
+        "waitsOwner": "Nothing waits for a decision. The owner has not sent a new version.",
+        "owner": {
+          "refused": "That did not go through. Reload the page and try again.",
+          "busy": "This is busy. Try again in a moment.",
+          "decided": "An admin decided this first."
+        }
       },
       "pending": {
         "approveAs": "Publishing as {tier}",
@@ -2473,6 +2491,13 @@
         "undo": "Undo the waiting decision",
         "help": "Show the keys",
         "scope": "Keys work when focus is in the list or the conversation, never in a text field."
+      },
+      "decided": {
+        "published": "{self, select, true {Approved and published by you, {date}} other {Approved and published by {name}, {date}}}",
+        "declined": "{self, select, true {Declined by you, {date}} other {Declined by {name}, {date}}}",
+        "removed": "{self, select, true {Removed from the site by you, {date}} other {Removed from the site by {name}, {date}}}",
+        "kept": "{self, select, true {Kept published by you, {date}} other {Kept published by {name}, {date}}}",
+        "withdrawn": "{self, select, true {Withdrawn by you, {date}} other {Withdrawn by {name}, {date}}}"
       }
     }
   }

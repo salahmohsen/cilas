@@ -2122,7 +2122,10 @@
       "notVisible": "{n, plural, one {عنصر واحد غير ظاهر لك} two {عنصران غير ظاهرين لك} few {# عناصر غير ظاهرة لك} many {# عنصرًا غير ظاهر لك} other {# عنصر غير ظاهر لك}}",
       "moreNotVisible": "{names}، و{n, plural, one {واحد آخر} two {اثنان آخران} few {# آخرين} many {# آخر} other {# آخر}} غير ظاهرين لك",
       "option": {
-        "requested_tier": { "community": "للمجتمع", "public": "للعموم" },
+        "requested_tier": {
+          "community": "للمجتمع",
+          "public": "للعموم"
+        },
         "course_type": {
           "CORE": "مقرر أساسي",
           "THEMATIC": "مقرر موضوعي",
@@ -2130,8 +2133,15 @@
           "WORKSHOP": "ورشة",
           "SHORT": "مقرر قصير"
         },
-        "location": { "OFFLINE": "حضوري", "ONLINE": "عن بُعد", "HYBRID": "مختلط" },
-        "teaching_languages": { "ar": "العربية", "en": "الإنجليزية" },
+        "location": {
+          "OFFLINE": "حضوري",
+          "ONLINE": "عن بُعد",
+          "HYBRID": "مختلط"
+        },
+        "teaching_languages": {
+          "ar": "العربية",
+          "en": "الإنجليزية"
+        },
         "kind": {
           "essay_collection": "مجموعة مقالات",
           "translation_booklet": "كتيّب ترجمة",
@@ -2204,7 +2214,7 @@
       }
     },
     "oneInbox": {
-      "metaTitle": "معاينة الوارد",
+      "metaTitle": "الوارد",
       "age": {
         "now": "الآن",
         "minutes": "{n, number, digits} د",
@@ -2213,9 +2223,7 @@
       },
       "moreOwners": "+{n, number, digits}",
       "title": "الوارد",
-      "preview": "معاينة ببيانات نموذجية. لا يُحفظ شيء. العناوين والنصوص المقتبسة من محتوى سيلاس المنشور. الرسائل والتغييرات وأسماء المشرفين مختلقة.",
       "typeChip": "{type} {n, number, digits}",
-      "previewShort": "معاينة",
       "keys": "المفاتيح",
       "views": {
         "label": "العروض",
@@ -2368,7 +2376,9 @@
         "admins": "المشرفين",
         "send": "أرسل",
         "placeholder": "اكتب رسالة إلى {name}",
-        "first": "اكتب أول رسالة إلى {name}"
+        "first": "اكتب أول رسالة إلى {name}",
+        "sending": "جارٍ الإرسال",
+        "failed": "لم تُرسل الرسالة. كلماتك ما زالت هنا."
       },
       "item": {
         "back": "ارجع إلى القائمة",
@@ -2389,12 +2399,9 @@
         "facts": {
           "type": "النوع",
           "owner": "المالك",
-          "tier": "المستوى",
           "space": "المساحة",
           "started": "البداية"
         },
-        "askedFor": "المطلوب: {tier}",
-        "liveNow": "المنشور الآن: {tier}",
         "newSpace": "تُنشأ مساحة عند الموافقة",
         "readFull": "اقرأ النص كاملًا",
         "openLive": "افتح الصفحة المنشورة",
@@ -2436,7 +2443,18 @@
         "publishedHint": "منشور كـ{tier}. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
         "publishedHintNoTier": "منشور. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
         "closedHint": "مغلق. المحادثة تبقى مفتوحة.",
-        "preview": "معاينة: لا يُحفظ شيء."
+        "note": "ملاحظة للمالك",
+        "noteHint": "مطلوبة للرفض.",
+        "noteHintKeep": "مطلوبة لإبقائه منشورًا.",
+        "noteError": "اكتب ملاحظة للمالك.",
+        "stale": "تغيّر هذا أثناء مراجعتك. راجع النسخة الجديدة ثم قرّر من جديد.",
+        "refused": "لم يُحفظ القرار.",
+        "waitsOwner": "لا شيء ينتظر قرارًا. لم يرسل المالك نسخة جديدة.",
+        "owner": {
+          "refused": "لم يتم ذلك. أعد تحميل الصفحة وحاول مرة أخرى.",
+          "busy": "العنصر مشغول. حاول بعد لحظة.",
+          "decided": "قرّر مشرف في هذا أولًا."
+        }
       },
       "pending": {
         "approveAs": "جارٍ النشر كـ{tier}",
@@ -2473,6 +2491,13 @@
         "undo": "تراجع عن القرار المنتظر",
         "help": "اعرض المفاتيح",
         "scope": "تعمل المفاتيح حين يكون التركيز في القائمة أو المحادثة، وليس في حقل نص."
+      },
+      "decided": {
+        "published": "{self, select, true {وافقت ونشرته أنت، {date}} other {وافق ونشره {name}، {date}}}",
+        "declined": "{self, select, true {رفضته أنت، {date}} other {رفضه {name}، {date}}}",
+        "removed": "{self, select, true {حذفته من الموقع أنت، {date}} other {حذفه من الموقع {name}، {date}}}",
+        "kept": "{self, select, true {أبقيته منشورًا أنت، {date}} other {أبقاه منشورًا {name}، {date}}}",
+        "withdrawn": "{self, select, true {سحبته أنت، {date}} other {سحبه {name}، {date}}}"
       }
     }
   }

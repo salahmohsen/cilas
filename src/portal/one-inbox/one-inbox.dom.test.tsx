@@ -1,7 +1,10 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { renderInbox } from './one-inbox.test-utils'
+import buttonStyles from '@/components/arc/button/button.module.css'
+
+import { renderInbox, type Write } from './one-inbox.test-utils'
+import type { InboxData, StatusEvent } from './types'
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -38,6 +41,42 @@ const box = () => screen.getByRole('textbox', { name: /^Message to / })
 const key = async (k: string, target: Element = document.activeElement!) => {
   fireEvent.keyDown(target, { key: k })
   await settle()
+}
+const note = () => within(decision()).getByRole('textbox', { name: 'Note to the owner' })
+const decisions = (writes: Write[]) => writes.filter(({ url }) => url.endsWith('/review'))
+const marks = (writes: Write[]) => writes.filter(({ url }) => url === '/api/thread-reads/mark')
+
+const newerCopy = (data: InboxData, documentId: number) => {
+  const thread = Object.values(data.threads).find((item) => item.documentId === documentId)!
+  const copy = { ...thread.decision.copy!, updatedAt: new Date().toISOString() }
+  const next = { ...thread, decision: { ...thread.decision, copy } }
+  return { ...data, threads: { ...data.threads, [thread.key]: next } } satisfies InboxData
+}
+
+const decided = (data: InboxData, documentId: number, event: Partial<StatusEvent>) => {
+  const thread = Object.values(data.threads).find((item) => item.documentId === documentId)!
+  const added: StatusEvent = {
+    id: '5000',
+    at: new Date().toISOString(),
+    actor: data.viewer,
+    kind: 'status',
+    status: 'published',
+    ...event,
+  }
+  const next = {
+    ...thread,
+    events: [...thread.events, added],
+    lastReadEventId: added.id,
+    decision: { ...thread.decision, copy: null, canWithdraw: false },
+  }
+  const status = added.status === 'kept' ? 'published' : added.status
+  return {
+    ...data,
+    threads: { ...data.threads, [thread.key]: next },
+    rows: data.rows.map((row) =>
+      row.key === thread.key && row.nature === 'thread' ? { ...row, status, last: added } : row,
+    ),
+  } satisfies InboxData
 }
 
 describe('the Inbox in three columns, the layout jsdom keeps', () => {
@@ -99,6 +138,7 @@ describe('the list', () => {
     await renderInbox()
     await openRow("Dude Where's My Car")
     expect(row("Dude Where's My Car").querySelector('[data-status="removal"]')).not.toBeNull()
+    fireEvent.change(note(), { target: { value: 'It stays with us.' } })
     await press('Keep it published')
     const waiting = row("Dude Where's My Car")
     expect(waiting.querySelector('[data-status]')).toBeNull()
@@ -106,10 +146,10 @@ describe('the list', () => {
     expect(waiting).toHaveTextContent('in 5 s')
   })
 
-  it('says that this is a preview, with the title at the start and no count line', async () => {
+  it('has no preview words, with the title at the start and no count line', async () => {
     await renderInbox()
-    expect(screen.getByText(/^Preview with sample data\. Nothing is saved\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument()
+    await openRow('Walking through History')
+    expect(document.body).not.toHaveTextContent(/Preview|Nothing is saved/)
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).not.toHaveClass('sr-only')
     expect(screen.queryByText(/\d+ open · \d+ unread/)).toBeNull()
   })
@@ -360,35 +400,52 @@ describe('the thread', () => {
 })
 
 describe('decisions', () => {
-  it('waits 5 s with Undo, then adds the status event and closes the item', async () => {
-    vi.useRealTimers()
-    vi.useFakeTimers()
-    await renderInbox()
+  it('sends nothing before the undo window ends, then one POST to the review endpoint', async () => {
+    const { writes, router, data, reload } = await renderInbox()
     await openRow('Walking through History')
+    const thread_ = Object.values(data.threads).find(({ documentId }) => documentId === 150)!
     fireEvent.change(box(), { target: { value: 'A draft I did not send.' } })
     await press('Approve and publish')
     expect(within(decision()).getByRole('status')).toHaveTextContent('Publishing as Community')
+    expect(decision()).toHaveTextContent(/Approved and published by you, \w+ \d+, \d{4}/)
     expect(within(decision()).getByRole('button', { name: 'Undo' })).toHaveFocus()
     expect(within(decision()).queryByRole('button', { name: 'Approve and publish' })).toBeNull()
+    expect(within(decision()).queryByRole('radio')).toBeNull()
     expect(row('Walking through History')).toHaveTextContent('Publishing as Community')
-    expect(
-      screen.getAllByRole('status').filter((node) => /Publishing/.test(node.textContent!)),
-    ).toHaveLength(1)
+    expect(events().at(-1)).toHaveTextContent('Publishing as Community')
 
     await settle(4000)
-    expect(events().at(-1)).toHaveTextContent('Publishing as Community')
+    expect(decisions(writes)).toEqual([])
     await settle(1100)
-    expect(events().at(-1)).toHaveTextContent('You approved and published it as Community')
-    expect(decision()).toHaveTextContent('Published')
+    expect(decisions(writes)).toEqual([
+      {
+        url: '/api/articles/150/review',
+        body: {
+          to: 'approved',
+          note: null,
+          tier: 'community',
+          updatedAt: thread_.decision.copy!.updatedAt,
+        },
+      },
+    ])
+    expect(within(decision()).queryByRole('button', { name: 'Undo' })).toBeNull()
+    expect(decision()).toHaveTextContent('Approved and published by you')
     expect(decision()).toHaveFocus()
+    expect(router.refreshes).toBeGreaterThan(0)
+
+    reload(decided(data, 150, { tier: 'community' }))
+    await settle()
+    expect(events().at(-1)).toHaveTextContent('You approved and published it as Community')
+    expect(decision()).toHaveTextContent('Approved and published by you')
+    expect(within(decision()).queryByRole('button')).toBeNull()
     const closed = within(list()).getByRole('group', { name: /Closed this week/ })
     expect(closed).toHaveTextContent('Walking through History')
     expect(box()).toHaveValue('A draft I did not send.')
     expect(thread()).not.toHaveTextContent('A draft I did not send.')
   })
 
-  it('Undo takes the decision back and puts focus on the primary button', async () => {
-    await renderInbox()
+  it('Undo within the window sends nothing and puts focus on the primary button', async () => {
+    const { writes } = await renderInbox()
     await openRow('Walking through History')
     const before = events().length
     fireEvent.click(screen.getByRole('radio', { name: 'Public' }))
@@ -397,12 +454,34 @@ describe('decisions', () => {
     await press('Undo', decision())
     expect(within(decision()).getByRole('button', { name: 'Approve and publish' })).toHaveFocus()
     await settle(6000)
+    expect(decisions(writes)).toEqual([])
     expect(events()).toHaveLength(before)
     expect(screen.getByRole('radio', { name: 'Public' })).toBeChecked()
   })
 
-  it('asks for a cycle before it publishes a course', async () => {
-    await renderInbox()
+  it('Decline is a secondary button, wants a note, and sends it', async () => {
+    const { writes } = await renderInbox()
+    await openRow('Walking through History')
+    const decline = within(decision()).getByRole('button', { name: 'Decline' })
+    expect(decline.className).toContain(buttonStyles.secondary)
+    expect(decline.className).not.toContain(buttonStyles.ghost)
+    await press('Decline')
+    expect(note()).toHaveFocus()
+    expect(decision()).toHaveTextContent('Write a note to the owner.')
+    expect(within(decision()).getByRole('status')).toBeEmptyDOMElement()
+    fireEvent.change(note(), { target: { value: 'It needs a source.' } })
+    await press('Decline')
+    expect(decision()).toHaveTextContent('Declined by you')
+    await settle(5100)
+    expect(decisions(writes)[0]!.body).toMatchObject({
+      to: 'rejected',
+      note: 'It needs a source.',
+    })
+    expect(decisions(writes)[0]!.body).not.toHaveProperty('tier')
+  })
+
+  it('asks for a cycle before it publishes a course, and sends its id', async () => {
+    const { writes } = await renderInbox()
     await openRow('مختبر الترجمة')
     await press('Approve and publish')
     const cycle = screen.getByRole('combobox', { name: 'Cycle' })
@@ -410,10 +489,17 @@ describe('decisions', () => {
     expect(cycle).toHaveFocus()
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a cycle first.')
     expect(within(decision()).getByRole('status')).toBeEmptyDOMElement()
+    fireEvent.click(cycle)
+    await settle()
+    fireEvent.click(screen.getByRole('option', { name: 'Autumn cycle (sample)' }))
+    await settle()
+    await press('Approve and publish')
+    await settle(5100)
+    expect(decisions(writes)[0]!.body).toMatchObject({ to: 'approved', cycle: 2 })
   })
 
   it('offers Remove and Keep for a removal request, and no tier', async () => {
-    await renderInbox()
+    const { writes } = await renderInbox()
     await openRow("Dude Where's My Car")
     expect(within(decision()).queryByRole('radio')).toBeNull()
     expect(
@@ -421,33 +507,219 @@ describe('decisions', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Remove from the site', 'Keep it published'])
+    await press('Remove from the site')
+    expect(decision()).toHaveTextContent('Removed from the site by you')
+    await settle(5100)
+    expect(decisions(writes)[0]!.body).toMatchObject({ to: 'draft', note: null })
+  })
+
+  it('Keep sends a refusal of the removal, and the decided item says it was kept', async () => {
+    const { writes, data, reload } = await renderInbox()
+    await openRow("Dude Where's My Car")
+    const documentId = Object.values(data.threads).find(({ title }) =>
+      title.startsWith("Dude Where's"),
+    )!.documentId
+    fireEvent.change(note(), { target: { value: 'It stays with us.' } })
     await press('Keep it published')
     await settle(5100)
-    expect(events().at(-1)).toHaveTextContent('You kept it published')
+    expect(decisions(writes)[0]!.body).toMatchObject({
+      to: 'rejected',
+      note: 'It stays with us.',
+    })
+    reload(decided(data, documentId, { status: 'kept' }))
+    await settle()
+    expect(decision()).toHaveTextContent('Kept published by you')
+    expect(decision()).not.toHaveTextContent('Approved and published')
+  })
+
+  it('says who decided, on a thread that was decided before this visit', async () => {
+    const { data, reload } = await renderInbox()
+    await openRow('Walking through History')
+    const other = { id: 'person-9', name: 'Nadia', side: 'admin' as const }
+    reload(decided(data, 150, { status: 'declined', actor: other }))
+    await settle()
+    expect(decision()).toHaveTextContent(/Declined by Nadia, \w+ \d+, \d{4}/)
+  })
+
+  it('says why a stale decision was refused, loads again, and takes the next one', async () => {
+    const { writes, router, data, reload } = await renderInbox({
+      reply: async () => Response.json({ error: 'stale' }, { status: 409 }),
+    })
+    await openRow('Walking through History')
+    await press('Approve and publish')
+    await settle(5100)
+    expect(within(decision()).getByRole('alert')).toHaveTextContent('This changed while you')
+    expect(router.refreshes).toBeGreaterThan(0)
+    reload(newerCopy(data, 150))
+    await settle()
+    expect(within(decision()).getByRole('alert')).toHaveTextContent('This changed while you')
+    await press('Approve and publish')
+    await settle(5100)
+    expect(decisions(writes)).toHaveLength(2)
+  })
+
+  it("shows the server's words for a decision it refused", async () => {
+    await renderInbox({
+      reply: async () =>
+        Response.json({ error: 'Set up registration on the cycle first.' }, { status: 400 }),
+    })
+    await openRow('Walking through History')
+    await press('Approve and publish')
+    await settle(5100)
+    expect(within(decision()).getByRole('alert')).toHaveTextContent(
+      'Set up registration on the cycle first.',
+    )
+  })
+
+  it('says that a decision was not saved, and tries it again', async () => {
+    let fail = true
+    const { writes } = await renderInbox({
+      reply: async () => (fail ? new Response(null, { status: 500 }) : Response.json({ ok: true })),
+    })
+    await openRow('Walking through History')
+    await press('Approve and publish')
+    await settle(5100)
+    expect(decision()).toHaveTextContent('Not saved.')
+    fail = false
+    await press('Try again', decision())
+    await settle()
+    expect(decisions(writes)).toHaveLength(2)
   })
 
   it('offers no tier for a publication', async () => {
-    await renderInbox()
+    const { writes } = await renderInbox()
     await openRow('Translation as Education')
     expect(within(decision()).queryByRole('radio')).toBeNull()
-    expect(
-      within(decision()).getByRole('button', { name: 'Approve and publish' }),
-    ).toBeInTheDocument()
+    await press('Approve and publish')
+    await settle(5100)
+    expect(decisions(writes)[0]!.body).not.toHaveProperty('tier')
   })
+})
 
-  it('lets an owner send a new version and withdraw, and shows no admin button', async () => {
-    await renderInbox({ side: 'owner' })
+describe("an owner's moves", () => {
+  it('sends a new version and withdraws through the owner action, with no admin button', async () => {
+    const moves: object[] = []
+    const act = async (move: object) => {
+      moves.push(move)
+      return { ok: true } as const
+    }
+    const { writes } = await renderInbox({ side: 'owner', act })
     await openRow('Walking through History')
     expect(within(decision()).queryByRole('button', { name: 'Approve and publish' })).toBeNull()
+    expect(within(decision()).queryByRole('textbox')).toBeNull()
     expect(decision()).toHaveTextContent('Your draft has 1 change since version 3.')
     await press('Send new version')
-    expect(events().at(-1)).toHaveTextContent('You sent version 4')
-    const send = within(decision()).getByRole('button', { name: 'Send new version' })
-    expect(send).toHaveAttribute('aria-disabled', 'true')
-    expect(send).toHaveAccessibleDescription(/^No changes since version 4/)
+    expect(moves.at(-1)).toEqual({ collection: 'articles', id: 150, move: 'send' })
     await press('Withdraw')
-    await settle(5100)
-    expect(events().at(-1)).toHaveTextContent('You withdrew it')
+    expect(moves.at(-1)).toEqual({ collection: 'articles', id: 150, move: 'withdraw' })
+    expect(decisions(writes)).toEqual([])
+  })
+
+  it('says why a move did not go through', async () => {
+    await renderInbox({
+      side: 'owner',
+      act: async () => ({ ok: false, reason: 'decided' }),
+    })
+    await openRow('Walking through History')
+    await press('Withdraw')
+    expect(within(decision()).getByRole('alert')).toHaveTextContent('An admin decided this first.')
+  })
+})
+
+describe('messages', () => {
+  const send = async (words: string) => {
+    fireEvent.change(box(), { target: { value: words } })
+    await press('Send')
+  }
+
+  it('shows the message at once, marked sending, then as the saved event', async () => {
+    let answer: (response: Response) => void = () => {}
+    const { writes } = await renderInbox({
+      reply: (write) =>
+        write.url.endsWith('/message')
+          ? new Promise<Response>((resolve) => (answer = resolve))
+          : Promise.resolve(Response.json({})),
+    })
+    await openRow('Walking through History')
+    const before = events().length
+    await send('  I read it today.  ')
+    expect(box()).toHaveValue('')
+    expect(events()).toHaveLength(before + 1)
+    expect(events().at(-1)).toHaveTextContent('I read it today.')
+    expect(events().at(-1)).toHaveTextContent('Sending')
+    expect(writes.filter(({ url }) => url.endsWith('/message'))).toEqual([
+      { url: '/api/thread-events/message', body: { article: 150, body: 'I read it today.' } },
+    ])
+
+    answer(
+      Response.json(
+        { doc: { id: 812, at: new Date().toISOString(), body: 'I read it today.' } },
+        { status: 201 },
+      ),
+    )
+    await settle()
+    expect(events()).toHaveLength(before + 1)
+    expect(events().at(-1)).not.toHaveTextContent('Sending')
+    expect(row('Walking through History')).toHaveTextContent('You: I read it today.')
+  })
+
+  it('keeps the words and says so when the message does not save', async () => {
+    await renderInbox({
+      reply: async (write) =>
+        write.url.endsWith('/message') ? new Response(null, { status: 500 }) : Response.json({}),
+    })
+    await openRow('Walking through History')
+    const before = events().length
+    await send('Do not lose these words.')
+    expect(events()).toHaveLength(before)
+    expect(box()).toHaveValue('Do not lose these words.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Message not sent.')
+  })
+})
+
+describe('read marks', () => {
+  it('writes one mark for the newest event of an opened thread, and no more', async () => {
+    const { writes, data, reload } = await renderInbox()
+    await openRow('Walking through History')
+    const thread_ = Object.values(data.threads).find(({ documentId }) => documentId === 150)!
+    const mine = () => marks(writes).filter(({ body }) => body.article === 150)
+    expect(mine()).toHaveLength(1)
+    fireEvent.change(box(), { target: { value: 'typing renders, and writes nothing' } })
+    await openRow('Materialities of Empire')
+    await openRow('Walking through History')
+    reload({ ...data, now: new Date().toISOString() })
+    await settle()
+    expect(mine()).toHaveLength(1)
+    reload(decided(data, thread_.documentId, { id: '5001' } as Partial<StatusEvent>))
+    await settle()
+    expect(mine()).toHaveLength(2)
+    expect(mine()[1]!.body).toEqual({ article: 150, event: 5001 })
+  })
+
+  it('writes no mark for a thread the reader has read', async () => {
+    const { writes, data } = await renderInbox()
+    const read = Object.values(data.threads).find(
+      (item) => item.lastReadEventId === item.events.at(-1)!.id,
+    )!
+    await openRow(read.title)
+    expect(marks(writes).filter(({ body }) => body[read.type] === read.documentId)).toEqual([])
+  })
+})
+
+describe('new data', () => {
+  it('keeps the open item, the filter and the words in the box', async () => {
+    const { data, reload } = await renderInbox()
+    await press(/^Course \d+$/)
+    await openRow('Materialities of Empire')
+    fireEvent.change(box(), { target: { value: 'Half a sentence' } })
+    reload({ ...data, now: new Date().toISOString() })
+    await settle()
+    expect(heading()).toHaveTextContent('Materialities of Empire')
+    expect(box()).toHaveValue('Half a sentence')
+    expect(screen.getByRole('button', { name: /^Course \d+$/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })
 
@@ -618,24 +890,25 @@ describe('focus and state after a change', () => {
   })
 })
 
-describe('what a decision writes', () => {
-  it('Keep says that it kept the item, and the status is Published, not Approved', async () => {
-    vi.useRealTimers()
-    vi.useFakeTimers()
+describe('the facts of an item', () => {
+  it('shows no tier: the decision area alone names it', async () => {
     await renderInbox()
-    await openRow("Dude Where's My Car")
-    await press('Keep it published')
-    await settle(6000)
-    expect(events().at(-1)).toHaveTextContent('You kept it published')
-    expect(decision()).toHaveTextContent('Published')
-    expect(decision()).not.toHaveTextContent('Approved and published')
+    await openRow('Materialities of Empire')
+    const details = screen.getByRole('complementary', { name: 'Details' })
+    expect(within(details).queryByText('Tier', { selector: 'dt' })).toBeNull()
+    expect(within(details).queryByText(/live now|asked for/)).toBeNull()
+    expect(within(decision()).getByRole('radio', { name: 'Public' })).toBeChecked()
   })
 
-  it('a publication has no tier to show in Details', async () => {
-    await renderInbox()
-    await openRow('On the Emergence of Pigeon Towers')
-    expect(screen.queryByText(/Live now/)).toBeNull()
-    expect(within(decision()).queryByRole('radio')).toBeNull()
+  it('writes the decided line in Arabic', async () => {
+    const { data, reload } = await renderInbox({ locale: 'ar' })
+    fireEvent.click(screen.getByRole('option', { name: /Walking through History/ }))
+    await settle()
+    reload(decided(data, 150, { status: 'published' }))
+    await settle()
+    expect(screen.getByRole('region', { name: 'الحالة والقرار' })).toHaveTextContent(
+      'وافقت ونشرته أنت',
+    )
   })
 })
 

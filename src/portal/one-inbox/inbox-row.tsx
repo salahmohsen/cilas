@@ -4,7 +4,7 @@ import { Avatar } from '@/components/arc/avatar/avatar'
 import { Badge } from '@/components/arc/badge/badge'
 
 import { Age } from './age'
-import type { PendingDecision } from './inbox-state'
+import type { PendingDecision } from './pending-decisions'
 import { Countdown, UndoRing, usePendingLabel } from './pending-line'
 import { StatusChip } from './status-chip'
 import { isUnread, typeOf } from './thread-model'
@@ -54,11 +54,11 @@ function Title({ row }: { row: InboxRow }) {
 /** The one chip of a row: its status, or the decision that waits. */
 function RowChip({ row, pending }: { row: ThreadRow; pending: PendingDecision | undefined }) {
   const label = usePendingLabel()
-  if (!pending) return <StatusChip status={row.status} />
+  if (!pending || pending.state === 'failed') return <StatusChip status={row.status} />
   return (
-    <Badge size="sm" icon={<UndoRing endsAt={pending.endsAt} />}>
+    <Badge size="sm" icon={<UndoRing pending={pending} />}>
       <span className={styles.pending}>
-        {label(pending)} <Countdown endsAt={pending.endsAt} />
+        {label(pending)} <Countdown pending={pending} />
       </span>
     </Badge>
   )

@@ -113,21 +113,9 @@ export const partsBetween = async (
 ): Promise<ChangePart[]> =>
   changePartsOf(collection, base, current, await loadLookup(req, collection, [base, current]))
 
-/**
- * What an owner's send changed, read in the move's transaction: the latest
- * copy against the copy the admin last saw (the live row for a live item), as
- * the To review pane reads it. A first send has the `submission` part. A copy
- * that was pruned leaves no parts: there is nothing to compare.
- */
-export const ownerSendParts = async (
-  req: PayloadRequest,
-  collection: ReviewedCollection,
-  id: number,
-  { resend = false }: { resend?: boolean } = {},
-): Promise<ChangePart[]> => {
-  const [current] = await latestCopies(req, collection, id, 1)
-  if (!current) return []
-  const { docs: moves } = await req.payload.find({
+/** The review moves of a document and its live row: what the base of a diff is picked from. */
+const baseFactsOf = async (req: PayloadRequest, collection: ReviewedCollection, id: number) => {
+  const { docs } = await req.payload.find({
     collection: 'review-events',
     where: { [REVIEW_EVENT_FIELD[collection]]: { equals: id } },
     sort: ['at', 'id'],
@@ -148,12 +136,66 @@ export const ownerSendParts = async (
     overrideAccess: true,
     req,
   })) as unknown as ReviewedDoc | null
-  const history = moves.map(({ to, version }) => ({ to, version: version ?? null }))
+  return {
+    history: docs.map(({ to, version }) => ({ to, version: version ?? null })),
+    main,
+    live: main?._status === 'published',
+  }
+}
+
+/**
+ * The parts of `current` against the base: a version, the live row, or nothing
+ * (a first send). A copy that was pruned leaves no parts: there is nothing to
+ * compare.
+ */
+const partsFrom = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  current: ReviewedDoc,
+  baseId: 'live' | number | null,
+  main: ReviewedDoc | null,
+): Promise<ChangePart[]> => {
+  if (baseId === null) return partsBetween(req, collection, null, current)
+  const base = baseId === 'live' ? main : (await copyById(req, collection, id, baseId))?.doc
+  return base ? partsBetween(req, collection, base, current) : []
+}
+
+/**
+ * What an owner's send changed, read in the move's transaction: the latest
+ * copy against the copy the admin last saw (the live row for a live item), as
+ * the To review pane reads it. A first send has the `submission` part.
+ */
+export const ownerSendParts = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  { resend = false }: { resend?: boolean } = {},
+): Promise<ChangePart[]> => {
+  const [current] = await latestCopies(req, collection, id, 1)
+  if (!current) return []
+  const { history, main, live } = await baseFactsOf(req, collection, id)
   // A resend is read against the version sent before it: the second newest `submitted`
   // move, the newest being this send (its row is written first).
   const sentBefore = resend ? history.filter(({ to }) => to === 'submitted').at(-2) : undefined
-  const baseId = sentBefore?.version ?? diffBaseId(history, main?._status === 'published')
-  if (baseId === null) return partsBetween(req, collection, null, current.doc)
-  const base = baseId === 'live' ? main : (await copyById(req, collection, id, baseId))?.doc
-  return base ? partsBetween(req, collection, base, current.doc) : []
+  const baseId = sentBefore?.version ?? diffBaseId(history, live)
+  return partsFrom(req, collection, id, current.doc, baseId, main)
+}
+
+/**
+ * What an owner has changed and not sent: what `ownerSendParts` would write
+ * now. While a submission waits, the base is the version sent last.
+ */
+export const unsentParts = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  { waiting }: { waiting: boolean },
+): Promise<ChangePart[]> => {
+  const [current] = await latestCopies(req, collection, id, 1)
+  if (!current) return []
+  const { history, main, live } = await baseFactsOf(req, collection, id)
+  const sent = waiting ? history.findLast(({ to }) => to === 'submitted') : undefined
+  const baseId = sent?.version ?? diffBaseId(history, live)
+  return partsFrom(req, collection, id, current.doc, baseId, main)
 }

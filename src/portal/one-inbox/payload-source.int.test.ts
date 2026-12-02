@@ -7,9 +7,13 @@ import type { User } from '@/payload-types'
 import { localServices } from '../../../testing/local-services.test-utils'
 import { mockNetwork } from '../../../testing/msw-node.test-utils'
 import { createTracker, uniq } from '../../../testing/payload.fixture'
+import { rest } from '../../../testing/payload-rest.test-utils'
 import { trustedWrites } from '../../../testing/portal-lists.fixture'
 import { account } from '../../../testing/portal.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
+import { ownerMove } from '@/lib/owner-moves'
+import { siteOrigin } from '@/lib/origin'
+
 import { createPayloadSource } from './payload-source'
 
 const inbox = resendInbox()
@@ -268,5 +272,100 @@ describe('the Payload Inbox source: stored change parts', () => {
     expect(edit && edit.kind === 'change' ? edit.parts : null).toEqual([
       expect.objectContaining({ op: 'title', to: 'Admin title' }),
     ])
+  })
+})
+
+describe('the Payload Inbox source: what a decision and a send name', () => {
+  const draft = async (label: string) =>
+    trustedWrites(payload, track).create('articles', {
+      title: uniq(label),
+      slug: uniq(label),
+      authors: [Number(owner.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+
+  const tokenOf = async (user: User) => {
+    const made = await account(payload, track, 'admin', `source-decider-${user.id}`)
+    const { token } = await payload.login({
+      collection: 'users',
+      data: { email: made.email, password: made.password },
+      depth: 0,
+    })
+    return token!
+  }
+
+  it('gives the copy the review endpoint accepts, and shows the decision it wrote', async () => {
+    const id = await draft('source-decide')
+    await move('articles', id, owner, 'submitted')
+    const waiting = (await load(admin)).threads[key('articles', id)]!
+    expect(waiting.documentId).toBe(id)
+    expect(waiting.decision.copy).toMatchObject({ request: 'changes' })
+
+    const response = await rest('POST', `articles/${id}/review`, {
+      token: await tokenOf(admin),
+      headers: { Origin: siteOrigin() },
+      json: {
+        to: 'approved',
+        note: null,
+        tier: 'community',
+        updatedAt: waiting.decision.copy!.updatedAt,
+      },
+    })
+    expect(response.status).toBe(200)
+
+    const data = await load(admin)
+    const thread = data.threads[key('articles', id)]!
+    expect(thread.events.at(-1)).toMatchObject({
+      kind: 'status',
+      status: 'published',
+      tier: 'community',
+    })
+    expect(thread.decision.copy).toBeNull()
+    expect(data.rows.find((row) => row.key === thread.key)).toMatchObject({ status: 'published' })
+    const stored = await payload.db.findOne<{ id: number; thread_status?: string }>({
+      collection: 'articles',
+      where: { id: { equals: id } },
+    })
+    expect(stored?.thread_status).toBe('published')
+  })
+
+  it('gives an owner what they changed since the last send, and nothing after sending it', async () => {
+    const id = await draft('source-draft')
+    await move('articles', id, owner, 'submitted')
+    const sent = (await load(owner)).threads[key('articles', id)]!
+    expect(sent.ownerDraft).toEqual([])
+    expect(sent.decision.canWithdraw).toBe(true)
+
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { title: 'A better title' } as never,
+      locale: 'en',
+      draft: true,
+      user: owner,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const edited = (await load(owner)).threads[key('articles', id)]!
+    expect(edited.ownerDraft).toEqual([expect.objectContaining({ op: 'title' })])
+    expect(edited.decision.copy!.updatedAt).not.toBe(sent.decision.copy!.updatedAt)
+    expect((await load(admin)).threads[key('articles', id)]!.ownerDraft).toBeNull()
+
+    expect(
+      await ownerMove(payload, owner, { collection: 'articles', id }, { move: 'send' }),
+    ).toEqual({ ok: true })
+    const after = (await load(owner)).threads[key('articles', id)]!
+    expect(after.ownerDraft).toEqual([])
+    expect(after.events.filter((event) => event.kind === 'change')).toHaveLength(2)
+  })
+
+  it('offers no send for a publication, and no decision while nothing waits', async () => {
+    const asOwner = await load(owner)
+    const publication = asOwner.threads[key('publications', publicationId)]!
+    expect(publication.ownerDraft).toBeNull()
+    expect(publication.decision.canWithdraw).toBe(false)
+    const returned = (await load(admin)).threads[key('articles', articleId)]!
+    expect(returned.decision.copy).toBeNull()
   })
 })

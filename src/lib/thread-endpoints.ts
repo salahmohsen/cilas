@@ -5,13 +5,11 @@ import { isAdminUser, mayOpenThread } from '@/access'
 
 import { threadDocumentOf, type ThreadDocument } from './document-owners'
 import { inTransaction } from './in-transaction'
+import { MESSAGE_MAX_LENGTH } from './message-length'
 import { isOwnOrigin } from './origin'
 import { relId } from './relation'
 import { requireRowLock } from './row-lock'
 import { THREAD_FIELD, storedThreadStatus, syncThreadStatus } from './thread-write'
-
-/** The longest message. The same size as an admin's note on a decision (`review-moves.ts`). */
-export const MESSAGE_MAX_LENGTH = 4000
 
 const id = z.int().positive()
 /** The document, named by the column its thread rows use: `{ article: 3 }`. */

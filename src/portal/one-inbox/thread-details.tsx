@@ -6,14 +6,11 @@ import { Timeline, type TimelineLabels } from '@/components/arc/timeline/timelin
 import { Link } from '@/i18n/navigation'
 import { CAIRO } from '@/lib/cairo-day'
 
-import { changeEvents, liveOf } from './thread-model'
+import { changeEvents } from './thread-model'
 import { TypeIcon } from './type-icon'
 import type { ItemThread } from './types'
 import type { EventText } from './use-event-text'
 import styles from './details.module.css'
-
-/** The tier row of the facts. The decision above it also names the tier asked for. */
-const SHOW_TIER_FACT = true
 
 const useTimelineLabels = (): TimelineLabels => {
   const t = useTranslations('Portal.oneInbox.timeline')
@@ -97,13 +94,6 @@ export function ThreadDetails({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const factsId = useId()
-  const live = liveOf(thread)
-  const tier = [
-    thread.requestedTier && t('details.askedFor', { tier: t(`tier.${thread.requestedTier}`) }),
-    live.tier && t('details.liveNow', { tier: t(`tier.${live.tier}`) }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
   const started = thread.events[0]
   return (
     <div className={styles.details}>
@@ -129,12 +119,6 @@ export function ThreadDetails({
               </span>
             ))}
           </dd>
-          {SHOW_TIER_FACT && tier && (
-            <>
-              <dt>{t('details.facts.tier')}</dt>
-              <dd>{tier}</dd>
-            </>
-          )}
           {thread.space !== undefined && (
             <>
               <dt>{t('details.facts.space')}</dt>

@@ -249,13 +249,18 @@ describe('the list under a filter', () => {
 
 describe('decisions and long changes', () => {
   it("offers the moves that the item's capability allows, whoever the viewer is", () => {
-    const decider = { canDecide: true, canSend: false }
-    const owner = { canDecide: false, canSend: true }
+    const changes = { updatedAt: '2036-03-04T12:00:00.000Z', request: 'changes' as const }
+    const decider = { canDecide: true, canWithdraw: false, copy: changes }
+    const owner = { canDecide: false, canWithdraw: true, copy: changes }
     expect(movesFor('discussion', decider)).toEqual(['approve', 'decline'])
-    expect(movesFor('removal', decider)).toEqual(['remove', 'keep'])
+    expect(movesFor('removal', { ...decider, copy: { ...changes, request: 'removal' } })).toEqual([
+      'remove',
+      'keep',
+    ])
     expect(movesFor('sent', owner)).toEqual(['withdraw'])
-    expect(movesFor('sent', { canDecide: false, canSend: false })).toEqual([])
+    expect(movesFor('sent', { ...owner, canWithdraw: false })).toEqual([])
     expect(movesFor('published', decider)).toEqual([])
+    expect(movesFor('discussion', { ...decider, copy: null })).toEqual([])
   })
 
   it('counts a read open item only for a viewer who may decide it', async () => {

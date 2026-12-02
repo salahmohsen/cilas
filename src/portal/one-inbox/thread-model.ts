@@ -190,9 +190,9 @@ export const OUTCOME_OF = {
 /** The decision buttons of an item for this viewer, the primary one of a decider first. */
 export const movesFor = (
   status: ItemStatus,
-  { canDecide, canSend }: Pick<DecisionOptions, 'canDecide' | 'canSend'>,
+  { canDecide, canWithdraw, copy }: Pick<DecisionOptions, 'canDecide' | 'canWithdraw' | 'copy'>,
 ): Move[] => {
-  if (!isOpenStatus(status)) return []
-  if (canDecide) return status === 'removal' ? ['remove', 'keep'] : ['approve', 'decline']
-  return canSend ? ['withdraw'] : []
+  if (!isOpenStatus(status) || !copy) return []
+  if (canDecide) return copy.request === 'removal' ? ['remove', 'keep'] : ['approve', 'decline']
+  return canWithdraw ? ['withdraw'] : []
 }

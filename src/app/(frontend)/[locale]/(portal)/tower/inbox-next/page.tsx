@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import config from '@payload-config'
-import { NextIntlClientProvider } from 'next-intl'
+import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 
@@ -8,6 +8,7 @@ import { env } from '@/env'
 import { localeOf } from '@/i18n/routing'
 import { INBOX_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
+import { ownerMoveAction } from '@/portal/document/owner-actions'
 import { OneInbox } from '@/portal/one-inbox/one-inbox'
 import { createPayloadSource } from '@/portal/one-inbox/payload-source'
 import { requireInboxNextPreview } from '@/portal/one-inbox/preview-gate'
@@ -29,8 +30,15 @@ export default async function InboxNextRoute({ params }: Props) {
   const reader = await currentReader()
   requireInboxNextPreview(reader, env.PORTAL_INBOX_NEXT)
   const { locale } = await params
-  // The words of this page reach the client only here (see `scoped-messages.ts`).
-  const messages = scopedMessages(await getMessages(), INBOX_MESSAGES)
+  // The words of this page reach the client only here (see `scoped-messages.ts`). A nested
+  // provider replaces the root's words, so the pending toasts' words come along.
+  const all = await getMessages()
+  const messages = {
+    Portal: {
+      ...(scopedMessages(all, INBOX_MESSAGES).Portal as object),
+      pending: (all.Portal as AbstractIntlMessages).pending,
+    },
+  }
   const data = await createPayloadSource({
     payload: await getPayload({ config }),
     user: reader,
@@ -39,8 +47,7 @@ export default async function InboxNextRoute({ params }: Props) {
   }).load()
   return (
     <NextIntlClientProvider messages={messages}>
-      {/* New data is a new Inbox: what the reader did to the old data goes with it. */}
-      <OneInbox key={data.now} data={data} />
+      <OneInbox data={data} act={ownerMoveAction} />
     </NextIntlClientProvider>
   )
 }

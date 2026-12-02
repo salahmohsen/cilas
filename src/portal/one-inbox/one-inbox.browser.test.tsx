@@ -50,6 +50,7 @@ const option = (name: RegExp) => within(list()).getByRole('option', { name })
 const selected = () => within(list()).getByRole('option', { selected: true })
 const heading = () => screen.getByRole('heading', { level: 2 })
 const WALKING = /Walking through History/
+const composer = () => screen.getByRole('textbox', { name: /^Message to / })
 const statusButton = () => screen.getByRole('button', { name: /, open details$/ })
 const box = (element: Element) => element.getBoundingClientRect()
 const column = (name: string) => screen.getByRole('region', { name })
@@ -89,7 +90,7 @@ describe('the layout follows the room of the Inbox', () => {
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(screen.getByRole('textbox')).toBeVisible()
+    expect(composer()).toBeVisible()
     const sheet = await openOverlay()
     await waitFor(() => expect(box(sheet).top).toBeGreaterThan(80))
     expect(box(sheet).width).toBe(390)
@@ -399,7 +400,7 @@ describe('the thread', () => {
     await show('docked')
     await userEvent.click(option(/Materialities of Empire/))
     await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
-    const field = screen.getByRole('textbox')
+    const field = composer()
     const card = field.closest('form')!.firstElementChild!
     const send = screen.getByRole('button', { name: 'Send' })
     expect(card).toContainElement(send)
@@ -470,8 +471,8 @@ describe('inside the real portal surface', () => {
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
     const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
-    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
-    const field = box(screen.getByRole('textbox'))
+    const card = box(composer().closest('form')!.firstElementChild!)
+    const field = box(composer())
     expect(bar.height).toBeGreaterThan(40)
     expect(card.bottom).toBeLessThanOrEqual(bar.top)
     expect(card.top).toBeGreaterThan(120)
@@ -648,7 +649,10 @@ describe('reduced motion', () => {
     await show('docked', { undoMs: LONG_UNDO_MS })
     await userEvent.click(option(WALKING))
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }))
-    const ring = () => document.querySelector<HTMLElement>('aside [aria-hidden="true"][style]')!
+    const ring = () =>
+      screen
+        .getByRole('list', { name: 'Conversation' })
+        .querySelector<HTMLElement>('[style*="--ring-duration"]')!
     const arrow = () =>
       screen.getAllByRole('button', { name: /changes:/ })[0]!.querySelector('svg')!
     expect(getComputedStyle(ring()).animationName).not.toBe('none')
@@ -753,7 +757,7 @@ describe('on a phone', () => {
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
     const pane = box(column('Open item'))
-    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
+    const card = box(composer().closest('form')!.firstElementChild!)
     expect(card.left - pane.left).toBeCloseTo(16, 0)
     expect(pane.right - card.right).toBeCloseTo(16, 0)
     expect(card.width).toBeCloseTo(pane.width - 32, 0)
@@ -779,8 +783,7 @@ describe('on a phone', () => {
   })
 
   it('shows no key hint beside Send on a phone, and shows it where a keyboard is likely', async () => {
-    const hint = () =>
-      screen.getByRole('textbox').closest('form')!.querySelector<HTMLElement>('[class*="hint"]')!
+    const hint = () => composer().closest('form')!.querySelector<HTMLElement>('[class*="hint"]')!
     await show('single')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -846,9 +849,9 @@ describe('the undo bar over the page', () => {
       })
       await waitFor(() => expect(layoutOf()).not.toBe(''))
       await userEvent.click(option(WALKING))
-      await waitFor(() => expect(screen.getByRole('textbox')).toBeVisible())
-      const composer = screen.getByRole('textbox').closest('form')!
-      expect(box(composer).bottom, `width ${width}`).toBeLessThanOrEqual(800 - BAR)
+      await waitFor(() => expect(composer()).toBeVisible())
+      const form = composer().closest('form')!
+      expect(box(form).bottom, `width ${width}`).toBeLessThanOrEqual(800 - BAR)
       view.unmount()
     }
   })

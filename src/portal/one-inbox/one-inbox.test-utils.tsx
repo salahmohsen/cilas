@@ -1,14 +1,16 @@
 import { render } from '@testing-library/react'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
+import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import { isRtl, type Locale } from '@/i18n/routing'
+import { PendingProvider } from '@/portal/pending/pending-provider'
 
 import { createBrowserRouter } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { createFixtureSource, type FixtureScenario } from './fixture-source'
 import { OneInbox } from './one-inbox'
-import type { Side } from './types'
+import type { InboxData, Side } from './types'
 
 // jsdom has no layout and no IntersectionObserver, which the Arc timeline uses: nothing comes
 // into view. A browser keeps its own.
@@ -32,7 +34,17 @@ globalThis.ResizeObserver ??= class implements ResizeObserver {
   disconnect() {}
 }
 
-/** The whole Inbox on its sample data, as the preview route renders it. */
+/** One POST the Inbox made. */
+export type Write = { url: string; body: Record<string, unknown> }
+
+/** A server that takes every write: a message answers with its saved row. */
+const accepts = async ({ body }: Write) =>
+  Response.json({ doc: { id: 9001, at: new Date().toISOString(), body: body.body } })
+
+/**
+ * The whole Inbox on its sample data, as the route renders it: inside the pending
+ * provider, with the server and the owner action played by the test.
+ */
 export const renderInbox = async ({
   locale = 'en',
   side = 'admin',
@@ -46,6 +58,8 @@ export const renderInbox = async ({
       {inbox}
     </main>
   ),
+  reply = accepts,
+  act = async () => ({ ok: true }),
 }: {
   locale?: Locale
   side?: Side
@@ -56,17 +70,39 @@ export const renderInbox = async ({
   undoMs?: number
   /** What stands around the Inbox. */
   frame?: (inbox: ReactNode) => ReactNode
+  /** What the server answers to each write. */
+  reply?: (write: Write) => Promise<Response>
+  /** The `ownerMoveAction` server action. */
+  act?: ComponentProps<typeof OneInbox>['act']
 } = {}) => {
   const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()
   const router = createBrowserRouter()
-  const view = render(
+  const writes: Write[] = []
+  const fetcher: typeof fetch = (url, init) => {
+    const write = { url: String(url), body: JSON.parse(String(init?.body)) }
+    writes.push(write)
+    return reply(write)
+  }
+  const tree = (shown: InboxData) => (
     <AppRouterContext.Provider value={router.router}>
       <IntlProvider locale={locale}>
-        <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
-          {frame(<OneInbox data={data} undoMs={undoMs} />)}
-        </div>
+        <ToastStackProvider>
+          <PendingProvider undoMs={undoMs} fetcher={fetcher}>
+            <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
+              {frame(<OneInbox data={shown} act={act} fetcher={fetcher} />)}
+            </div>
+          </PendingProvider>
+        </ToastStackProvider>
       </IntlProvider>
-    </AppRouterContext.Provider>,
+    </AppRouterContext.Provider>
   )
-  return { ...view, data, router }
+  const view = render(tree(data))
+  return {
+    ...view,
+    data,
+    router,
+    writes,
+    /** The page loads again, as after a write: the same Inbox gets new data. */
+    reload: (next: InboxData) => view.rerender(tree(next)),
+  }
 }

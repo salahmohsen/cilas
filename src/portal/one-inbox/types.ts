@@ -4,7 +4,7 @@
  * `docs/superpowers/plans/2026-12-01-portal-phase-3-one-inbox.md`.
  */
 import type { NotificationKind } from '@/lib/notification-kinds'
-import type { Tier } from '@/lib/review'
+import type { ReviewRequest, Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { ChangePart } from '@/lib/thread-parts'
 import type { StatusOutcome, ThreadStatus } from '@/lib/thread-state'
@@ -55,18 +55,29 @@ export type ItemOwner = { name: string; role?: 'student' }
 export type DecisionOptions = {
   /** May publish, decline, remove or keep it. */
   canDecide: boolean
-  /** Owns it: may send a new version and withdraw it. */
+  /** Owns it: writes to the admins. */
   canSend: boolean
+  /** May withdraw what waits with the admins. */
+  canWithdraw: boolean
+  /**
+   * The submitted copy that waits, which a decision names and the review endpoint
+   * checks. `null`: nothing waits, so there is nothing to decide or withdraw.
+   */
+  copy: { updatedAt: string; request: ReviewRequest } | null
   /** The tiers the viewer may publish it at. Empty for a publication, which has no tier. */
   tiers: PublishTier[]
   defaultTier: PublishTier | null
   /** Courses only: the cycles an approval can use. */
   cycles: { id: string; title: string }[] | null
+  /** Where the Cycle select starts: the cycle of a live course. */
+  defaultCycle: string | null
 }
 
 /** One reviewed item: its facts, its thread and what can be decided on it. */
 export type ItemThread = {
   key: string
+  /** The id of the document, which every write names. */
+  documentId: number
   type: ItemType
   collection: ReviewedCollection
   title: string
@@ -83,8 +94,8 @@ export type ItemThread = {
   /** The last event the viewer has read; null when they read none. */
   lastReadEventId: string | null
   decision: DecisionOptions
-  /** What the owner changed and has not sent yet. */
-  ownerDraft: ChangePart[]
+  /** What the owner changed and has not sent yet. `null`: the viewer cannot send a version. */
+  ownerDraft: ChangePart[] | null
 }
 
 export type Viewer = Actor

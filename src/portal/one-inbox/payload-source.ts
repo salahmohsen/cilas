@@ -5,9 +5,12 @@ import { createLocalReq } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
 import type { Locale } from '@/i18n/routing'
+import { unsentParts } from '@/lib/change-diff'
 import { ownedDocuments } from '@/lib/document-owners'
+import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { relId, relIds } from '@/lib/relation'
+import type { ReviewRequest, ReviewState } from '@/lib/review'
 import { personNames } from '@/lib/review-history'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
@@ -89,10 +92,69 @@ const docOf = (row: EventRow) => {
 const asTier = (value: unknown): PublishTier | null =>
   value === 'community' || value === 'public' ? value : null
 
+/** The latest copy of a document: what the review endpoint compares a decision with. */
+type LatestCopy = {
+  updatedAt: string
+  state: ReviewState
+  request: ReviewRequest
+}
+
+/** The main row of a document: whether the site shows it, and at which tier and cycle. */
+type MainRow = {
+  id: number
+  _status?: 'draft' | 'published' | null
+  tier?: string | null
+  cycle?: number | { id: number } | null
+}
+
+/** The latest copy of each document, in one find per collection, picked as `latestVersionOf` picks it. */
+const latestCopiesOf = async (
+  payload: Payload,
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  ids: number[],
+): Promise<Map<number, LatestCopy>> => {
+  const copies = new Map<number, LatestCopy>()
+  if (ids.length === 0) return copies
+  const { docs } = await payload.findVersions({
+    collection,
+    where: { latest: { equals: true }, parent: { in: ids } },
+    sort: LATEST_VERSION_SORT,
+    select: { parent: true, updatedAt: true, version: { review: true } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  for (const row of docs as unknown as {
+    parent: number | { id: number }
+    updatedAt: string
+    version: { review?: { status?: ReviewState | null; request?: ReviewRequest | null } | null }
+  }[]) {
+    const parent = Number(relId(row.parent))
+    if (copies.has(parent)) continue
+    copies.set(parent, {
+      updatedAt: row.updatedAt,
+      state: row.version.review?.status ?? 'draft',
+      request: row.version.review?.request ?? 'changes',
+    })
+  }
+  return copies
+}
+
+/** Whether an owner's Send new version would be accepted in this state (`ownerMove`, `applyReview`). */
+const maySendVersion = (collection: ReviewedCollection, copy: LatestCopy, live: boolean) => {
+  // The owner moves reach articles and courses only (`ownerMoveAction`).
+  if (collection === 'publications') return false
+  if (copy.state === 'submitted') return copy.request !== 'removal'
+  return live || copy.state === 'draft' || copy.state === 'changes_requested'
+}
+
 /**
  * What the viewer may do with an item, from the same rules as the review
  * endpoint: only an admin decides, and an approval's tiers are those of the
- * collection's `tier` field. An owner sends and withdraws.
+ * collection's `tier` field. An approval starts where To review starts it. An
+ * owner writes, sends and withdraws.
  */
 const decisionFor = ({
   payload,
@@ -101,6 +163,8 @@ const decisionFor = ({
   owns,
   requested,
   cycles,
+  copy,
+  main,
 }: {
   payload: Payload
   collection: ReviewedCollection
@@ -108,17 +172,31 @@ const decisionFor = ({
   owns: boolean
   requested: PublishTier | null
   cycles: { id: string; title: string }[]
+  copy: LatestCopy | undefined
+  main: MainRow | undefined
 }): DecisionOptions => {
   const hasTier = payload.collections[collection].config.flattenedFields.some(
     ({ name }) => name === 'tier',
   )
   const tiers: PublishTier[] = viewerIsAdmin && hasTier ? ['community', 'public'] : []
+  const live = main?._status === 'published'
+  // An article starts at the tier it asks for, a course at the tier it has on the site.
+  const start =
+    collection === 'courses'
+      ? ((live ? asTier(main?.tier) : null) ?? 'public')
+      : (requested ?? 'community')
+  const cycle = collection === 'courses' && live ? relId(main?.cycle as never) : null
+  const waiting =
+    copy?.state === 'submitted' ? { updatedAt: copy.updatedAt, request: copy.request } : null
   return {
     canDecide: viewerIsAdmin,
     canSend: owns,
+    canWithdraw: owns && collection !== 'publications' && waiting !== null,
+    copy: waiting,
     tiers,
-    defaultTier: tiers.length > 0 ? (requested ?? 'community') : null,
+    defaultTier: tiers.length > 0 ? start : null,
     cycles: collection === 'courses' && viewerIsAdmin ? cycles : null,
+    defaultCycle: cycle == null ? null : String(cycle),
   }
 }
 
@@ -196,48 +274,80 @@ export const createPayloadSource = ({
         idsOf(collection).length > 0 ? [{ [kind]: { in: idsOf(collection) } }] : [],
       ),
     }
-    const [docsByCollection, reads, actorNames, firstMoves, cycles] = await Promise.all([
-      Promise.all(
-        REVIEWED.map(async ({ collection }) => {
-          const ids = idsOf(collection)
-          if (ids.length === 0) return [collection, [] as DocRow[]] as const
-          const { docs } = await payload.find({
-            ...read,
-            collection,
-            where: { id: { in: ids } },
-            draft: true,
-            select: selectOf(collection),
-            overrideAccess: true,
-          })
-          return [collection, docs as unknown as DocRow[]] as const
+    const [docsByCollection, reads, actorNames, firstMoves, cycles, copies, mains] =
+      await Promise.all([
+        Promise.all(
+          REVIEWED.map(async ({ collection }) => {
+            const ids = idsOf(collection)
+            if (ids.length === 0) return [collection, [] as DocRow[]] as const
+            const { docs } = await payload.find({
+              ...read,
+              collection,
+              where: { id: { in: ids } },
+              draft: true,
+              select: selectOf(collection),
+              overrideAccess: true,
+            })
+            return [collection, docs as unknown as DocRow[]] as const
+          }),
+        ),
+        payload.find({
+          ...read,
+          collection: 'thread-reads',
+          user,
+          overrideAccess: false,
         }),
-      ),
-      payload.find({
-        ...read,
-        collection: 'thread-reads',
-        user,
-        overrideAccess: false,
-      }),
-      accounts.length === 0
-        ? new Map<number, string | null>()
-        : personNames(payload, req, accounts, locale),
-      payload.find({
-        ...read,
-        collection: 'review-events',
-        where: reviewedWhere,
-        sort: ['at', 'id'],
-        select: { from: true, article: true, course: true, publication: true },
-        overrideAccess: true,
-      }),
-      viewerIsAdmin && idsOf('courses').length > 0
-        ? payload.find({
-            ...read,
-            collection: 'cycles',
-            select: { title: true },
-            overrideAccess: true,
-          })
-        : { docs: [] },
-    ])
+        accounts.length === 0
+          ? new Map<number, string | null>()
+          : personNames(payload, req, accounts, locale),
+        payload.find({
+          ...read,
+          collection: 'review-events',
+          where: reviewedWhere,
+          sort: ['at', 'id'],
+          select: { from: true, article: true, course: true, publication: true },
+          overrideAccess: true,
+        }),
+        viewerIsAdmin && idsOf('courses').length > 0
+          ? payload.find({
+              ...read,
+              collection: 'cycles',
+              select: { title: true },
+              overrideAccess: true,
+            })
+          : { docs: [] },
+        Promise.all(
+          REVIEWED.map(
+            async ({ collection }) =>
+              [
+                collection,
+                await latestCopiesOf(payload, req, collection, idsOf(collection)),
+              ] as const,
+          ),
+        ).then((entries) => new Map(entries)),
+        Promise.all(
+          REVIEWED.map(async ({ collection }) => {
+            const ids = idsOf(collection)
+            if (ids.length === 0) return [collection, new Map<number, MainRow>()] as const
+            const { docs } = await payload.find({
+              ...read,
+              collection,
+              where: { id: { in: ids } },
+              draft: false,
+              select: {
+                _status: true,
+                ...(collection === 'publications' ? {} : { tier: true }),
+                ...(collection === 'courses' ? { cycle: true } : {}),
+              } as never,
+              overrideAccess: true,
+            })
+            return [
+              collection,
+              new Map((docs as unknown as MainRow[]).map((row) => [row.id, row])),
+            ] as const
+          }),
+        ).then((entries) => new Map(entries)),
+      ])
 
     const docs = new Map<string, DocRow>(
       docsByCollection.flatMap(([collection, rows]) =>
@@ -309,8 +419,22 @@ export const createPayloadSource = ({
       const owners: ItemOwner[] = relIds(doc[entry.owners]).map((id) => ({
         name: people.get(id) ?? OWNER_NAME_FALLBACK,
       }))
+      const owns = Boolean(owned?.[target.collection].includes(target.id))
+      const copy = copies.get(target.collection)?.get(target.id)
+      const main = mains.get(target.collection)?.get(target.id)
+      // One document at a time: an owner has few, and a viewer who owns none pays nothing.
+      const ownerDraft =
+        owns && copy && maySendVersion(target.collection, copy, main?._status === 'published')
+          ? await unsentParts(
+              await createLocalReq({ user, locale }, payload),
+              target.collection,
+              target.id,
+              { waiting: copy.state === 'submitted' },
+            )
+          : null
       const thread: ItemThread = {
         key: reviewKey(target.collection, target.id),
+        documentId: target.id,
         type: entry.kind,
         collection: target.collection,
         title: doc.title ?? '',
@@ -334,11 +458,13 @@ export const createPayloadSource = ({
           payload,
           collection: target.collection,
           viewerIsAdmin,
-          owns: Boolean(owned?.[target.collection].includes(target.id)),
+          owns,
           requested,
           cycles: cycleList,
+          copy,
+          main,
         }),
-        ownerDraft: [],
+        ownerDraft,
       }
       threads[thread.key] = thread
       rows.push(threadRow(thread, viewer))

@@ -7,7 +7,8 @@ import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
-import { undoMsFromEnv } from '@/portal/pending/undo-ms'
+import type { OwnerMoveResult } from '@/lib/owner-moves'
+import type { OwnerMoveInput } from '@/portal/document/owner-actions'
 
 import { InboxList } from './inbox-list'
 import { useRowTitle, useSearchText } from './inbox-row'
@@ -15,10 +16,12 @@ import { ItemHeader, TypeLabel } from './item-header'
 import { InboxHeader } from './inbox-header'
 import { ListHeader } from './list-header'
 import { StatusChip } from './status-chip'
+import { choiceKey } from './inbox-state'
+import { usePendingDecisions, type AdminMove } from './pending-decisions'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
 import { ThreadComposer } from './thread-composer'
-import { ThreadDecision } from './thread-decision'
+import { ThreadDecision, type OwnerProblem } from './thread-decision'
 import { ThreadDetails } from './thread-details'
 import { eventElementId } from './thread-events'
 import {
@@ -31,7 +34,6 @@ import {
   typeOf,
   type RowType,
   type InboxView,
-  type Move,
 } from './thread-model'
 import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
@@ -63,21 +65,31 @@ const useOverlay = () => {
 
 /**
  * The one Inbox: the list, the conversation of the open item and its Details.
- * It reads only `data`. What the reader does stays in this component.
+ * It reads `data`, which a write or a refresh replaces, and keeps the reader's
+ * place over it. A decision goes through the pending provider.
  */
 export function OneInbox({
   data,
-  undoMs = undoMsFromEnv(),
+  act,
+  fetcher = fetch,
 }: {
   data: InboxData
-  /** How long a decision waits for Undo. */
-  undoMs?: number
+  /** The `ownerMoveAction` server action, passed by the page. */
+  act: (input: OwnerMoveInput) => Promise<OwnerMoveResult>
+  /** What sends messages and read marks. */
+  fetcher?: typeof fetch
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const router = useRouter()
-  const { state, dispatch, decide, undo } = useInbox(data, undoMs)
-  const { viewer, selected } = state
-  const text = useEventText(viewer, state.now)
+  const { state, view, dispatch, select, send, markRead } = useInbox(data, fetcher)
+  const pending = usePendingDecisions(view.threads)
+  const { viewer } = view
+  const { selected } = state
+  const [owner, setOwner] = useState<{
+    busy: { key: string; move: 'send' | 'withdraw' } | null
+    problems: Record<string, OwnerProblem>
+  }>({ busy: null, problems: {} })
+  const text = useEventText(viewer, view.now)
   const rowTitle = useRowTitle()
   const searchText = useSearchText(text)
 
@@ -96,17 +108,17 @@ export function OneInbox({
   if (mode === 'docked' && detailsOverlay.open) detailsOverlay.change(false)
 
   const { filter } = state
-  const groups = groupRows(state.rows, filter, searchText)
+  const groups = groupRows(view.rows, filter, searchText)
   const order = flatRows(groups)
-  const all = groupRows(state.rows, NO_FILTER, searchText)
+  const all = groupRows(view.rows, NO_FILTER, searchText)
   const counts = Object.fromEntries(
-    (['all', 'unread', 'needs'] as const).map((view) => [
-      view,
-      flatRows(groupRows(state.rows, { ...NO_FILTER, view }, searchText)).length,
+    (['all', 'unread', 'needs'] as const).map((name) => [
+      name,
+      flatRows(groupRows(view.rows, { ...NO_FILTER, view: name }, searchText)).length,
     ]),
   ) as Record<InboxView, number>
   const typeCounts = Object.fromEntries(
-    TYPE_FILTERS.map((type) => [type, state.rows.filter((row) => typeOf(row) === type).length]),
+    TYPE_FILTERS.map((type) => [type, view.rows.filter((row) => typeOf(row) === type).length]),
   ) as Record<RowType, number>
   const allDone =
     filter.view === 'all' &&
@@ -114,11 +126,11 @@ export function OneInbox({
     filter.query.trim() === '' &&
     all.open.length === 0 &&
     all.closed.length === 0 &&
-    !state.rows.some(isUnread)
+    !view.rows.some(isUnread)
   // No row matches: the item that was open stays out of sight, so the page does not claim it is shown.
   const row =
-    order.length === 0 ? undefined : state.rows.find((candidate) => candidate.key === selected)
-  const thread = row?.nature === 'thread' ? state.threads[row.key] : undefined
+    order.length === 0 ? undefined : view.rows.find((candidate) => candidate.key === selected)
+  const thread = row?.nature === 'thread' ? view.threads[row.key] : undefined
   const at = order.findIndex((candidate) => candidate.key === selected)
   const itemShown = mode !== 'single' || state.pane === 'item'
 
@@ -127,21 +139,29 @@ export function OneInbox({
     measured && row && mode !== 'single' && isUnread(row) && state.keptUnread !== row.key,
   )
   useEffect(() => {
-    if (unseenOnScreen && selected) dispatch({ type: 'select', key: selected, seen: true })
-  }, [unseenOnScreen, selected, dispatch])
+    if (unseenOnScreen && selected) select(selected, true)
+    // `select` is new on each render: only a row that comes on screen unread is read.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [unseenOnScreen, selected])
+
+  /** Shows an item, in the pane of its own where there is room for one only. */
+  const show = (key: string) => {
+    select(key, true)
+    dispatch({ type: 'pane', pane: 'item' })
+  }
 
   const open = (key: string) => {
-    dispatch({ type: 'open', key })
+    show(key)
     focus.afterRender(focusMarked('title'))
   }
 
   /** The row `step` places away in the list, or the first when the open item is filtered out. */
   const neighbour = (step: 1 | -1) => (at === -1 ? order[0] : order[at + step])
 
-  const goTo = (key: string) => dispatch({ type: 'select', key, seen: itemShown })
+  const goTo = (key: string) => select(key, itemShown)
 
   const back = () => {
-    dispatch({ type: 'back' })
+    dispatch({ type: 'pane', pane: 'list' })
     focus.afterRender(() => list.current?.focus(selected))
   }
 
@@ -170,10 +190,12 @@ export function OneInbox({
   /** The Details button and the I key: the column where it has room, else the overlay. */
   const pressDetails = () => (mode === 'docked' ? toggleColumn() : detailsOverlay.show())
 
-  const startDecision = (item: ItemThread, move: Move) => {
-    const choice = state.choices[item.key]
-    if (move === 'approve' && item.decision.cycles && !choice?.cycle) {
-      dispatch({ type: 'choose', key: item.key, choice: { cycleMissing: true } })
+  const startDecision = (item: ItemThread, move: AdminMove) => {
+    const key = choiceKey(item)
+    const choice = state.choices[key] ?? {}
+    const cycle = choice.cycle ?? item.decision.defaultCycle ?? undefined
+    if (move === 'approve' && item.decision.cycles && !cycle) {
+      dispatch({ type: 'choose', key, choice: { cycleMissing: true } })
       focus.afterRender(() =>
         document
           .querySelector<HTMLElement>(`${decisionSelector(item.key)} [aria-invalid="true"]`)
@@ -181,26 +203,44 @@ export function OneInbox({
       )
       return
     }
-    const tier =
-      move === 'approve' ? (choice?.tier ?? item.decision.defaultTier ?? undefined) : undefined
-    const cycle =
-      move === 'approve'
-        ? item.decision.cycles?.find(({ id }) => id === choice?.cycle)?.title
-        : undefined
     // The text in the message box is not part of a decision: it stays where it is.
-    decide(item.key, { move, ...(tier ? { tier } : {}), ...(cycle ? { cycle } : {}) }, () => {
-      // Focus moves only if it is inside this item's own decision: the reader may be on another item now.
-      if (document.activeElement?.closest(decisionSelector(item.key)))
-        focus.afterRender(focusMarked('decision'))
+    const queued = pending.decide(item, move, {
+      note: choice.note ?? '',
+      tier: choice.tier ?? item.decision.defaultTier ?? undefined,
+      cycle,
     })
+    if (!queued) return
     if (columnVisible) return focus.afterRender(focusMarked('undo'))
     // The pending line lands in the thread, which the overlay covers.
     focusInPage(focusMarked('title'))
   }
 
   const undoDecision = (key: string, from: 'details' | 'thread') => {
-    undo(key)
+    pending.undo(key)
     focus.afterRender(focusMarked(from === 'details' ? 'decide' : 'title'))
+  }
+
+  /** Send new version, or Withdraw: an owner's move, which has no undo window. */
+  const ownerMove = async (item: ItemThread, move: 'send' | 'withdraw') => {
+    const { key, collection, documentId } = item
+    if (owner.busy || collection === 'publications') return
+    setOwner(({ problems: { [key]: _gone, ...problems } }) => ({
+      busy: { key, move },
+      problems,
+    }))
+    // A move that fails for no stated reason says the same as one the server refused.
+    const result = await act({ collection, id: documentId, move }).catch((): OwnerMoveResult => ({
+      ok: false,
+      reason: 'refused',
+    }))
+    setOwner(({ problems }) => ({
+      busy: null,
+      problems: result.ok ? problems : { ...problems, [key]: result.reason },
+    }))
+    // The action refreshes the page with its answer, so the new event shows by itself.
+    if (!result.ok) return
+    if (columnVisible) return focus.afterRender(focusMarked('decision'))
+    focusInPage(focusMarked('title'))
   }
 
   // The keys act only while focus is in the list, the thread or Details (WCAG 2.1.4).
@@ -234,18 +274,20 @@ export function OneInbox({
       r:
         thread &&
         (() => {
-          dispatch({ type: 'open', key: thread.key })
+          show(thread.key)
           focus.afterRender(focusMarked('composer'))
         }),
       i:
         thread &&
         (() => {
-          dispatch({ type: 'open', key: thread.key })
+          show(thread.key)
           pressDetails()
         }),
       u: () => {
-        const latest = Object.keys(state.pending).at(-1)
-        if (latest) undoDecision(latest, 'thread')
+        const latest = Object.values(pending.waiting).findLast(
+          ({ state }) => state === 'pending' || state === 'paused',
+        )
+        if (latest) undoDecision(latest.key, 'thread')
       },
     }
     const action = actions[key]
@@ -256,30 +298,39 @@ export function OneInbox({
     action()
   }
 
-  const decisionOf = (item: ItemThread) => (
-    <ThreadDecision
-      key={item.key}
-      thread={item}
-      status={statusOf(item)}
-      choice={state.choices[item.key] ?? {}}
-      pending={state.pending[item.key]}
-      onChoose={(choice) => dispatch({ type: 'choose', key: item.key, choice })}
-      onDecide={(move) => startDecision(item, move)}
-      onSendVersion={() => {
-        dispatch({ type: 'sendVersion', key: item.key, at: new Date().toISOString() })
-        if (columnVisible) return focus.afterRender(focusMarked('decision'))
-        focusInPage(focusMarked('title'))
-      }}
-      onUndo={() => undoDecision(item.key, 'details')}
-    />
-  )
+  const decisionOf = (item: ItemThread) => {
+    const refusal = pending.refusals[item.key]
+    return (
+      <ThreadDecision
+        key={item.key}
+        thread={item}
+        status={statusOf(item)}
+        choice={state.choices[choiceKey(item)] ?? {}}
+        pending={pending.waiting[item.key]}
+        // A refusal of an older copy is about that copy, except a stale one, which led here.
+        refusal={
+          refusal?.stale || refusal?.copy === item.decision.copy?.updatedAt ? refusal : undefined
+        }
+        now={view.now}
+        text={text}
+        busy={owner.busy?.key === item.key ? owner.busy.move : null}
+        problem={owner.problems[item.key]}
+        onChoose={(choice) => dispatch({ type: 'choose', key: choiceKey(item), choice })}
+        onDecide={(move) => startDecision(item, move)}
+        onWithdraw={() => void ownerMove(item, 'withdraw')}
+        onSendVersion={() => void ownerMove(item, 'send')}
+        onUndo={() => undoDecision(item.key, 'details')}
+        onRetry={() => pending.retry(item.key)}
+      />
+    )
+  }
 
   const detailsOf = (item: ItemThread) => (
     <ThreadDetails
       key={item.key}
       thread={item}
       text={text}
-      now={state.now}
+      now={view.now}
       decision={decisionOf(item)}
       onJump={jump}
     />
@@ -355,9 +406,13 @@ export function OneInbox({
         <ReviewThread
           key={thread.key}
           thread={thread}
+          viewer={viewer}
           text={text}
           newLineId={state.newLines[thread.key] ?? null}
-          pending={state.pending[thread.key]}
+          pending={pending.waiting[thread.key]}
+          sending={state.sending[thread.key] ?? []}
+          // Not before the layout is measured: a phone may show the list, not this thread.
+          onSeen={measured ? (eventId) => markRead(thread, eventId) : undefined}
           announcePending={!columnVisible}
           expanded={state.expanded}
           onExpand={(eventId, isOpen) => dispatch({ type: 'expand', eventId, open: isOpen })}
@@ -368,10 +423,9 @@ export function OneInbox({
           to={thread.decision.canSend ? t('composer.admins') : (thread.owners[0]?.name ?? '')}
           first={!thread.events.some((event) => event.kind === 'message')}
           value={state.drafts[thread.key] ?? ''}
+          failed={Boolean(state.sendFailed[thread.key])}
           onChange={(value) => dispatch({ type: 'draft', key: thread.key, text: value })}
-          onSend={() =>
-            dispatch({ type: 'sendMessage', key: thread.key, at: new Date().toISOString() })
-          }
+          onSend={() => send(thread)}
         />
       </>
     )
@@ -415,10 +469,10 @@ export function OneInbox({
             groups={groups}
             allDone={allDone}
             failed={data.failed}
-            pending={state.pending}
+            pending={pending.waiting}
             selected={selected}
             text={text}
-            onSelect={(key) => dispatch({ type: 'select', key, seen: mode !== 'single' })}
+            onSelect={(key) => select(key, mode !== 'single')}
             onOpen={open}
             onShowUpdates={
               all.updates.length > 0

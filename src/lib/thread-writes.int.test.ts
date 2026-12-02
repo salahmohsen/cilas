@@ -14,7 +14,7 @@ import { resendInbox } from '../../testing/resend.test-utils'
 import { latestVersionOf } from './latest-version'
 import { siteOrigin } from './origin'
 import { ownerMove } from './owner-moves'
-import { MESSAGE_MAX_LENGTH } from './thread-endpoints'
+import { MESSAGE_MAX_LENGTH } from './message-length'
 
 const inbox = resendInbox()
 mockNetwork(inbox.handler, ...localServices)

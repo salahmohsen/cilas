@@ -126,11 +126,14 @@ export function useEventText(viewer: Viewer, now: string) {
     return t('age.days', { n: Math.floor(minutes / 1440) })
   }
 
+  /** The day of a decision. */
+  const day = (at: string) => format.dateTime(new Date(at), { dateStyle: 'medium' })
+
   /** The day and the time of an event, in full. */
   const fullTime = (at: string) =>
     format.dateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'short' })
 
-  return { isSelf, name, summary, sentence, plainSentence, preview, ago, shortAge, fullTime }
+  return { isSelf, name, summary, sentence, plainSentence, preview, ago, shortAge, day, fullTime }
 }
 
 export type EventText = ReturnType<typeof useEventText>

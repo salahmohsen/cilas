@@ -1,36 +1,23 @@
 /**
- * Everything the reader can change in the Inbox, as one pure reducer. In this
- * preview every change stays here: nothing is sent and nothing is saved.
+ * What the reader does in the Inbox, as one pure reducer. The server's data is
+ * not copied here: `viewOf` lays these changes over it, so new data (after a
+ * write, or a refresh) shows at once and the reader keeps their place.
  */
-import {
-  flatRows,
-  groupRows,
-  lastVersion,
-  newLineEventId,
-  NO_FILTER,
-  OUTCOME_OF,
-  threadRow,
-  type ListFilter,
-  type Move,
-} from './thread-model'
-import type { InboxData, InboxRow, ItemThread, PublishTier, ThreadEvent, Viewer } from './types'
+import { newLineEventId, NO_FILTER, threadRow, type ListFilter } from './thread-model'
+import type { InboxData, ItemThread, MessageEvent, PublishTier } from './types'
 
-export type PendingDecision = {
-  move: Move
+export type DecisionChoice = {
   tier?: PublishTier
-  /** The title of the chosen cycle, for a course. */
   cycle?: string
-  endsAt: number
+  cycleMissing?: boolean
+  note?: string
+  noteMissing?: boolean
 }
 
-export type DecisionChoice = { tier?: PublishTier; cycle?: string; cycleMissing?: boolean }
+/** A message on its way: shown at once, and not yet an event of the thread. */
+export type SendingMessage = { id: string; body: string }
 
 export type InboxState = {
-  viewer: Viewer
-  /** Every age counts from here: the load time, then the time of the newest local event. */
-  now: string
-  rows: InboxRow[]
-  threads: Record<string, ItemThread>
   selected: string | null
   /** With room for one pane: the list, or the selected item. */
   pane: 'list' | 'item'
@@ -38,140 +25,118 @@ export type InboxState = {
   /** Where each opened thread draws its New line. It stays until another item is opened. */
   newLines: Record<string, string | null>
   drafts: Record<string, string>
+  /** By `choiceKey`: a new copy of a document is a new form. */
   choices: Record<string, DecisionChoice>
   /** Change events the reader opened or closed. */
   expanded: Record<string, boolean>
-  pending: Record<string, PendingDecision>
+  /** The newest event the reader has read of each thread, ahead of the server's data. */
+  read: Record<string, string>
+  /** Updates and applicants rows the reader read, or marked unread again. */
+  rowUnread: Record<string, boolean>
+  sending: Record<string, SendingMessage[]>
+  /** Messages the server saved, until the data holds them. */
+  sent: Record<string, MessageEvent[]>
+  /** The threads whose last message did not save. */
+  sendFailed: Record<string, boolean>
   /** The update the reader marked as unread again, for its status line. */
   keptUnread: string | null
 }
 
 export type InboxAction =
-  /** `seen`: the item is on screen, so its entries are read. */
-  | { type: 'select'; key: string; seen: boolean }
-  | { type: 'open'; key: string }
-  | { type: 'back' }
+  | { type: 'select'; key: string; newLine: string | null; read: string | null }
+  | { type: 'pane'; pane: InboxState['pane'] }
   | { type: 'filter'; filter: Partial<ListFilter> }
   | { type: 'clearFilter' }
+  | { type: 'read'; key: string; eventId: string }
   | { type: 'markUnread'; key: string }
   | { type: 'draft'; key: string; text: string }
-  | { type: 'sendMessage'; key: string; at: string }
-  | { type: 'sendVersion'; key: string; at: string }
+  | { type: 'sending'; key: string; message: SendingMessage }
+  | { type: 'sentMessage'; key: string; id: string; event: MessageEvent }
+  | { type: 'sendFailed'; key: string; id: string }
   | { type: 'choose'; key: string; choice: DecisionChoice }
   | { type: 'expand'; eventId: string; open: boolean }
-  | { type: 'decide'; key: string; pending: PendingDecision }
-  | { type: 'undo'; key: string }
-  | { type: 'commit'; key: string; at: string }
 
-const newLineOf = (state: InboxState, key: string) => {
-  const thread = state.threads[key]
-  return thread ? newLineEventId(thread.events, thread.lastReadEventId, state.viewer) : null
-}
-
-const markRead = (state: InboxState, key: string): InboxState => {
-  const thread = state.threads[key]
-  const read = thread && { ...thread, lastReadEventId: thread.events.at(-1)?.id ?? null }
-  return {
-    ...state,
-    threads: read ? { ...state.threads, [key]: read } : state.threads,
-    rows: state.rows.map((row) => {
-      if (row.key !== key) return row
-      return row.nature === 'thread' ? { ...row, unread: 0 } : { ...row, unread: false }
-    }),
-  }
-}
-
-/** Picks an item. Its New line is fixed at the moment the reader comes to it. */
-const select = (state: InboxState, key: string, seen: boolean): InboxState => {
-  const arriving = state.selected !== key || !(key in state.newLines)
-  const picked: InboxState = {
-    ...state,
-    selected: key,
-    keptUnread: null,
-    newLines: arriving ? { ...state.newLines, [key]: newLineOf(state, key) } : state.newLines,
-  }
-  return seen ? markRead(picked, key) : picked
-}
-
-/** Adds one event by the viewer to a thread, and derives its row again. */
-const append = (
-  state: InboxState,
-  key: string,
-  event: (id: string) => ThreadEvent,
-  patch: Partial<ItemThread> = {},
-): InboxState => {
-  const thread = state.threads[key]
-  if (!thread) return state
-  const added = event(`${key}:local-${thread.events.length}`)
-  const next: ItemThread = {
-    ...thread,
-    ...patch,
-    events: [...thread.events, added],
-    lastReadEventId: added.id,
-  }
-  return {
-    ...state,
-    now: added.at > state.now ? added.at : state.now,
-    threads: { ...state.threads, [key]: next },
-    rows: state.rows.map((row) => (row.key === key ? threadRow(next, state.viewer) : row)),
-  }
-}
+/** The choices of one copy of a document. */
+export const choiceKey = (thread: ItemThread) => `${thread.key}@${thread.decision.copy?.updatedAt}`
 
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => {
   const { [key]: _gone, ...rest } = record
   return rest
 }
 
+const sendingWithout = (state: InboxState, key: string, id: string) => ({
+  ...state.sending,
+  [key]: (state.sending[key] ?? []).filter((message) => message.id !== id),
+})
+
 export const inboxReducer = (state: InboxState, action: InboxAction): InboxState => {
   switch (action.type) {
-    case 'select':
-      return select(state, action.key, action.seen)
-    case 'open':
-      return { ...select(state, action.key, true), pane: 'item' }
-    case 'back':
-      return { ...state, pane: 'list' }
+    case 'select': {
+      const arriving = state.selected !== action.key || !(action.key in state.newLines)
+      const picked: InboxState = {
+        ...state,
+        selected: action.key,
+        keptUnread: null,
+        newLines: arriving ? { ...state.newLines, [action.key]: action.newLine } : state.newLines,
+      }
+      if (action.read === null) return picked
+      return {
+        ...picked,
+        read: { ...picked.read, [action.key]: action.read },
+        rowUnread: { ...picked.rowUnread, [action.key]: false },
+      }
+    }
+    case 'pane':
+      return { ...state, pane: action.pane }
     case 'filter':
       return { ...state, filter: { ...state.filter, ...action.filter } }
     case 'clearFilter':
       return { ...state, filter: { ...NO_FILTER, sort: state.filter.sort } }
+    case 'read':
+      return { ...state, read: { ...state.read, [action.key]: action.eventId } }
     case 'markUnread':
       return {
         ...state,
         keptUnread: action.key,
-        rows: state.rows.map((row) =>
-          row.key === action.key && row.nature === 'update' ? { ...row, unread: true } : row,
-        ),
+        rowUnread: { ...state.rowUnread, [action.key]: true },
       }
     case 'draft':
-      return { ...state, drafts: { ...state.drafts, [action.key]: action.text } }
-    case 'sendMessage': {
-      const body = state.drafts[action.key]?.trim()
-      if (!body) return state
-      return append({ ...state, drafts: without(state.drafts, action.key) }, action.key, (id) => ({
-        id,
-        at: action.at,
-        actor: state.viewer,
-        kind: 'message',
-        body,
-      }))
-    }
-    case 'sendVersion': {
-      const thread = state.threads[action.key]
-      if (!thread || thread.ownerDraft.length === 0) return state
-      return append(
-        state,
-        action.key,
-        (id) => ({
-          id,
-          at: action.at,
-          actor: state.viewer,
-          kind: 'change',
-          source: 'owner-send',
-          version: lastVersion(thread.events) + 1,
-          parts: thread.ownerDraft,
-        }),
-        { ownerDraft: [] },
-      )
+      return {
+        ...state,
+        drafts: { ...state.drafts, [action.key]: action.text },
+        sendFailed: without(state.sendFailed, action.key),
+      }
+    case 'sending':
+      return {
+        ...state,
+        drafts: without(state.drafts, action.key),
+        sendFailed: without(state.sendFailed, action.key),
+        sending: {
+          ...state.sending,
+          [action.key]: [...(state.sending[action.key] ?? []), action.message],
+        },
+      }
+    case 'sentMessage':
+      return {
+        ...state,
+        sending: sendingWithout(state, action.key, action.id),
+        sent: { ...state.sent, [action.key]: [...(state.sent[action.key] ?? []), action.event] },
+        read: { ...state.read, [action.key]: action.event.id },
+      }
+    case 'sendFailed': {
+      const failed = state.sending[action.key]?.find(({ id }) => id === action.id)
+      if (!failed) return state
+      // The words go back to the box, before anything the reader typed since.
+      const typed = state.drafts[action.key]?.trim()
+      return {
+        ...state,
+        sending: sendingWithout(state, action.key, action.id),
+        sendFailed: { ...state.sendFailed, [action.key]: true },
+        drafts: {
+          ...state.drafts,
+          [action.key]: typed ? `${failed.body}\n${state.drafts[action.key]}` : failed.body,
+        },
+      }
     }
     case 'choose':
       return {
@@ -183,47 +148,63 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
       }
     case 'expand':
       return { ...state, expanded: { ...state.expanded, [action.eventId]: action.open } }
-    case 'decide':
-      return { ...state, pending: { ...state.pending, [action.key]: action.pending } }
-    case 'undo':
-      return { ...state, pending: without(state.pending, action.key) }
-    case 'commit': {
-      const decided = state.pending[action.key]
-      if (!decided) return state
-      return append(
-        { ...state, pending: without(state.pending, action.key) },
-        action.key,
-        (id) => ({
-          id,
-          at: action.at,
-          actor: state.viewer,
-          kind: 'status',
-          status: OUTCOME_OF[decided.move],
-          ...(decided.tier ? { tier: decided.tier } : {}),
-          ...(decided.cycle ? { cycle: decided.cycle } : {}),
-        }),
-      )
-    }
   }
 }
 
-/** The first row of the list, which the page shows before the reader picks one. */
-export const initialState = (data: InboxData): InboxState => {
-  const state: InboxState = {
-    viewer: data.viewer,
-    now: data.now,
-    rows: data.rows,
-    threads: data.threads,
-    selected: null,
-    pane: 'list',
-    filter: NO_FILTER,
-    newLines: {},
-    drafts: {},
-    choices: {},
-    expanded: {},
-    pending: {},
-    keptUnread: null,
+export const initialState: InboxState = {
+  selected: null,
+  pane: 'list',
+  filter: NO_FILTER,
+  newLines: {},
+  drafts: {},
+  choices: {},
+  expanded: {},
+  read: {},
+  rowUnread: {},
+  sending: {},
+  sent: {},
+  sendFailed: {},
+  keptUnread: null,
+}
+
+/** The server's thread with the messages and the read mark it does not hold yet. */
+const threadView = (thread: ItemThread, state: InboxState): ItemThread => {
+  const held = new Set(thread.events.map(({ id }) => id))
+  const added = (state.sent[thread.key] ?? []).filter(({ id }) => !held.has(id))
+  const events = added.length > 0 ? [...thread.events, ...added] : thread.events
+  // The later of the two marks: the data may be older than what the reader has seen here.
+  const at = (id: string | null | undefined) => events.findIndex((event) => event.id === id)
+  const local = state.read[thread.key]
+  const lastReadEventId = at(local) > at(thread.lastReadEventId) ? local! : thread.lastReadEventId
+  return { ...thread, events, lastReadEventId }
+}
+
+/** The data as the reader sees it now. */
+export const viewOf = (data: InboxData, state: InboxState): InboxData => {
+  const threads = Object.fromEntries(
+    Object.entries(data.threads).map(([key, thread]) => [key, threadView(thread, state)]),
+  )
+  const rows = data.rows.map((row) => {
+    if (row.nature === 'thread') {
+      const thread = threads[row.key]
+      return thread ? threadRow(thread, data.viewer) : row
+    }
+    return { ...row, unread: state.rowUnread[row.key] ?? row.unread }
+  })
+  // A message sent here is newer than the load, and every age counts from the newest.
+  const now = Object.values(state.sent)
+    .flat()
+    .reduce((newest, { at }) => (at > newest ? at : newest), data.now)
+  return { ...data, now, rows, threads }
+}
+
+/** Picks an item of `view`. Its New line is fixed at the moment the reader comes to it. */
+export const selectAction = (view: InboxData, key: string, seen: boolean): InboxAction => {
+  const thread = view.threads[key]
+  return {
+    type: 'select',
+    key,
+    newLine: thread ? newLineEventId(thread.events, thread.lastReadEventId, view.viewer) : null,
+    read: seen ? (thread?.events.at(-1)?.id ?? '') : null,
   }
-  const first = flatRows(groupRows(data.rows, NO_FILTER, () => ''))[0]
-  return first ? select(state, first.key, false) : state
 }

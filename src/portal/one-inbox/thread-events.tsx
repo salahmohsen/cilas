@@ -6,7 +6,7 @@ import { Avatar } from '@/components/arc/avatar/avatar'
 
 import { Age } from './age'
 import { ChangeParts } from './change-parts'
-import type { ChangeEvent, MessageEvent, StatusEvent } from './types'
+import type { ChangeEvent, MessageEvent, StatusEvent, Viewer } from './types'
 import type { EventText } from './use-event-text'
 import styles from './thread.module.css'
 
@@ -89,6 +89,39 @@ export function MessageBubble({
         {event.body}
       </p>
     </Entry>
+  )
+}
+
+/** The viewer's message on its way: the same entry, marked as sending, with no age yet. */
+export function SendingBubble({
+  body,
+  viewer,
+  text,
+}: {
+  body: string
+  viewer: Viewer
+  text: EventText
+}): React.JSX.Element {
+  const t = useTranslations('Portal.oneInbox.composer')
+  return (
+    <li className={styles.entry} data-kind="message" data-sending="" aria-busy="true">
+      <span className={styles.lead} aria-hidden="true">
+        <Avatar name={viewer.name} size="md" />
+      </span>
+      <div className={styles.entryMain}>
+        <p className={styles.entryLine}>
+          <span className={styles.entryWho}>
+            <b>
+              <bdi>{text.name(viewer)}</bdi>
+            </b>
+          </span>
+          <span className={styles.sending}>{t('sending')}</span>
+        </p>
+        <p className={styles.body} dir="auto">
+          {body}
+        </p>
+      </div>
+    </li>
   )
 }
 
