@@ -97,7 +97,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   END $$;
 
   -- A decision on a removal request by an admin (or a trusted write with no account) is the
-  -- removal; the same move by an owner withdraws the request. Side follows the move.
+  -- removal; the same move by an owner withdraws the request. Side follows the move. The
+  -- actor's roles are those of today: review_events keeps no role, and no later state
+  -- tells a withdrawal from a removal (both leave the document in draft). Beta, few rows.
   INSERT INTO "thread_events" ("article_id", "course_id", "publication_id", "at", "actor_id", "side", "kind", "body", "status", "tier", "note", "source", "version")
   SELECT
     m."article_id", m."course_id", m."publication_id", m."at", m."actor_id",
@@ -133,7 +135,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       re.*,
       NULLIF(regexp_replace(re."note", '^\\s+|\\s+$', '', 'g'), '') AS "text",
       re."from" = 'approved' OR (
-        re."from" = 'submitted' AND re."request" = 'removal' AND (
+        re."from" = 'submitted' AND re."request" IS NOT DISTINCT FROM 'removal' AND (
           re."actor_id" IS NULL OR EXISTS (
             SELECT 1 FROM "users_roles" ur
             WHERE ur."parent_id" = re."actor_id" AND ur."value" IN ('admin', 'super_admin')
@@ -143,6 +145,26 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     FROM "review_events" re
   ) m
   ORDER BY m."at", m."id";
+
+  -- The tier of a live item: the last approval of a document that is live now (no removal
+  -- after it) gets the document's current tier, as the hook writes it on an approval.
+  -- Publications have no tier.
+  UPDATE "thread_events" te SET "tier" = d."tier"::text::"enum_thread_events_tier"
+  FROM "articles" d
+  WHERE te."article_id" = d."id" AND te."status" = 'published' AND d."tier"::text IN ('community', 'public')
+    AND NOT EXISTS (
+      SELECT 1 FROM "thread_events" x
+      WHERE x."article_id" = te."article_id" AND x."status" IN ('published', 'removed')
+        AND (x."at", x."id") > (te."at", te."id")
+    );
+  UPDATE "thread_events" te SET "tier" = d."tier"::text::"enum_thread_events_tier"
+  FROM "courses" d
+  WHERE te."course_id" = d."id" AND te."status" = 'published' AND d."tier"::text IN ('community', 'public')
+    AND NOT EXISTS (
+      SELECT 1 FROM "thread_events" x
+      WHERE x."course_id" = te."course_id" AND x."status" IN ('published', 'removed')
+        AND (x."at", x."id") > (te."at", te."id")
+    );
 
   -- thread_status, once, for every document with a thread: the walk of threadState (src/lib/thread-state.ts).
   DO $$

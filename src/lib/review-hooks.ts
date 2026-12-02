@@ -410,7 +410,7 @@ const recordReviewEvent =
 /**
  * Keeps `thread_status` as the thread's events give it: after a move, and
  * after a restore (Payload saves the field empty then). Any other save keeps
- * the stored value (`src/fields/review.ts`), so autosave pays nothing.
+ * the stored value (`src/fields/review.ts`: one primary-key read on each update, autosave too), so this hook does nothing for them.
  */
 const keepThreadStatus =
   ({ collection }: ReviewOptions): CollectionAfterChangeHook =>

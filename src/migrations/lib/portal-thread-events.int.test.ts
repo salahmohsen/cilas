@@ -51,12 +51,12 @@ const seedMoves = async (scratch: Scratch) => {
       ...as(user),
     })
 
-  const draft = (label: string) =>
+  const draft = (label: string, tier = 'owner') =>
     writes.create('articles', {
       title: uniq(label),
       slug: uniq(label),
       authors: [person],
-      tier: 'owner',
+      tier,
       review: { status: 'draft' },
     })
   const published = (label: string) =>
@@ -105,6 +105,14 @@ const seedMoves = async (scratch: Scratch) => {
   await to('articles', talking, admin, 'changes_requested', {}, 'A question.')
   const editing = await published('migration-edits')
   await to('articles', editing, owner, 'submitted', { request: 'changes' })
+  const asking = await published('migration-removal-asked')
+  await to('articles', asking, owner, 'submitted', { request: 'removal' })
+  const returned = await draft('migration-returned')
+  await to('articles', returned, owner, 'submitted')
+  await to('articles', returned, admin, 'draft')
+  const tiered = await draft('migration-tiered', 'community')
+  await to('articles', tiered, owner, 'submitted')
+  await to('articles', tiered, admin, 'approved')
   const publication = (
     await payload.create({
       collection: 'publications',
@@ -125,7 +133,7 @@ const seedMoves = async (scratch: Scratch) => {
     overrideAccess: true,
   })
   return [
-    ...[flow, declined, withdrawn, live, kept, taken, removed, unpublished, sent, talking, editing].map((id) => ({
+    ...[flow, declined, withdrawn, live, kept, taken, removed, unpublished, sent, talking, editing, asking, returned, tiered].map((id) => ({
       table: 'articles',
       column: 'article_id',
       id,
@@ -188,7 +196,7 @@ describe('portal thread events: migration', () => {
     const { rows: reviewRows } = await pool.query('select count(*)::int as n from review_events')
     expect(written.rows.length).toBe(reviewRows[0].n)
     expect(new Set(Object.values(hookStatus))).toEqual(
-      new Set(['published', 'declined', 'withdrawn', 'discussion', 'edits', 'removed', 'sent']),
+      new Set(['published', 'declined', 'withdrawn', 'discussion', 'edits', 'removed', 'removal', 'sent']),
     )
 
     const migrated = await inTransaction(async ({ db, req }) => {
@@ -209,9 +217,16 @@ describe('portal thread events: migration', () => {
       return { rows, statuses }
     })
 
-    const strip = (rows: Thread[]) => rows.map(({ tier: _tier, ...row }) => ({ ...row, at: new Date(row.at as string).toISOString() }))
+    const strip = (rows: Thread[]) =>
+      rows.map(({ tier: _tier, ...row }) => ({ ...row, at: new Date(row.at as string).toISOString() }))
     expect(strip(migrated.rows)).toEqual(strip(written.rows))
+    const tiered = migrated.rows.flatMap((row, index) =>
+      row.tier ? [{ row, hook: written.rows[index] as Thread }] : [],
+    )
+    expect(tiered.length).toBeGreaterThan(0)
+    for (const { row, hook } of tiered) expect(row.tier).toBe(hook.tier)
     expect(migrated.statuses).toEqual(hookStatus)
+    expect(migrated.rows.some((row) => row.status === 'published' && row.tier === 'community')).toBe(true)
   })
 
   it('refuses a review event that is no move', async () => {

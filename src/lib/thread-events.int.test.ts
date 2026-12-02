@@ -11,7 +11,7 @@ import { rest } from '../../testing/payload-rest.test-utils'
 import { trustedWrites, writePublishedArticle } from '../../testing/portal-lists.fixture'
 import { account } from '../../testing/portal.fixture'
 import { resendInbox } from '../../testing/resend.test-utils'
-import { readableLatestVersion } from './latest-version'
+import { latestVersionOf, readableLatestVersion } from './latest-version'
 import { ownedDocuments } from './document-owners'
 import type { ReviewState } from './review'
 import { threadStatusFor } from './thread-write'
@@ -284,6 +284,67 @@ describe('thread_status: one writer, no version', () => {
     for (const fields of Object.values(REVIEWED_FIELDS)) {
       expect(fields).not.toContain('thread_status')
     }
+  })
+
+  it('an anonymous reader neither reads nor filters on it; an admin reads it', async () => {
+    const id = await writePublishedArticle(
+      writes().create,
+      Number(owner.person),
+      uniq('thread-status-public'),
+    )
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { review: { status: 'submitted', request: 'changes' } },
+      user: owner,
+      overrideAccess: false,
+      depth: 0,
+    })
+    expect(await storedStatus(id)).toBe('edits')
+
+    const anonymous = await rest('GET', `articles/${id}`)
+    expect(anonymous.status).toBe(200)
+    expect(await anonymous.json()).not.toHaveProperty('thread_status')
+    const admins = await rest('GET', `articles/${id}`, { token: adminToken })
+    expect(await admins.json()).toMatchObject({ thread_status: 'edits' })
+
+    const filtered = await rest('GET', 'articles?where[thread_status][equals]=edits&depth=0')
+    const found = filtered.ok ? await idsFrom(filtered) : []
+    expect(found).not.toContain(id)
+  })
+})
+
+describe('thread-events: who owns a document', () => {
+  it('the REST rule and the document read rule agree when two versions tie as latest', async () => {
+    const id = await draftArticle('thread-tied-latest', [
+      Number(owner.person),
+      Number(other.person),
+    ])
+    await move(id, owner, 'submitted')
+    const req = await localReq()
+    const older = await latestVersionOf(payload, 'articles', id, { req, overrideAccess: true })
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { authors: [Number(owner.person)] },
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const newer = await latestVersionOf(payload, 'articles', id, { req, overrideAccess: true })
+    expect(newer!.id).not.toBe(older!.id)
+    await payload.db.pool.query(
+      'UPDATE "_articles_v" SET latest = true, updated_at = $1 WHERE id = $2',
+      [newer!.updatedAt, older!.id],
+    )
+
+    for (const user of [owner, other]) {
+      const owned = await ownedDocuments(payload, req, Number(user.person))
+      const readable = await readableLatestVersion(payload, 'articles', id, user, { req })
+      expect(owned.articles.includes(id)).toBe(readable !== null)
+    }
+    const owned = await ownedDocuments(payload, req, Number(other.person))
+    expect(owned.articles).not.toContain(id)
   })
 })
 

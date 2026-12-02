@@ -1725,7 +1725,7 @@
     "field": "thread_status",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "open",
+      "read": "adminOnlyField#e1eb4a50",
       "update": "nobody#c75af6b3"
     }
   },
@@ -4519,7 +4519,7 @@
     "field": "thread_status",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "open",
+      "read": "adminOnlyField#e1eb4a50",
       "update": "nobody#c75af6b3"
     }
   },
@@ -4864,7 +4864,7 @@
     "field": "thread_status",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "open",
+      "read": "adminOnlyField#e1eb4a50",
       "update": "nobody#c75af6b3"
     }
   },

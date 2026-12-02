@@ -8,6 +8,12 @@ import type { ReviewedCollection } from './reviewed-fields'
 type Read = Omit<Parameters<Payload['findVersions']>[0], 'collection' | 'where' | 'sort' | 'limit'>
 
 /**
+ * The order that picks the current copy among the versions of a document: newest
+ * time, and on a tie the highest id. Every read of "the latest copy" sorts by it.
+ */
+export const LATEST_VERSION_SORT = ['-updatedAt', '-id']
+
+/**
  * The current copy of a reviewed document. Two version rows can both be flagged
  * latest when their timestamps tie, so the one with the highest id wins. `read`
  * is a gated read (`user`, `overrideAccess: false`) or `overrideAccess: true`.
@@ -24,7 +30,7 @@ export const latestVersionOf = async (
     ...read,
     collection,
     where: { parent: { equals: id }, latest: { equals: true } },
-    sort: ['-updatedAt', '-id'],
+    sort: LATEST_VERSION_SORT,
     limit: 1,
     depth: 0,
   })

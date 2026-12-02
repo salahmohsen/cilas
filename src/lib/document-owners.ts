@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest, Where } from 'payload'
 
+import { LATEST_VERSION_SORT } from './latest-version'
 import { REVIEWED } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
 import { relId } from './relation'
@@ -34,7 +35,7 @@ const ownedIn = async (
   const { docs: latest } = await payload.findVersions({
     ...read,
     where: { latest: { equals: true }, parent: { in: parents } },
-    sort: ['-updatedAt', '-id'],
+    sort: LATEST_VERSION_SORT,
     select: { parent: true, version: { [owners]: true } },
   })
   const picked = new Map<number, Latest>()

@@ -49,7 +49,6 @@ type DocRow = {
   tier?: string | null
   requested_tier?: string | null
   _status?: 'draft' | 'published' | null
-  thread_status?: string | null
 } & Record<string, unknown>
 
 const OWNER_NAME_FALLBACK = ''
@@ -154,8 +153,14 @@ export const createPayloadSource = ({
     const owned = person === null ? null : await ownedDocuments(payload, req, person)
     const [viewerName] = person === null ? [] : await personNamesOf(payload, req, [person], locale)
     const side: Side = viewerIsAdmin ? 'admin' : 'owner'
+    // An opaque id for each account, new on every load: the client compares ids, it never gets a database id.
+    const opaque = new Map<number, string>()
+    const identity = (account: number) => {
+      if (!opaque.has(account)) opaque.set(account, `person-${opaque.size + 1}`)
+      return opaque.get(account)!
+    }
     const viewer = {
-      id: `account:${user.id}`,
+      id: identity(user.id),
       name: viewerName?.name ?? OWNER_NAME_FALLBACK,
       side,
     }
@@ -182,6 +187,12 @@ export const createPayloadSource = ({
     ]
 
     const accounts = [...new Set(events.flatMap((row) => relIds(row.actor)))]
+    // Review history of the documents in the result only, never the whole table.
+    const reviewedWhere: Where = {
+      or: REVIEWED.flatMap(({ collection, kind }) =>
+        idsOf(collection).length > 0 ? [{ [kind]: { in: idsOf(collection) } }] : [],
+      ),
+    }
     const [docsByCollection, reads, actorNames, firstMoves, cycles] = await Promise.all([
       Promise.all(
         REVIEWED.map(async ({ collection }) => {
@@ -210,6 +221,7 @@ export const createPayloadSource = ({
       payload.find({
         ...read,
         collection: 'review-events',
+        where: reviewedWhere,
         sort: ['at', 'id'],
         select: { from: true, article: true, course: true, publication: true },
         overrideAccess: true,
@@ -283,7 +295,7 @@ export const createPayloadSource = ({
       const actorOf = (row: EventRow): Actor => {
         const account = relIds(row.actor)[0]
         const name = (account !== undefined ? actorNames.get(account) : null) ?? OWNER_NAME_FALLBACK
-        return { id: account === undefined ? 'system' : `account:${account}`, name, side: row.side }
+        return { id: account === undefined ? 'system' : identity(account), name, side: row.side }
       }
       const eventsOfThread = group.map((row) => {
         if (row.kind === 'change' && (row.source ?? 'owner-send') === 'owner-send') sends += 1

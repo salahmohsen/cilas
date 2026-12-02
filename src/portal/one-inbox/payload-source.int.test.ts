@@ -23,7 +23,7 @@ let other: User
 let articleId: number
 let publicationId: number
 
-const login = async (key: 'admin' | 'student', name: string) => {
+const login = async (key: 'admin' | 'fellow' | 'student', name: string) => {
   const made = await account(payload, track, key, name)
   const { user } = await payload.login({
     collection: 'users',
@@ -34,7 +34,7 @@ const login = async (key: 'admin' | 'student', name: string) => {
 }
 
 const move = (
-  collection: 'articles' | 'publications',
+  collection: 'articles' | 'courses' | 'publications',
   id: number,
   user: User,
   status: string,
@@ -67,7 +67,8 @@ beforeAll(async () => {
   })
   await move('articles', articleId, owner, 'submitted')
   await move('articles', articleId, admin, 'changes_requested', 'Please shorten it.')
-  publicationId = (
+  publicationId = track(
+    'publications',
     await payload.create({
       collection: 'publications',
       data: {
@@ -78,7 +79,7 @@ beforeAll(async () => {
         review: { status: 'draft' },
       } as never,
       overrideAccess: true,
-    })
+    }),
   ).id
   await move('publications', publicationId, owner, 'submitted')
 })
@@ -182,9 +183,61 @@ describe('the Payload Inbox source', () => {
     })
   })
 
-  it('a thread payload carries no email and no account id as text', async () => {
-    const text = JSON.stringify(await load(admin))
-    expect(text).not.toContain('@cilas.test')
-    expect(text).not.toMatch(/"(email|account|user)":/)
+  it('a course thread: its fellows own it, an admin gets the cycles to approve into', async () => {
+    const place = track(
+      'places',
+      await payload.create({
+        collection: 'places',
+        data: { name: 'Source place', slug: uniq('source-place'), city: uniq('Sourceville') },
+        overrideAccess: true,
+      }),
+    ).id
+    const fellow = await login('fellow', 'source-fellow')
+    const cycle = track(
+      'cycles',
+      await payload.create({
+        collection: 'cycles',
+        data: {
+          season: 'spring',
+          start_year: 2037,
+          place,
+          start_date: '2037-03-04',
+        },
+        overrideAccess: true,
+      }),
+    ).id
+    const courseId = await trustedWrites(payload, track).create('courses', {
+      title: uniq('Source course'),
+      slug: uniq('source-course'),
+      course_type: 'THEMATIC',
+      tier: 'owner',
+      cycle,
+      registration: { mode: 'closed' },
+      fellows: [Number(fellow.person)],
+      review: { status: 'draft' },
+    })
+    await move('courses', courseId, fellow, 'submitted')
+    const course = key('courses', courseId)
+
+    const asOwner = (await load(fellow)).threads[course]!
+    expect(asOwner.type).toBe('course')
+    expect(asOwner.owners).toHaveLength(1)
+    expect(asOwner.decision).toMatchObject({ canDecide: false, canSend: true, cycles: null })
+
+    const asAdmin = (await load(admin)).threads[course]!
+    expect(asAdmin.decision).toMatchObject({ canDecide: true, canSend: false })
+    expect(asAdmin.decision.cycles?.map(({ id }) => id)).toContain(String(cycle))
+    expect(Object.keys((await load(other)).threads)).not.toContain(course)
+  })
+
+  it('a thread payload carries no email and no account id, as a name or as a value', async () => {
+    for (const user of [admin, owner]) {
+      const data = await load(user)
+      const text = JSON.stringify(data)
+      expect(text).not.toContain('@cilas.test')
+      expect(text).not.toMatch(/"(email|account|user)":/)
+      expect(text).not.toMatch(/account:/)
+      expect(data.viewer.id).toMatch(/^person-\d+$/)
+    }
   })
 })

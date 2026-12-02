@@ -1,6 +1,6 @@
 import type { Field } from 'payload'
 
-import { adminWrites, nobody } from '@/access'
+import { adminOnlyField, adminWrites, nobody } from '@/access'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { THREAD_STATUSES } from '@/lib/thread-state'
 import { storedThreadStatus } from '@/lib/thread-write'
@@ -79,7 +79,8 @@ export const reviewFields = (
     type: 'select',
     options: [...THREAD_STATUSES],
     index: true,
-    access: { create: nobody, update: nobody },
+    // The thread is never public: nobody who may read the document reads or filters on this.
+    access: { read: adminOnlyField, create: nobody, update: nobody },
     admin: { hidden: true, readOnly: true },
     hooks: {
       beforeChange: [
