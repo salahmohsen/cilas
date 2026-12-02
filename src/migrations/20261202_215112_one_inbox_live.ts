@@ -141,7 +141,8 @@ export const recopyReviewEvents = async (db: MigrateUpArgs['db']): Promise<void>
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_thread_events_reviewer_move" AS ENUM('assigned', 'unassigned', 'initial-approved');
+   CREATE TYPE "public"."enum_thread_events_visibility" AS ENUM('public', 'internal');
+  CREATE TYPE "public"."enum_thread_events_reviewer_move" AS ENUM('assigned', 'unassigned', 'initial-approved');
   ALTER TYPE "public"."enum_notifications_kind" ADD VALUE 'review_assigned';
   ALTER TYPE "public"."enum_notifications_kind" ADD VALUE 'initially_approved';
   ALTER TYPE "public"."enum_thread_events_side" ADD VALUE 'reviewer';
@@ -158,6 +159,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"approved_version" numeric
   );
   
+  ALTER TABLE "thread_events" ADD COLUMN "visibility" "enum_thread_events_visibility" DEFAULT 'public';
   ALTER TABLE "thread_events" ADD COLUMN "reviewer_move" "enum_thread_events_reviewer_move";
   ALTER TABLE "thread_events" ADD COLUMN "reviewer_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "thread_reviewers_id" integer;
@@ -176,6 +178,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "user_publication_1_idx" ON "thread_reviewers" USING btree ("user_id","publication_id");
   ALTER TABLE "thread_events" ADD CONSTRAINT "thread_events_reviewer_id_users_id_fk" FOREIGN KEY ("reviewer_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_thread_reviewers_fk" FOREIGN KEY ("thread_reviewers_id") REFERENCES "public"."thread_reviewers"("id") ON DELETE cascade ON UPDATE no action;
+  CREATE INDEX "thread_events_visibility_idx" ON "thread_events" USING btree ("visibility");
   CREATE INDEX "thread_events_reviewer_idx" ON "thread_events" USING btree ("reviewer_id");
   CREATE INDEX "payload_locked_documents_rels_thread_reviewers_id_idx" ON "payload_locked_documents_rels" USING btree ("thread_reviewers_id");
   -- Hand-written: Payload has no CHECK. A reviewer row belongs to exactly one reviewed document.
@@ -191,6 +194,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
    -- Hand-written: the old enums have no place for these rows, so they go first.
   DELETE FROM "thread_events" WHERE "kind" = 'reviewer' OR "side" = 'reviewer';
   DELETE FROM "notifications" WHERE "kind" IN ('review_assigned', 'initially_approved');
+  -- Hand-written: without the column an internal note would read as a message every owner sees.
+  DELETE FROM "thread_events" WHERE "visibility" = 'internal';
   -- Hand-moved: dropping the table first drops this constraint with it.
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_thread_reviewers_fk";
   ALTER TABLE "thread_reviewers" DISABLE ROW LEVEL SECURITY;
@@ -209,10 +214,13 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_thread_events_kind";
   CREATE TYPE "public"."enum_thread_events_kind" AS ENUM('message', 'change', 'status');
   ALTER TABLE "thread_events" ALTER COLUMN "kind" SET DATA TYPE "public"."enum_thread_events_kind" USING "kind"::"public"."enum_thread_events_kind";
+  DROP INDEX "thread_events_visibility_idx";
   DROP INDEX "thread_events_reviewer_idx";
   DROP INDEX "payload_locked_documents_rels_thread_reviewers_id_idx";
+  ALTER TABLE "thread_events" DROP COLUMN "visibility";
   ALTER TABLE "thread_events" DROP COLUMN "reviewer_move";
   ALTER TABLE "thread_events" DROP COLUMN "reviewer_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "thread_reviewers_id";
+  DROP TYPE "public"."enum_thread_events_visibility";
   DROP TYPE "public"."enum_thread_events_reviewer_move";`)
 }

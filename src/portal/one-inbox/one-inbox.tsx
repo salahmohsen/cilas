@@ -573,6 +573,14 @@ export function OneInbox({
           first={!thread.events.some((event) => event.kind === 'message')}
           value={state.drafts[thread.key] ?? ''}
           failed={Boolean(state.sendFailed[thread.key])}
+          notes={
+            thread.decision.canWriteInternalNote
+              ? {
+                  on: Boolean(state.notes[thread.key]),
+                  onChange: (on) => dispatch({ type: 'noteMode', key: thread.key, on }),
+                }
+              : null
+          }
           onChange={(value) => dispatch({ type: 'draft', key: thread.key, text: value })}
           onSend={() => send(thread)}
         />

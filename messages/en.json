@@ -2306,7 +2306,15 @@
         "placeholder": "Write a message to {name}",
         "first": "Write the first message to {name}",
         "sending": "Sending",
-        "failed": "Message not sent. Your words are still here."
+        "failed": "Message not sent. Your words are still here.",
+        "mode": "Message type",
+        "reply": "Reply",
+        "note": "Note",
+        "replyAudience": "Visible to {name}",
+        "noteAudience": "Only admins and reviewers see notes",
+        "notePlaceholder": "Write a note for admins and reviewers",
+        "noteLabel": "Internal note for admins and reviewers",
+        "addNote": "Add note"
       },
       "item": {
         "back": "Back to the list",
@@ -2499,7 +2507,10 @@
         "close": "Close preview",
         "more": "More ways to open",
         "actions": "Open this item"
-      }
+      },
+      "internalNote": "Internal note",
+      "internalPreview": "Internal note, <who>{name}</who>: {body}",
+      "internalPreviewBare": "Internal note: {body}"
     }
   }
 }

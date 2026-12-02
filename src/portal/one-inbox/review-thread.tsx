@@ -8,7 +8,14 @@ import type { SendingMessage } from './inbox-state'
 import type { PendingDecision } from './pending-decisions'
 import { Countdown, UndoRing, usePendingLabel } from './pending-line'
 import { startsOpen } from './thread-model'
-import { ChangeCard, MessageBubble, ReviewerLine, SendingBubble, StatusLine } from './thread-events'
+import {
+  ChangeCard,
+  MessageBubble,
+  NoteCard,
+  ReviewerLine,
+  SendingBubble,
+  StatusLine,
+} from './thread-events'
 import type { ItemThread, Viewer } from './types'
 import type { EventText } from './use-event-text'
 import styles from './thread.module.css'
@@ -173,7 +180,11 @@ export function ReviewThread({
               </li>
             )}
             {event.kind === 'message' ? (
-              <MessageBubble event={event} text={text} />
+              event.visibility === 'internal' ? (
+                <NoteCard event={event} text={text} />
+              ) : (
+                <MessageBubble event={event} text={text} />
+              )
             ) : event.kind === 'status' ? (
               <StatusLine event={event} text={text} />
             ) : event.kind === 'reviewer' ? (
@@ -189,7 +200,13 @@ export function ReviewThread({
           </Fragment>
         ))}
         {sending.map((message) => (
-          <SendingBubble key={message.id} body={message.body} viewer={viewer} text={text} />
+          <SendingBubble
+            key={message.id}
+            body={message.body}
+            note={message.visibility === 'internal'}
+            viewer={viewer}
+            text={text}
+          />
         ))}
         {pending && pending.state !== 'failed' && (
           <li className={styles.pendingEvent}>

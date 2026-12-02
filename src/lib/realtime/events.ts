@@ -53,6 +53,8 @@ export type LiveThreadEvent = {
   at: string
   kind: ThreadKind
   side: ThreadSide
+  /** Only on an internal note, which goes to admins and reviewers only. */
+  visibility?: 'internal'
   /** The actor's name, in the site's default language; null for a server write. */
   actorName: string | null
   body?: string

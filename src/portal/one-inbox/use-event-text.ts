@@ -112,13 +112,13 @@ export function useEventText(viewer: Viewer, now: string) {
   const preview = (event: ThreadEvent, shownName?: string): string => {
     const repeats = !isSelf(event.actor) && event.actor.name === shownName
     if (event.kind === 'message') {
-      return repeats
-        ? event.body
-        : t.markup('messagePreview', {
-            name: name(event.actor),
-            body: event.body,
-            who: (chunks) => chunks,
-          })
+      const internal = event.visibility === 'internal'
+      if (repeats) return internal ? t('internalPreviewBare', { body: event.body }) : event.body
+      return t.markup(internal ? 'internalPreview' : 'messagePreview', {
+        name: name(event.actor),
+        body: event.body,
+        who: (chunks) => chunks,
+      })
     }
     if (!repeats) return plainSentence(event)
     const { key, values } = verbOf(event)

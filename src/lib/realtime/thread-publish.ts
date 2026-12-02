@@ -7,6 +7,7 @@ import { latestVersionOf } from '@/lib/latest-version'
 import { relId, relIds } from '@/lib/relation'
 import { personNames } from '@/lib/review-history'
 import { OWNER_FIELD } from '@/lib/reviewed-collections'
+import type { ThreadVisibility } from '@/lib/thread-state'
 import type { ThreadEvent } from '@/payload-types'
 
 import type { LiveThreadEvent, ThreadWire } from './events'
@@ -20,17 +21,22 @@ const cut = (text: string | null | undefined) => text?.slice(0, LIVE_TEXT_MAX) ?
 const isCut = (text: string | null | undefined) => (text?.length ?? 0) > LIVE_TEXT_MAX
 
 /**
- * Every account that may read a document's thread, the same people as the
- * read rule (`adminOrThreadParticipants`): all admins, the accounts of the
- * people on the document's latest version, and its assigned reviewers. Three
- * finds, whatever their number.
+ * Every account that may read an event of a document's thread, the same
+ * people as the read rule (`threadEventReaders`): all admins, the accounts of
+ * the people on the document's latest version, and its assigned reviewers.
+ * Only a `public` event reaches the owners: an `internal` note (or one with
+ * no visibility, which the read rule hides too) goes to admins and reviewers.
+ * Three finds, whatever their number.
  */
 export const threadRecipients = async (
   req: PayloadRequest,
   { collection, kind, id }: ThreadDocument,
+  visibility: ThreadVisibility | null = 'public',
 ): Promise<number[]> => {
   const [latest, reviewers] = await Promise.all([
-    latestVersionOf(req.payload, collection, id, { req, overrideAccess: true }),
+    visibility !== 'public'
+      ? null
+      : latestVersionOf(req.payload, collection, id, { req, overrideAccess: true }),
     reviewerAccounts(req.payload, req, { kind, id }),
   ])
   const version = latest?.version as unknown as Record<string, unknown> | undefined
@@ -66,6 +72,7 @@ export const liveEventOf = (
     at: row.at,
     kind: row.kind,
     side: row.side,
+    ...(row.visibility === 'internal' ? { visibility: 'internal' as const } : {}),
     actorName,
     ...(body !== undefined ? { body } : {}),
     ...(row.status ? { status: row.status } : {}),
@@ -105,7 +112,7 @@ export const publishThreadEvent: CollectionAfterChangeHook<ThreadEvent> = async 
   const reviewer = typeof subject === 'number' ? subject : null
   const named = [account, reviewer].flatMap((id) => (id === null ? [] : [id]))
   const [recipients, names] = await Promise.all([
-    threadRecipients(req, document),
+    threadRecipients(req, document, doc.visibility ?? null),
     named.length === 0
       ? new Map<number, string | null>()
       : personNames(req.payload, req, named, routing.defaultLocale),

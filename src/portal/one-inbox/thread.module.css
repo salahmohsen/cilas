@@ -568,6 +568,46 @@
   border-color: var(--foreground);
 }
 
+/* Note mode: an amber card, so the writer always sees the owner will not read it. */
+.card[data-mode='note'] {
+  border-color: color-mix(in oklab, var(--warning) 30%, var(--border));
+  background: color-mix(in oklab, var(--warning) 8%, var(--surface));
+}
+
+.card[data-mode='note']:focus-within {
+  border-color: color-mix(in oklab, var(--warning) 50%, var(--border));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+}
+
+/* Reply | Note at the start, who reads the words at the end. */
+.modeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.card[data-mode='note'] .audience {
+  color: color-mix(in oklab, var(--warning) 85%, var(--foreground));
+}
+
 .messageBox {
   box-sizing: border-box;
   inline-size: 100%;
@@ -705,5 +745,58 @@
   from {
     opacity: 0;
     translate: 0 var(--space-2);
+  }
+}
+
+/* An internal note: an amber card beside the writer's avatar, never shown to an owner. */
+.noteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.noteCard {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  max-inline-size: 560px;
+  padding: 9px 13px 11px;
+  border: 1px solid color-mix(in oklab, var(--warning) 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--warning) 8%, var(--surface));
+}
+
+.noteMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-block-end: 4px;
+  font-size: 12px;
+}
+
+.noteMeta > :last-child {
+  margin-inline-start: auto;
+}
+
+.noteTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  color: color-mix(in oklab, var(--warning) 85%, var(--foreground));
+}
+
+.noteBody {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Forced colours drop the tint: the border keeps the card apart. */
+@media (forced-colors: active) {
+  .noteCard {
+    border-color: CanvasText;
   }
 }

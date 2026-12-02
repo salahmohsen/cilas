@@ -1,4 +1,4 @@
-import { ChevronDown, FileUp, PenLine, Trash2, type LucideIcon } from 'lucide-react'
+import { ChevronDown, FileUp, Lock, PenLine, Trash2, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId, type ReactNode } from 'react'
 
@@ -100,17 +100,91 @@ export function MessageBubble({
   )
 }
 
-/** The viewer's message on its way: the same entry, marked as sending, with no age yet. */
+/** The Internal note mark: a lock and the words, in amber. */
+function NoteTag(): React.JSX.Element {
+  const t = useTranslations('Portal.oneInbox')
+  return (
+    <span className={styles.noteTag}>
+      <Lock size={12} aria-hidden="true" />
+      {t('internalNote')}
+    </span>
+  )
+}
+
+/**
+ * An internal note: an amber card beside the writer's avatar, with who wrote
+ * it, the Internal note mark and its age above the words. Only admins and
+ * assigned reviewers ever get one.
+ */
+export function NoteCard({
+  event,
+  text,
+}: {
+  event: MessageEvent
+  text: EventText
+}): React.JSX.Element {
+  return (
+    <li
+      className={styles.noteRow}
+      data-kind="message"
+      data-visibility="internal"
+      id={eventElementId(event.id)}
+      tabIndex={-1}
+    >
+      <Avatar name={event.actor.name} size="sm" aria-hidden="true" />
+      <div className={styles.noteCard}>
+        <p className={styles.noteMeta}>
+          <b>
+            <bdi>{text.name(event.actor)}</bdi>
+          </b>
+          <SideTag event={event} text={text} />
+          <NoteTag />
+          <Age at={event.at} text={text} />
+        </p>
+        <p className={styles.noteBody} dir="auto">
+          {event.body}
+        </p>
+      </div>
+    </li>
+  )
+}
+
+/** The viewer's message or note on its way: the same entry, marked as sending, with no age yet. */
 export function SendingBubble({
   body,
+  note,
   viewer,
   text,
 }: {
   body: string
+  /** An internal note: it shows as a note card. */
+  note: boolean
   viewer: Viewer
   text: EventText
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.composer')
+  const who = (
+    <b>
+      <bdi>{text.name(viewer)}</bdi>
+    </b>
+  )
+  if (note) {
+    return (
+      <li className={styles.noteRow} data-kind="message" data-sending="" aria-busy="true">
+        <Avatar name={viewer.name} size="sm" aria-hidden="true" />
+        <div className={styles.noteCard}>
+          <p className={styles.noteMeta}>
+            {who}
+            <NoteTag />
+            <span className={styles.sending}>{t('sending')}</span>
+          </p>
+          <p className={styles.noteBody} dir="auto">
+            {body}
+          </p>
+        </div>
+      </li>
+    )
+  }
   return (
     <li className={styles.entry} data-kind="message" data-sending="" aria-busy="true">
       <span className={styles.lead} aria-hidden="true">
@@ -118,11 +192,7 @@ export function SendingBubble({
       </span>
       <div className={styles.entryMain}>
         <p className={styles.entryLine}>
-          <span className={styles.entryWho}>
-            <b>
-              <bdi>{text.name(viewer)}</bdi>
-            </b>
-          </span>
+          <span className={styles.entryWho}>{who}</span>
           <span className={styles.sending}>{t('sending')}</span>
         </p>
         <p className={styles.body} dir="auto">

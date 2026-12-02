@@ -7860,7 +7860,7 @@
     "field": "*",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "adminOrThreadParticipants#54ca7b4d",
+      "read": "threadEventReaders#b799bbe4",
       "update": "nobody#c75af6b3",
       "delete": "nobody#c75af6b3",
       "unlock": "payload:defaultUnlock"
@@ -7932,6 +7932,15 @@
   {
     "entity": "collection:thread-events",
     "field": "body",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-events",
+    "field": "visibility",
     "rules": {
       "create": "open",
       "read": "open",

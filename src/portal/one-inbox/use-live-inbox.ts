@@ -21,7 +21,12 @@ export const liveEvent = (event: LiveThreadEvent, self: boolean, viewer: Viewer)
   }
   switch (event.kind) {
     case 'message':
-      return { ...base, kind: 'message', body: event.body ?? '' }
+      return {
+        ...base,
+        kind: 'message',
+        body: event.body ?? '',
+        ...(event.visibility ? { visibility: event.visibility } : {}),
+      }
     case 'change':
       return { ...base, kind: 'change', source: event.source ?? 'owner-send', parts: [] }
     case 'status':

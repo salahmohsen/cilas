@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import * as z from 'zod'
 
-import { threadRoleOf, type ThreadRole } from '@/access'
+import { threadPartOf, type ThreadRole } from '@/access'
 
 import { threadDocumentOf, type ThreadDocument } from './document-owners'
 import { inTransaction } from './in-transaction'
@@ -9,6 +9,7 @@ import { MESSAGE_MAX_LENGTH } from './message-length'
 import { isOwnOrigin } from './origin'
 import { relId } from './relation'
 import { requireRowLock } from './row-lock'
+import { THREAD_VISIBILITIES } from './thread-state'
 import { THREAD_FIELD, storedThreadStatus, syncThreadStatus } from './thread-write'
 
 const id = z.int().positive()
@@ -20,6 +21,8 @@ const messageSchema = z.object({
   // The server makes a message. A body that says another kind is a mistake, not a message.
   kind: z.literal('message').optional(),
   body: z.string().trim().min(1, 'Write a message.').max(MESSAGE_MAX_LENGTH),
+  // `internal`: a note for the admins and the assigned reviewers only.
+  visibility: z.enum(THREAD_VISIBILITIES).default('public'),
 })
 
 const markSchema = z.object({ ...documentShape, event: id })
@@ -35,7 +38,9 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
   req: PayloadRequest,
   schema: Shape,
-): Promise<{ body: z.infer<Shape>; document: ThreadDocument; role: ThreadRole } | Response> => {
+): Promise<
+  { body: z.infer<Shape>; document: ThreadDocument; role: ThreadRole; internal: boolean } | Response
+> => {
   if (!req.user) return refuse(401, 'Sign in.')
   if (!isOwnOrigin(req)) return refuse(403, 'Wrong origin.')
   const raw: unknown = await req.json?.().catch(() => undefined)
@@ -43,8 +48,8 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
   if (!parsed.success) return refuse(400, parsed.error.issues[0]?.message ?? 'Bad request.')
   const document = threadDocumentOf(parsed.data)
   if (!document) return refuse(400, 'Name one document: article, course or publication.')
-  const role = await threadRoleOf(req, document)
-  if (!role) return refuse(403, 'Not allowed.')
+  const part = await threadPartOf(req, document)
+  if (!part) return refuse(403, 'Not allowed.')
   const found = await req.payload.findByID({
     collection: document.collection,
     id: document.id,
@@ -54,7 +59,7 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
     overrideAccess: true,
     req,
   })
-  return found ? { body: parsed.data, document, role } : refuse(404, 'No such document.')
+  return found ? { body: parsed.data, document, ...part } : refuse(404, 'No such document.')
 }
 
 /**
@@ -62,7 +67,9 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
  * admin, an owner or an assigned reviewer of the document adds a message; `change` and `status`
  * events come only from the review hooks. A document that was never sent for
  * review has no thread, so a message to it is refused (409) and cannot open one.
- * The server sets `actor`, `side` and `at`. It runs under the document's row lock, so the thread status it syncs
+ * An admin or an assigned reviewer may make it an `internal` note, which no
+ * owner reads; anyone else is refused (403). An internal note does not move
+ * the thread status. The server sets `actor`, `side` and `at`. It runs under the document's row lock, so the thread status it syncs
  * is the one the next move sees. Never an update or a delete.
  */
 export const messageEndpoint: Endpoint = {
@@ -71,7 +78,8 @@ export const messageEndpoint: Endpoint = {
   handler: async (req) => {
     const opened = await openThread(req, messageSchema)
     if (opened instanceof Response) return opened
-    const { body, document, role } = opened
+    const { body, document, role, internal } = opened
+    if (body.visibility === 'internal' && !internal) return refuse(403, 'Not allowed.')
     const user = req.user!
     const doc = await inTransaction(req, async () => {
       await requireRowLock(req, document.collection, document.id)
@@ -86,6 +94,7 @@ export const messageEndpoint: Endpoint = {
           actor: user.id,
           at: new Date().toISOString(),
           body: body.body,
+          visibility: body.visibility,
         },
         depth: 0,
         overrideAccess: true,
@@ -109,7 +118,8 @@ const isLater = (a: { at: string; id: number }, b: { at: string; id: number }) =
  * One row per account and document: the first mark makes it, every later mark
  * updates it (200, never a unique-index error). A mark never moves the row back
  * to an earlier event, so two tabs that mark out of order keep the newer one.
- * The document's row lock orders two marks of the same thread.
+ * The document's row lock orders two marks of the same thread. An event the
+ * account may not read (an internal note, for an owner) is not in its thread.
  */
 export const markEndpoint: Endpoint = {
   path: '/mark',
@@ -117,7 +127,7 @@ export const markEndpoint: Endpoint = {
   handler: async (req) => {
     const opened = await openThread(req, markSchema)
     if (opened instanceof Response) return opened
-    const { body, document } = opened
+    const { body, document, internal } = opened
     const column = THREAD_FIELD[document.collection]
     const read = { depth: 0, overrideAccess: true, req } as const
     const row = await inTransaction(req, async () => {
@@ -129,6 +139,7 @@ export const markEndpoint: Endpoint = {
         ...read,
       })
       if (!event || relId(event[column]) !== document.id) return null
+      if (event.visibility === 'internal' && !internal) return null
       const {
         docs: [stored],
       } = await req.payload.find({

@@ -22,12 +22,19 @@ const post = async (fetcher: typeof fetch, url: string, body: object): Promise<u
 /** The document, named by the column its thread rows use. */
 const documentOf = ({ type, documentId }: Target) => ({ [type]: documentId })
 
-export const postMessage = async (fetcher: typeof fetch, target: Target, body: string) => {
+/** A message, or with `internal` a note only admins and assigned reviewers read. */
+export const postMessage = async (
+  fetcher: typeof fetch,
+  target: Target,
+  body: string,
+  visibility?: 'internal',
+) => {
   const { doc } = (await post(fetcher, '/api/thread-events/message', {
     ...documentOf(target),
     body,
+    ...(visibility ? { visibility } : {}),
   })) as { doc: { id: number; at: string; body: string } }
-  return { id: String(doc.id), at: doc.at, body: doc.body }
+  return { id: String(doc.id), at: doc.at, body: doc.body, ...(visibility ? { visibility } : {}) }
 }
 
 /** Marks the notification behind an update row read or unread. */

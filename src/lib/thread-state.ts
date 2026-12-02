@@ -38,6 +38,13 @@ export type ThreadKind = (typeof THREAD_KINDS)[number]
 export const THREAD_SIDES = ['owner', 'admin', 'reviewer'] as const
 export type ThreadSide = (typeof THREAD_SIDES)[number]
 
+/**
+ * Who reads an event. `internal`: a note between the admins and the assigned
+ * reviewers, never shown to an owner. Only a message is ever internal.
+ */
+export const THREAD_VISIBILITIES = ['public', 'internal'] as const
+export type ThreadVisibility = (typeof THREAD_VISIBILITIES)[number]
+
 /** What a `reviewer` event says. None of them changes the status: only an admin decides. */
 export const REVIEWER_MOVES = ['assigned', 'unassigned', 'initial-approved'] as const
 export type ReviewerMove = (typeof REVIEWER_MOVES)[number]
@@ -46,7 +53,7 @@ export type PublishedTier = 'community' | 'public'
 
 /** The facts of an event that decide the status. */
 export type StateEvent =
-  | { kind: 'message' }
+  | { kind: 'message'; visibility?: ThreadVisibility | null }
   | { kind: 'change'; source: ChangeSource }
   | { kind: 'status'; status: StatusOutcome; tier?: PublishedTier | null }
   | { kind: 'reviewer' }
@@ -71,6 +78,8 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
       else if (event.source === 'owner-send' && status !== 'discussion')
         status = live ? 'edits' : 'sent'
     } else if (event.kind === 'message') {
+      // An internal note is no talk with the owner: the owner's status must not show it.
+      if (event.visibility === 'internal') continue
       if (status === 'sent' || status === 'edits') status = 'discussion'
     } else if (event.kind === 'reviewer') {
       continue

@@ -166,6 +166,7 @@ const fixtureInbox = ({
       canAssignReviewers: side === 'admin',
       canInitialApprove: false,
       initialApproval: null,
+      canWriteInternalNote: side === 'admin',
     }
   }
 

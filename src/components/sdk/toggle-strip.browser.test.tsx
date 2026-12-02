@@ -6,7 +6,7 @@ import { userEvent } from 'vitest/browser'
 import '@/components/arc/foundation.css'
 import { ToggleStrip } from '@/components/sdk/toggle-strip'
 
-import { emulateMedia } from '../../../testing/media.test-utils'
+import { emulateMedia, resetMedia } from '../../../testing/media.test-utils'
 
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined
@@ -123,5 +123,80 @@ describe('ToggleStrip', () => {
     render(<Host start="Mon" />)
     const border = (name: string) => getComputedStyle(day(name)).borderTopWidth
     expect(border('Mon')).not.toBe(border('Tue'))
+  })
+})
+
+describe('ToggleStrip, segmented', () => {
+  beforeAll(async () => {
+    globalThis.__UI_SDK_STRICT__ = true
+    await resetMedia()
+  })
+  afterEach(async () => {
+    cleanup()
+    await resetMedia()
+  })
+
+  const MODES = ['Reply', 'Note']
+
+  function Modes({ start }: { start: string }) {
+    const [value, setValue] = useState(start)
+    return (
+      <>
+        <span id="modes-label">Message type</span>
+        <ToggleStrip
+          look="segmented"
+          labelledBy="modes-label"
+          value={value}
+          onValueChange={setValue}
+          items={MODES.map((mode) => ({ value: mode, content: mode }))}
+        />
+      </>
+    )
+  }
+
+  const mode = (name: string) => screen.getByRole('button', { name })
+
+  it('raises the pressed label on the muted track', () => {
+    render(<Modes start="Reply" />)
+    expect(screen.getByRole('group', { name: 'Message type' })).toHaveAttribute(
+      'data-look',
+      'segmented',
+    )
+    const reply = getComputedStyle(mode('Reply'))
+    const note = getComputedStyle(mode('Note'))
+    expect(reply.backgroundColor).not.toBe(note.backgroundColor)
+    expect(reply.color).not.toBe(note.color)
+  })
+
+  it('in right to left, ArrowLeft goes to the next label on screen, and Space picks it', async () => {
+    render(
+      <div dir="rtl">
+        <Modes start="Reply" />
+      </div>,
+    )
+    expect(mode('Note').getBoundingClientRect().left).toBeLessThan(
+      mode('Reply').getBoundingClientRect().left,
+    )
+    mode('Reply').focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(mode('Note')).toHaveFocus()
+    await userEvent.keyboard(' ')
+    expect(mode('Note')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('no transition with reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    render(<Modes start="Reply" />)
+    const duration = () => getComputedStyle(mode('Note')).transitionDuration
+    expect(duration()).not.toBe('0s')
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    expect(duration()).toBe('0s')
+  })
+
+  it('marks the pressed label with an outline when forced colours drop the surface', async () => {
+    await emulateMedia({ 'forced-colors': 'active' })
+    render(<Modes start="Reply" />)
+    expect(getComputedStyle(mode('Reply')).outlineStyle).toBe('solid')
+    expect(getComputedStyle(mode('Note')).outlineStyle).toBe('none')
   })
 })

@@ -2806,6 +2806,7 @@ export interface ThreadEvent {
   side: 'owner' | 'admin' | 'reviewer';
   kind: 'message' | 'change' | 'status' | 'reviewer';
   body?: string | null;
+  visibility?: ('public' | 'internal') | null;
   status?: ('published' | 'declined' | 'removed' | 'kept' | 'withdrawn') | null;
   tier?: ('community' | 'public') | null;
   note?: string | null;
@@ -4881,6 +4882,7 @@ export interface ThreadEventsSelect<T extends boolean = true> {
   side?: T;
   kind?: T;
   body?: T;
+  visibility?: T;
   status?: T;
   tier?: T;
   note?: T;

@@ -8,7 +8,7 @@ import { waitingApplicantChoices } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
 import { documentLinks, localizedLink, notificationHref } from '@/lib/document-href'
-import { roleIn, takesPart, threadParticipation } from '@/lib/document-owners'
+import { roleIn, seesInternalNotes, takesPart, threadParticipation } from '@/lib/document-owners'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { isNotificationKind } from '@/lib/notification-kinds'
 import { noteText } from '@/lib/notifications-client'
@@ -24,6 +24,7 @@ import {
   type PublishedTier,
   type ReviewerMove,
   type ThreadKind,
+  type ThreadVisibility,
 } from '@/lib/thread-state'
 import { titleOf } from '@/lib/title-of'
 import type { Person, User } from '@/payload-types'
@@ -55,6 +56,7 @@ export type EventRow = {
   side: Side
   kind: ThreadKind
   body?: string | null
+  visibility?: ThreadVisibility | null
   status?: 'published' | 'declined' | 'removed' | 'kept' | 'withdrawn' | null
   tier?: PublishedTier | null
   note?: string | null
@@ -92,7 +94,12 @@ export const eventOf = (
   const base = { id: String(row.id), at: row.at, actor }
   switch (row.kind) {
     case 'message':
-      return { ...base, kind: 'message', body: row.body ?? '' }
+      return {
+        ...base,
+        kind: 'message',
+        body: row.body ?? '',
+        ...(row.visibility === 'internal' ? { visibility: 'internal' as const } : {}),
+      }
     case 'change':
       return {
         ...base,
@@ -296,6 +303,7 @@ const decisionFor = ({
   copy,
   main,
   ownApproval,
+  internal,
 }: {
   payload: Payload
   collection: ReviewedCollection
@@ -307,6 +315,8 @@ const decisionFor = ({
   main: MainRow | undefined
   /** The viewer's own initial approval, when they review it. */
   ownApproval: { at: string; version: number } | null
+  /** Reads and writes the thread's internal notes (`seesInternalNotes`). */
+  internal: boolean
 }): DecisionOptions => {
   const owns = role === 'owner'
   const hasTier = payload.collections[collection].config.flattenedFields.some(
@@ -334,6 +344,7 @@ const decisionFor = ({
     canAssignReviewers: viewerIsAdmin,
     canInitialApprove: !viewerIsAdmin && role === 'reviewer',
     initialApproval: ownApproval,
+    canWriteInternalNote: internal,
   }
 }
 
@@ -676,6 +687,7 @@ export const createPayloadSource = ({
             own?.approved_at && own.approved_version != null
               ? { at: own.approved_at, version: own.approved_version }
               : null,
+          internal: seesInternalNotes(participation ?? 'all', target),
         }),
         ownerDraft,
       }

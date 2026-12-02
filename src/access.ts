@@ -16,8 +16,10 @@ import { OWNER_FIELD, type OwnerField } from '@/lib/reviewed-collections'
 import {
   assignedDocuments,
   roleIn,
+  seesInternalNotes,
   threadParticipation,
   whereParticipant,
+  whereThreadEventReader,
   type ThreadDocument,
   type ThreadParticipation,
 } from '@/lib/document-owners'
@@ -574,21 +576,41 @@ export const adminOrThreadParticipants: Access = async ({ req }) => {
   return reach ? (whereParticipant(reach) ?? false) : false
 }
 
+/**
+ * Reading `thread-events`: as `adminOrThreadParticipants`, but an owner who
+ * does not review the document reads its `public` events only. The rule is
+ * a `Where`, so no read path (REST, the Inbox, its badge, the catch-up) can
+ * return an internal note to an owner.
+ */
+export const threadEventReaders: Access = async ({ req }) => {
+  const reach = await threadReach(req)
+  if (reach === 'all') return true
+  return reach ? (whereThreadEventReader(reach) ?? false) : false
+}
+
 export type ThreadRole = 'admin' | 'owner' | 'reviewer'
 
 /**
  * The part the account plays in the thread of one document, `null` for none.
  * An admin is an admin first, an owner who is also assigned an owner: the
- * side of their messages.
+ * side of their messages. `internal`: it reads and writes the thread's
+ * internal notes (`seesInternalNotes`).
  */
+export const threadPartOf = async (
+  req: PayloadRequest,
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<{ role: ThreadRole; internal: boolean } | null> => {
+  const reach = await threadReach(req)
+  if (!reach) return null
+  const role = reach === 'all' ? 'admin' : roleIn(reach, document)
+  return role ? { role, internal: seesInternalNotes(reach, document) } : null
+}
+
+/** The part the account plays in the thread of one document: `threadPartOf`'s role. */
 export const threadRoleOf = async (
   req: PayloadRequest,
   document: Pick<ThreadDocument, 'collection' | 'id'>,
-): Promise<ThreadRole | null> => {
-  const reach = await threadReach(req)
-  if (reach === 'all') return 'admin'
-  return reach ? roleIn(reach, document) : null
-}
+): Promise<ThreadRole | null> => (await threadPartOf(req, document))?.role ?? null
 
 /**
  * A reviewed collection's read rule, plus the documents the account is an

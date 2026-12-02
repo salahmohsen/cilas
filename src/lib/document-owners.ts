@@ -151,6 +151,36 @@ export const whereParticipant = ({ owned, assigned }: ThreadParticipation): Wher
   return clauses.length > 0 ? { or: clauses } : null
 }
 
+/**
+ * Whether the account reads a thread's internal notes, and may write one: an
+ * admin (`'all'`) or an assigned reviewer of the document. Never an owner as
+ * such. The one answer behind the read rule, the message endpoint, the read
+ * mark, the live recipients and the Inbox.
+ */
+export const seesInternalNotes = (
+  reach: 'all' | ThreadParticipation,
+  { collection, id }: { collection: ReviewedCollection; id: number },
+): boolean => reach === 'all' || reach.assigned[collection].includes(id)
+
+/**
+ * The `thread-events` rows a non-admin account reads: every event of a thread
+ * it reviews, and only the `public` events of one it owns and does not review.
+ * `null`: it takes part in none.
+ */
+export const whereThreadEventReader = ({ owned, assigned }: ThreadParticipation): Where | null => {
+  const clauses = REVIEWED.flatMap(({ collection, kind }): Where[] => {
+    const reviews = [...new Set(assigned[collection])]
+    const ownsOnly = owned[collection].filter((id) => !reviews.includes(id))
+    return [
+      ...(reviews.length > 0 ? [{ [kind]: { in: reviews } }] : []),
+      ...(ownsOnly.length > 0
+        ? [{ and: [{ [kind]: { in: ownsOnly } }, { visibility: { equals: 'public' } }] }]
+        : []),
+    ]
+  })
+  return clauses.length > 0 ? { or: clauses } : null
+}
+
 /** The reviewed document a thread row names: its collection, its column and its id. */
 export type ThreadDocument = {
   collection: ReviewedCollection

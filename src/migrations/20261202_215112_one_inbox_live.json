@@ -33062,6 +33062,14 @@
           "primaryKey": false,
           "notNull": false
         },
+        "visibility": {
+          "name": "visibility",
+          "type": "enum_thread_events_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'public'"
+        },
         "status": {
           "name": "status",
           "type": "enum_thread_events_status",
@@ -33172,6 +33180,21 @@
           "columns": [
             {
               "expression": "actor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "thread_events_visibility_idx": {
+          "name": "thread_events_visibility_idx",
+          "columns": [
+            {
+              "expression": "visibility",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -42389,6 +42412,14 @@
         "reviewer"
       ]
     },
+    "public.enum_thread_events_visibility": {
+      "name": "enum_thread_events_visibility",
+      "schema": "public",
+      "values": [
+        "public",
+        "internal"
+      ]
+    },
     "public.enum_thread_events_status": {
       "name": "enum_thread_events_status",
       "schema": "public",
@@ -42626,6 +42657,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "160a12ad-f765-4d25-82e4-40b87ede38f5",
+  "id": "09452f90-a5a6-4d3c-b021-fd7cc01e0ef4",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

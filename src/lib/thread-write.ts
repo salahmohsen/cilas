@@ -82,7 +82,7 @@ export const threadStatusFor = async (
     collection: 'thread-events',
     where: { [field]: { equals: id } },
     sort: ['at', 'id'],
-    select: { kind: true, source: true, status: true, tier: true },
+    select: { kind: true, source: true, status: true, tier: true, visibility: true },
   })
   if (docs.length === 0) return null
   const {

@@ -14,7 +14,7 @@ export type DecisionChoice = {
 }
 
 /** A message on its way: shown at once, and not yet an event of the thread. */
-export type SendingMessage = { id: string; body: string }
+export type SendingMessage = { id: string; body: string; visibility?: 'internal' }
 
 export type InboxState = {
   selected: string | null
@@ -24,6 +24,12 @@ export type InboxState = {
   /** Where each opened thread draws its New line. It stays until another item is opened. */
   newLines: Record<string, string | null>
   drafts: Record<string, string>
+  /**
+   * The threads whose composer writes internal notes. It stays after a note is
+   * sent, and goes when the reader opens another item with no words in the box,
+   * so words written as a note never come back as a reply.
+   */
+  notes: Record<string, true>
   /** By `choiceKey`: a new copy of a document is a new form. */
   choices: Record<string, DecisionChoice>
   /** Change events the reader opened or closed. */
@@ -52,6 +58,7 @@ export type InboxAction =
   | { type: 'read'; key: string; eventId: string }
   | { type: 'markUnread'; key: string }
   | { type: 'draft'; key: string; text: string }
+  | { type: 'noteMode'; key: string; on: boolean }
   | { type: 'sending'; key: string; message: SendingMessage }
   | { type: 'sentMessage'; key: string; id: string; event: MessageEvent }
   | { type: 'sendFailed'; key: string; id: string }
@@ -112,8 +119,10 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
   switch (action.type) {
     case 'select': {
       const arriving = state.selected !== action.key || !(action.key in state.newLines)
+      const left = state.selected !== action.key ? state.selected : null
       const picked: InboxState = {
         ...state,
+        notes: left && !state.drafts[left]?.trim() ? without(state.notes, left) : state.notes,
         selected: action.key,
         keptUnread: null,
         newLines: arriving ? { ...state.newLines, [action.key]: action.newLine } : state.newLines,
@@ -145,6 +154,13 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
         drafts: { ...state.drafts, [action.key]: action.text },
         sendFailed: without(state.sendFailed, action.key),
       }
+    case 'noteMode':
+      return {
+        ...state,
+        notes: action.on
+          ? { ...state.notes, [action.key]: true }
+          : without(state.notes, action.key),
+      }
     case 'sending':
       return {
         ...state,
@@ -173,6 +189,8 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
         ...state,
         sending: sendingWithout(state, action.key, action.id),
         sendFailed: { ...state.sendFailed, [action.key]: true },
+        // A note's words go back to a note box.
+        notes: failed.visibility ? { ...state.notes, [action.key]: true } : state.notes,
         drafts: {
           ...state.drafts,
           [action.key]: typed ? `${failed.body}\n${state.drafts[action.key]}` : failed.body,
@@ -198,6 +216,7 @@ export const initialState: InboxState = {
   filter: NO_FILTER,
   newLines: {},
   drafts: {},
+  notes: {},
   choices: {},
   expanded: {},
   read: {},

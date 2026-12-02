@@ -7,7 +7,13 @@ import type { NotificationKind } from '@/lib/notification-kinds'
 import type { ReviewRequest, Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { ChangePart } from '@/lib/thread-parts'
-import type { ReviewerMove, StatusOutcome, ThreadSide, ThreadStatus } from '@/lib/thread-state'
+import type {
+  ReviewerMove,
+  StatusOutcome,
+  ThreadSide,
+  ThreadStatus,
+  ThreadVisibility,
+} from '@/lib/thread-state'
 
 export type PublishTier = Exclude<Tier, 'owner'>
 
@@ -17,7 +23,12 @@ export type Actor = { id: string; name: string; side: Side }
 
 type EventBase = { id: string; at: string; actor: Actor }
 
-export type MessageEvent = EventBase & { kind: 'message'; body: string }
+export type MessageEvent = EventBase & {
+  kind: 'message'
+  body: string
+  /** `internal`: a note only admins and assigned reviewers read. Left out: public. */
+  visibility?: ThreadVisibility
+}
 
 export type { StatusOutcome }
 
@@ -87,6 +98,8 @@ export type DecisionOptions = {
   canInitialApprove: boolean
   /** The viewer's own initial approval: when, and of which send. */
   initialApproval: { at: string; version: number } | null
+  /** Reads and writes internal notes: an admin or an assigned reviewer, never an owner as such. */
+  canWriteInternalNote: boolean
 }
 
 /** The highest CILAS role of an account, as a reviewer row names it. */

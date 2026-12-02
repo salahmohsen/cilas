@@ -497,7 +497,7 @@ describe('keyboard', () => {
     expect(list()).toContainElement(document.activeElement as HTMLElement)
   }
 
-  it('Tab goes from the list to the thread, the message box, then Details, past a Send with no words', async () => {
+  it('Tab goes from the list to the thread, Reply | Note, the message box, then Details, past a Send with no words', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -512,12 +512,14 @@ describe('keyboard', () => {
           ? 'details'
           : at.matches('textarea')
             ? 'message box'
-            : at.closest('form')
-              ? 'send'
-              : 'thread'
+            : at.closest('form [role="group"]')
+              ? 'note switch'
+              : at.closest('form')
+                ? 'send'
+                : 'thread'
       if (regions.at(-1) !== region) regions.push(region)
     }
-    expect(regions).toEqual(['thread', 'message box', 'details'])
+    expect(regions).toEqual(['thread', 'note switch', 'message box', 'details'])
   })
 
   it('J and K move in the list, and the list does not take them as typing', async () => {
@@ -701,7 +703,7 @@ describe('live updates', () => {
   it('follows a new event at the end; scrolled up, it stays and New messages takes the reader down', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     await show('docked')
-    await page.viewport(ROOMS.docked.window, 420)
+    await page.viewport(ROOMS.docked.window, 480)
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight))
     await scrollTo(scroller().scrollHeight)

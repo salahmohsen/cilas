@@ -52,9 +52,11 @@ export function useInbox(data: InboxData, fetcher: typeof fetch, item: string | 
       const body = state.drafts[thread.key]?.trim()
       if (!body) return
       const id = `sending-${sends}`
+      // Words written as a note go as a note. A viewer who may no longer write one gets the server's 403.
+      const visibility = state.notes[thread.key] ? ('internal' as const) : undefined
       setSends(sends + 1)
-      dispatch({ type: 'sending', key: thread.key, message: { id, body } })
-      postMessage(fetcher, thread, body).then(
+      dispatch({ type: 'sending', key: thread.key, message: { id, body, visibility } })
+      postMessage(fetcher, thread, body, visibility).then(
         (saved) =>
           dispatch({
             type: 'sentMessage',
