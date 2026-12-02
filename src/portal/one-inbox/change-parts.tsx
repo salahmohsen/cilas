@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { Link } from '@/i18n/navigation'
 
-import type { ChangeOp, ChangePart, ContentLang, CoverRef, Segment } from './types'
+import type { ChangeOp, ChangePart, ContentLang, CoverRef, Segment } from '@/lib/thread-parts'
 import styles from './thread.module.css'
 
 type PartOf<Op extends ChangeOp> = Extract<ChangePart, { op: Op }>

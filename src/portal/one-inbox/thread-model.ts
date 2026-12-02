@@ -2,11 +2,11 @@
  * The rules of the thread, all pure. Status, unread, the New line, the rows
  * and the badge are derived from the one ordered list of events.
  */
-import { threadState, threadStatusOf } from '@/lib/thread-state'
+import type { ChangePart } from '@/lib/thread-parts'
+import { isOpenStatus, threadState, threadStatusOf } from '@/lib/thread-state'
 
 import type {
   ChangeEvent,
-  ChangePart,
   DecisionOptions,
   InboxRow,
   ItemStatus,
@@ -17,10 +17,6 @@ import type {
   ThreadRow,
   Viewer,
 } from './types'
-
-const OPEN_STATUSES: ReadonlySet<ItemStatus> = new Set(['sent', 'edits', 'discussion', 'removal'])
-
-export const isOpenStatus = (status: ItemStatus) => OPEN_STATUSES.has(status)
 
 type History = Pick<ItemThread, 'events' | 'liveAtStart' | 'liveTierAtStart'>
 

@@ -8,6 +8,9 @@ import { OWNER_FIELD } from './reviewed-collections'
 import { OPTION_FIELDS, REVIEWED_FIELDS, type ReviewedCollection } from './reviewed-fields'
 import { fingerprint, type ReviewedDoc } from './review-status'
 
+/** A run of changed paragraphs. `at` is the place of its first paragraph in the new copy, from 0. */
+export type Hunk = { at: number; removed: string[]; added: string[] }
+
 export type FieldChange =
   | {
       field: string
@@ -20,7 +23,7 @@ export type FieldChange =
       field: string
       locale: Locale | null
       kind: 'richText'
-      hunks: { removed: string[]; added: string[] }[]
+      hunks: Hunk[]
     }
   /** A list of names or titles: people, related documents, tags. */
   | { field: string; kind: 'list'; added: string[]; removed: string[] }
@@ -40,7 +43,7 @@ export type ReviewDiff =
   | { kind: 'none' }
 
 /** Fields whose value is a rich text tree. */
-const RICH_TEXT: Record<ReviewedCollection, readonly string[]> = {
+export const RICH_TEXT: Record<ReviewedCollection, readonly string[]> = {
   articles: ['body'],
   courses: ['description'],
   publications: ['intro'],
@@ -113,7 +116,7 @@ const isLocalized = (value: unknown): value is Partial<Record<Locale, unknown>> 
 }
 
 /** The value of a field per locale; one entry with a `null` locale when the field is not localized. */
-const perLocale = (value: unknown): [Locale | null, unknown][] =>
+export const perLocale = (value: unknown): [Locale | null, unknown][] =>
   isLocalized(value)
     ? routing.locales.flatMap((locale) =>
         locale in value ? [[locale, value[locale]] as const] : [],
@@ -143,22 +146,27 @@ const textOfNode = (node: unknown): string => {
 }
 
 /** The paragraphs of a rich text value as plain text, one per top-level block. Never markup. */
-const blocksOf = (value: unknown): string[] => {
+export const blocksOf = (value: unknown): string[] => {
   const root = isPlainObject(value) && isPlainObject(value.root) ? value.root : null
   const children = root && Array.isArray(root.children) ? root.children : []
   return children.map(textOfNode).filter((text) => text !== '')
 }
 
 const hunksOf = (before: string[], after: string[]) => {
-  const hunks: { removed: string[]; added: string[] }[] = []
-  let open: { removed: string[]; added: string[] } | null = null
+  const hunks: Hunk[] = []
+  let open: Hunk | null = null
+  let at = 0
   for (const part of diffArrays(before, after)) {
     if (!part.added && !part.removed) {
       open = null
+      at += part.value.length
       continue
     }
-    if (!open) hunks.push((open = { removed: [], added: [] }))
-    ;(part.added ? open.added : open.removed).push(...part.value)
+    if (!open) hunks.push((open = { at, removed: [], added: [] }))
+    if (part.added) {
+      open.added.push(...part.value)
+      at += part.value.length
+    } else open.removed.push(...part.value)
   }
   return hunks
 }

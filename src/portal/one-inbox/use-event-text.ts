@@ -1,7 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { createElement, type ReactNode } from 'react'
 
-import type { Actor, ChangeEvent, ChangePart, StatusEvent, ThreadEvent, Viewer } from './types'
+import type { ChangePart } from '@/lib/thread-parts'
+import type { Actor, ChangeEvent, StatusEvent, ThreadEvent, Viewer } from './types'
 
 /** The words of the thread: who acted, what they did and what a save changed. */
 export function useEventText(viewer: Viewer, now: string) {

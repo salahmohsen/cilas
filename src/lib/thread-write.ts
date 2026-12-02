@@ -1,5 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
+import { copyById, latestCopies, ownerSendParts, partsBetween } from './change-diff'
+import { relId } from './relation'
 import { REVIEW_EVENT_FIELD } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
 import {
@@ -38,6 +40,11 @@ export const writeThreadEvent = async (
   },
 ) => {
   const write = threadWriteOf(move)
+  // The owner's send carries what it changed, found once, now.
+  const parts =
+    write.kind === 'change' && write.source === 'owner-send'
+      ? await ownerSendParts(req, collection, id)
+      : null
   await req.payload.create({
     collection: 'thread-events',
     data: {
@@ -48,7 +55,7 @@ export const writeThreadEvent = async (
       side: write.side,
       kind: write.kind,
       ...(write.kind === 'message' ? { body: write.body } : {}),
-      ...(write.kind === 'change' ? { source: write.source } : {}),
+      ...(write.kind === 'change' ? { source: write.source, ...(parts ? { parts } : {}) } : {}),
       ...(write.kind === 'status'
         ? { status: write.status, tier: write.tier, note: write.note }
         : {}),
@@ -124,6 +131,80 @@ export const syncThreadStatus = async (
     id,
     data: { thread_status: status },
     returning: false,
+    req,
+  })
+}
+
+/** A save by the same admin within this time updates their `dashboard-edit` event. */
+export const DASHBOARD_EDIT_WINDOW_MS = 10 * 60 * 1000
+
+/**
+ * Writes an admin's manual dashboard save as one `dashboard-edit` event, in
+ * the request's transaction. Its parts are the save's copy against the copy
+ * before it; `payload_version` keeps that earlier copy. A later save by the
+ * same admin, with no other event after theirs and within the window, updates
+ * the event: its parts are then the new copy against that same earlier copy,
+ * so a field changed twice shows one change. A save that changes nothing a
+ * part shows writes nothing.
+ */
+export const writeDashboardEdit = async (
+  req: PayloadRequest,
+  {
+    collection,
+    id,
+    actor,
+    at,
+  }: { collection: ReviewedCollection; id: number; actor: number; at: string },
+) => {
+  const [current, previous] = await latestCopies(req, collection, id, 2)
+  if (!current || !previous) return
+  const {
+    docs: [last],
+  } = await req.payload.find({
+    collection: 'thread-events',
+    where: { [THREAD_FIELD[collection]]: { equals: id } },
+    sort: ['-at', '-id'],
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const base =
+    last?.kind === 'change' &&
+    last.source === 'dashboard-edit' &&
+    relId(last.actor) === actor &&
+    last.payload_version != null &&
+    Date.parse(at) - Date.parse(last.at) <= DASHBOARD_EDIT_WINDOW_MS
+      ? await copyById(req, collection, id, last.payload_version)
+      : null
+  if (last && base) {
+    const parts = await partsBetween(req, collection, base.doc, current.doc)
+    await req.payload.update({
+      collection: 'thread-events',
+      id: last.id,
+      data: { parts, at },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return
+  }
+  const parts = await partsBetween(req, collection, previous.doc, current.doc)
+  if (parts.length === 0) return
+  await req.payload.create({
+    collection: 'thread-events',
+    data: {
+      [THREAD_FIELD[collection]]: id,
+      at,
+      actor,
+      side: 'admin',
+      kind: 'change',
+      source: 'dashboard-edit',
+      parts,
+      payload_version: previous.versionId,
+    },
+    depth: 0,
+    overrideAccess: true,
     req,
   })
 }

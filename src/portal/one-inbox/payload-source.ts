@@ -11,6 +11,7 @@ import { relId, relIds } from '@/lib/relation'
 import { personNames } from '@/lib/review-history'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import type { ChangePart } from '@/lib/thread-parts'
 import { startedLive, type PublishedTier } from '@/lib/thread-state'
 import type { User } from '@/payload-types'
 import { reviewKey } from '@/portal/review/review-key'
@@ -41,6 +42,8 @@ type EventRow = {
   note?: string | null
   source?: 'owner-send' | 'dashboard-edit' | 'removal-request' | null
   version?: number | null
+  /** A change's parts, stored by the save hook. */
+  parts?: ChangePart[] | null
 } & Partial<Record<'article' | 'course' | 'publication', number | { id: number } | null>>
 
 type DocRow = {
@@ -53,7 +56,7 @@ type DocRow = {
 
 const OWNER_NAME_FALLBACK = ''
 
-/** The one event row, with the facts the union needs. A change's `parts` are empty until saves write them. */
+/** The one event row, with the facts the union needs. A change's `parts` are the ones its save stored. */
 const eventOf = (row: EventRow, actor: Actor, sendNumber: number): ThreadEvent => {
   const base = { id: String(row.id), at: row.at, actor }
   if (row.kind === 'message') return { ...base, kind: 'message', body: row.body ?? '' }
@@ -63,7 +66,7 @@ const eventOf = (row: EventRow, actor: Actor, sendNumber: number): ThreadEvent =
       kind: 'change',
       source: row.source ?? 'owner-send',
       ...(row.source === 'owner-send' || !row.source ? { version: sendNumber } : {}),
-      parts: [],
+      parts: row.parts ?? [],
     }
   }
   return {

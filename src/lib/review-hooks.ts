@@ -19,7 +19,13 @@ import {
   type ReviewRequest,
   type ReviewState,
 } from '@/lib/review'
-import { syncThreadStatus, writeThreadEvent } from '@/lib/thread-write'
+import { isOpenStatus } from '@/lib/thread-state'
+import {
+  storedThreadStatus,
+  syncThreadStatus,
+  writeDashboardEdit,
+  writeThreadEvent,
+} from '@/lib/thread-write'
 import { actorOf, notify } from '@/lib/notify'
 import type { NotificationKind } from '@/lib/notification-kinds'
 import {
@@ -345,6 +351,28 @@ const keepLatestVersion =
     return data
   }
 
+/**
+ * An admin's manual save on a document with an open thread is one
+ * `dashboard-edit` event (src/lib/thread-write.ts). Autosave writes none, nor
+ * does a restored version, an owner's save or a server write with no account.
+ * It runs before the move's own events, and before `keepThreadStatus`, so the
+ * thread is judged open as it stood before this save.
+ */
+const recordDashboardEdit =
+  ({ collection }: ReviewOptions): CollectionAfterChangeHook =>
+  async ({ doc, req }) => {
+    if (!req.user || !isAdminUser(req.user)) return doc
+    if (reviewContext(req).autosave || req.context.isRestoringVersion) return doc
+    if (!isOpenStatus(await storedThreadStatus(req, collection, doc.id))) return doc
+    await writeDashboardEdit(req, {
+      collection,
+      id: doc.id,
+      actor: req.user.id,
+      at: new Date().toISOString(),
+    })
+    return doc
+  }
+
 const recordReviewEvent =
   ({ collection }: ReviewOptions): CollectionAfterChangeHook =>
   async ({ doc, previousDoc, req }) => {
@@ -565,6 +593,7 @@ export const reviewHooks = (
     beforeChange: [applyReview(options), keepLatestVersion(options)],
     afterChange: [
       publishOwners(options),
+      recordDashboardEdit(options),
       recordReviewEvent(options),
       keepThreadStatus(options),
       notifyReview(options),

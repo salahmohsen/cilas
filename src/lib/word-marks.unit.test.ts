@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Segment } from './types'
+import type { Segment } from './thread-parts'
 import { wordMarks } from './word-marks'
 
 const marked = (segments: Segment[], op: Segment['op']) =>

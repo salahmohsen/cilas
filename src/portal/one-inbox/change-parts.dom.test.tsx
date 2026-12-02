@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { ChangeParts } from './change-parts'
-import type { ChangePart } from './types'
+import type { ChangePart } from '@/lib/thread-parts'
 
 const show = (parts: ChangePart[], locale: 'en' | 'ar' = 'en') =>
   renderWithIntl(<ChangeParts parts={parts} readHref="/tower/articles/1" />, { locale })

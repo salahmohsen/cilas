@@ -61,7 +61,7 @@ describe('ReviewDiffView', () => {
           field: 'body',
           locale: 'en',
           kind: 'richText',
-          hunks: [{ removed: ['Gone'], added: ['One', 'Two'] }],
+          hunks: [{ at: 0, removed: ['Gone'], added: ['One', 'Two'] }],
         },
         { field: 'authors', kind: 'list', added: ['Mona'], removed: ['Sami'] },
       ],

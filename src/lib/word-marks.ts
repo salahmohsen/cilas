@@ -1,6 +1,6 @@
 import { diffWords } from 'diff'
 
-import type { ContentLang, Segment } from './types'
+import type { ContentLang, Segment } from './thread-parts'
 
 /** Under this share of kept text, word marks are noise: the old and new paragraphs show whole. */
 const MIN_KEPT_SHARE = 0.4

@@ -110,7 +110,7 @@ describe('the Payload Inbox source', () => {
       kind: 'change',
       source: 'owner-send',
       version: 1,
-      parts: [],
+      parts: [{ op: 'submission', requestedTier: 'community' }],
     })
     expect(article.events[1]).toMatchObject({ kind: 'message', body: 'Please shorten it.' })
     expect(article.events[1]!.actor.side).toBe('admin')
@@ -239,5 +239,35 @@ describe('the Payload Inbox source', () => {
       expect(text).not.toMatch(/account:/)
       expect(data.viewer.id).toMatch(/^person-\d+$/)
     }
+  })
+})
+
+describe('the Payload Inbox source: stored change parts', () => {
+  it('shows the parts the save stored on a dashboard edit, one find for every event', async () => {
+    const id = await trustedWrites(payload, track).create('articles', {
+      title: uniq('Source parts'),
+      slug: uniq('source-parts'),
+      authors: [Number(owner.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+    await move('articles', id, owner, 'submitted')
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { title: 'Admin title' } as never,
+      locale: 'en',
+      draft: true,
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const thread = (await load(admin)).threads[key('articles', id)]!
+    const edit = thread.events.find(
+      (event) => event.kind === 'change' && event.source === 'dashboard-edit',
+    )
+    expect(edit && edit.kind === 'change' ? edit.parts : null).toEqual([
+      expect.objectContaining({ op: 'title', to: 'Admin title' }),
+    ])
   })
 })

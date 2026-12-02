@@ -8,14 +8,14 @@ import type { Locale } from '@/i18n/routing'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { reviewKey } from '@/portal/review/review-key'
 import { PORTAL_PATH } from '@/lib/portal-path'
+import type { ChangePart, ContentLang } from '@/lib/thread-parts'
+import { wordMarks } from '@/lib/word-marks'
 
 import { threadRow } from './thread-model'
 import type {
   Actor,
   ApplicantsRow,
   ChangeEvent,
-  ChangePart,
-  ContentLang,
   DecisionOptions,
   InboxData,
   InboxRow,
@@ -30,7 +30,6 @@ import type {
   UpdateRow,
   Viewer,
 } from './types'
-import { wordMarks } from './word-marks'
 
 export type FixtureScenario = 'normal' | 'empty' | 'error'
 

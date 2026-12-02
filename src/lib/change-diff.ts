@@ -1,0 +1,157 @@
+import type { PayloadRequest } from 'payload'
+
+import { localeOf } from '@/i18n/routing'
+
+import { changePartsOf, type PartLookup } from './change-parts'
+import { relIds } from './relation'
+import { diffBaseId, labelKey, RELATED, type LabelTarget } from './review-diff'
+import type { ReviewedDoc } from './review-status'
+import { REVIEW_EVENT_FIELD } from './reviewed-collections'
+import type { ReviewedCollection } from './reviewed-fields'
+import type { ChangePart } from './thread-parts'
+
+/** A saved copy of a document, with every locale and no relation loaded. */
+export type Copy = { versionId: number; doc: ReviewedDoc }
+
+type Stored = { id: number | string; updatedAt: string; version: object }
+
+const copyOf = (id: number, row: Stored): Copy => ({
+  versionId: Number(row.id),
+  doc: { ...row.version, id, updatedAt: row.updatedAt } as ReviewedDoc,
+})
+
+/**
+ * The newest saved copies of a document, newest first. Read in the request's
+ * transaction, so a save's own copy is the first. A publish snapshot is no copy.
+ */
+export const latestCopies = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  limit: number,
+): Promise<Copy[]> => {
+  // The adapter, not `payload.findVersions`: no access or hook runs, and every locale comes back.
+  const { docs } = await req.payload.db.findVersions({
+    collection,
+    where: { parent: { equals: id }, snapshot: { not_equals: true } },
+    // The copy this write makes or overwrites has the highest id.
+    sort: '-id',
+    limit,
+    locale: 'all',
+    pagination: false,
+    req,
+  })
+  return docs.map((row) => copyOf(id, row as unknown as Stored))
+}
+
+/** One saved copy by its version id, or null when it was pruned. */
+export const copyById = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+  versionId: number,
+): Promise<Copy | null> => {
+  const row = await req.payload.findVersionByID({
+    collection,
+    id: String(versionId),
+    depth: 0,
+    locale: 'all',
+    disableErrors: true,
+    overrideAccess: true,
+    req,
+  })
+  return row ? copyOf(id, row as unknown as Stored) : null
+}
+
+const loadLookup = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  docs: (ReviewedDoc | null)[],
+): Promise<PartLookup> => {
+  const wanted: Record<LabelTarget, Set<number>> = {
+    people: new Set(),
+    articles: new Set(),
+    media: new Set(),
+  }
+  for (const [field, target] of Object.entries(RELATED[collection]))
+    for (const doc of docs) for (const id of relIds(doc?.[field])) wanted[target].add(id)
+  const names = new Map<string, string>()
+  const covers = new Map<number, { src: string; alt: string }>()
+  const locale = localeOf(req.locale)
+  const load = async (target: LabelTarget, label: 'name' | 'title' | 'alt') => {
+    if (wanted[target].size === 0) return
+    const { docs: rows } = await req.payload.find({
+      collection: target,
+      where: { id: { in: [...wanted[target]] } },
+      select: target === 'media' ? { alt: true, url: true } : { [label]: true },
+      depth: 0,
+      pagination: false,
+      locale,
+      overrideAccess: true,
+      req,
+    })
+    for (const row of rows as unknown as Record<string, unknown>[]) {
+      const id = Number(row.id)
+      const text = row[label]
+      if (typeof text === 'string' && text) names.set(labelKey(target, id), text)
+      if (target === 'media' && typeof row.url === 'string')
+        covers.set(id, { src: row.url, alt: typeof text === 'string' ? text : '' })
+    }
+  }
+  await load('people', 'name')
+  await load('articles', 'title')
+  await load('media', 'alt')
+  return { names, covers }
+}
+
+/** The parts of `current` against `base` (null: a first send). Reads the related names it needs. */
+export const partsBetween = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  base: ReviewedDoc | null,
+  current: ReviewedDoc,
+): Promise<ChangePart[]> =>
+  changePartsOf(collection, base, current, await loadLookup(req, collection, [base, current]))
+
+/**
+ * What an owner's send changed, read in the move's transaction: the latest
+ * copy against the copy the admin last saw (the live row for a live item), as
+ * the To review pane reads it. A first send has the `submission` part. A copy
+ * that was pruned leaves no parts: there is nothing to compare.
+ */
+export const ownerSendParts = async (
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  id: number,
+): Promise<ChangePart[]> => {
+  const [current] = await latestCopies(req, collection, id, 1)
+  if (!current) return []
+  const { docs: moves } = await req.payload.find({
+    collection: 'review-events',
+    where: { [REVIEW_EVENT_FIELD[collection]]: { equals: id } },
+    sort: ['at', 'id'],
+    select: { to: true, version: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  const main = (await req.payload.findByID({
+    collection,
+    id,
+    draft: false,
+    joins: false as never,
+    depth: 0,
+    locale: 'all',
+    disableErrors: true,
+    overrideAccess: true,
+    req,
+  })) as unknown as ReviewedDoc | null
+  const baseId = diffBaseId(
+    moves.map(({ to, version }) => ({ to, version: version ?? null })),
+    main?._status === 'published',
+  )
+  if (baseId === null) return partsBetween(req, collection, null, current.doc)
+  const base = baseId === 'live' ? main : (await copyById(req, collection, id, baseId))?.doc
+  return base ? partsBetween(req, collection, base, current.doc) : []
+}

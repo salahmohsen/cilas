@@ -19,6 +19,12 @@ export const THREAD_STATUSES = [
 ] as const
 export type ThreadStatus = (typeof THREAD_STATUSES)[number]
 
+/** A thread is open while it waits for a decision or a reply. */
+const OPEN_STATUSES: ReadonlySet<ThreadStatus> = new Set(['sent', 'edits', 'discussion', 'removal'])
+
+export const isOpenStatus = (status: ThreadStatus | null | undefined): boolean =>
+  status != null && OPEN_STATUSES.has(status)
+
 export const STATUS_OUTCOMES = ['published', 'declined', 'removed', 'kept', 'withdrawn'] as const
 export type StatusOutcome = (typeof STATUS_OUTCOMES)[number]
 
@@ -113,8 +119,8 @@ export type ThreadWrite =
     }
 
 /**
- * The thread event of a review move: a submit is an owner change with no
- * parts, "changes requested" is the admin's message, any other decision is a
+ * The thread event of a review move: a submit is an owner change (the hook adds
+ * its parts), "changes requested" is the admin's message, any other decision is a
  * status event. Every move to a state is mapped. Only a move to `draft` from
  * `submitted` with a removal request needs the actor: an admin's is the
  * removal, an owner's is the withdrawal of the request.
