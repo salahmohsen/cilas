@@ -90,6 +90,8 @@ import { AI_ACCESS_VIEW } from './plugins/mcp/paths'
 import { typesenseSearch } from './plugins/typesense'
 import { revalidateAfterChange, revalidateAfterDelete } from './lib/revalidate'
 import { ReviewEvents } from './collections/ReviewEvents'
+import { ThreadEvents } from './collections/ThreadEvents'
+import { ThreadReads } from './collections/ThreadReads'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -246,6 +248,8 @@ export const sourceConfig: Config = {
     SubmissionFiles,
     Notifications,
     ReviewEvents,
+    ThreadEvents,
+    ThreadReads,
     PushSubscriptions,
     Places,
     Spaces,

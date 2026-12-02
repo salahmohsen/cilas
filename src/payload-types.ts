@@ -94,6 +94,8 @@ export interface Config {
     'submission-files': SubmissionFile;
     notifications: Notification;
     'review-events': ReviewEvent;
+    'thread-events': ThreadEvent;
+    'thread-reads': ThreadRead;
     'push-subscriptions': PushSubscription;
     'space-files': SpaceFile;
     'space-reactions': SpaceReaction;
@@ -161,6 +163,8 @@ export interface Config {
     'submission-files': SubmissionFilesSelect<false> | SubmissionFilesSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     'review-events': ReviewEventsSelect<false> | ReviewEventsSelect<true>;
+    'thread-events': ThreadEventsSelect<false> | ThreadEventsSelect<true>;
+    'thread-reads': ThreadReadsSelect<false> | ThreadReadsSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'space-files': SpaceFilesSelect<false> | SpaceFilesSelect<true>;
     'space-reactions': SpaceReactionsSelect<false> | SpaceReactionsSelect<true>;
@@ -1148,6 +1152,8 @@ export interface Course {
      */
     review_note?: string | null;
   };
+  thread_status?:
+    ('sent' | 'edits' | 'discussion' | 'removal' | 'published' | 'declined' | 'removed' | 'withdrawn') | null;
   /**
    * Who sees it: Public (everyone), Community (signed-in members) or Owner only (its fellows and admins). A published course also needs a tier above Owner, else its public page disappears.
    */
@@ -2049,6 +2055,8 @@ export interface Article {
      */
     review_note?: string | null;
   };
+  thread_status?:
+    ('sent' | 'edits' | 'discussion' | 'removal' | 'published' | 'declined' | 'removed' | 'withdrawn') | null;
   /**
    * Who you would like to read it. An editor decides.
    */
@@ -2149,6 +2157,8 @@ export interface Publication {
      */
     review_note?: string | null;
   };
+  thread_status?:
+    ('sent' | 'edits' | 'discussion' | 'removal' | 'published' | 'declined' | 'removed' | 'withdrawn') | null;
   cover_image?: (number | null) | Media;
   title: string;
   /**
@@ -2780,6 +2790,48 @@ export interface ReviewEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-events".
+ */
+export interface ThreadEvent {
+  id: number;
+  article?: (number | null) | Article;
+  course?: (number | null) | Course;
+  publication?: (number | null) | Publication;
+  at: string;
+  actor?: (number | null) | User;
+  side: 'owner' | 'admin';
+  kind: 'message' | 'change' | 'status';
+  body?: string | null;
+  status?: ('published' | 'declined' | 'removed' | 'kept' | 'withdrawn') | null;
+  tier?: ('community' | 'public') | null;
+  note?: string | null;
+  source?: ('owner-send' | 'dashboard-edit' | 'removal-request') | null;
+  version?: number | null;
+  parts?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  payload_version?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-reads".
+ */
+export interface ThreadRead {
+  id: number;
+  user: number | User;
+  article?: (number | null) | Article;
+  course?: (number | null) | Course;
+  publication?: (number | null) | Publication;
+  last_read_event?: (number | null) | ThreadEvent;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "push-subscriptions".
  */
 export interface PushSubscription {
@@ -3386,6 +3438,14 @@ export interface PayloadLockedDocument {
         value: number | ReviewEvent;
       } | null)
     | ({
+        relationTo: 'thread-events';
+        value: number | ThreadEvent;
+      } | null)
+    | ({
+        relationTo: 'thread-reads';
+        value: number | ThreadRead;
+      } | null)
+    | ({
         relationTo: 'push-subscriptions';
         value: number | PushSubscription;
       } | null)
@@ -3779,6 +3839,7 @@ export interface CoursesSelect<T extends boolean = true> {
         request?: T;
         review_note?: T;
       };
+  thread_status?: T;
   tier?: T;
   cover_image?: T;
   title?: T;
@@ -4250,6 +4311,7 @@ export interface ArticlesSelect<T extends boolean = true> {
         request?: T;
         review_note?: T;
       };
+  thread_status?: T;
   requested_tier?: T;
   tier?: T;
   published_date?: T;
@@ -4307,6 +4369,7 @@ export interface PublicationsSelect<T extends boolean = true> {
         request?: T;
         review_note?: T;
       };
+  thread_status?: T;
   cover_image?: T;
   title?: T;
   generateSlug?: T;
@@ -4779,6 +4842,38 @@ export interface ReviewEventsSelect<T extends boolean = true> {
   note?: T;
   actor?: T;
   at?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-events_select".
+ */
+export interface ThreadEventsSelect<T extends boolean = true> {
+  article?: T;
+  course?: T;
+  publication?: T;
+  at?: T;
+  actor?: T;
+  side?: T;
+  kind?: T;
+  body?: T;
+  status?: T;
+  tier?: T;
+  note?: T;
+  source?: T;
+  version?: T;
+  parts?: T;
+  payload_version?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "thread-reads_select".
+ */
+export interface ThreadReadsSelect<T extends boolean = true> {
+  user?: T;
+  article?: T;
+  course?: T;
+  publication?: T;
+  last_read_event?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5999,6 +6094,8 @@ export interface TaskCreateCollectionExport {
       | 'submission-files'
       | 'notifications'
       | 'review-events'
+      | 'thread-events'
+      | 'thread-reads'
       | 'push-subscriptions'
       | 'places'
       | 'spaces'

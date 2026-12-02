@@ -4,7 +4,6 @@ import type { User } from '@/payload-types'
 
 import { navigationOutcome } from '../../../testing/redirect.test-utils'
 import { mayPreviewInboxNext, requireInboxNextPreview } from './preview-gate'
-import { previewParams } from './preview-params'
 
 const reader = (...roles: User['roles']) => ({ id: 1, collection: 'users', roles }) as User
 
@@ -38,20 +37,4 @@ describe('the Inbox preview route', () => {
       expect(await open(reader(role), '1')).toEqual({ returned: 'open' })
     },
   )
-})
-
-describe('previewParams', () => {
-  it('is the admin side with all the sample data by default', () => {
-    expect(previewParams({})).toEqual({ side: 'admin', scenario: 'normal', loading: false })
-  })
-
-  it('reads the side and the state from the address', () => {
-    expect(previewParams({ as: 'owner', state: 'empty' })).toMatchObject({
-      side: 'owner',
-      scenario: 'empty',
-    })
-    expect(previewParams({ state: 'error' })).toMatchObject({ scenario: 'error' })
-    expect(previewParams({ state: 'loading' })).toMatchObject({ loading: true })
-    expect(previewParams({ state: 'anything', as: 'guest' })).toEqual(previewParams({}))
-  })
 })

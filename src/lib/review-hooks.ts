@@ -19,6 +19,7 @@ import {
   type ReviewRequest,
   type ReviewState,
 } from '@/lib/review'
+import { syncThreadStatus, writeThreadEvent } from '@/lib/thread-write'
 import { actorOf, notify } from '@/lib/notify'
 import type { NotificationKind } from '@/lib/notification-kinds'
 import {
@@ -368,24 +369,60 @@ const recordReviewEvent =
     const request = (to === 'submitted' ? doc : previousDoc)?.review?.request ?? null
     const removed = from === 'submitted' && to === 'draft' && request === 'removal'
     const decision = removed || notifyOn(from, to) === 'authors'
+    const note = isAdminUser(req.user) && decision ? sentNote : null
+    const at = new Date().toISOString()
+    const versionId = version ? Number(version.id) : null
     await req.payload.create({
       collection: 'review-events',
       data: {
         [REVIEW_EVENT_FIELD[collection]]: doc.id,
-        version: version ? Number(version.id) : null,
+        version: versionId,
         from,
         to,
         request,
-        note: isAdminUser(req.user) && decision ? sentNote : null,
+        note,
         actor: req.user?.id ?? null,
-        at: new Date().toISOString(),
+        at,
       },
       depth: 0,
       overrideAccess: true,
       req,
     })
+    // The same move in the thread, in the same transaction.
+    await writeThreadEvent(req, {
+      collection,
+      id: doc.id,
+      move: {
+        from,
+        to,
+        request,
+        note,
+        byAdmin: !req.user || isAdminUser(req.user),
+        tier: to === 'approved' ? publishedTier(doc) : null,
+      },
+      version: versionId,
+      actor: req.user?.id ?? null,
+      at,
+    })
     return doc
   }
+
+/**
+ * Keeps `thread_status` as the thread's events give it: after a move, and
+ * after a restore (Payload saves the field empty then). Any other save keeps
+ * the stored value (`src/fields/review.ts`: one primary-key read on each update, autosave too), so this hook does nothing for them.
+ */
+const keepThreadStatus =
+  ({ collection }: ReviewOptions): CollectionAfterChangeHook =>
+  async ({ doc, previousDoc, req }) => {
+    const moved = (previousDoc?.review?.status ?? 'draft') !== (doc.review?.status ?? 'draft')
+    if (!moved && !req.context.isRestoringVersion) return doc
+    await syncThreadStatus(req, collection, doc.id)
+    return doc
+  }
+
+const publishedTier = (doc: Doc): 'community' | 'public' | null =>
+  doc.tier === 'community' || doc.tier === 'public' ? doc.tier : null
 
 /** The line under the bell for each move. */
 const NOTES: Partial<
@@ -526,6 +563,11 @@ export const reviewHooks = (
   return {
     beforeOperation: [recordDraftSave],
     beforeChange: [applyReview(options), keepLatestVersion(options)],
-    afterChange: [publishOwners(options), recordReviewEvent(options), notifyReview(options)],
+    afterChange: [
+      publishOwners(options),
+      recordReviewEvent(options),
+      keepThreadStatus(options),
+      notifyReview(options),
+    ],
   }
 }

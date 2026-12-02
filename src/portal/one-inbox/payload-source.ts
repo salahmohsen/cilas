@@ -1,0 +1,378 @@
+import 'server-only'
+
+import type { Payload, PayloadRequest, Where } from 'payload'
+import { createLocalReq } from 'payload'
+
+import { isAdminUser, personOf } from '@/access'
+import type { Locale } from '@/i18n/routing'
+import { ownedDocuments } from '@/lib/document-owners'
+import { PORTAL_PATH } from '@/lib/portal-path'
+import { relId, relIds } from '@/lib/relation'
+import { personNames } from '@/lib/review-history'
+import { REVIEWED } from '@/lib/reviewed-collections'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { startedLive, type PublishedTier } from '@/lib/thread-state'
+import type { User } from '@/payload-types'
+import { reviewKey } from '@/portal/review/review-key'
+
+import { threadRow } from './thread-model'
+import type {
+  Actor,
+  DecisionOptions,
+  InboxData,
+  InboxRow,
+  InboxSource,
+  ItemOwner,
+  ItemThread,
+  PublishTier,
+  Side,
+  ThreadEvent,
+} from './types'
+
+type EventRow = {
+  id: number
+  at: string
+  actor?: number | { id: number } | null
+  side: Side
+  kind: 'message' | 'change' | 'status'
+  body?: string | null
+  status?: 'published' | 'declined' | 'removed' | 'kept' | 'withdrawn' | null
+  tier?: PublishedTier | null
+  note?: string | null
+  source?: 'owner-send' | 'dashboard-edit' | 'removal-request' | null
+  version?: number | null
+} & Partial<Record<'article' | 'course' | 'publication', number | { id: number } | null>>
+
+type DocRow = {
+  id: number
+  title?: string | null
+  tier?: string | null
+  requested_tier?: string | null
+  _status?: 'draft' | 'published' | null
+} & Record<string, unknown>
+
+const OWNER_NAME_FALLBACK = ''
+
+/** The one event row, with the facts the union needs. A change's `parts` are empty until saves write them. */
+const eventOf = (row: EventRow, actor: Actor, sendNumber: number): ThreadEvent => {
+  const base = { id: String(row.id), at: row.at, actor }
+  if (row.kind === 'message') return { ...base, kind: 'message', body: row.body ?? '' }
+  if (row.kind === 'change') {
+    return {
+      ...base,
+      kind: 'change',
+      source: row.source ?? 'owner-send',
+      ...(row.source === 'owner-send' || !row.source ? { version: sendNumber } : {}),
+      parts: [],
+    }
+  }
+  return {
+    ...base,
+    kind: 'status',
+    status: row.status ?? 'withdrawn',
+    ...(row.tier ? { tier: row.tier } : {}),
+    ...(row.note ? { note: row.note } : {}),
+  }
+}
+
+const docOf = (row: EventRow) => {
+  for (const { collection, kind } of REVIEWED) {
+    const id = relId(row[kind] as never)
+    if (id != null) return { collection, id: Number(id) }
+  }
+  return null
+}
+
+const asTier = (value: unknown): PublishTier | null =>
+  value === 'community' || value === 'public' ? value : null
+
+/**
+ * What the viewer may do with an item, from the same rules as the review
+ * endpoint: only an admin decides, and an approval's tiers are those of the
+ * collection's `tier` field. An owner sends and withdraws.
+ */
+const decisionFor = ({
+  payload,
+  collection,
+  viewerIsAdmin,
+  owns,
+  requested,
+  cycles,
+}: {
+  payload: Payload
+  collection: ReviewedCollection
+  viewerIsAdmin: boolean
+  owns: boolean
+  requested: PublishTier | null
+  cycles: { id: string; title: string }[]
+}): DecisionOptions => {
+  const hasTier = payload.collections[collection].config.flattenedFields.some(
+    ({ name }) => name === 'tier',
+  )
+  const tiers: PublishTier[] = viewerIsAdmin && hasTier ? ['community', 'public'] : []
+  return {
+    canDecide: viewerIsAdmin,
+    canSend: owns,
+    tiers,
+    defaultTier: tiers.length > 0 ? (requested ?? 'community') : null,
+    cycles: collection === 'courses' && viewerIsAdmin ? cycles : null,
+  }
+}
+
+const emptyData = (viewer: InboxData['viewer'], now: string): InboxData => ({
+  viewer,
+  now,
+  rows: [],
+  threads: {},
+  failed: [],
+})
+
+/**
+ * The real One Inbox source: the threads the signed-in viewer may read, with
+ * what the viewer may do on each. Threads come from `thread-events` under the
+ * named read rule (`adminOrDocumentOwners`), so an owner sees only the
+ * documents they own now. One find per table, none per row. A thread payload
+ * carries names and no email or account.
+ */
+export const createPayloadSource = ({
+  payload,
+  user,
+  locale,
+  now,
+}: {
+  payload: Payload
+  user: User
+  locale: Locale
+  now: Date
+}): InboxSource => ({
+  async load() {
+    const req: PayloadRequest = await createLocalReq({ user }, payload)
+    const read = { depth: 0, pagination: false, locale, req } as const
+    const viewerIsAdmin = isAdminUser(user)
+    const person = personOf(user)
+    const owned = person === null ? null : await ownedDocuments(payload, req, person)
+    const [viewerName] = person === null ? [] : await personNamesOf(payload, req, [person], locale)
+    const side: Side = viewerIsAdmin ? 'admin' : 'owner'
+    // An opaque id for each account, new on every load: the client compares ids, it never gets a database id.
+    const opaque = new Map<number, string>()
+    const identity = (account: number) => {
+      if (!opaque.has(account)) opaque.set(account, `person-${opaque.size + 1}`)
+      return opaque.get(account)!
+    }
+    const viewer = {
+      id: identity(user.id),
+      name: viewerName?.name ?? OWNER_NAME_FALLBACK,
+      side,
+    }
+    const stamp = now.toISOString()
+
+    // Nothing to read: an owner of no document. The rule would refuse the find.
+    if (!viewerIsAdmin && !REVIEWED.some(({ collection }) => owned?.[collection].length)) {
+      return emptyData(viewer, stamp)
+    }
+
+    const { docs: events } = (await payload.find({
+      ...read,
+      collection: 'thread-events',
+      sort: ['at', 'id'],
+      user,
+      overrideAccess: false,
+    })) as unknown as { docs: EventRow[] }
+    if (events.length === 0) return emptyData(viewer, stamp)
+
+    const idsOf = (collection: ReviewedCollection) => [
+      ...new Set(
+        events.flatMap((row) => (docOf(row)?.collection === collection ? docOf(row)!.id : [])),
+      ),
+    ]
+
+    const accounts = [...new Set(events.flatMap((row) => relIds(row.actor)))]
+    // Review history of the documents in the result only, never the whole table.
+    const reviewedWhere: Where = {
+      or: REVIEWED.flatMap(({ collection, kind }) =>
+        idsOf(collection).length > 0 ? [{ [kind]: { in: idsOf(collection) } }] : [],
+      ),
+    }
+    const [docsByCollection, reads, actorNames, firstMoves, cycles] = await Promise.all([
+      Promise.all(
+        REVIEWED.map(async ({ collection }) => {
+          const ids = idsOf(collection)
+          if (ids.length === 0) return [collection, [] as DocRow[]] as const
+          const { docs } = await payload.find({
+            ...read,
+            collection,
+            where: { id: { in: ids } },
+            draft: true,
+            select: selectOf(collection),
+            overrideAccess: true,
+          })
+          return [collection, docs as unknown as DocRow[]] as const
+        }),
+      ),
+      payload.find({
+        ...read,
+        collection: 'thread-reads',
+        user,
+        overrideAccess: false,
+      }),
+      accounts.length === 0
+        ? new Map<number, string | null>()
+        : personNames(payload, req, accounts, locale),
+      payload.find({
+        ...read,
+        collection: 'review-events',
+        where: reviewedWhere,
+        sort: ['at', 'id'],
+        select: { from: true, article: true, course: true, publication: true },
+        overrideAccess: true,
+      }),
+      viewerIsAdmin && idsOf('courses').length > 0
+        ? payload.find({
+            ...read,
+            collection: 'cycles',
+            select: { title: true },
+            overrideAccess: true,
+          })
+        : { docs: [] },
+    ])
+
+    const docs = new Map<string, DocRow>(
+      docsByCollection.flatMap(([collection, rows]) =>
+        rows.map((row) => [`${collection}:${row.id}`, row] as const),
+      ),
+    )
+    const lastRead = new Map<string, string>(
+      reads.docs.flatMap((row) => {
+        const target = docOf(row as unknown as EventRow)
+        const eventId = relId((row as { last_read_event?: unknown }).last_read_event as never)
+        return target && eventId != null
+          ? [[`${target.collection}:${target.id}`, String(eventId)]]
+          : []
+      }),
+    )
+    const firstFrom = new Map<string, string>()
+    for (const row of firstMoves.docs as unknown as (EventRow & { from: string })[]) {
+      const target = docOf(row)
+      if (target && !firstFrom.has(`${target.collection}:${target.id}`)) {
+        firstFrom.set(`${target.collection}:${target.id}`, row.from)
+      }
+    }
+
+    // Owners' names, one find for every document.
+    const ownerIds = [
+      ...new Set(
+        REVIEWED.flatMap(({ collection, owners }) =>
+          (docsByCollection.find(([name]) => name === collection)?.[1] ?? []).flatMap((doc) =>
+            relIds(doc[owners]),
+          ),
+        ),
+      ),
+    ]
+    const people = new Map(
+      (await personNamesOf(payload, req, ownerIds, locale)).map((entry) => [entry.id, entry.name]),
+    )
+
+    const cycleList = (cycles.docs as { id: number; title?: string | null }[]).map((cycle) => ({
+      id: String(cycle.id),
+      title: cycle.title ?? '',
+    }))
+
+    const grouped = new Map<string, EventRow[]>()
+    for (const row of events) {
+      const target = docOf(row)
+      if (!target) continue
+      const key = `${target.collection}:${target.id}`
+      grouped.set(key, [...(grouped.get(key) ?? []), row])
+    }
+    const threads: Record<string, ItemThread> = {}
+    const rows: InboxRow[] = []
+    for (const [key, group] of grouped) {
+      const target = docOf(group[0]!)
+      const doc = docs.get(key)
+      if (!target || !doc) continue
+      const entry = REVIEWED.find(({ collection }) => collection === target.collection)!
+      let sends = 0
+      const actorOf = (row: EventRow): Actor => {
+        const account = relIds(row.actor)[0]
+        const name = (account !== undefined ? actorNames.get(account) : null) ?? OWNER_NAME_FALLBACK
+        return { id: account === undefined ? 'system' : identity(account), name, side: row.side }
+      }
+      const eventsOfThread = group.map((row) => {
+        if (row.kind === 'change' && (row.source ?? 'owner-send') === 'owner-send') sends += 1
+        return eventOf(row, actorOf(row), sends)
+      })
+      const liveAtStart = startedLive(firstFrom.get(key) as never)
+      const requested = asTier(doc.requested_tier)
+      const owners: ItemOwner[] = relIds(doc[entry.owners]).map((id) => ({
+        name: people.get(id) ?? OWNER_NAME_FALLBACK,
+      }))
+      const thread: ItemThread = {
+        key: reviewKey(target.collection, target.id),
+        type: entry.kind,
+        collection: target.collection,
+        title: doc.title ?? '',
+        owners,
+        liveAtStart,
+        // The tier before the first event is known only when no approval has changed it since.
+        liveTierAtStart:
+          liveAtStart && !group.some((row) => row.status === 'published') ? asTier(doc.tier) : null,
+        requestedTier: requested,
+        links: {
+          dashboard: `/admin/collections/${target.collection}/${target.id}`,
+          read:
+            entry.kind === 'publication'
+              ? null
+              : `${PORTAL_PATH}/${target.collection}/${target.id}`,
+          live: null,
+        },
+        events: eventsOfThread,
+        lastReadEventId: lastRead.get(key) ?? null,
+        decision: decisionFor({
+          payload,
+          collection: target.collection,
+          viewerIsAdmin,
+          owns: Boolean(owned?.[target.collection].includes(target.id)),
+          requested,
+          cycles: cycleList,
+        }),
+        ownerDraft: [],
+      }
+      threads[thread.key] = thread
+      rows.push(threadRow(thread, viewer))
+    }
+    return { viewer, now: stamp, rows, threads, failed: [] }
+  },
+})
+
+const selectOf = (collection: ReviewedCollection) => {
+  const owners = REVIEWED.find((entry) => entry.collection === collection)!.owners
+  return {
+    title: true,
+    [owners]: true,
+    ...(collection === 'publications' ? {} : { tier: true }),
+    ...(collection === 'articles' ? { requested_tier: true } : {}),
+    _status: true,
+  } as const
+}
+
+/** The names of people, in `locale`, in one find. */
+const personNamesOf = async (
+  payload: Payload,
+  req: PayloadRequest,
+  ids: number[],
+  locale: Locale,
+): Promise<{ id: number; name: string | null }[]> => {
+  if (ids.length === 0) return []
+  const where: Where = { id: { in: ids } }
+  const { docs } = await payload.find({
+    collection: 'people',
+    where,
+    select: { name: true },
+    depth: 0,
+    locale,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  return docs.map(({ id, name }) => ({ id, name: name ?? null }))
+}

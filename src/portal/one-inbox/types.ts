@@ -6,6 +6,7 @@
 import type { NotificationKind } from '@/lib/notification-kinds'
 import type { Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import type { StatusOutcome, ThreadStatus } from '@/lib/thread-state'
 
 export type PublishTier = Exclude<Tier, 'owner'>
 
@@ -20,7 +21,7 @@ type EventBase = { id: string; at: string; actor: Actor }
 
 export type MessageEvent = EventBase & { kind: 'message'; body: string }
 
-export type StatusOutcome = 'published' | 'declined' | 'removed' | 'kept' | 'withdrawn'
+export type { StatusOutcome }
 
 export type StatusEvent = EventBase & {
   kind: 'status'
@@ -102,16 +103,8 @@ export type ChangeOp = ChangePart['op']
 
 export type ItemType = 'article' | 'course' | 'publication'
 
-/** Derived from the events (`statusOf`), never from who wrote last. */
-export type ItemStatus =
-  | 'sent'
-  | 'edits'
-  | 'discussion'
-  | 'removal'
-  | 'published'
-  | 'declined'
-  | 'removed'
-  | 'withdrawn'
+/** Derived from the events (`threadState`), never from who wrote last. */
+export type ItemStatus = ThreadStatus
 
 export type ItemOwner = { name: string; role?: 'student' }
 

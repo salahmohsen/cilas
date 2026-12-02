@@ -11,6 +11,7 @@ import type {
   Where,
 } from 'payload'
 import { appendVersionToQueryKey } from 'payload'
+import { ownedDocuments, whereOwnedDocument } from '@/lib/document-owners'
 import type { User } from '@/payload-types'
 
 /* ============================================================== primitives */
@@ -451,4 +452,21 @@ export const throughRelation = (field: string, access: Access): Access => {
     return typeof result === 'boolean' ? result : prefixWhere(result, field)
   }
   return named(rule, 'throughRelation', [field, access])
+}
+
+/* ============================================================ review threads */
+
+/**
+ * A review thread (`thread-events`, `thread-reads`): admins read every one,
+ * owners read the threads of the documents they own now. "Own" is the
+ * latest version's owner list, the copy `readableLatestVersion` reads, so the
+ * REST rule and the Inbox source never disagree. When more people may read a
+ * thread (course fellows reviewing course-space articles), this is the one
+ * rule to change.
+ */
+export const adminOrDocumentOwners: Access = async ({ req }) => {
+  if (isAdminUser(req.user)) return true
+  const person = personOf(req.user)
+  if (!req.user || person === null) return false
+  return whereOwnedDocument(await ownedDocuments(req.payload, req, person)) ?? false
 }

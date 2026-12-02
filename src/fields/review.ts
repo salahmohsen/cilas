@@ -1,6 +1,9 @@
 import type { Field } from 'payload'
 
-import { adminWrites } from '@/access'
+import { adminOnlyField, adminWrites, nobody } from '@/access'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { THREAD_STATUSES } from '@/lib/thread-state'
+import { storedThreadStatus } from '@/lib/thread-write'
 
 /**
  * The review path's fields (src/lib/review-hooks.ts): the status, the
@@ -66,5 +69,27 @@ export const reviewFields = (
         },
       }),
     ],
+  },
+  {
+    // The status the thread's events give, cached so a list needs no event scan. One
+    // writer: `keepThreadStatus` (src/lib/thread-write.ts) stores it on the document row
+    // without a version. A write through Payload keeps the value stored on the row, not the
+    // copy it read, which an older draft may hold.
+    name: 'thread_status',
+    type: 'select',
+    options: [...THREAD_STATUSES],
+    index: true,
+    // The thread is never public: nobody who may read the document reads or filters on this.
+    access: { read: adminOnlyField, create: nobody, update: nobody },
+    admin: { hidden: true, readOnly: true },
+    hooks: {
+      beforeChange: [
+        ({ operation, originalDoc, collection, req }) =>
+          operation === 'update' && collection && originalDoc?.id !== undefined
+            ? storedThreadStatus(req, collection.slug as ReviewedCollection, originalDoc.id)
+            : undefined,
+      ],
+      beforeDuplicate: [() => null],
+    },
   },
 ]
