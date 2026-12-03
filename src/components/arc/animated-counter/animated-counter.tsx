@@ -25,6 +25,8 @@ export interface AnimatedCounterProps {
   animateOnView?: boolean
   /** Formatting locale. Fixed by default so server and client render the same digits. */
   locale?: string
+  /** Portal patch: the digits to draw, `arab` for ٠–٩. The wheels turn on 0–9 either way. */
+  numberingSystem?: 'latn' | 'arab'
   /** `display` is a hero figure. `inherit` takes the font and color of the text around it. */
   size?: 'display' | 'inherit'
 }
@@ -105,7 +107,15 @@ function partsFor(value: number, decimals: number, locale: string): Part[] {
 }
 
 /** One digit on the wheel. Its offset from the wheel position decides where it sits and how visible it is. */
-function Glyph({ position, digit }: { position: MotionValue<number>; digit: number }) {
+function Glyph({
+  position,
+  digit,
+  text,
+}: {
+  position: MotionValue<number>
+  digit: number
+  text: string
+}) {
   const offset = useTransform(position, (current) => ((((digit - current) % 10) + 15) % 10) - 5)
   const y = useTransform(offset, (current) => `${current}em`)
   const opacity = useTransform(offset, (current) => Math.max(0, 1 - Math.abs(current)))
@@ -119,7 +129,7 @@ function Glyph({ position, digit }: { position: MotionValue<number>; digit: numb
   )
   return (
     <motion.span className={styles.glyph} style={{ y, opacity, filter, visibility }}>
-      {digit}
+      {text}
     </motion.span>
   )
 }
@@ -133,12 +143,14 @@ const presence = {
 /** A digit wheel. It always turns in the direction the whole number moved, wrapping 9 → 0 like an odometer. */
 function Column({
   digit,
+  glyphs,
   direction,
   armed,
   delay,
   reduceMotion,
 }: {
   digit: number
+  glyphs: string[]
   direction: number
   armed: boolean
   delay: number
@@ -172,9 +184,10 @@ function Column({
       {...presence}
       transition={reduceMotion ? { duration: 0 } : motionTokens.spring.morph}
     >
-      <span className={styles.sizer}>0</span>
+      {/* Portal patch: sized by the digit shown, as Arabic-Indic digits are not all one width. */}
+      <span className={styles.sizer}>{glyphs[digit]}</span>
       {DIGITS.map((item) => (
-        <Glyph key={item} position={position} digit={item} />
+        <Glyph key={item} position={position} digit={item} text={glyphs[item]!} />
       ))}
     </motion.span>
   )
@@ -188,6 +201,7 @@ export function AnimatedCounter({
   decimals = 0,
   animateOnView = false,
   locale = 'en-US',
+  numberingSystem = 'latn',
   size = 'display',
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -200,7 +214,9 @@ export function AnimatedCounter({
     setDirection(value > previous ? 1 : -1)
   }
   const parts = partsFor(value, decimals, locale)
-  const text = `${prefix}${parts.map((part) => ('text' in part ? part.text : part.digit)).join('')}${suffix}`
+  const digitFormat = new Intl.NumberFormat('en-US', { numberingSystem })
+  const glyphs = DIGITS.map((item) => digitFormat.format(item))
+  const text = `${prefix}${parts.map((part) => ('text' in part ? part.text : glyphs[part.digit])).join('')}${suffix}`
   const armed = animateOnView && !inView
   return (
     <span ref={ref} className={styles.counter} data-size={size}>
@@ -231,6 +247,7 @@ export function AnimatedCounter({
               <Column
                 key={part.key}
                 digit={part.digit}
+                glyphs={glyphs}
                 direction={direction}
                 armed={armed}
                 delay={Math.min(part.order * motionTokens.stagger.item, 0.25)}

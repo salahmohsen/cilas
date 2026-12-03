@@ -30,8 +30,8 @@ import { board, type BoardMessage } from './board-primitive'
 import styles from './board.module.css'
 
 export type BoardHandle = {
-  focusItem(id: string): boolean
-  focusColumn(id: string): boolean
+  focusItem(id: string, options?: FocusOptions): boolean
+  focusColumn(id: string, options?: FocusOptions): boolean
 }
 
 export type BoardProps<Item extends BoardItem> = {
@@ -47,6 +47,8 @@ export type BoardProps<Item extends BoardItem> = {
   onActivate?: (item: Item) => void
   dragDisabled?: boolean
   dir?: 'ltr' | 'rtl'
+  /** The digits of the counts. */
+  numberingSystem?: 'latn' | 'arab'
   messages?: Partial<BoardMessages>
   onAnnounce?: (text: string) => void
   instructions?: string
@@ -77,6 +79,7 @@ export function Board<Item extends BoardItem>({
   onActivate,
   dragDisabled = false,
   dir,
+  numberingSystem,
   messages,
   onAnnounce,
   instructions = 'Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.',
@@ -125,15 +128,16 @@ export function Board<Item extends BoardItem>({
   })
 
   useImperativeHandle(ref, () => {
-    const focus = (selector: string) => {
+    const focus = (selector: string, options?: FocusOptions) => {
       const el = root.current?.querySelector<HTMLElement>(selector)
-      el?.focus()
+      el?.focus(options)
       return !!el
     }
     return {
-      focusItem: (id) => focus(`[data-board-item="${CSS.escape(id)}"] > [data-board-trigger]`),
-      focusColumn: (id) =>
-        focus(`[data-board-column="${CSS.escape(id)}"][data-slot="board-heading"]`),
+      focusItem: (id, options) =>
+        focus(`[data-board-item="${CSS.escape(id)}"] > [data-board-trigger]`, options),
+      focusColumn: (id, options) =>
+        focus(`[data-board-column="${CSS.escape(id)}"][data-slot="board-heading"]`, options),
     }
   }, [])
 
@@ -188,7 +192,7 @@ export function Board<Item extends BoardItem>({
                 {column.icon ? <span className={styles.icon}>{column.icon}</span> : null}
                 <span className={styles.title}>{column.title}</span>
                 <span className={styles.count}>
-                  <AnimatedCounter value={count} size="inherit" />
+                  <AnimatedCounter value={count} size="inherit" numberingSystem={numberingSystem} />
                 </span>
                 {columnHeaderEnd ? (
                   <span className={styles.end}>{columnHeaderEnd(column)}</span>
@@ -205,7 +209,11 @@ export function Board<Item extends BoardItem>({
                     <h3 className={styles.laneTitle}>
                       <span className={styles.title}>{row.title}</span>
                       <span className={styles.count}>
-                        <AnimatedCounter value={count} size="inherit" />
+                        <AnimatedCounter
+                          value={count}
+                          size="inherit"
+                          numberingSystem={numberingSystem}
+                        />
                       </span>
                     </h3>
                   )}

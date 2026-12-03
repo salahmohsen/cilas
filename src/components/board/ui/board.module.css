@@ -150,7 +150,7 @@
 }
 
 /* The card's own controls sit above the trigger, as its siblings: never inside a button. */
-.card :is(a[href], button, input, select, textarea, [role='button']):not(.trigger) {
+.card :is(a[href], button, input, label, select, textarea, [role='button']):not(.trigger) {
   position: relative;
   z-index: 2;
 }

@@ -65,6 +65,7 @@ function Host({
   dir,
   messages,
   withMenu,
+  withCheck,
   announceToLog = true,
   handle,
 }: {
@@ -76,6 +77,7 @@ function Host({
   dir?: 'ltr' | 'rtl'
   messages?: Partial<BoardMessages>
   withMenu?: boolean
+  withCheck?: boolean
   announceToLog?: boolean
   handle?: React.Ref<BoardHandle>
 }) {
@@ -108,6 +110,12 @@ function Host({
               <button type="button" onClick={() => note(`menu ${item.id}`)}>
                 Menu {item.label}
               </button>
+            ) : null}
+            {withCheck ? (
+              <>
+                <input type="checkbox" id={`check-${item.id}`} />
+                <label htmlFor={`check-${item.id}`}>Pick {item.label}</label>
+              </>
             ) : null}
           </span>
         )}
@@ -517,6 +525,13 @@ describe('Board', () => {
     expect(root()).not.toHaveAttribute('data-dragging')
     await mouse.up(centerOf(list('done')))
     expect(where('a').column).toBe('todo')
+  })
+
+  it('ticks a checkbox from its label without opening the card', async () => {
+    render(<Host withCheck />)
+    await userEvent.click(screen.getByText('Pick Alpha'))
+    expect(screen.getByRole('checkbox', { name: 'Pick Alpha' })).toBeChecked()
+    expect(lines()).not.toContain('activated a')
   })
 
   it('focuses cards and column headings through its handle', () => {

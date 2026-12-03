@@ -95,9 +95,11 @@ export function applyBoardMove<Item extends BoardItem>(
 ): Item[] {
   const moved = items.find((item) => item.id === move.item)
   if (!moved) return [...items]
-  const next = { ...moved, column: move.to.column, row: move.to.row }
+  // A move on a board without swimlanes names no row: a cell is then the whole column.
+  const next = { ...moved, column: move.to.column, row: move.to.row ?? moved.row }
   const rest = items.filter((item) => item.id !== move.item)
-  const sameCell = (item: Item) => item.column === move.to.column && item.row === move.to.row
+  const sameCell = (item: Item) =>
+    item.column === move.to.column && (move.to.row === undefined || item.row === move.to.row)
   const cell = rest.filter(sameCell)
   const before = cell[move.index]
   const at = before
