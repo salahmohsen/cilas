@@ -15,6 +15,7 @@ import { FoldShell } from './fold-shell'
 import { FoldProvider, useFold } from './fold-state'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
+import { RailBody } from './rail-body'
 import styles from './shell.module.css'
 import { Sidebar } from './sidebar'
 import { spaceRow } from './space-link.test-utils'
@@ -66,7 +67,15 @@ const renderShell = ({ locale, dir }: Language, folded = false) => {
               </a>
             }
           >
-            <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
+            <RailBody
+              next={
+                <a href="#next" className={styles.nextCard} data-sidebar-next>
+                  Next session
+                </a>
+              }
+            >
+              <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
+            </RailBody>
             <Account />
           </Rail>
           <main className={styles.main}>
@@ -262,6 +271,64 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     renderShell(language, true)
     expect(getComputedStyle(icon()).filter).toBe('blur(0px)')
+  })
+
+  const card = () => document.querySelector<HTMLElement>('[data-sidebar-next]')!
+  const sidebar = () => document.querySelector<HTMLElement>(`.${styles.sidebar}`)!
+  const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
+  const endRoom = () => parseFloat(getComputedStyle(viewport()).paddingBottom)
+  const drop = () => new DOMMatrix(getComputedStyle(card()).transform).m42
+  const cardOpacity = () => Number(getComputedStyle(card()).opacity)
+
+  it('slides the Next session card down and fades it as the rail folds, with no resize of the sidebar', async () => {
+    renderShell(language)
+    const height = sidebar().getBoundingClientRect().height
+    await waitFor(() => expect(endRoom()).toBeCloseTo(card().offsetHeight + 8, 0))
+    expect(getComputedStyle(card()).transform).toBe('none')
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'closing' && drop() > 0 && cardOpacity() < 1)
+    expect(sidebar().getBoundingClientRect().height).toBe(height)
+    expect(card().closest('[inert]')).not.toBeNull()
+    await settled(FOLDED)
+    expect(sidebar().getBoundingClientRect().height).toBe(height)
+    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    expect(endRoom()).toBe(8)
+    card().focus()
+    expect(card()).not.toHaveFocus()
+    const box = card().getBoundingClientRect()
+    const hit = document.elementFromPoint(centerOf(rail()).x, box.top + box.height / 2)
+    expect(viewport().contains(hit)).toBe(true)
+  })
+
+  it('brings the card back from where it is on a reversal', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'closing' && cardOpacity() < 0.8)
+    act(() => tab().click())
+    await reaches(() => moving() === 'opening' && cardOpacity() > 0 && drop() > 0)
+    expect(card().closest('[inert]')).toBeNull()
+    await settled(OPEN)
+    expect([getComputedStyle(card()).transform, getComputedStyle(card()).opacity]).toEqual([
+      'none',
+      '1',
+    ])
+  })
+
+  it('moves the card with the dragged edge', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
+    expect(cardOpacity()).toBeCloseTo(1 - 0.5 / 0.75, 1)
+    expect(drop()).toBeCloseTo((card().offsetHeight * 0.5) / 0.75, -1)
+    await mouse.up(end)
+  })
+
+  it('hides the card at once, with no slide, under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await userEvent.click(tab())
+    await frame()
+    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    expect(getComputedStyle(card()).transform).toBe('none')
   })
 
   const middleOf = (element: Element) => {

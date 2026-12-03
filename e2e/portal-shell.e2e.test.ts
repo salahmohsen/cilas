@@ -531,7 +531,7 @@ test.describe('portal shell', () => {
         await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
           await page.goto(localePath('/en/tower', locale))
           const footer = page.locator('[data-portal-rail] > footer')
-          const card = footer.locator('[data-sidebar-next]')
+          const card = page.locator('[data-portal-rail] [data-sidebar-next]')
           const messages = MESSAGES[locale]
           const account = footer.getByRole('button', {
             name: new RegExp(`^${messages.Portal.account.label}`),
