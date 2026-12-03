@@ -528,6 +528,16 @@ describe('the thread', () => {
   })
 })
 
+const TIER = /^(Publish as|Tier)$/
+const tierSelect = () => within(decision()).getByRole('combobox', { name: TIER })
+
+const chooseTier = async (name: string) => {
+  fireEvent.click(tierSelect())
+  await settle()
+  fireEvent.click(screen.getByRole('option', { name }))
+  await settle()
+}
+
 describe('decisions', () => {
   it('sends nothing before the undo window ends, then one POST to the review endpoint', async () => {
     const { writes, router, data, reload } = await renderInbox()
@@ -539,7 +549,7 @@ describe('decisions', () => {
     expect(decision()).toHaveTextContent(/Approved and published by you, \w+ \d+, \d{4}/)
     expect(within(decision()).getByRole('button', { name: 'Undo' })).toHaveFocus()
     expect(within(decision()).queryByRole('button', { name: 'Approve and publish' })).toBeNull()
-    expect(within(decision()).queryByRole('radio')).toBeNull()
+    expect(within(decision()).queryByRole('combobox', { name: TIER })).toBeNull()
     expect(row('Walking through History')).toHaveTextContent('Publishing as Community')
     expect(events().at(-1)).toHaveTextContent('Publishing as Community')
 
@@ -577,7 +587,7 @@ describe('decisions', () => {
     const { writes } = await renderInbox()
     await openRow('Walking through History')
     const before = events().length
-    fireEvent.click(screen.getByRole('radio', { name: 'Public' }))
+    await chooseTier('Public')
     await press('Approve and publish')
     expect(within(decision()).getByRole('status')).toHaveTextContent('Publishing as Public')
     await press('Undo', decision())
@@ -585,7 +595,7 @@ describe('decisions', () => {
     await settle(6000)
     expect(decisions(writes)).toEqual([])
     expect(events()).toHaveLength(before)
-    expect(screen.getByRole('radio', { name: 'Public' })).toBeChecked()
+    expect(tierSelect()).toHaveTextContent('Public')
   })
 
   it('Decline is a danger button that opens a dialog naming the document', async () => {
@@ -702,7 +712,7 @@ describe('decisions', () => {
   it('offers Remove and Keep for a removal request, and no tier', async () => {
     const { writes } = await renderInbox()
     await openRow("Dude Where's My Car")
-    expect(within(decision()).queryByRole('radio')).toBeNull()
+    expect(within(decision()).queryByRole('combobox', { name: TIER })).toBeNull()
     expect(
       within(decision())
         .getAllByRole('button')
@@ -789,7 +799,7 @@ describe('decisions', () => {
   it('offers no tier for a publication', async () => {
     const { writes } = await renderInbox()
     await openRow('Translation as Education')
-    expect(within(decision()).queryByRole('radio')).toBeNull()
+    expect(within(decision()).queryByRole('combobox', { name: TIER })).toBeNull()
     await press('Approve and publish')
     await settle(5100)
     expect(decisions(writes)[0]!.body).not.toHaveProperty('tier')
@@ -1036,10 +1046,10 @@ describe('focus and state after a change', () => {
     await openRow('Walking through History')
     await press('Approve and publish')
     await openRow('Materialities of Empire')
-    const radio = screen.getByRole('radio', { name: 'Public' })
-    radio.focus()
+    const tier = tierSelect()
+    tier.focus()
     await settle(6000)
-    expect(radio).toHaveFocus()
+    expect(tier).toHaveFocus()
   })
 
   it('Ctrl+Enter during composition is not a send, and Escape during composition stays in the box', async () => {
@@ -1098,7 +1108,7 @@ describe('the facts of an item', () => {
     const details = screen.getByRole('complementary', { name: 'Details' })
     expect(within(details).queryByText('Tier', { selector: 'dt' })).toBeNull()
     expect(within(details).queryByText(/live now|asked for/)).toBeNull()
-    expect(within(decision()).getByRole('radio', { name: 'Public' })).toBeChecked()
+    expect(tierSelect()).toHaveTextContent('Public')
   })
 
   it('writes the decided line in Arabic', async () => {

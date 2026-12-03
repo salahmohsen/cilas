@@ -5,7 +5,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, type BadgeTone } from '@/components/arc/badge/badge'
 import { Button, type ButtonVariant } from '@/components/arc/button/button'
 import { Kbd } from '@/components/arc/kbd/kbd'
-import { RadioGroup } from '@/components/arc/radio-group/radio-group'
 import { Select } from '@/components/arc/select/select'
 import { isOpenStatus, sendCount, type StatusOutcome } from '@/lib/thread-state'
 
@@ -320,16 +319,16 @@ export function ThreadDecision({
             </p>
           )}
           {asksTier && tiers.length > 0 && defaultTier && (
-            <RadioGroup
+            <Select
               label={t(cycles ? 'decision.courseTier' : 'decision.publishAs')}
               description={
                 thread.requestedTier
                   ? t('decision.asks', { tier: t(`tier.${thread.requestedTier}`) })
                   : undefined
               }
-              options={tiers.map((value) => ({ value, label: t(`tier.${value}`) }))}
               value={choice.tier ?? defaultTier}
               onValueChange={(value) => onChoose({ tier: value as PublishTier })}
+              options={tiers.map((value) => ({ value, label: t(`tier.${value}`) }))}
             />
           )}
           {asksTier && cycles && (

@@ -270,10 +270,10 @@ test.describe('portal Inbox: review', () => {
             await open(page, doc)
             await openDecision(page, doc)
             await expect(
-              decisionOf(page, doc)
-                .getByRole('group', { name: t('oneInbox.decision.publishAs') })
-                .getByRole('radio', { name: t('oneInbox.tier.community') }),
-            ).toBeChecked()
+              decisionOf(page, doc).getByRole('combobox', {
+                name: t('oneInbox.decision.publishAs'),
+              }),
+            ).toContainText(t('oneInbox.tier.community'))
           })
         })
 
@@ -347,8 +347,12 @@ test.describe('portal Inbox: review', () => {
             const decision = decisionOf(page, doc)
             await decision.getByRole('combobox', { name: t('oneInbox.decision.cycle') }).click()
             await page.getByRole('option', { name: world.cycle.title, exact: true }).click()
-            // WARNING: Arc's mark covers the hidden radio, so press the words of the row, not the input.
-            await decision.getByText(t('oneInbox.tier.community'), { exact: true }).click()
+            await decision
+              .getByRole('combobox', { name: t('oneInbox.decision.courseTier') })
+              .click()
+            await page
+              .getByRole('option', { name: t('oneInbox.tier.community'), exact: true })
+              .click()
             await move(page, 'approve').click()
             await undoOf(page).click()
             await openDecision(page, doc)
@@ -356,8 +360,8 @@ test.describe('portal Inbox: review', () => {
               decision.getByRole('combobox', { name: t('oneInbox.decision.cycle') }),
             ).toContainText(world.cycle.title)
             await expect(
-              decision.getByRole('radio', { name: t('oneInbox.tier.community') }),
-            ).toBeChecked()
+              decision.getByRole('combobox', { name: t('oneInbox.decision.courseTier') }),
+            ).toContainText(t('oneInbox.tier.community'))
             const sent = committed(page, doc)
             await move(page, 'approve').click()
             expect((await sent).ok()).toBe(true)

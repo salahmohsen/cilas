@@ -66,7 +66,7 @@ const AssignReviewerModal = preloadable(() =>
 const PreviewDialog = preloadable(() => import('./preview-dialog').then((m) => m.PreviewDialog))
 
 /** Where a letter is text, or picks an option: no key of the Inbox acts there. */
-const TYPING = 'textarea, input:not([type="radio"]), select, [contenteditable], [role="combobox"]'
+const TYPING = 'textarea, input, select, [contenteditable], [role="combobox"]'
 
 /** The selector of the decision region of one item. */
 const decisionSelector = (key: string) => `[data-inbox-decision="${CSS.escape(key)}"]`
