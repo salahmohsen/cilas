@@ -92,7 +92,7 @@
  * past a group's `--reveal-from`: on the 400ms spring each group starts about
  * 10ms after the one before, and the last is in at about 300ms.
  */
-.shell[data-fold-moving] .wordmark {
+.shell[data-fold-moving] :is(.wordmark, .foldIcon) {
   --reveal-from: 0.3;
 }
 
@@ -115,6 +115,7 @@
 .shell[data-fold-moving]
   :is(
     .wordmark,
+    .foldIcon,
     .nav .label,
     .heading,
     .account button[aria-haspopup='menu'] > :not(:first-child),
@@ -130,6 +131,7 @@
 .shell[data-fold-moving='closing']
   :is(
     .wordmark,
+    .foldIcon,
     .nav .label,
     .heading,
     .account button[aria-haspopup='menu'] > :not(:first-child),
@@ -201,7 +203,6 @@
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  transition: opacity var(--portal-duration) var(--ease-standard);
 }
 
 .wordmark {
@@ -435,7 +436,10 @@
   min-inline-size: 0;
 }
 
-/* Open, the panel icon at the end of the header. Folded, the same button covers the mark and shows the icon on hover or focus. */
+/*
+ * Open, the panel icon at the end of the header. It rides the rail's end while the rail moves, and covers the
+ * mark only once the rail rests folded, where its icon is out of sight until hover or keyboard focus.
+ */
 .fold {
   --focus-outline-offset: -2px;
   position: absolute;
@@ -455,7 +459,12 @@
   touch-action: none;
 }
 
-.shell[data-fold-to='folded'] .fold {
+/* WARNING: the start clamp keeps the moving button off the mark, which ends 40px from the rail's start. */
+.shell[data-fold-moving] .fold {
+  inset-inline: max(var(--rail-pad) + 32px, 100% - 42px) auto;
+}
+
+.shell:has(.sidebar[data-folded]) .fold {
   inset-block-start: 10px;
   inset-inline: var(--rail-pad) auto;
   inline-size: 40px;
@@ -463,23 +472,19 @@
   border-radius: 10px;
 }
 
-.foldIcon {
-  transition: opacity var(--portal-duration) var(--ease-standard);
+.shell:has(.sidebar[data-folded]) :is(.foldIcon, .workspaceMark) {
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.shell[data-fold-to='folded'] .foldIcon {
+.shell:has(.sidebar[data-folded]) .foldIcon {
   opacity: 0;
+  filter: blur(var(--fold-swap-blur, 2px));
 }
 
 :global([dir='rtl']) .foldIcon {
   scale: -1 1;
-}
-
-@media (hover: hover) {
-  .fold:hover {
-    background: var(--portal-row-hover);
-    color: var(--foreground);
-  }
 }
 
 .fold:focus-visible {
@@ -487,12 +492,37 @@
   color: var(--foreground);
 }
 
-.shell[data-fold-to='folded'] .fold:is(:hover, :focus-visible) .foldIcon {
+.shell:has(.sidebar[data-folded]) .fold:focus-visible .foldIcon {
   opacity: 1;
+  filter: none;
 }
 
-.shell[data-fold-to='folded'] .head:has(.fold:is(:hover, :focus-visible)) .workspaceMark {
+.shell:has(.sidebar[data-folded]) .head:has(.fold:focus-visible) .workspaceMark {
   opacity: 0;
+  filter: blur(var(--fold-swap-blur, 2px));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fold:hover {
+    background: var(--portal-row-hover);
+    color: var(--foreground);
+  }
+
+  .shell:has(.sidebar[data-folded]) .fold:hover .foldIcon {
+    opacity: 1;
+    filter: none;
+  }
+
+  .shell:has(.sidebar[data-folded]) .head:has(.fold:hover) .workspaceMark {
+    opacity: 0;
+    filter: blur(var(--fold-swap-blur, 2px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell {
+    --fold-swap-blur: 0px;
+  }
 }
 
 /* The rail edge drags too: a strip across the gap, for pointers only. */
@@ -881,7 +911,7 @@
 @media (pointer: coarse) {
   /* The fold button is 44px, with its centre where the 32px one has it, over the room the area menu leaves it. */
   .fold,
-  .shell[data-fold-to='folded'] .fold {
+  .shell:has(.sidebar[data-folded]) .fold {
     inline-size: 44px;
     block-size: 44px;
     inset-block-start: 10px;
@@ -891,7 +921,11 @@
     inset-inline-end: 4px;
   }
 
-  .shell[data-fold-to='folded'] .fold {
+  .shell[data-fold-moving] .fold {
+    inset-inline: max(var(--rail-pad) + 32px, 100% - 48px) auto;
+  }
+
+  .shell:has(.sidebar[data-folded]) .fold {
     inset-inline: 6px auto;
   }
 

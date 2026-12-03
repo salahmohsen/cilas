@@ -225,6 +225,45 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(toward < 0 ? box.left - side.left : side.right - box.right).toBeCloseTo(8, 0)
   })
 
+  it('keeps the toggle’s icon out of sight wherever the toggle meets the mark on a close', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    let samples = 0
+    await reaches(() => {
+      if (moving() !== 'closing') return true
+      samples++
+      const button = tab().getBoundingClientRect()
+      const logo = mark().getBoundingClientRect()
+      const clear = button.left >= logo.right - 0.5 || button.right <= logo.left + 0.5
+      expect(clear).toBe(true)
+      if (railWidth() < FOLDED + 0.6 * (OPEN - FOLDED))
+        expect(getComputedStyle(icon()).opacity).toBe('0')
+      return false
+    })
+    expect(samples).toBeGreaterThan(3)
+    await settled(FOLDED)
+    expect(getComputedStyle(icon()).opacity).toBe('0')
+    expect(tab().getBoundingClientRect().width).toBe(40)
+  })
+
+  it('brings the icon in with the wordmark on an open, clear of the mark', async () => {
+    renderShell(language, true)
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'opening' && railWidth() > 120)
+    const button = tab().getBoundingClientRect()
+    const logo = mark().getBoundingClientRect()
+    expect(button.left >= logo.right - 0.5 || button.right <= logo.left + 0.5).toBe(true)
+    expect(getComputedStyle(icon()).opacity).toBe(getComputedStyle(wordmark()).opacity)
+    await settled(OPEN)
+    expect(getComputedStyle(icon()).opacity).toBe('1')
+  })
+
+  it('crossfades the mark and the icon without a blur under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language, true)
+    expect(getComputedStyle(icon()).filter).toBe('blur(0px)')
+  })
+
   const middleOf = (element: Element) => {
     const box = element.getBoundingClientRect()
     return box.left + box.width / 2
