@@ -6,7 +6,8 @@ import type {
   PayloadRequest,
 } from 'payload'
 
-import { documentHref, documentLinks, type DocumentTarget } from '@/lib/document-href'
+import { documentLinks, type DocumentTarget } from '@/lib/document-href'
+import { inboxPath } from '@/lib/reviewed-collections'
 import { requireRowLock, rowIdOf } from '@/lib/row-lock'
 import { relId } from '@/lib/relation'
 import { REVIEWED, REVIEW_EVENT_FIELD } from '@/lib/reviewed-collections'
@@ -515,12 +516,7 @@ const notifyReview =
         {
           kind: 'withdrawn',
           description: withdrawnNote(title, removal),
-          link: documentHref({
-            collection,
-            id: doc.id,
-            viewer: 'admin',
-            waiting: false,
-          }),
+          link: inboxPath(collection, doc.id),
           item: documentLinks(collection, doc.id),
           actor: await actorOf(req.payload, personOf(req.user)),
         },
@@ -563,7 +559,7 @@ const notifyReview =
       {
         kind: (removed ? 'removed' : state) as NotificationKind,
         description: line,
-        link: documentHref(target),
+        link: inboxPath(collection, doc.id),
         item: documentLinks(collection, doc.id),
         actor: await actorOf(req.payload, actingPerson),
       },

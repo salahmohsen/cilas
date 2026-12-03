@@ -140,7 +140,7 @@ test.describe('portal spaces', () => {
             })
           })
 
-          test(`a bell row on Home opens the full post page ${at}`, async ({ browser }) => {
+          test(`an update in the Inbox opens the full post page ${at}`, async ({ browser }) => {
             const account = world.accounts[role]
             const text = MESSAGES[locale].Notifications
             await payload.delete({
@@ -150,13 +150,16 @@ test.describe('portal spaces', () => {
             })
             await notifyOf(payload, account, localePath(world.course.postPath, locale))
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/tower', locale))
-              await page.getByRole('button', { name: new RegExp(`^${text.label}(,|،|$)`) }).click()
-              const panel = page.getByRole('dialog', { name: text.label, exact: true })
-              await panel
-                .getByRole('button', { name: new RegExp(`^${text.kinds.comment}`) })
+              const portal = MESSAGES[locale].Portal
+              await page.goto(localePath('/en/tower/inbox', locale))
+              await page
+                .getByRole('option')
+                .filter({ hasText: new RegExp(text.kinds.comment) })
                 .click()
-              await panel.getByRole('link', { name: text.open }).click()
+              await page
+                .getByRole('region', { name: portal.oneInbox.itemLabel })
+                .getByRole('link', { name: portal.oneInbox.update.open })
+                .click()
               await expect(page).toHaveURL(localePath(world.course.postPath, locale))
               await expect(page.getByRole('dialog')).toHaveCount(0)
               await expect(page.locator('article').first()).toBeVisible()

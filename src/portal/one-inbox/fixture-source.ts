@@ -634,11 +634,13 @@ const fixtureInbox = ({
     body: string,
     href: string,
     unread: boolean,
+    actor?: UpdateRow['actor'],
   ): UpdateRow => ({
     nature: 'update',
     key: `update:${id}`,
     kind,
     text: body,
+    ...(actor ? { actor } : {}),
     at: ago(hours),
     unread,
     href,
@@ -657,6 +659,7 @@ const fixtureInbox = ({
             ),
             `${PORTAL_PATH}/community`,
             true,
+            { name: raju.name },
           ),
           update(
             2,

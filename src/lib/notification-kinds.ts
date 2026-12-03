@@ -69,3 +69,15 @@ export const NOTIFICATION_KIND_NAMES = Object.keys(NOTIFICATION_KINDS) as Notifi
 
 export const isNotificationKind = (kind: unknown): kind is NotificationKind =>
   typeof kind === 'string' && Object.hasOwn(NOTIFICATION_KINDS, kind)
+
+/** The kinds about the review of a document: each one opens its Inbox thread. */
+export const REVIEW_KINDS: ReadonlySet<string> = new Set<NotificationKind>([
+  'submitted',
+  'approved',
+  'changes_requested',
+  'rejected',
+  'removed',
+  'withdrawn',
+  'review_assigned',
+  'initially_approved',
+])

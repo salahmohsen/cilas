@@ -48,6 +48,8 @@ export type InboxState = {
   sendFailed: Record<string, boolean>
   /** The update the reader marked as unread again, for its status line. */
   keptUnread: string | null
+  /** The updates the reader dismissed, out of the list before the next load. */
+  dismissed: Record<string, true>
 }
 
 export type InboxAction =
@@ -57,6 +59,9 @@ export type InboxAction =
   | { type: 'clearFilter' }
   | { type: 'read'; key: string; eventId: string }
   | { type: 'markUnread'; key: string }
+  /** `restore`: the dismissal did not save, so the update is back. */
+  | { type: 'dismiss'; key: string }
+  | { type: 'restore'; key: string }
   | { type: 'draft'; key: string; text: string }
   | { type: 'noteMode'; key: string; on: boolean }
   | { type: 'sending'; key: string; message: SendingMessage }
@@ -148,6 +153,10 @@ export const inboxReducer = (state: InboxState, action: InboxAction): InboxState
         keptUnread: action.key,
         rowUnread: { ...state.rowUnread, [action.key]: true },
       }
+    case 'dismiss':
+      return { ...state, dismissed: { ...state.dismissed, [action.key]: true } }
+    case 'restore':
+      return { ...state, dismissed: without(state.dismissed, action.key) }
     case 'draft':
       return {
         ...state,
@@ -225,6 +234,7 @@ export const initialState: InboxState = {
   added: {},
   sendFailed: {},
   keptUnread: null,
+  dismissed: {},
 }
 
 /** The server's thread with the events and the read mark it does not hold yet. */
@@ -242,13 +252,15 @@ export const viewOf = (data: InboxData, state: InboxState): InboxData => {
   const threads = Object.fromEntries(
     Object.entries(data.threads).map(([key, thread]) => [key, threadView(thread, state)]),
   )
-  const rows = data.rows.map((row) => {
-    if (row.nature === 'thread') {
-      const thread = threads[row.key]
-      return thread ? threadRow(thread, data.viewer) : row
-    }
-    return { ...row, unread: state.rowUnread[row.key] ?? row.unread }
-  })
+  const rows = data.rows
+    .filter((row) => !state.dismissed[row.key])
+    .map((row) => {
+      if (row.nature === 'thread') {
+        const thread = threads[row.key]
+        return thread ? threadRow(thread, data.viewer) : row
+      }
+      return { ...row, unread: state.rowUnread[row.key] ?? row.unread }
+    })
   // An event added here is newer than the load, and every age counts from the newest.
   const now = Object.values(state.added)
     .flat()

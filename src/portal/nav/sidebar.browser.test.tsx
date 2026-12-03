@@ -37,7 +37,13 @@ const INBOX: PortalNavItem = {
   external: false,
 }
 
-const countsOf = (inbox: number | null) => ({ total: inbox, by: {}, inbox }) satisfies PortalCounts
+const countsOf = (inbox: number | null) =>
+  ({
+    total: inbox,
+    by: {},
+    inbox,
+    inboxUpdatesUnread: false,
+  }) satisfies PortalCounts
 
 const LONG_ARABIC = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.repeat(3).slice(0, 60)
 const LONG_ENGLISH = 'Reading photographs as documents of everyday life in Cairo'

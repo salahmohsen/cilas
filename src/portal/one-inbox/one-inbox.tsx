@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
+import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
 import type { TriageListHandle } from '@/components/sdk/triage-list'
 import { useRouter } from '@/i18n/navigation'
 import { preloadable } from '@/lib/preloadable'
@@ -12,6 +13,7 @@ import { itemKeyOf, itemParamOf } from '@/lib/reviewed-collections'
 import { showThread } from '@/lib/realtime/shown-threads'
 import type { OwnerMoveResult } from '@/lib/owner-moves'
 import type { OwnerMoveInput } from '@/portal/document/owner-actions'
+import { announce } from '@/portal/feedback/announce'
 
 import { InboxList } from './inbox-list'
 import { useRowTitle, useSearchText } from './inbox-row'
@@ -111,11 +113,12 @@ export function OneInbox({
   const router = useRouter()
   /** The thread the address names: a link, a bell row or an email led here. */
   const named = itemKeyOf(useSearchParams()?.get('item'))
-  const { state, view, dispatch, select, markUnread, send, markRead } = useInbox(
+  const { state, view, dispatch, select, markUnread, dismiss, send, markRead } = useInbox(
     data,
     fetcher,
     named,
   )
+  const { toast } = useToastStack()
   const pending = usePendingDecisions(view.threads)
   const { viewer } = view
   const { selected } = state
@@ -172,7 +175,7 @@ export function OneInbox({
   // All done is for a reader who comes to nothing to do. What they open here stays on screen:
   // `rowUnread` holds what they read or marked in this visit.
   const allDone =
-    Object.keys(state.rowUnread).length === 0 &&
+    (Object.keys(state.rowUnread).length === 0 || view.rows.length === 0) &&
     filter.view === 'all' &&
     filter.type === null &&
     filter.query.trim() === '' &&
@@ -360,6 +363,29 @@ export function OneInbox({
     run()
   }
 
+  /** Focus goes to the next row, else the one before, else the emptied list. */
+  const dismissUpdate = (key: string) => {
+    const next = neighbour(1) ?? neighbour(-1)
+    if (next) pick(next.key, mode !== 'single')
+    else writeAddress(null)
+    dispatch({ type: 'pane', pane: 'list' })
+    dismiss(key).then(
+      () => announce(t('update.dismissed')),
+      () => toast({ type: 'error', title: t('update.dismissFailed') }),
+    )
+    focus.afterRender(next ? () => list.current?.focus(next.key) : focusMarked('list'))
+  }
+
+  // Another tab dismissed the open update: the first row takes its place.
+  const gone = selected !== null && !view.rows.some((candidate) => candidate.key === selected)
+  useEffect(() => {
+    if (!gone) return
+    if (order[0]) pick(order[0].key, false)
+    if (mode === 'single') dispatch({ type: 'pane', pane: 'list' })
+    // Only a row that leaves moves the selection: `order` and `pick` are new on each render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone])
+
   const undoDecision = (key: string, from: 'details' | 'thread') => {
     pending.undo(key)
     focus.afterRender(focusMarked(from === 'details' ? 'decide' : 'title'))
@@ -519,6 +545,7 @@ export function OneInbox({
               // The button leaves the page, so focus goes to the title.
               focus.afterRender(focusMarked('title'))
             }}
+            onDismiss={() => dismissUpdate(row.key)}
           />
         </>
       )
@@ -622,7 +649,12 @@ export function OneInbox({
         onKeyDownCapture={onKeys}
         onFocus={KeysDialog.preload}
       >
-        <section className={styles.listColumn} aria-label={t('listLabel')}>
+        <section
+          className={styles.listColumn}
+          aria-label={t('listLabel')}
+          tabIndex={-1}
+          data-inbox-focus="list"
+        >
           <ListHeader
             filter={filter}
             counts={counts}

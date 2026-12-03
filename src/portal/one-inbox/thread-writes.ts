@@ -1,6 +1,6 @@
 /**
  * The writes of the Inbox over HTTP: a message and a read mark of a thread, the read mark of
- * an update, reviewer assignments and initial approvals, and the reviewer search. Components
+ * an update and its dismissal, reviewer assignments and initial approvals, and the reviewer search. Components
  * take props and never fetch; the Inbox calls these. A decision is not here: it goes
  * through the pending provider (`pending-decisions.ts`).
  */
@@ -46,6 +46,17 @@ export const patchUpdate = async (fetcher: typeof fetch, key: string, read: bool
     body: JSON.stringify({ read_at: read ? new Date().toISOString() : null }),
   })
   if (!response.ok) throw new Error(`the update answered ${response.status}`)
+}
+
+/** Dismisses the notification behind an update row. One already gone counts as dismissed. */
+export const deleteUpdate = async (fetcher: typeof fetch, key: string) => {
+  const response = await fetcher(`/api/notifications/${key.slice('update:'.length)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`the dismissal answered ${response.status}`)
+  }
 }
 
 export const postRead = (fetcher: typeof fetch, target: Target, eventId: string) =>

@@ -8,6 +8,7 @@ import { addDays, cairoDay, cairoInstant, weekdayOf } from '../src/lib/cairo-day
 import { weekStart } from '../src/lib/calendar'
 import { localDigits } from '../src/lib/digits'
 import { relId } from '../src/lib/relation'
+import type { PortalCounts } from '../src/portal/one-inbox/inbox-badge'
 import { login } from '../testing/login.test-utils'
 import { portalNeedsWorld, type PortalNeedsWorld } from '../testing/needs.fixture'
 import { createTracker, uniq } from '../testing/payload.fixture'
@@ -54,7 +55,7 @@ const inContext = (
 
 const inboxPath = (locale: Locale) => `/${locale}/tower/inbox`
 const portalOf = (locale: Locale) => MESSAGES[locale].Portal
-const translator = (locale: Locale, namespace: 'Portal' | 'Notifications') =>
+const translator = (locale: Locale, namespace: 'Portal') =>
   createTranslator({
     locale,
     messages: MESSAGES[locale],
@@ -84,9 +85,12 @@ const totalOf = async (page: Page) => {
 
 const expectInboxCount = async (page: Page, locale: Locale) => {
   const response = await page.request.get('/api/portal/counts')
-  const { inbox } = (await response.json()) as { inbox: number }
-  if (inbox === 0) {
-    await expect(inboxLink(page, locale)).toHaveAccessibleName(portalOf(locale).nav.inbox)
+  const { inbox, inboxUpdatesUnread } = (await response.json()) as PortalCounts
+  if (!inbox) {
+    const { inbox: label, updatesUnread } = portalOf(locale).nav
+    await expect(inboxLink(page, locale)).toHaveAccessibleName(
+      `${label}${inboxUpdatesUnread ? updatesUnread : ''}`,
+    )
     return
   }
   const t = translator(locale, 'Portal')
@@ -567,23 +571,24 @@ test.describe('portal Home and Inbox', () => {
           overrideAccess: true,
         })
         await inContext(browser, { viewport: DESKTOP, reader: 'fellow' }, async (page) => {
-          const tn = translator(locale, 'Notifications')
-          const unread = tn('triggerUnread', { count: 1, shown: localDigits(1, locale) })
-          const bell = page.getByRole('button', {
-            name: new RegExp(`^${MESSAGES[locale].Notifications.label}`),
-          })
+          const unread = async () =>
+            (
+              await payload.count({
+                collection: 'notifications',
+                where: {
+                  and: [
+                    { recipient: { equals: fixture.world.accounts.fellow.id } },
+                    { read_at: { exists: false } },
+                  ],
+                },
+                overrideAccess: true,
+              })
+            ).totalDocs
           await page.goto(homePath(locale))
-          await expect(bell).toHaveAccessibleName(
-            `${MESSAGES[locale].Notifications.label}${unread}`,
-          )
+          expect(await unread()).toBe(1)
           await latestSection(page).locator(`a[href="${fixture.link}"]`).click()
           await page.waitForURL(`**${fixture.link}`)
-          const landed = page.getByRole('button', {
-            name: new RegExp(`^${MESSAGES.en.Notifications.label}`),
-          })
-          await expect(landed).toHaveAccessibleName(MESSAGES.en.Notifications.label, {
-            timeout: 5_000,
-          })
+          await expect.poll(unread, { timeout: 5_000 }).toBe(0)
         })
       })
 

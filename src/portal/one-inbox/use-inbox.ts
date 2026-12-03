@@ -4,7 +4,7 @@ import { workChanged } from '@/portal/needs/own-work'
 
 import { flatRows, groupRows, NO_FILTER } from './thread-model'
 import { inboxReducer, initialState, selectAction, viewOf } from './inbox-state'
-import { patchUpdate, postMessage, postRead } from './thread-writes'
+import { deleteUpdate, patchUpdate, postMessage, postRead } from './thread-writes'
 import type { InboxData, ItemThread } from './types'
 
 /**
@@ -46,6 +46,14 @@ export function useInbox(data: InboxData, fetcher: typeof fetch, item: string | 
     markUnread: (key: string) => {
       dispatch({ type: 'markUnread', key })
       patchUpdate(fetcher, key, false).catch(() => {})
+    },
+    /** Takes an update out of the list at once. It comes back, and this rejects, if it does not save. */
+    dismiss: (key: string) => {
+      dispatch({ type: 'dismiss', key })
+      return deleteUpdate(fetcher, key).catch((error: unknown) => {
+        dispatch({ type: 'restore', key })
+        throw error
+      })
     },
     /** Sends the message box. It shows at once, and goes back to the box if it does not save. */
     send: (thread: ItemThread) => {

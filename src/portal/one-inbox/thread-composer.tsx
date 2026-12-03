@@ -12,7 +12,7 @@ import styles from './thread.module.css'
 /**
  * The message box and Send, in one card. It sends words only; every decision is
  * in Details. Send waits for words. The placeholder says who reads them. A
- * viewer who may write internal notes (`notes`) gets a Reply | Note switch: in
+ * viewer who may write internal notes (`notes`) gets a Reply | Internal note switch: in
  * Note mode the card turns amber, and only admins and reviewers read the words.
  */
 export function ThreadComposer({
@@ -72,10 +72,6 @@ export function ThreadComposer({
                 { value: 'note', content: t('note') },
               ]}
             />
-            <span className={styles.audience}>
-              {note && <Lock size={12} aria-hidden="true" />}
-              {note ? t('noteAudience') : t('replyAudience', { name: to })}
-            </span>
           </div>
         )}
         <textarea

@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ToastStack } from '@/components/arc/toast-stack/toast-stack'
 import buttonStyles from '@/components/arc/button/button.module.css'
 
+import { LiveRegion } from '@/portal/feedback/announce'
 import { tabId } from '@/lib/realtime/stream-client'
 import type { LiveThreadEvent } from '@/lib/realtime/events'
 
@@ -1391,15 +1394,80 @@ describe('the updates of the list', () => {
     expect(patches(writes).at(-1)!.body).toEqual({ read_at: null })
   })
 
-  it('reads the page again for a new notification of another tab', async () => {
+  it('reads the page again once for what another tab makes, reads or dismisses', async () => {
     const { router } = await renderInbox()
     await settle()
     const before = router.refreshes
-    await stream.note({ op: 'created', id: 77 })
-    await settle()
-    expect(router.refreshes).toBe(before + 1)
+    for (const op of ['created', 'updated', 'deleted'] as const) {
+      await stream.note({ op, id: 77 })
+      await settle(200)
+    }
+    expect(router.refreshes).toBe(before + 3)
     await stream.note({ op: 'updated', id: 77 })
-    await settle()
-    expect(router.refreshes).toBe(before + 1)
+    await stream.note({ op: 'updated', id: 78 })
+    await settle(200)
+    expect(router.refreshes).toBe(before + 4)
+    await stream.note({ op: 'deleted', id: 77, origin: tabId() })
+    await settle(200)
+    expect(router.refreshes).toBe(before + 4)
+  })
+
+  const options = () => within(list()).getAllByRole('option')
+  const live = () => document.querySelector('[data-portal-live]')!
+  const withLiveRegion = (inbox: ReactNode) => (
+    <main>
+      <LiveRegion />
+      {inbox}
+    </main>
+  )
+
+  it('names who made an update', async () => {
+    await renderInbox()
+    await openRow(UPDATE)
+    const item = screen.getByRole('region', { name: 'Open item' })
+    expect(within(item).getByText('Raju Hittalamani')).toBeInTheDocument()
+  })
+
+  it('dismisses an update: it leaves, the next row takes focus, and the region says so', async () => {
+    const { writes } = await renderInbox({
+      frame: withLiveRegion,
+      shape: (data) => ({
+        ...data,
+        rows: data.rows.filter((candidate) => candidate.nature === 'update'),
+        threads: {},
+      }),
+    })
+    await openRow(UPDATE)
+    const before = options().length
+    await press('Dismiss')
+    await settle(100)
+    expect(writes.at(-1)!.url).toMatch(/^\/api\/notifications\/\d+$/)
+    expect(options()).toHaveLength(before - 1)
+    expect(screen.queryByRole('option', { name: new RegExp(UPDATE) })).toBeNull()
+    expect(options()[0]).toHaveFocus()
+    expect(live()).toHaveTextContent('Update dismissed.')
+    await press('Dismiss')
+    await settle(100)
+    expect(screen.getByRole('region', { name: 'Inbox items' })).toHaveFocus()
+    expect(screen.getByText('All done')).toBeInTheDocument()
+  })
+
+  it('brings the update back and says so when the dismissal does not save', async () => {
+    await renderInbox({
+      reply: async () => new Response(null, { status: 500 }),
+      frame: (inbox) => (
+        <main>
+          {inbox}
+          <ToastStack label="Notifications" />
+        </main>
+      ),
+    })
+    await openRow(UPDATE)
+    const before = options().length
+    await press('Dismiss')
+    await settle(100)
+    expect(options()).toHaveLength(before)
+    expect(row(UPDATE)).toBeInTheDocument()
+    expect(screen.getByText('The update was not dismissed. Try again.')).toBeInTheDocument()
   })
 })

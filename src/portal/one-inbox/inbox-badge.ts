@@ -11,11 +11,15 @@ import { isOpenStatus, sendCount, type ThreadStatus } from '@/lib/thread-state'
 import type { User } from '@/payload-types'
 import { needsCounts, type NeedsCounts } from '@/portal/needs/needs'
 
-import { docOf, type EventRow } from './payload-source'
+import { docOf, updateNotes, type EventRow } from './payload-source'
 import { unreadEvents } from './thread-model'
 
 /** The numbers of the portal nav. `inbox` is `null` when it could not be read. */
-export type PortalCounts = NeedsCounts & { inbox: number | null }
+export type PortalCounts = NeedsCounts & {
+  inbox: number | null
+  /** An update of the Inbox is unread. Updates never add to `inbox`. */
+  inboxUpdatesUnread: boolean
+}
 
 /**
  * The number on the Inbox: what `badgeCount` gives for the rows of the page, read without the
@@ -23,8 +27,21 @@ export type PortalCounts = NeedsCounts & { inbox: number | null }
  * and waits on them: for an admin, a decision; for an assigned reviewer, an initial approval
  * of the owner's newest send. The applicants row counts once. Updates never count. The status
  * is the document's own `thread_status`, which the thread writes keep.
+ *
+ * `updatesUnread`: one of the page's Updates rows is unread. A failed read of it is `false`
+ * and leaves the number.
  */
-export const inboxBadge = async (payload: Payload, user: User): Promise<number> => {
+export const inboxBadge = async (
+  payload: Payload,
+  user: User,
+): Promise<{ count: number; updatesUnread: boolean }> => {
+  const updatesUnreadBeside = (threads: Parameters<typeof updateNotes>[2]) =>
+    updateNotes(payload, user, threads)
+      .then((notes) => notes.some((note) => !note.read_at))
+      .catch((err: unknown) => {
+        payload.logger.error({ err }, 'portal counts: the unread updates read failed')
+        return false
+      })
   const req = await createLocalReq({ user }, payload)
   const admin = isAdminUser(user)
   const applicants = admin && (await waitingApplicantChoices(payload, user)).length > 0 ? 1 : 0
@@ -32,7 +49,9 @@ export const inboxBadge = async (payload: Payload, user: User): Promise<number> 
     ? null
     : await threadParticipation(payload, req, { account: user.id, person: personOf(user) })
   // The thread read rule refuses an account that takes part in no thread.
-  if (participation && !takesPart(participation)) return applicants
+  if (participation && !takesPart(participation)) {
+    return { count: applicants, updatesUnread: await updatesUnreadBeside([]) }
+  }
   const read = { depth: 0, pagination: false, user, overrideAccess: false, req } as const
   const links = { article: true, course: true, publication: true } as const
   const [events, reads, reviewing] = await Promise.all([
@@ -111,16 +130,27 @@ export const inboxBadge = async (payload: Payload, user: User): Promise<number> 
     ([key, list]) =>
       waits(key, list) || unreadEvents(list, lastRead.get(key) ?? null, viewer).length > 0,
   )
-  return counted.length + applicants
+  const listed = [...threads.keys()].map((key) => {
+    const [collection, id] = key.split(':') as [(typeof REVIEWED)[number]['collection'], string]
+    return { collection, id: Number(id) }
+  })
+  return {
+    count: counted.length + applicants,
+    updatesUnread: await updatesUnreadBeside(listed),
+  }
 }
 
 export const portalCounts = async (payload: Payload, user: User): Promise<PortalCounts> => {
-  const [needs, inbox] = await Promise.all([
+  const [needs, badge] = await Promise.all([
     needsCounts(payload, user),
     inboxBadge(payload, user).catch((err: unknown) => {
       payload.logger.error({ err }, 'portal counts: the Inbox count failed')
       return null
     }),
   ])
-  return { ...needs, inbox }
+  return {
+    ...needs,
+    inbox: badge?.count ?? null,
+    inboxUpdatesUnread: badge?.updatesUnread ?? false,
+  }
 }

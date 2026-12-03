@@ -381,7 +381,7 @@ test.describe('portal Inbox: review', () => {
                 where: {
                   and: [
                     { recipient: { equals: world.accounts.student.id } },
-                    { link: { contains: `/articles/${doc.id}` } },
+                    { link: { equals: `/tower/inbox?item=articles:${doc.id}` } },
                   ],
                 },
                 depth: 0,

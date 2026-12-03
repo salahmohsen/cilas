@@ -254,7 +254,7 @@ describe('internal notes: reads', () => {
       false,
     )
     expect(after.thread?.decision.canWriteInternalNote).toBe(false)
-    expect(await inboxBadge(payload, owner.user)).toBe(badgeBefore)
+    expect(await inboxBadge(payload, owner.user)).toEqual(badgeBefore)
 
     const seen = await rowAs(id, reviewer)
     expect(seen.row?.last).toMatchObject({

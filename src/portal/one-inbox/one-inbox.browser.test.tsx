@@ -411,8 +411,8 @@ describe('the thread', () => {
     expect(send).toBeDisabled()
     expect(getComputedStyle(card).borderTopWidth).toBe('1px')
     const column_ = box(column('Open item'))
-    expect(box(card).left - column_.left).toBeCloseTo(16, 0)
-    expect(column_.right - box(card).right).toBeCloseTo(16, 0)
+    expect(box(card).left - column_.left).toBeCloseTo(12, 0)
+    expect(column_.right - box(card).right).toBeCloseTo(12, 0)
     const empty = box(field).height
     await userEvent.type(field, 'one')
     expect(send).toBeEnabled()
@@ -813,15 +813,15 @@ describe('on a phone', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
   })
 
-  it('lets the composer card fill the pane at 1440, inset by 16 px at each side', async () => {
+  it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
     const pane = box(column('Open item'))
     const card = box(composer().closest('form')!.firstElementChild!)
-    expect(card.left - pane.left).toBeCloseTo(16, 0)
-    expect(pane.right - card.right).toBeCloseTo(16, 0)
-    expect(card.width).toBeCloseTo(pane.width - 32, 0)
+    expect(card.left - pane.left).toBeCloseTo(12, 0)
+    expect(pane.right - card.right).toBeCloseTo(12, 0)
+    expect(card.width).toBeCloseTo(pane.width - 24, 0)
   })
 
   it('makes every button of the thread a 44 px touch target', async () => {

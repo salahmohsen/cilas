@@ -119,7 +119,11 @@ test.describe('portal Inbox on the empty seed', () => {
               .getByRole('link', { name: navName(portal.nav.inbox) })
             const countsResponse = await counts
             expect(countsResponse.ok()).toBe(true)
-            expect(await countsResponse.json()).toMatchObject({ total: 0, inbox: 0 })
+            expect(await countsResponse.json()).toMatchObject({
+              total: 0,
+              inbox: 0,
+              inboxUpdatesUnread: false,
+            })
             await expect(link).toHaveAccessibleName(portal.nav.inbox)
             await expect(link.locator('[data-nav-count]')).toHaveCount(0)
             expect(errors).toEqual([])

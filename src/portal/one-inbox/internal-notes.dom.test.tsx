@@ -40,8 +40,8 @@ describe('the Reply | Note switch', () => {
     await renderInbox({ side: 'admin' })
     await openRow('Materialities of Empire')
     expect(mode('Reply')).toHaveAttribute('aria-pressed', 'true')
-    expect(mode('Note')).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText('Visible to Lies T. Defever')).toBeInTheDocument()
+    expect(mode('Internal note')).toHaveAttribute('aria-pressed', 'false')
+    expect(box()).toHaveAccessibleName('Message to Lies T. Defever')
     cleanup()
 
     await renderInbox({ side: 'owner' })
@@ -54,10 +54,9 @@ describe('the Reply | Note switch', () => {
     const { writes } = await renderInbox({ side: 'admin' })
     await openRow('Materialities of Empire')
     const before = events().length
-    fireEvent.click(mode('Note'))
+    fireEvent.click(mode('Internal note'))
     await settle()
     expect(card()).toHaveAttribute('data-mode', 'note')
-    expect(screen.getByText('Only admins and reviewers see notes')).toBeInTheDocument()
     expect(box()).toHaveAccessibleName('Internal note for admins and reviewers')
     expect(box()).toHaveAttribute('placeholder', 'Write a note for admins and reviewers')
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
@@ -81,7 +80,7 @@ describe('the Reply | Note switch', () => {
       'Internal note, You: Check the second source first.',
     )
     expect(card()).toHaveAttribute('data-mode', 'note')
-    expect(mode('Note')).toHaveAttribute('aria-pressed', 'true')
+    expect(mode('Internal note')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('a reply carries no visibility, and another item starts in Reply', async () => {
@@ -94,7 +93,7 @@ describe('the Reply | Note switch', () => {
       'visibility',
     )
 
-    fireEvent.click(mode('Note'))
+    fireEvent.click(mode('Internal note'))
     await settle()
     await openRow('Walking through History')
     expect(card()).toHaveAttribute('data-mode', 'reply')
@@ -105,7 +104,7 @@ describe('the Reply | Note switch', () => {
   it('note words that are not sent stay a note when the reader comes back', async () => {
     await renderInbox({ side: 'admin' })
     await openRow('Materialities of Empire')
-    fireEvent.click(mode('Note'))
+    fireEvent.click(mode('Internal note'))
     await settle()
     fireEvent.change(box(), { target: { value: 'Not for the owner.' } })
     await openRow('Walking through History')
@@ -121,7 +120,7 @@ describe('the Reply | Note switch', () => {
         url.endsWith('/message') ? new Response(null, { status: 500 }) : Response.json({}),
     })
     await openRow('Materialities of Empire')
-    fireEvent.click(mode('Note'))
+    fireEvent.click(mode('Internal note'))
     await settle()
     fireEvent.change(box(), { target: { value: 'Private words.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
@@ -134,9 +133,9 @@ describe('the Reply | Note switch', () => {
     await renderInbox({ side: 'admin', locale: 'ar' })
     fireEvent.click(within(list()).getAllByRole('option')[0]!)
     await settle()
-    fireEvent.click(mode('ملاحظة', 'نوع الرسالة'))
+    fireEvent.click(mode('ملاحظة داخلية', 'نوع الرسالة'))
     await settle()
-    expect(screen.getByText('يرى الملاحظات المشرفون والمراجِعون فقط')).toBeInTheDocument()
+    expect(box()).toHaveAccessibleName('ملاحظة داخلية للمشرفين والمراجِعين')
     expect(box()).toHaveAttribute('placeholder', 'اكتب ملاحظة للمشرفين والمراجِعين')
     expect(screen.getByRole('button', { name: 'أضف ملاحظة' })).toBeInTheDocument()
   })

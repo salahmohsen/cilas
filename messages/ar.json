@@ -1738,7 +1738,8 @@
       "courses": "المقررات",
       "inbox": "الوارد",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
-      "countMany": "، أكثر من {cap} مهام"
+      "countMany": "، أكثر من {cap} مهام",
+      "updatesUnread": "، تحديثات غير مقروءة"
     },
     "calendar": {
       "yourCourses": "مقرراتك",
@@ -2309,9 +2310,7 @@
         "failed": "لم تُرسل الرسالة. كلماتك ما زالت هنا.",
         "mode": "نوع الرسالة",
         "reply": "رد",
-        "note": "ملاحظة",
-        "replyAudience": "يراها {name}",
-        "noteAudience": "يرى الملاحظات المشرفون والمراجِعون فقط",
+        "note": "ملاحظة داخلية",
         "notePlaceholder": "اكتب ملاحظة للمشرفين والمراجِعين",
         "noteLabel": "ملاحظة داخلية للمشرفين والمراجِعين",
         "addNote": "أضف ملاحظة"
@@ -2404,7 +2403,10 @@
         "open": "افتح",
         "markUnread": "علّمه غير مقروء",
         "markedUnread": "عُلّم غير مقروء.",
-        "read": "مقروء. فتح التحديث يجعله مقروءًا."
+        "read": "مقروء. فتح التحديث يجعله مقروءًا.",
+        "dismiss": "إزالة",
+        "dismissed": "أُزيل التحديث.",
+        "dismissFailed": "لم يُزَل التحديث. أعد المحاولة."
       },
       "applicants": {
         "title": "{n, plural, zero {لا متقدمين ينتظرون قرارًا} one {متقدم واحد ينتظر قرارًا} two {متقدمان ينتظران قرارًا} few {{n, number, digits} متقدمين ينتظرون قرارًا} many {{n, number, digits} متقدمًا ينتظرون قرارًا} other {{n, number, digits} متقدم ينتظرون قرارًا}}",

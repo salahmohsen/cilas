@@ -786,6 +786,29 @@
   font-weight: 500;
 }
 
+/* Unread updates and no work: a dot in the number's place, at every size of the nav. */
+.navCount[data-nav-dot] {
+  visibility: visible;
+}
+
+.navCount[data-nav-dot]::after {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--portal-unread);
+}
+
+.sidebar[data-folded] .navCount[data-nav-dot] {
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  .navCount[data-nav-dot]::after {
+    background: CanvasText;
+  }
+}
+
 .more {
   display: flex;
   flex-direction: column;
@@ -886,19 +909,14 @@
 }
 
 /*
- * The account and the bell take their new places as the fold is asked for, not when the rail comes to rest, so
- * neither jumps at the end. Folded they stack, each held in the icon column. On the way open they keep the open
- * row's width, which the rail uncovers, so they never crowd each other.
+ * The account takes its new place as the fold is asked for, not when the rail comes to rest, so it does not
+ * jump at the end. On the way open it keeps the open row's width, which the rail uncovers.
  */
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
   .shell[data-fold-to='folded'] .tools {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .shell[data-fold-to='folded'] .tools > :not(.account) {
-    margin-inline-start: calc((var(--rail-folded) - 2 * var(--rail-pad) - 44px) / 2);
   }
 
   .shell[data-fold-moving]:not([data-fold-to]) .tools {
@@ -994,7 +1012,7 @@
   .rail {
     position: static;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: var(--space-2);
     inline-size: auto;
@@ -1014,8 +1032,7 @@
 
   .rail .sidebar,
   .workspaceSlot,
-  .nextCard,
-  .account,
+  .footer,
   .fold,
   .railEdge {
     display: none;

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 
 import { CilasLogo } from '@/components/cilas-logo'
-import { SiteNotifications } from '@/components/site-notifications'
+import { NotificationToasts } from '@/components/notification-toasts'
 import { Link } from '@/i18n/navigation'
 import { LiveRegion } from '@/portal/feedback/announce'
 import { PendingProvider } from '@/portal/pending/pending-provider'
@@ -45,6 +45,7 @@ export async function PortalShell({
             {t('shell.skip')}
           </a>
           <LiveRegion />
+          <NotificationToasts />
           <FoldShell>
             <Rail
               brand={
@@ -62,7 +63,6 @@ export async function PortalShell({
                       <AccountMenu />
                     </Suspense>
                   </div>
-                  <SiteNotifications />
                 </div>
               </footer>
             </Rail>

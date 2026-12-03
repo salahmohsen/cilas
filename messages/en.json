@@ -1738,7 +1738,8 @@
       "courses": "Courses",
       "inbox": "Inbox",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
-      "countMany": ", more than {cap} tasks"
+      "countMany": ", more than {cap} tasks",
+      "updatesUnread": ", unread updates"
     },
     "calendar": {
       "yourCourses": "Your courses",
@@ -2309,9 +2310,7 @@
         "failed": "Message not sent. Your words are still here.",
         "mode": "Message type",
         "reply": "Reply",
-        "note": "Note",
-        "replyAudience": "Visible to {name}",
-        "noteAudience": "Only admins and reviewers see notes",
+        "note": "Internal note",
         "notePlaceholder": "Write a note for admins and reviewers",
         "noteLabel": "Internal note for admins and reviewers",
         "addNote": "Add note"
@@ -2404,7 +2403,10 @@
         "open": "Open",
         "markUnread": "Mark as unread",
         "markedUnread": "Marked as unread.",
-        "read": "Read. Opening an update marks it read."
+        "read": "Read. Opening an update marks it read.",
+        "dismiss": "Dismiss",
+        "dismissed": "Update dismissed.",
+        "dismissFailed": "The update was not dismissed. Try again."
       },
       "applicants": {
         "title": "{n, plural, one {{n, number, digits} applicant waits for a decision} other {{n, number, digits} applicants wait for a decision}}",

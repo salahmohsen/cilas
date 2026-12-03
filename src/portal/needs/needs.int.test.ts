@@ -92,12 +92,17 @@ describe('needs', () => {
             total: expect.any(Number),
             by: { reviewQueue: expect.any(Number), applicants: expect.any(Number) },
             inbox: expect.any(Number),
+            inboxUpdatesUnread: expect.any(Boolean),
           })
           expect(body.by.applicants).toBeGreaterThanOrEqual(2)
           expect(body.total).toBe(body.by.reviewQueue + body.by.applicants)
         } else {
           const expected = countsOf(await workSetsOf(payload, await userOf(account)))
-          expect(body).toEqual({ ...expected, inbox: expect.any(Number) })
+          expect(body).toEqual({
+            ...expected,
+            inbox: expect.any(Number),
+            inboxUpdatesUnread: expect.any(Boolean),
+          })
           expect(body.total).toBeGreaterThan(0)
           expect(Object.keys(body.by).sort()).toEqual(
             role === 'fellow' ? ['ownArticles', 'ownCourses'] : ['ownArticles'],

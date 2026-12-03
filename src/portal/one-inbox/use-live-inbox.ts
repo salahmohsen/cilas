@@ -12,6 +12,8 @@ import { reviewKey } from '@/lib/reviewed-collections'
 import type { InboxAction } from './inbox-state'
 import type { InboxData, ItemThread, ThreadEvent, Viewer } from './types'
 
+const BURST_MS = 150
+
 /** The stream's copy of an event as a thread event. A change has its parts only after a read. */
 export const liveEvent = (event: LiveThreadEvent, self: boolean, viewer: Viewer): ThreadEvent => {
   const base = {
@@ -67,8 +69,9 @@ const readSince = async (
 }
 
 /**
- * Keeps the open Inbox live on the tab's notifications stream. A new
- * notification reads the page again, for its update and applicants rows. A message
+ * Keeps the open Inbox live on the tab's notifications stream. A notification
+ * that another tab or the server made, read or dismissed reads the page again,
+ * once for a burst, for its update and applicants rows. A message
  * shows at once. A change or a status shows at once too, and the page data
  * is read again: it holds the change's parts, the copy a decision names and
  * the owner's unsent changes. A text cut on the stream, or an event too big
@@ -125,12 +128,17 @@ export function useLiveInbox({
       refresh()
     }
     const back = () => document.visibilityState === 'visible' && sync()
+    // "Mark all read" sends one event for each row: the page is read once.
+    let soon: ReturnType<typeof setTimeout> | undefined
     const onNotification = (event: ClientNotificationEvent) => {
-      if (event.op === 'created' && event.origin !== tabId()) latest.current.refresh()
+      if (event.origin === tabId()) return
+      clearTimeout(soon)
+      soon = setTimeout(() => latest.current.refresh(), BURST_MS)
     }
     const unsubscribe = subscribeNotifications({ event: onNotification, thread: onThread, sync })
     document.addEventListener('visibilitychange', back)
     return () => {
+      clearTimeout(soon)
       unsubscribe()
       document.removeEventListener('visibilitychange', back)
     }

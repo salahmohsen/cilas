@@ -9,8 +9,9 @@ import { workChanged } from '@/portal/needs/own-work'
 
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 
+import { IntlProvider } from '../../../testing/intl.test-utils'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
-import { NavCountsProvider, useNavCount } from './nav-counts'
+import { NavCountChip, NavCountsProvider, NavCountSpoken, useNavCount } from './nav-counts'
 import type { PortalNavItem } from './portal-nav'
 
 type Message = { event: 'notification' | 'resync' | 'thread'; data: string }
@@ -110,18 +111,17 @@ describe('NavCountsProvider work refresh', () => {
     expect(refreshes()).toBe(1)
   })
 
-  it.each(['updated', 'deleted'] as const)('a %s event does not refresh', async (op) => {
-    await mount()
-    await send({ ...created('submitted'), op })
+  it.each([
+    ['a read mark', { ...created('submitted'), op: 'updated' as const }],
+    ['a dismissal', { ...created('submitted'), op: 'deleted' as const }],
+    ['a comment', created('comment')],
+    ['an unknown kind', created('not-a-kind')],
+  ])('%s refreshes the nav counts, for the unread dot, and not the page', async (_what, event) => {
+    const view = await mount(<RefreshOnWork />)
+    await send(event)
     await wait(QUIET + 2 * MARGIN)
-    expect(refreshes()).toBe(0)
-  })
-
-  it.each([['comment'], ['not-a-kind']])('a %s event does not refresh', async (kind) => {
-    await mount()
-    await send(created(kind))
-    await wait(QUIET + 2 * MARGIN)
-    expect(refreshes()).toBe(0)
+    expect(refreshes()).toBe(1)
+    expect(view.browser.refreshes).toBe(0)
   })
 
   it('an event with no doc refreshes', async () => {
@@ -158,6 +158,57 @@ describe('NavCountsProvider work refresh', () => {
     view.unmount()
     await wait(QUIET + 2 * MARGIN)
     expect(refreshes()).toBe(0)
+  })
+})
+
+describe('the Inbox nav item', () => {
+  const item = () => screen.getByRole('link')
+  const mountItem = () =>
+    mount(
+      <IntlProvider>
+        <a href="#inbox">
+          <span className="sr-only">
+            Inbox
+            <NavCountSpoken itemKey="inbox" />
+          </span>
+          <NavCountChip itemKey="inbox" />
+        </a>
+      </IntlProvider>,
+    )
+  const answer = (inbox: number | null, inboxUpdatesUnread: boolean) => () =>
+    HttpResponse.json({ total: 0, by: {}, inbox, inboxUpdatesUnread })
+
+  it.each([
+    { inbox: 2, unread: true, name: 'Inbox, 2 tasks', shown: '2', dot: false },
+    { inbox: 0, unread: true, name: 'Inbox, unread updates', shown: '', dot: true },
+    { inbox: null, unread: true, name: 'Inbox, unread updates', shown: '', dot: true },
+    { inbox: 0, unread: false, name: 'Inbox', shown: '', dot: false },
+  ])(
+    'is named "$name" for inbox $inbox and unread updates $unread',
+    async ({ inbox, unread, name, shown, dot }) => {
+      countsResponse = answer(inbox, unread)
+      await mountItem()
+      await waitFor(() => expect(item()).toHaveAccessibleName(name))
+      const chip = item().querySelector('[aria-hidden="true"]')!
+      expect(chip.textContent).toBe(shown)
+      expect(chip.hasAttribute('data-nav-dot')).toBe(dot)
+    },
+  )
+
+  it('shows the dot when an update arrives and clears it when it is read, with no reload', async () => {
+    countsResponse = answer(0, false)
+    await mountItem()
+    await waitFor(() => expect(item()).toHaveAccessibleName('Inbox'))
+    countsResponse = answer(0, true)
+    await send(created('comment'))
+    await waitFor(() => expect(item()).toHaveAccessibleName('Inbox, unread updates'), {
+      timeout: QUIET + 4 * MARGIN,
+    })
+    countsResponse = answer(0, false)
+    await send({ ...created('comment'), op: 'updated' })
+    await waitFor(() => expect(item()).toHaveAccessibleName('Inbox'), {
+      timeout: QUIET + 4 * MARGIN,
+    })
   })
 })
 

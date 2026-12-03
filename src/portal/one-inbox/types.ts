@@ -186,6 +186,8 @@ export type UpdateRow = {
   key: string
   kind: NotificationKind
   text: string
+  /** Who did it, as the notification recorded them. Absent when it names nobody. */
+  actor?: { name: string; photo?: string }
   at: string
   unread: boolean
   /** Where it opens, in the viewer's language. `null`: it opens nothing. */

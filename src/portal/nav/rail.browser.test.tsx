@@ -46,9 +46,6 @@ function Account() {
         <div className={styles.account}>
           <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
         </div>
-        <button type="button" data-bell style={{ inlineSize: 44, blockSize: 44, flex: 'none' }}>
-          Bell
-        </button>
       </div>
     </footer>
   )
@@ -263,28 +260,18 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   })
 
   const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
-  const bell = () => document.querySelector<HTMLElement>('[data-bell]')!
-  const tops = () => [avatar(), bell()].map((element) => element.getBoundingClientRect().top)
-
   it.each([
     ['opens', true, OPEN],
     ['folds', false, FOLDED],
   ])(
-    'moves the avatar and the bell down or up only as the rail %s, never when it comes to rest',
+    'moves the avatar down or up only as the rail %s, never when it comes to rest',
     async (_way, folded, width) => {
       renderShell(language, folded)
       await userEvent.click(tab())
       await frame()
-      const moved = tops()
-      const apart = () => {
-        const a = avatar().getBoundingClientRect()
-        const b = bell().getBoundingClientRect()
-        return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
-      }
-      expect(apart()).toBe(true)
+      const moved = avatar().getBoundingClientRect().top
       await settled(width)
-      expect(tops()).toEqual(moved)
-      expect(apart()).toBe(true)
+      expect(avatar().getBoundingClientRect().top).toBe(moved)
     },
   )
 

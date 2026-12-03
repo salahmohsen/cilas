@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { unreadCount } from '@/lib/unread-count'
 import { subscribeFocusRefresh } from '@/portal/needs/focus-refresh'
 import type { PortalCounts } from '@/portal/one-inbox/inbox-badge'
-import { subscribeWorkRefresh } from '@/portal/needs/work-refresh'
+import { subscribeCountsRefresh } from '@/portal/needs/work-refresh'
 
 import type { PortalNavItem } from './portal-nav'
 import styles from './shell.module.css'
@@ -55,7 +55,7 @@ export function NavCountsProvider({ children }: { children: ReactNode }) {
     }
 
     void load()
-    const unsubscribe = subscribeWorkRefresh(() => {
+    const unsubscribe = subscribeCountsRefresh(() => {
       if (loading) pendingWork = true
       else void load()
     })
@@ -89,22 +89,34 @@ const useCountWords = (key: PortalNavItem['key']) => {
     : null
 }
 
+/** The Inbox has no work to number, and an update in it is unread: it shows a dot. */
+const useUpdatesDot = (key: PortalNavItem['key']) => {
+  const counts = useContext(NavCountsContext)
+  return key === 'inbox' && Boolean(counts?.inboxUpdatesUnread) && !counts?.inbox
+}
+
 /**
  * The count text follows the label in the same visually hidden element. This keeps the
- * accessible name "Inbox, 3 tasks"; while empty, the only spoken text is "Inbox".
+ * accessible name "Inbox, 3 tasks", or "Inbox, unread updates" for the dot; while empty,
+ * the only spoken text is "Inbox".
  */
 export function NavCountSpoken({ itemKey }: { itemKey: PortalNavItem['key'] }) {
-  return useCountWords(itemKey)?.spoken ?? null
+  const t = useTranslations('Portal.nav')
+  const words = useCountWords(itemKey)
+  const dot = useUpdatesDot(itemKey)
+  return words?.spoken ?? (dot ? t('updatesUnread') : null)
 }
 
 /** Reserve the chip's space before the fetch, with no additional accessible text. */
 export function NavCountChip({ itemKey }: { itemKey: PortalNavItem['key'] }) {
   const words = useCountWords(itemKey)
+  const dot = useUpdatesDot(itemKey)
   if (!COUNT_OF[itemKey]) return null
   return (
     <span
       className={styles.navCount}
       data-nav-count={words ? '' : undefined}
+      data-nav-dot={dot ? '' : undefined}
       aria-hidden="true"
       dir="ltr"
     >

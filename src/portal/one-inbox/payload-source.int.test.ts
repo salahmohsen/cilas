@@ -418,13 +418,60 @@ describe('the Payload Inbox source: updates and the nav count', () => {
     })
   })
 
+  it('keeps a review note of a document with no thread, with its actor and its Inbox link', async () => {
+    const orphan = track(
+      'notifications',
+      await payload.create({
+        collection: 'notifications',
+        data: {
+          recipient: other.id,
+          kind: 'approved',
+          title: 'Approved',
+          description: 'No thread holds it',
+          link: '/admin/collections/articles/999999',
+          actor_name: 'Nadia',
+        },
+        overrideAccess: true,
+      }),
+    )
+    const rows = (await load(other)).rows.filter((row) => row.nature === 'update')
+    expect(rows.find((row) => row.key === `update:${orphan.id}`)).toMatchObject({
+      actor: { name: 'Nadia' },
+      href: '/en/tower/inbox?item=articles:999999',
+    })
+  })
+
+  it('lights the nav dot for an unread update only, never for a note of a listed thread', async () => {
+    await payload.delete({
+      collection: 'notifications',
+      where: { recipient: { equals: admin.id } },
+      overrideAccess: true,
+    })
+    const ofThread = documentLinks('articles', articleId)[0]!
+    await note(admin, ofThread, 'A note of the thread')
+    expect((await inboxBadge(payload, admin)).updatesUnread).toBe(false)
+    const before = (await inboxBadge(payload, admin)).count
+    const apart = await note(admin, '/tower/calendar', 'A note of its own')
+    expect(await inboxBadge(payload, admin)).toEqual({ count: before, updatesUnread: true })
+    await payload.update({
+      collection: 'notifications',
+      id: apart.id,
+      data: { read_at: new Date().toISOString() },
+      overrideAccess: true,
+    })
+    expect((await inboxBadge(payload, admin)).updatesUnread).toBe(false)
+  })
+
   it.each(['admin', 'owner', 'stranger'] as const)(
     'counts on the nav what the list counts for the %s',
     async (who) => {
       const user = { admin, owner, stranger: other }[who]
       const data = await load(user)
       expect(data.failed).toEqual([])
-      expect(await inboxBadge(payload, user)).toBe(badgeCount(data.rows))
+      expect(await inboxBadge(payload, user)).toEqual({
+        count: badgeCount(data.rows),
+        updatesUnread: data.rows.some((row) => row.nature === 'update' && row.unread),
+      })
     },
   )
 })

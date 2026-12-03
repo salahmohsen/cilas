@@ -7,7 +7,7 @@ import { isAdminUser, personOf } from '@/access'
 import { waitingApplicantChoices } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
-import { documentLinks, localizedLink, notificationHref } from '@/lib/document-href'
+import { documentLinks, resolveNotificationLink } from '@/lib/document-href'
 import { roleIn, seesInternalNotes, takesPart, threadParticipation } from '@/lib/document-owners'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { isNotificationKind } from '@/lib/notification-kinds'
@@ -196,34 +196,52 @@ export const applicantsRow = async (
   }
 }
 
-/** The viewer's newest notifications that belong to no thread in the list. */
+/**
+ * The viewer's newest notifications that belong to no thread in `threads`: the
+ * Updates of the list, and what the nav's unread dot looks at.
+ */
+export const updateNotes = async (
+  payload: Payload,
+  user: User,
+  threads: readonly { collection: ReviewedCollection; id: number }[],
+) => {
+  const inThread = new Set(threads.flatMap(({ collection, id }) => documentLinks(collection, id)))
+  const { rows } = await latestRows(payload, user, UPDATES)
+  return rows.flatMap((note) =>
+    isNotificationKind(note.kind) && !(note.link && inThread.has(note.link))
+      ? [{ ...note, kind: note.kind }]
+      : [],
+  )
+}
+
 const updateRows = async (
   payload: Payload,
   user: User,
   locale: Locale,
   threads: ItemThread[],
 ): Promise<UpdateRow[]> => {
-  const inThread = new Set(
-    threads.flatMap(({ collection, documentId }) => documentLinks(collection, documentId)),
+  const notes = await updateNotes(
+    payload,
+    user,
+    threads.map(({ collection, documentId }) => ({ collection, id: documentId })),
   )
-  const { rows } = await latestRows(payload, user, UPDATES)
-  return rows
-    .filter((note) => !(note.link && inThread.has(note.link)))
-    .flatMap((note): UpdateRow[] => {
-      if (!isNotificationKind(note.kind)) return []
-      const link = notificationHref(note.link)
-      return [
-        {
-          nature: 'update',
-          key: `update:${note.id}`,
-          kind: note.kind,
-          text: noteText(note).detail ?? '',
-          at: note.createdAt,
-          unread: !note.read_at,
-          href: link && localizedLink(link, locale),
-        },
-      ]
-    })
+  return notes.map((note) => ({
+    nature: 'update',
+    key: `update:${note.id}`,
+    kind: note.kind,
+    text: noteText(note).detail ?? '',
+    ...(note.actor_name
+      ? {
+          actor: {
+            name: note.actor_name,
+            ...(note.actor_photo ? { photo: note.actor_photo } : {}),
+          },
+        }
+      : {}),
+    at: note.createdAt,
+    unread: !note.read_at,
+    href: resolveNotificationLink(note, locale),
+  }))
 }
 
 const asTier = (value: unknown): PublishTier | null =>
