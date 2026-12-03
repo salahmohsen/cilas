@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties, type ReactElement } from 'react'
+import { useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { motionTokens } from '../lib/motion-tokens'
 import { Avatar } from '../avatar/avatar'
@@ -22,7 +22,9 @@ export interface AvatarGroupProps {
   /** Wraps each face, such as in a hover card. The face becomes a focusable button and the name tip steps aside. */
   wrap?: (member: AvatarGroupMember, face: ReactElement) => ReactElement
   /** Makes the overflow count a button, such as one that opens the full list. */
-  onOverflowClick?: () => void
+  onOverflowClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  /** The accessible name of the overflow count, for a translated interface. */
+  overflowLabel?: (count: number) => string
 }
 
 /** The overflow count rolls the way it moved: more people rise in from below, fewer drop in from above. */
@@ -76,7 +78,7 @@ function OverflowFace({
 }: {
   className: string
   label: string
-  onClick?: () => void
+  onClick?: AvatarGroupProps['onOverflowClick']
   children: ReactElement
 }) {
   return onClick ? (
@@ -97,6 +99,7 @@ export function AvatarGroup({
   label = 'Team members',
   wrap,
   onOverflowClick,
+  overflowLabel,
 }: AvatarGroupProps) {
   const reduceMotion = !!useReducedMotion()
   const visible = members.slice(0, Math.max(0, max))
@@ -160,7 +163,7 @@ export function AvatarGroup({
           >
             <OverflowFace
               className={[styles.lift, styles.overflow, styles[size]].join(' ')}
-              label={`${overflow} more ${label.toLowerCase()}`}
+              label={overflowLabel?.(overflow) ?? `${overflow} more ${label.toLowerCase()}`}
               onClick={onOverflowClick}
             >
               <AnimatePresence mode="popLayout" initial={false} custom={count.direction}>

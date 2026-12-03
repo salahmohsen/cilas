@@ -13,11 +13,12 @@ import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { isNotificationKind } from '@/lib/notification-kinds'
 import { noteText } from '@/lib/notifications-client'
 import { previewUrl } from '@/lib/preview-url'
-import { relation, relId, relIds } from '@/lib/relation'
+import { relId, relIds } from '@/lib/relation'
 import type { ReviewRequest, ReviewState } from '@/lib/review'
 import { personNames } from '@/lib/review-history'
 import { REVIEWED, reviewKey } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
+import { peopleRows, profileOf } from '@/lib/space-members'
 import type { ChangePart } from '@/lib/thread-parts'
 import {
   startedLive,
@@ -27,7 +28,7 @@ import {
   type ThreadVisibility,
 } from '@/lib/thread-state'
 import { titleOf } from '@/lib/title-of'
-import type { Person, User } from '@/payload-types'
+import type { User } from '@/payload-types'
 import { latestRows } from '@/portal/needs/latest'
 
 import { reviewerRoleOf } from './reviewer-role'
@@ -556,12 +557,9 @@ export const createPayloadSource = ({
           })
           .then(({ docs }) => docs as unknown as ReviewerRow[]),
       ])
-    const reviewerPeople = await reviewerAccounts(
-      payload,
-      req,
-      [...new Set(reviewerRows.flatMap((row) => relIds(row.user)))],
-      locale,
-    )
+    const reviewerUsers = await reviewerAccounts(payload, req, [
+      ...new Set(reviewerRows.flatMap((row) => relIds(row.user))),
+    ])
     const reviewersOf = new Map<string, ReviewerRow[]>()
     for (const row of reviewerRows) {
       const target = docOf(row as unknown as EventRow)
@@ -592,7 +590,7 @@ export const createPayloadSource = ({
       }
     }
 
-    // Owners' names, one find for every document.
+    // Every owner and reviewer of every document, read once for their names and cards.
     const ownerIds = [
       ...new Set(
         REVIEWED.flatMap(({ collection, owners }) =>
@@ -602,9 +600,20 @@ export const createPayloadSource = ({
         ),
       ),
     ]
+    const reviewerPersonIds = [...reviewerUsers.values()].flatMap(({ person }) => person ?? [])
     const people = new Map(
-      (await personNamesOf(payload, req, ownerIds, locale)).map((entry) => [entry.id, entry.name]),
+      (await peopleRows(payload, [...new Set([...ownerIds, ...reviewerPersonIds])], locale)).map(
+        (row) => [row.id, row],
+      ),
     )
+    /** A person as a row of the Inbox names them: their name and what their card shows. */
+    const memberOf = (id: number | null) => {
+      const row = id === null ? undefined : people.get(id)
+      return {
+        name: row?.name ?? OWNER_NAME_FALLBACK,
+        person: row ? profileOf(row, locale) : null,
+      }
+    }
 
     const cycleList = (cycles.docs as { id: number; title?: string | null }[]).map((cycle) => ({
       id: String(cycle.id),
@@ -638,17 +647,18 @@ export const createPayloadSource = ({
       const liveAtStart = startedLive(firstFrom.get(key) as never)
       const requested = asTier(doc.requested_tier)
       const owners: ItemOwner[] = relIds(doc[entry.owners]).map((id) => ({
-        name: people.get(id) ?? OWNER_NAME_FALLBACK,
+        ...memberOf(id),
+        role: reviewerRoleOf({ roles: people.get(id)?.roles ?? [] }),
       }))
       const role = participation ? roleIn(participation, target) : null
       const owns = role === 'owner'
       const rowsOfThread = reviewersOf.get(key) ?? []
       const reviewers: ItemReviewer[] = rowsOfThread.map((row) => {
         const account = relIds(row.user)[0]!
-        const person = reviewerPeople.get(account)
+        const reviewer = reviewerUsers.get(account)
         return {
-          name: person?.name ?? OWNER_NAME_FALLBACK,
-          role: person?.role ?? null,
+          ...memberOf(reviewer?.person ?? null),
+          role: reviewer?.role ?? null,
           account: viewerIsAdmin ? account : null,
           assignedAt: row.assigned_at,
           approvedAt: row.approved_at ?? null,
@@ -729,21 +739,14 @@ const selectOf = (collection: ReviewedCollection) => {
   } as const
 }
 
-/** The name, in `locale`, and the highest role of each reviewer account, in one find. */
-const reviewerAccounts = async (
-  payload: Payload,
-  req: PayloadRequest,
-  accounts: number[],
-  locale: Locale,
-) => {
+/** The person and the highest role of each reviewer account, in one find. */
+const reviewerAccounts = async (payload: Payload, req: PayloadRequest, accounts: number[]) => {
   if (accounts.length === 0) return new Map<number, never>()
   const { docs } = await payload.find({
     collection: 'users',
     where: { id: { in: accounts } },
-    depth: 1,
+    depth: 0,
     select: { person: true, roles: true },
-    populate: { people: { name: true } },
-    locale,
     pagination: false,
     overrideAccess: true,
     req,
@@ -751,7 +754,7 @@ const reviewerAccounts = async (
   return new Map(
     docs.map((account) => [
       account.id,
-      { name: relation<Person>(account.person)?.name ?? null, role: reviewerRoleOf(account) },
+      { person: personOf(account), role: reviewerRoleOf(account) },
     ]),
   )
 }

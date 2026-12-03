@@ -1,4 +1,4 @@
-/* The assigned reviewers, in the Details column, its drawer or sheet, and the assign dialog. */
+/* Owner and reviewer rows, in the Details column, its drawer or sheet, and the dialogs. */
 .root {
   container: reviewers / inline-size;
   display: grid;
@@ -27,6 +27,23 @@
   padding: 6px 8px;
   border-radius: 9px;
   font-size: 13px;
+}
+
+/* The face and the two lines: one button that opens the person's card. */
+.person {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .text {
@@ -124,6 +141,19 @@
   .confirmActions {
     flex: none;
   }
+}
+
+/* The owners and the reviewers, one under the other, in the people dialog. */
+.groups {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.groups > section {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
 }
 
 .note {

@@ -2202,7 +2202,6 @@
       "loading": "جارٍ تحميل الوارد",
       "you": "أنت",
       "adminTag": "مشرف",
-      "studentTag": "طالب",
       "unread": "غير مقروء",
       "newCount": "{n, number, digits} جديد",
       "status": {
@@ -2324,7 +2323,9 @@
         "statusButton": "{status}، افتح التفاصيل",
         "hideDetails": "أخفِ التفاصيل",
         "showDetails": "اعرض التفاصيل",
-        "people": "{count, plural, one {شخص واحد في هذه المحادثة} two {شخصان في هذه المحادثة} few {# أشخاص في هذه المحادثة} many {# شخصًا في هذه المحادثة} other {# شخص في هذه المحادثة}}"
+        "people": "{count, plural, one {شخص واحد في هذه المحادثة} two {شخصان في هذه المحادثة} few {# أشخاص في هذه المحادثة} many {# شخصًا في هذه المحادثة} other {# شخص في هذه المحادثة}}",
+        "morePeople": "{count, plural, one {اعرض شخصًا آخر} two {اعرض شخصين آخرين} few {اعرض # أشخاص آخرين} many {اعرض # شخصًا آخر} other {اعرض # شخص آخر}}",
+        "peopleTitle": "الأشخاص في هذه المحادثة"
       },
       "details": {
         "title": "التفاصيل",
@@ -2334,7 +2335,6 @@
         "version": "النسخة {version, number, digits}",
         "facts": {
           "type": "النوع",
-          "owner": "المالك",
           "space": "المساحة",
           "started": "البداية"
         },
@@ -2344,7 +2344,8 @@
         "sheetCollapse": "صغّر التفاصيل",
         "sheetExpanded": "التفاصيل موسّعة",
         "sheetCollapsed": "التفاصيل مصغّرة",
-        "sheetHeight": "ارتفاع التفاصيل {percent, number, digits} بالمئة"
+        "sheetHeight": "ارتفاع التفاصيل {percent, number, digits} بالمئة",
+        "owners": "{count, plural, one {المالك} two {المالكان} other {المالكون}}"
       },
       "timeline": {
         "today": "اليوم",

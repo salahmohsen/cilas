@@ -110,10 +110,6 @@
   overflow-wrap: anywhere;
 }
 
-.muted {
-  color: var(--text-muted);
-}
-
 .links {
   display: flex;
   flex-wrap: wrap;

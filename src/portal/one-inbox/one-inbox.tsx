@@ -49,6 +49,7 @@ import { useEventText } from './use-event-text'
 import { focusMarked, useFocusAfter } from './use-focus-after'
 import { useInbox } from './use-inbox'
 import { useLiveInbox } from './use-live-inbox'
+import { useOverlay } from './use-overlay'
 import { useDetailsColumn } from './use-details-column'
 import { useLayoutMode } from './use-layout-mode'
 import { useReviewerMoves } from './use-reviewer-moves'
@@ -80,17 +81,6 @@ const writeAddress = (key: string | null) => {
   if (value) url.searchParams.set('item', value)
   else url.searchParams.delete('item')
   window.history.replaceState(null, '', url)
-}
-
-/** An overlay that loads on its first use, and then stays mounted so it can leave. */
-const useOverlay = () => {
-  const [{ open, used }, set] = useState({ open: false, used: false })
-  return {
-    open,
-    used,
-    show: () => set({ open: true, used: true }),
-    change: (next: boolean) => set((was) => ({ open: next, used: was.used || next })),
-  }
 }
 
 /**
@@ -419,6 +409,9 @@ export function OneInbox({
     const target = event.target as HTMLElement
     // A menu or a dialog renders outside this element; its keys are its own.
     if (!event.currentTarget.contains(target)) return
+    // An open person card takes Escape first. Its own listener may run before or after this one.
+    const cardOpen = event.defaultPrevented || target.closest('[data-hover-card="open"]') !== null
+    if (event.key === 'Escape' && cardOpen) return
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const typing = target.closest(TYPING)
     if (typing) {
@@ -593,7 +586,7 @@ export function OneInbox({
           </span>
           <StatusChip status={row.status} />
           {thread.space && thread.space.name !== thread.title && <bdi>{thread.space.name}</bdi>}
-          <ThreadPeople thread={thread} />
+          <ThreadPeople key={thread.key} thread={thread} />
         </ItemHeader>
         <ReviewThread
           key={thread.key}

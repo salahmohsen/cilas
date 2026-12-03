@@ -5,6 +5,7 @@
  * route reads `payload-source.ts`.
  */
 import type { Locale } from '@/i18n/routing'
+import type { PersonProfile } from '@/lib/space-members'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { reviewKey } from '@/lib/reviewed-collections'
 import { PORTAL_PATH } from '@/lib/portal-path'
@@ -25,6 +26,7 @@ import type {
   ItemThread,
   ItemType,
   PublishTier,
+  ReviewerRole,
   Side,
   StatusEvent,
   ThreadEvent,
@@ -46,6 +48,18 @@ const person = (name: string, side: Side = 'owner'): Actor => ({
   id: `${side}:${name}`,
   name,
   side,
+})
+
+/** An owner with the role and card the Payload source reads. */
+const ownedBy = (
+  id: number,
+  name: string,
+  role: ReviewerRole,
+  card: Partial<PersonProfile> = {},
+): ItemOwner => ({
+  name,
+  role,
+  person: { id, name, photo: null, bio: null, links: [], href: null, ...card },
 })
 
 /** An event before it has its id and its time. */
@@ -212,11 +226,16 @@ const fixtureInbox = ({
     }
   }
 
+  const rajuOwner = ownedBy(1, raju.name, 'member', {
+    bio: p('Writes about walking in the old city.', 'يكتب عن المشي في المدينة القديمة.'),
+    links: [{ kind: 'website', url: 'https://example.org/raju' }],
+  })
+
   const walking = threadOf({
     id: 150,
     type: 'article',
     title: 'Walking through History',
-    owners: [{ name: raju.name }],
+    owners: [rajuOwner],
     requestedTier: 'community',
     events: [
       send(raju, 216, 1, [
@@ -303,7 +322,9 @@ const fixtureInbox = ({
     id: 217,
     type: 'course',
     title: 'Materialities of Empire',
-    owners: [{ name: 'Lies T. Defever' }],
+    owners: [
+      ownedBy(2, 'Lies T. Defever', 'fellow', { photo: '/assets/images/pigeons-tower.jpg' }),
+    ],
     liveTier: 'public',
     space: { name: 'Materialities of Empire' },
     events: [
@@ -347,7 +368,7 @@ const fixtureInbox = ({
     id: 225,
     type: 'course',
     title: 'مختبر الترجمة',
-    owners: [{ name: 'سارة السباعي' }, { name: 'Mostafa Taha' }],
+    owners: [ownedBy(3, 'سارة السباعي', 'fellow'), ownedBy(4, 'Mostafa Taha', 'fellow')],
     space: null,
     events: [
       send(person('سارة السباعي'), 60, 1, [
@@ -388,7 +409,7 @@ const fixtureInbox = ({
     id: 3669,
     type: 'publication',
     title: p('On the Emergence of Pigeon Towers', 'حول نشوء أبراج الحمام'),
-    owners: [{ name: karim.name }],
+    owners: [ownedBy(5, karim.name, 'admin')],
     live: true,
     events: [
       send(karim, 30, 2, [
@@ -423,7 +444,7 @@ const fixtureInbox = ({
     id: 3670,
     type: 'publication',
     title: p('Translation as Education', 'الترجمة بصفتها تعليمًا'),
-    owners: [{ name: hussein.name }],
+    owners: [ownedBy(6, hussein.name, 'member')],
     live: true,
     events: [
       send(hussein, 50, 2, [
@@ -453,7 +474,7 @@ const fixtureInbox = ({
     id: 149,
     type: 'article',
     title: "Dude Where's My Car?",
-    owners: [{ name: raju.name }],
+    owners: [rajuOwner],
     liveTier: 'public',
     events: [
       {
@@ -472,7 +493,7 @@ const fixtureInbox = ({
     id: 147,
     type: 'article',
     title: 'من يملكُ الخيل؟',
-    owners: [{ name: nasser.name }],
+    owners: [ownedBy(7, nasser.name, 'member')],
     liveTier: 'public',
     requestedTier: 'public',
     events: [
@@ -512,7 +533,7 @@ const fixtureInbox = ({
     id: 151,
     type: 'article',
     title: p('I became more attentive to words', 'بقيت منتبه للكلمات'),
-    owners: [{ name: nazih.name }],
+    owners: [ownedBy(8, nazih.name, 'student')],
     liveTier: 'community',
     requestedTier: 'community',
     events: [
@@ -538,7 +559,7 @@ const fixtureInbox = ({
     id: 154,
     type: 'article',
     title: 'First Impressions of CILAS',
-    owners: [{ name: 'Mai Osman', role: 'student' }],
+    owners: [ownedBy(9, 'Mai Osman', 'student')],
     requestedTier: 'community',
     events: [
       send(person('Mai Osman'), 5, 1, [
@@ -562,7 +583,7 @@ const fixtureInbox = ({
       'Illustrations and Reflections on the Core Courses',
       'رسومات وتأملات عن المساقات الأساسية',
     ),
-    owners: [{ name: p('Salma Mostafa', 'سلمى مصطفى') }],
+    owners: [ownedBy(10, p('Salma Mostafa', 'سلمى مصطفى'), 'member')],
     requestedTier: 'community',
     events: [
       send(person('Salma Mostafa'), 30, 1, [
@@ -583,7 +604,7 @@ const fixtureInbox = ({
     id: 141,
     type: 'article',
     title: 'Voltaire and the pigeons',
-    owners: [{ name: karim.name }],
+    owners: [ownedBy(5, karim.name, 'admin')],
     requestedTier: 'community',
     events: [
       send(karim, 120, 1, [

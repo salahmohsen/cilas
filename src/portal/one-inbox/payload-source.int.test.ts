@@ -1,5 +1,5 @@
 import { getPayload, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -474,4 +474,52 @@ describe('the Payload Inbox source: updates and the nav count', () => {
       })
     },
   )
+})
+
+describe('the Payload Inbox source: the cards of owners and reviewers', () => {
+  const CARD = ['bio', 'href', 'id', 'links', 'name', 'photo']
+
+  it('reads each card in one pass, clipped, with the role and no private field', async () => {
+    const reviewer = await login('fellow', 'source-card-reviewer')
+    await payload.update({
+      collection: 'people',
+      id: Number(reviewer.person),
+      data: { website: 'https://example.org/card', visible: false },
+      overrideAccess: true,
+    })
+    track(
+      'thread-reviewers',
+      await payload.create({
+        collection: 'thread-reviewers',
+        data: { user: reviewer.id, article: articleId, assigned_at: new Date().toISOString() },
+        overrideAccess: true,
+      }),
+    )
+    const finds = vi.spyOn(payload, 'find')
+    const data = await load(owner)
+    const cardReads = finds.mock.calls.filter(
+      ([args]) => args.collection === 'people' && args.depth === 1 && !args.select,
+    )
+    finds.mockRestore()
+    expect(cardReads).toHaveLength(1)
+    expect(cardReads[0]![0].where).toEqual({
+      id: { in: expect.arrayContaining([Number(owner.person), Number(reviewer.person)]) },
+    })
+
+    const thread = data.threads[key('articles', articleId)]!
+    expect(thread.owners).toMatchObject([{ role: 'member', person: { id: Number(owner.person) } }])
+    const card = thread.reviewers.find(({ person }) => person?.id === Number(reviewer.person))!
+    expect(card).toMatchObject({
+      role: 'fellow',
+      account: null,
+      person: {
+        links: [{ kind: 'website', url: 'https://example.org/card' }],
+        href: null,
+      },
+    })
+    for (const member of [...thread.owners, ...thread.reviewers]) {
+      expect(Object.keys(member.person!).sort()).toEqual(CARD)
+    }
+    expect(JSON.stringify(data)).not.toContain('@cilas.test')
+  })
 })

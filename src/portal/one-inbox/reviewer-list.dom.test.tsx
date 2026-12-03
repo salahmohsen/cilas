@@ -139,7 +139,8 @@ describe('the assigned reviewers in Details', () => {
   it('shows the reviewers to the others with no controls, and nothing when there are none', async () => {
     const { unmount } = await show([reviewer('Mona Fathy', null)], { admin: false })
     expect(screen.getByText('Mona Fathy')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
     unmount()
 
     const { container } = await show([], { admin: false })

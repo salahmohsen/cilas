@@ -63,6 +63,7 @@
   gap: var(--space-2);
   min-inline-size: 0;
   padding: var(--space-4) var(--space-4) var(--space-2);
+  border-block-end: 1px solid var(--border);
 }
 
 .itemTitle h2 {
@@ -83,6 +84,12 @@
   min-inline-size: 0;
   color: var(--text-secondary);
   font-size: var(--text-xs);
+}
+
+/* The faces of a thread: a box for the pointer and focus that fetch their dialog. */
+.faces {
+  display: inline-flex;
+  min-inline-size: 0;
 }
 
 .type {

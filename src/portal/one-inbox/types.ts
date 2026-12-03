@@ -4,6 +4,7 @@
  * `docs/superpowers/plans/2026-12-01-portal-phase-3-one-inbox.md`.
  */
 import type { NotificationKind } from '@/lib/notification-kinds'
+import type { PersonProfile } from '@/lib/space-members'
 import type { ReviewRequest, Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { ChangePart } from '@/lib/thread-parts'
@@ -67,7 +68,13 @@ export type ItemType = 'article' | 'course' | 'publication'
 /** Derived from the events (`threadState`), never from who wrote last. */
 export type ItemStatus = ThreadStatus
 
-export type ItemOwner = { name: string; role?: 'student' }
+export type ItemOwner = {
+  name: string
+  /** `null`: the person has no account, or no role the Inbox names. */
+  role?: ReviewerRole | null
+  /** What their card shows. `null`: no person profile. */
+  person?: PersonProfile | null
+}
 
 /**
  * What the viewer may do with this item. The source decides it for each item,
@@ -102,14 +109,11 @@ export type DecisionOptions = {
   canWriteInternalNote: boolean
 }
 
-/** The highest CILAS role of an account, as a reviewer row names it. */
+/** The highest CILAS role of an account, as a person row names it. */
 export type ReviewerRole = 'admin' | 'fellow' | 'student' | 'member'
 
 /** An assigned reviewer of an item. */
-export type ItemReviewer = {
-  name: string
-  /** `null`: the account has no role the Inbox names. */
-  role?: ReviewerRole | null
+export type ItemReviewer = ItemOwner & {
   /** The account an unassign names: only for a viewer who may unassign. */
   account: number | null
   assignedAt: string

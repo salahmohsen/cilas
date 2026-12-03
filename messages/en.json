@@ -2202,7 +2202,6 @@
       "loading": "Loading the inbox",
       "you": "You",
       "adminTag": "admin",
-      "studentTag": "student",
       "unread": "Unread",
       "newCount": "{n, plural, one {{n, number, digits} new} other {{n, number, digits} new}}",
       "status": {
@@ -2324,7 +2323,9 @@
         "statusButton": "{status}, open details",
         "hideDetails": "Hide details",
         "showDetails": "Show details",
-        "people": "{count, plural, =1 {1 person in this thread} other {# people in this thread}}"
+        "people": "{count, plural, =1 {1 person in this thread} other {# people in this thread}}",
+        "morePeople": "{count, plural, =1 {Show 1 more person} other {Show # more people}}",
+        "peopleTitle": "People in this thread"
       },
       "details": {
         "title": "Details",
@@ -2334,7 +2335,6 @@
         "version": "version {version, number, digits}",
         "facts": {
           "type": "Type",
-          "owner": "Owner",
           "space": "Space",
           "started": "Started"
         },
@@ -2344,7 +2344,8 @@
         "sheetCollapse": "Collapse details",
         "sheetExpanded": "Details expanded",
         "sheetCollapsed": "Details collapsed",
-        "sheetHeight": "Details at {percent, number, digits} percent height"
+        "sheetHeight": "Details at {percent, number, digits} percent height",
+        "owners": "{count, plural, =1 {Owner} other {Owners}}"
       },
       "timeline": {
         "today": "Today",

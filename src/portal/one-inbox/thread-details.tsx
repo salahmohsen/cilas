@@ -6,6 +6,8 @@ import { Timeline, type TimelineLabels } from '@/components/arc/timeline/timelin
 import { Link } from '@/i18n/navigation'
 import { CAIRO } from '@/lib/cairo-day'
 
+import { CountedHeading } from './counted-heading'
+import { OwnerRows } from './person-row'
 import { changeEvents } from './thread-model'
 import { TypeIcon } from './type-icon'
 import type { ItemThread } from './types'
@@ -78,7 +80,7 @@ function ThreadTimeline({
   )
 }
 
-/** The sidebar of an item: the decision, the facts, the reviewers, then versions and edits. */
+/** The sidebar of an item: the decision, the facts, the owners, the reviewers, then versions. */
 export function ThreadDetails({
   thread,
   text,
@@ -97,6 +99,7 @@ export function ThreadDetails({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const factsId = useId()
+  const ownersId = useId()
   const started = thread.events[0]
   return (
     <div className={styles.details}>
@@ -110,17 +113,6 @@ export function ThreadDetails({
           <dd>
             <TypeIcon type={thread.type} size={14} />
             {t(`types.${thread.type}`)}
-          </dd>
-          <dt>{t('details.facts.owner')}</dt>
-          <dd>
-            {thread.owners.map((owner) => (
-              <span key={owner.name}>
-                <bdi>{owner.name}</bdi>
-                {owner.role === 'student' && (
-                  <small className={styles.muted}> {t('studentTag')}</small>
-                )}
-              </span>
-            ))}
           </dd>
           {thread.space !== undefined && (
             <>
@@ -140,6 +132,14 @@ export function ThreadDetails({
             <Link href={thread.links.live}>{t('details.openLive')}</Link>
           </p>
         )}
+      </section>
+      <section className={styles.section} aria-labelledby={ownersId}>
+        <CountedHeading
+          id={ownersId}
+          label={t('details.owners', { count: thread.owners.length })}
+          count={thread.owners.length}
+        />
+        <OwnerRows owners={thread.owners} />
       </section>
       {reviewers}
       <ThreadTimeline thread={thread} text={text} now={now} onJump={onJump} />

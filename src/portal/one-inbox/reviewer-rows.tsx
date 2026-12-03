@@ -4,9 +4,9 @@ import { UserMinus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
-import { Avatar } from '@/components/arc/avatar/avatar'
 import { Button } from '@/components/arc/button/button'
 
+import { PersonRow } from './person-row'
 import { approvesNewest } from './thread-model'
 import type { ItemReviewer, ItemThread } from './types'
 import { useConfirmEscape } from './use-confirm-escape'
@@ -19,6 +19,18 @@ const stateOf = (reviewer: ItemReviewer, thread: ItemThread) =>
     : approvesNewest({ version: reviewer.approvedVersion }, thread.events)
       ? 'approved'
       : 'approvedOlder'
+
+/** The status after a reviewer's name. */
+export function ReviewStatus({ reviewer, thread }: { reviewer: ItemReviewer; thread: ItemThread }) {
+  const t = useTranslations('Portal.oneInbox.reviewers')
+  const state = stateOf(reviewer, thread)
+  return (
+    <span className={styles[state]}>
+      {' · '}
+      {t(state, { version: reviewer.approvedVersion ?? 0 })}
+    </span>
+  )
+}
 
 /** The account whose row takes focus when `account` leaves: the next one, else the one before. */
 const neighbourOf = (reviewers: ItemReviewer[], account: number) => {
@@ -111,8 +123,7 @@ export function ReviewerRows({
       ) : (
         <ul className={styles.list}>
           {shown.map((reviewer) => {
-            const { account, name, role } = reviewer
-            const state = stateOf(reviewer, thread)
+            const { account, name } = reviewer
             return (
               <li key={`${name}:${reviewer.assignedAt}`}>
                 {account !== null && confirmingId === account ? (
@@ -149,38 +160,32 @@ export function ReviewerRows({
                     </span>
                   </div>
                 ) : (
-                  <div className={styles.row}>
-                    <Avatar name={name} size="sm" />
-                    <span className={styles.text}>
-                      <span className={styles.nameLine}>
-                        <bdi>{name}</bdi>
-                        <span className={styles[state]}>
-                          {' · '}
-                          {t(state, { version: reviewer.approvedVersion ?? 0 })}
-                        </span>
-                      </span>
-                      {role && <span className={styles.role}>{t(`roles.${role}`)}</span>}
-                    </span>
-                    {thread.decision.canAssignReviewers && account !== null && (
-                      <Button
-                        ref={(node) => {
-                          if (node) removeButtons.current.set(account, node)
-                          else removeButtons.current.delete(account)
-                        }}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t('unassign', { name })}
-                        onClick={() => {
-                          if (removing) return
-                          setFailed(false)
-                          setConfirmingId(account)
-                        }}
-                      >
-                        <UserMinus size={14} aria-hidden="true" />
-                      </Button>
-                    )}
-                  </div>
+                  <PersonRow
+                    member={reviewer}
+                    status={<ReviewStatus reviewer={reviewer} thread={thread} />}
+                    action={
+                      thread.decision.canAssignReviewers &&
+                      account !== null && (
+                        <Button
+                          ref={(node) => {
+                            if (node) removeButtons.current.set(account, node)
+                            else removeButtons.current.delete(account)
+                          }}
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={t('unassign', { name })}
+                          onClick={() => {
+                            if (removing) return
+                            setFailed(false)
+                            setConfirmingId(account)
+                          }}
+                        >
+                          <UserMinus size={14} aria-hidden="true" />
+                        </Button>
+                      )
+                    }
+                  />
                 )}
               </li>
             )

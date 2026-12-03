@@ -1,5 +1,8 @@
 import { ADMIN_ROLES, isAdminUser, personOf } from '@/access'
+import { otherLocale } from '@/i18n/routing'
+import { detailPath } from '@/lib/paths'
 import { relId } from '@/lib/relation'
+import type { User } from '@/payload-types'
 import type { Payload } from 'payload'
 
 import type { SOCIAL_PLATFORMS } from '@/fields/social'
@@ -25,6 +28,8 @@ export type PersonCard = {
 
 export type SpacePersonRow = {
   accountId: number | null
+  /** The roles of that account. For the server: no card carries them. */
+  roles: User['roles'] | null
   id: number
   name: string
   photo: { alt: string; url: string } | null
@@ -34,6 +39,19 @@ export type SpacePersonRow = {
   bio: string | null
   links: PersonLink[]
 }
+
+/** A card before its role words, which each surface writes itself. */
+export type PersonProfile = Omit<PersonCard, 'role'>
+
+/** A person row as a card shows it. The public profile is linked only for a shown person. */
+export const profileOf = (person: SpacePersonRow, locale: string): PersonProfile => ({
+  id: person.id,
+  name: person.name,
+  photo: person.photo?.url ?? null,
+  bio: person.bio,
+  links: person.links,
+  href: person.visible && person.slug ? detailPath('people', person.slug, locale) : null,
+})
 
 const BIO_MAX = 220
 
@@ -156,6 +174,7 @@ export const peopleRows = async (
     where: { id: { in: ids } },
     depth: 1,
     locale,
+    fallbackLocale: otherLocale(locale),
     overrideAccess: true,
     pagination: false,
     limit: 10000,
@@ -169,11 +188,10 @@ export const peopleRows = async (
     pagination: false,
     limit: 10000,
   })
-  const accountByPerson = new Map<number, number>()
+  const accountByPerson = new Map<number, User>()
   for (const u of users) {
     const pid = personOf(u)
-    if (pid && typeof (u as { id?: number }).id === 'number')
-      accountByPerson.set(pid, (u as { id: number }).id)
+    if (pid) accountByPerson.set(pid, u as User)
   }
 
   return people.map((p) => {
@@ -186,7 +204,8 @@ export const peopleRows = async (
     return {
       bio,
       links,
-      accountId: accountByPerson.get((p as { id: number }).id) ?? null,
+      accountId: accountByPerson.get((p as { id: number }).id)?.id ?? null,
+      roles: accountByPerson.get((p as { id: number }).id)?.roles ?? null,
       id: (p as { id: number }).id,
       name: (p as { name?: string }).name ?? '',
       photo:

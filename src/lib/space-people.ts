@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { personOf } from '@/access'
 import type { Space, User } from '@/payload-types'
-import { peopleRows, staffPersonIds } from '@/lib/space-members'
+import { peopleRows, profileOf, staffPersonIds } from '@/lib/space-members'
 import type { PersonCard } from '@/lib/space-members'
 import { moderatorPeople, spaceRoster } from '@/lib/spaces-data'
 
@@ -51,13 +51,8 @@ export async function spacePeopleCards(
   const staffIds = new Set(staff)
   for (const p of await peopleRows(payload, outside, lang))
     byId.set(p.id, {
-      id: p.id,
-      name: p.name,
-      photo: p.photo?.url ?? null,
+      ...profileOf(p, locale),
       role: staffIds.has(p.id) ? t('team') : t('member'),
-      bio: p.bio,
-      links: p.links,
-      href: p.visible && p.slug ? detailPath('people', String(p.slug), locale) : null,
     })
   return { cards, byId, moderators }
 }

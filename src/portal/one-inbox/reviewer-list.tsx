@@ -5,6 +5,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { Button } from '@/components/arc/button/button'
 import { isOpenStatus } from '@/lib/thread-state'
 
+import { CountedHeading } from './counted-heading'
 import { ReviewerRows } from './reviewer-rows'
 import { statusOf } from './thread-model'
 import type { ItemThread } from './types'
@@ -13,11 +14,7 @@ import styles from './details.module.css'
 /** The heading row of the assigned reviewers: the word, then how many. */
 export function ReviewersHeading({ id, count }: { id: string; count: number }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.reviewers')
-  return (
-    <h3 className={`${styles.heading} ${styles.countedHeading}`} id={id}>
-      <span>{t('heading')}</span> <span className={styles.count}>{t('count', { count })}</span>
-    </h3>
-  )
+  return <CountedHeading id={id} label={t('heading')} count={count} />
 }
 
 /**

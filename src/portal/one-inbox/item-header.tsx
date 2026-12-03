@@ -1,17 +1,28 @@
 import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, PanelRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode, Ref } from 'react'
+import { useRef, type ReactNode, type Ref } from 'react'
 
 import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ButtonGroup } from '@/components/arc/button-group/button-group'
+import { PersonHover } from '@/components/space/person-hover'
 import { openNewTab } from '@/lib/open-new-tab'
+import { preloadable } from '@/lib/preloadable'
 
+import { faceOf, usePersonCard } from './person-row'
 import type { RowType } from './thread-model'
 import { TypeIcon } from './type-icon'
 import type { ItemStatus, ItemThread } from './types'
+import { useOverlay } from './use-overlay'
 import styles from './thread.module.css'
+
+const ThreadPeopleDialog = preloadable(() =>
+  import('./thread-people-dialog').then((m) => m.ThreadPeopleDialog),
+)
+
+/** The faces the header shows before the rest become a count. */
+const FACES = 5
 
 /** The type of the open item: its glyph and its word. */
 export function TypeLabel({ type }: { type: RowType }): React.JSX.Element {
@@ -24,22 +35,54 @@ export function TypeLabel({ type }: { type: RowType }): React.JSX.Element {
   )
 }
 
-/** The faces of the owners and the assigned reviewers, once the item has a reviewer. */
+/**
+ * The faces of the owners and the assigned reviewers, once the item has a
+ * reviewer. Each face opens its person's card; the count of the rest opens
+ * everyone in a dialog.
+ */
 export function ThreadPeople({ thread }: { thread: ItemThread }): React.JSX.Element | null {
   const t = useTranslations('Portal.oneInbox.item')
+  const cardOf = usePersonCard()
+  const dialog = useOverlay()
+  const opener = useRef<HTMLButtonElement>(null)
   const { owners, reviewers } = thread
   if (reviewers.length === 0) return null
-  const members = [
-    ...owners.map(({ name }, index) => ({ id: `owner:${index}:${name}`, name })),
-    ...reviewers.map(({ name, assignedAt }) => ({ id: `reviewer:${assignedAt}:${name}`, name })),
+  const people = [
+    ...owners.map((member, index) => ({ id: `owner:${index}:${member.name}`, member })),
+    ...reviewers.map((member) => ({ id: `reviewer:${member.assignedAt}:${member.name}`, member })),
   ]
+  const byId = new Map(people.map(({ id, member }) => [id, member]))
+  const intent = people.length > FACES ? ThreadPeopleDialog.preload : undefined
   return (
-    <AvatarGroup
-      members={members}
-      size="sm"
-      max={5}
-      label={t('people', { count: members.length })}
-    />
+    <span className={styles.faces} onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
+      <AvatarGroup
+        members={people.map(({ id, member }) => ({ id, ...faceOf(member) }))}
+        size="sm"
+        max={FACES}
+        label={t('people', { count: people.length })}
+        overflowLabel={(count) => t('morePeople', { count })}
+        wrap={({ id }, face) => (
+          <PersonHover person={cardOf(byId.get(String(id))!)}>{face}</PersonHover>
+        )}
+        onOverflowClick={(event) => {
+          // The pressed button itself: not every browser focuses a button on a click.
+          opener.current = event.currentTarget
+          dialog.show()
+        }}
+      />
+      {dialog.used && (
+        <ThreadPeopleDialog
+          open={dialog.open}
+          thread={thread}
+          onOpenChange={dialog.change}
+          // The dialog has no trigger of its own: focus goes back to the count.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            opener.current?.focus()
+          }}
+        />
+      )}
+    </span>
   )
 }
 
