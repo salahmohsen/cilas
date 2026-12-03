@@ -533,6 +533,10 @@ test.describe('portal Inbox: review', () => {
             await expect(decisionOf(page, doc)).toBeVisible()
             await reach(move(page, 'approve'))
             await page.keyboard.press('Enter')
+            // WARNING: a closing phone sheet keeps its own keys. Press U only once focus is back in the Inbox.
+            await expect(
+              page.locator(`[data-inbox-focus="${phone ? 'title' : 'undo'}"]`),
+            ).toBeFocused()
             await expect(undoOf(page)).toBeVisible()
             await page.keyboard.press('u')
             await expect(page.locator('[data-undo-ms]')).toHaveCount(0)
