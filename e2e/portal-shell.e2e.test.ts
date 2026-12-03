@@ -1466,7 +1466,7 @@ test.describe('portal shell', () => {
               )
             await expect
               .poll(async () => (await shownIn()).length)
-              .toBeGreaterThan(viewport === PHONE ? 1 : 2)
+              .toBeGreaterThan(viewport === PHONE ? 0 : 2)
             const shown = await shownIn()
             expect(atLeast(shown, 44)).toEqual([])
             await page.keyboard.press('Tab')

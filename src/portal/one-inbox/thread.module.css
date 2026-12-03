@@ -23,10 +23,6 @@
   flex: 1;
 }
 
-.bar > a {
-  flex: none;
-}
-
 .back {
   display: var(--one-inbox-back, none);
   flex: none;
@@ -723,10 +719,17 @@
   }
 
   .bar button,
-  .bar > a,
+  .bar a,
   .cardFoot button {
     min-block-size: var(--control-height-md);
     min-inline-size: var(--control-height-md);
+  }
+
+  /* The group's frame takes no room here, so with 44px segments it is as high as the buttons beside it. */
+  .openGroup > [role='group'] {
+    border-width: 0;
+    outline: 1px solid var(--border);
+    outline-offset: -1px;
   }
 
   .disclosure {
