@@ -29,7 +29,9 @@ const nav = (key: 'home' | 'inbox' | 'calendar', icon: PortalNavItem['icon']) =>
   }) satisfies PortalNavItem
 
 const ITEMS = [nav('home', 'home'), nav('inbox', 'inbox'), nav('calendar', 'calendar')]
-const SPACES = Array.from({ length: 30 }, (_, index) => spaceRow({ id: index + 1 }))
+const SPACES = Array.from({ length: 30 }, (_, index) =>
+  spaceRow({ id: index + 1, unread: index === 0 ? 3 : 0 }),
+)
 
 const LANGUAGES = [
   { locale: 'en', dir: 'ltr' },
@@ -93,12 +95,11 @@ afterEach(async () => {
 })
 
 describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
-  it('puts every item on the rail centre line, and the space avatars at the account avatar size', async () => {
+  it('puts every item on the rail centre line, and the space avatars at 36px, clear of each other', async () => {
     renderShell(language, true)
     await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
     expect(viewport().scrollHeight).toBeGreaterThan(viewport().clientHeight)
     const middle = centerX(rail())
-    const accountSize = face().getBoundingClientRect().width
     expect(navIcons()).toHaveLength(ITEMS.length)
     for (const icon of navIcons()) {
       expect(Math.abs(centerX(icon) - middle)).toBeLessThanOrEqual(0.5)
@@ -106,9 +107,25 @@ describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
     }
     for (const cover of covers()) {
       expect(Math.abs(centerX(cover) - middle)).toBeLessThanOrEqual(0.5)
-      expect(cover.getBoundingClientRect().width).toBeCloseTo(accountSize, 1)
+      expect(cover.getBoundingClientRect().width).toBeCloseTo(36, 1)
     }
+    const [first, second] = covers()
+    const gap = second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom
+    expect(gap).toBeCloseTo(10, 0)
     expect(Math.abs(centerX(face()) - middle)).toBeLessThanOrEqual(0.5)
+  })
+
+  it('marks the unread spaces with a 14px badge on the cover rim', async () => {
+    renderShell(language, true)
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
+    const badge = document.querySelector<HTMLElement>(`.${styles.count}`)!
+    const circle = badge.closest('a')!.querySelector(`.${styles.cover}`)!.getBoundingClientRect()
+    const box = badge.getBoundingClientRect()
+    expect(box.height).toBeCloseTo(14, 0)
+    expect(box.top).toBeLessThan(circle.top + circle.height / 4)
+    const rtl = language.dir === 'rtl'
+    expect(Math.abs(rtl ? box.left - circle.left : box.right - circle.right)).toBeLessThanOrEqual(2)
+    expect(Math.abs(centerX(badge) - centerX(rail()))).toBeGreaterThan(8)
   })
 
   it('ends the scrollbar on the rail end edge, and takes no width from the rows', async () => {

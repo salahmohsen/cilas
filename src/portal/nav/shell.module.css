@@ -515,14 +515,27 @@
 }
 
 /*
- * The rounded square turns into a circle as the rail folds, and grows from 20px to the account avatar's 32px
- * (the `sm` face of the user menu). Its margins keep its centre at 20px of the 40px row all the way, so it
- * sits on the rail's centre line. The clamp holds both ends while a drag stretches past them.
+ * A space's cover grows and turns from a rounded square into a circle as the rail folds: 20px to 36px. Its
+ * margins keep its centre at 20px of the 40px row all the way, so it sits on the rail's centre line. Its row
+ * and the list's gap grow with it, to 42px and 4px, which leaves 10px between two circles. `--cover-fold`
+ * clamps both ends while a drag stretches past them.
  */
-.sidebar .cover {
+.sidebar {
   --cover-fold: clamp(0, var(--rail-fold, 0), 1);
-  --cover-size: calc(20px + 12px * var(--cover-fold));
-  margin-inline: calc(10px - 6px * var(--cover-fold)) calc(8px - 4px * var(--cover-fold));
+}
+
+.sidebar .spaces {
+  gap: calc(1px + 3px * var(--cover-fold));
+}
+
+/* `--row-floor`: a touch pointer's rows keep 44px. */
+.sidebar .spaces .row {
+  min-block-size: max(var(--row-floor, 32px), calc(32px + 10px * var(--cover-fold)));
+}
+
+.sidebar .cover {
+  --cover-size: calc(20px + 16px * var(--cover-fold));
+  margin-inline: calc(10px - 8px * var(--cover-fold)) calc(8px - 6px * var(--cover-fold));
   border-radius: calc(
     var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
   );
@@ -536,14 +549,19 @@
   overflow: visible;
 }
 
+/* On the top end of the cover's rim, small enough to leave the picture in view. */
 .sidebar[data-folded] .count {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  min-inline-size: 1.25rem;
-  block-size: 1.25rem;
-  padding-inline: var(--space-1);
-  box-shadow: 0 0 0 2px var(--surface-muted);
+  inset-block-start: 2px;
+  inset-inline-end: 1px;
+  min-inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-end: 0;
+  padding-inline: 3px;
+  box-shadow: 0 0 0 1.5px var(--surface-muted);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .nav {
@@ -885,6 +903,10 @@
 
   .nav .row {
     min-block-size: 44px;
+  }
+
+  .sidebar .spaces {
+    --row-floor: 44px;
   }
 
   .skip,

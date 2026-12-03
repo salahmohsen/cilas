@@ -90,7 +90,7 @@ const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
 const ROUNDED = 8
-const CIRCLE = 16
+const CIRCLE = 18
 
 const settled = (width: number) =>
   waitFor(
@@ -447,7 +447,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
     expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
-    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 12 / 2) / 2 - ROUNDED) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 16 / 2) / 2 - ROUNDED) / 2, 0)
     await mouse.up(end)
   })
 
