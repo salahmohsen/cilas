@@ -8,7 +8,7 @@ import {
   MenuSeparator,
   type MenuController,
 } from '@ui-sdk/react/menu'
-import { Fragment } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 
 import type { CalendarMenuLabels } from './calendar-labels'
 import styles from './calendar.module.css'
@@ -18,10 +18,15 @@ export type BlockAction = 'open' | 'move-to' | 'add-next-day' | 'copy-next-week'
 export type BlockMenuEntry = { action: BlockAction; disabled?: boolean }
 
 type Props = {
-  /** Opens the menu from right-click, long press, a key or code. The payload is the block's id. */
+  /**
+   * Opens the menu from right-click, long press, a key or code. The payload is the block's id.
+   * Anchor it on the block, not on the "⋯": that hides, and its menu would close with it.
+   */
   controller: MenuController<string>
   labels: CalendarMenuLabels
   titleOf: (blockId: string) => string
+  /** Undefined when there is no such block. */
+  dayOf: (blockId: string) => string | undefined
   entriesOf: (blockId: string) => BlockMenuEntry[]
   onAction: (action: BlockAction, blockId: string) => void
   /** Where focus goes when the menu closes. */
@@ -34,6 +39,7 @@ export function BlockMenu({
   controller,
   labels,
   titleOf,
+  dayOf,
   entriesOf,
   onAction,
   finalFocus,
@@ -46,6 +52,19 @@ export function BlockMenu({
     'copy-next-week': labels.copyNextWeek,
     delete: labels.deleteBlock,
   }
+
+  // The host can remove the block or move it to another day, and the open menu does not see that.
+  const lastDayOf = useRef(dayOf)
+  useEffect(() => {
+    const blockId = controller.getPayload()
+    if (
+      controller.isOpen() &&
+      blockId !== undefined &&
+      dayOf(blockId) !== lastDayOf.current(blockId)
+    )
+      controller.close()
+    lastDayOf.current = dayOf
+  })
 
   return (
     <Menu

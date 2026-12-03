@@ -249,7 +249,7 @@ export function WeekGrid({
                 {...pill}
                 onClick={(event: MouseEvent<HTMLElement>) => {
                   const more = (event.target as Element).closest('[data-block-menu]')
-                  if (more) void menu.open({ payload: block.id, anchor: more })
+                  if (more) void menu.open({ payload: block.id, anchor: event.currentTarget })
                   else press(event.currentTarget)
                 }}
               >

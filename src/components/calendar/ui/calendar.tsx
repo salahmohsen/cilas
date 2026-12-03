@@ -690,7 +690,8 @@ export function Calendar({
           if (!pressStays(event)) return
           if (block.deleted) return session.restore(block.id)
           const more = (event?.target as Element | null | undefined)?.closest('[data-block-menu]')
-          if (more) return void menu.open({ payload: block.id, anchor: more })
+          if (more)
+            return void menu.open({ payload: block.id, anchor: more.closest('[data-span-id]')! })
           const touch = (event as PointerEvent | undefined)?.pointerType === 'touch'
           // A first tap selects, to show the handles; a block with none opens at once.
           if (editable && !block.readOnly && touch && selectedId !== block.id)
@@ -894,6 +895,7 @@ export function Calendar({
                 session.items.find((item) => item.id === block?.itemId)?.title ?? labels.newItem
               )
             }}
+            dayOf={(blockId) => session.working.find((block) => block.id === blockId)?.track}
             entriesOf={entriesOf}
             onAction={runBlockAction}
             finalFocus={menuFocus}
