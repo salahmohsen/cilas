@@ -1,0 +1,94 @@
+# Courses and Sessions
+
+## Who this guide is for
+
+- Fellow: proposing a course, planning its Sessions, keeping it up to date.
+- Admin: approving, publishing and running courses.
+- Student: finding a course and studying for a Session.
+
+## Live URLs
+
+- Public course list: https://cilas.salahmohsen.com/en/study and https://cilas.salahmohsen.com/ar/study
+- Your courses: https://cilas.salahmohsen.com/en/tower/courses
+- Courses in the dashboard: https://cilas.salahmohsen.com/admin/collections/courses
+- Sessions in the dashboard: https://cilas.salahmohsen.com/admin/collections/sessions
+- Cycles: https://cilas.salahmohsen.com/admin/collections/cycles
+- Public calendar: https://cilas.salahmohsen.com/en/calendar
+
+## The path of a course
+
+1. A fellow writes a proposal. It is a draft.
+2. The fellow sends it for review.
+3. An admin approves and publishes it, asks for changes, or declines it.
+4. When it is approved, the course gets a Space and the listed fellows get the Fellow role.
+5. Sessions are taught. 14 days after the last meeting, the course Space becomes a read-only archive.
+
+## Propose a course (fellows)
+
+1. Open https://cilas.salahmohsen.com/en/tower/courses.
+2. Choose **Propose a course** (Arabic: **اقتراح مقرر**).
+3. In **Overview**, add the title, description, fellows, course type (Core, Thematic, Lab, Workshop or Short), how it meets (in person, online or both) and teaching languages.
+4. Save. Your work also saves on its own as you write.
+5. Open **Sessions** and add each Session on the calendar.
+6. Choose **Submit for review**.
+
+## Approve a course (admins)
+
+1. Open the course in your Inbox.
+2. Choose **Show details** (Arabic: **اعرض التفاصيل**).
+3. Pick the **Tier** (Arabic: **المستوى**) and the **Cycle** (Arabic: **الدورة**).
+4. Choose **Approve and publish** (Arabic: **وافق وانشر**).
+
+To decline, see [Inbox and Review](one-inbox-and-review.md).
+
+## Plan and change Sessions
+
+A Session is one step of the course. It can have one or more meetings, plus materials and activities.
+
+1. Open https://cilas.salahmohsen.com/en/calendar, or the **Calendar** (Arabic: **التقويم**) tab in the course Space.
+2. Admins and the course's fellows can turn on **Edit** (Arabic: **تعديل**) on the public calendar.
+3. Choose a Session, then **Edit session** (Arabic: **تعديل الجلسة**).
+4. Use **Add meeting** (Arabic: **إضافة موعد**), **Add material** (Arabic: **إضافة مادة**) or **Add activity** (Arabic: **إضافة نشاط**).
+5. To drop a Session, choose **Cancel session** (Arabic: **إلغاء الجلسة**). To bring it back, choose **Restore session** (Arabic: **استعادة الجلسة**).
+6. Choose **Save changes** (Arabic: **حفظ التغييرات**).
+7. If you edited from the course Space, you are asked **Announce this change?** (Arabic: **هل تريد إعلان هذا التغيير؟**). Choose **Publish to space** (Arabic: **انشر في المساحة**) or **Skip** (Arabic: **تخطّ**).
+8. Choose **Done** (Arabic: **تم**) to leave edit mode.
+
+## Change or remove a published course
+
+1. Edit the course in the dashboard and save. The public page keeps the approved version.
+2. Choose **Submit changes for review**.
+3. To take it off the site, open the course in Pigeon Tower and choose **Request removal** (Arabic: **طلب الإزالة**). An admin removes it or keeps it published.
+
+While a removal request waits, you cannot edit the course.
+
+## Study with an AI partner
+
+On a public course page, a course Space or an Article you may see **Study with an AI partner** (Arabic: **ادرس مع شريك من الذكاء الاصطناعي**) or **Read this article with AI** (Arabic: **اقرأ هذا المقال مع الذكاء الاصطناعي**).
+
+1. Choose the button.
+2. Pick Claude, Gemini, Grok, ChatGPT or Z.ai.
+3. A new tab opens with a prepared message. Read it and press send there.
+
+Fellows can switch the buttons off in their course Space with **Show the Study with AI buttons** (Arabic: **إظهار أزرار الدراسة مع الذكاء الاصطناعي**) in the Space settings. The public course page still shows them. Admins can switch them off for the whole site.
+
+## Known limits, permissions and common questions
+
+- Only admins publish, set the Tier and assign a Cycle.
+- Fellows need an account linked to a person to propose a course. Admins need one too.
+- As an owner, you can delete only a course that was never published and is a draft, has changes requested or was declined. Admins can delete published courses too.
+- Published courses change only through review.
+- Meeting times are shown in Cairo time.
+- The AI tools are outside services. CILAS does not control their answers.
+- Dashboard labels on this page without an Arabic form show in English.
+
+## Screenshot hints (for Afroto)
+
+| Screen                                | Path                         | Role (`as_role`) | Viewport | Highlight          |
+| ------------------------------------- | ---------------------------- | ---------------- | -------- | ------------------ |
+| Public course list                    | `/en/study`                  | public           | desktop  | "Add filter"       |
+| Your courses                          | `/en/tower/courses`          | fellow           | desktop  | "Propose a course" |
+| Dashboard course list                 | `/admin/collections/courses` | admin            | desktop  | "Courses"          |
+| Calendar in edit mode (turn on first) | `/en/calendar`               | admin            | desktop  | "Edit"             |
+| Course Space (needs a course Space)   | `/en/tower/course/<course>`  | student          | desktop  | "Syllabus"         |
+| Arabic course list                    | `/ar/study`                  | public           | desktop  | "المقررات"         |

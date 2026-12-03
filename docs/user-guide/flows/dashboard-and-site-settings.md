@@ -1,0 +1,77 @@
+# Dashboard and site settings
+
+## Who this guide is for
+
+Admin. It covers inviting people, sending the newsletter and changing how the site behaves. A Fellow or Student sees only their own work in the dashboard.
+
+## Live URLs
+
+- Admin dashboard: https://cilas.salahmohsen.com/admin
+- Invite someone: https://cilas.salahmohsen.com/admin/invite
+- Accounts: https://cilas.salahmohsen.com/admin/collections/users
+- People: https://cilas.salahmohsen.com/admin/collections/people
+- Newsletters: https://cilas.salahmohsen.com/admin/collections/newsletters
+- Newsletter subscribers: https://cilas.salahmohsen.com/admin/subscribers
+- Site settings: https://cilas.salahmohsen.com/admin/globals/site-settings
+- Email settings: https://cilas.salahmohsen.com/admin/globals/email-settings
+- Study prompts: https://cilas.salahmohsen.com/admin/globals/study-prompts
+- Connect an AI assistant: https://cilas.salahmohsen.com/admin/ai-access
+
+## Invite someone
+
+1. Open https://cilas.salahmohsen.com/admin/invite. The page is **Invite someone** (Arabic: **دعوة شخص**).
+2. Enter their **Email** (Arabic: **البريد الإلكتروني**) and **Name** (Arabic: **الاسم**), pick their **Roles** (Arabic: **الأدوار**) and the **Email language** (Arabic: **لغة الرسالة**).
+3. Choose **Send the invitation** (Arabic: **إرسال الدعوة**).
+
+We make the account and email a link to set a password. The link works for 7 days. To send another, open the account and choose **Send a new link** (Arabic: **إرسال رابط جديد**).
+
+## Send the newsletter
+
+1. Open https://cilas.salahmohsen.com/admin/collections/newsletters and create an issue.
+2. Write the title and add a cover. In **Compose**, write the sections.
+3. In **Audience and delivery**, choose **Send to**.
+4. Choose **Send test to me** and read it in your inbox.
+5. Choose **Send to the list**, then confirm. A sent issue cannot be sent again.
+6. Check results under **Statistics**.
+
+## See subscribers
+
+1. Open https://cilas.salahmohsen.com/admin/subscribers. The page is **Newsletter subscribers** (Arabic: **مشتركو النشرة**).
+2. Search by name or email.
+3. Choose **Export for Mailchimp (CSV)** (Arabic: **تصدير إلى Mailchimp (CSV)**) or **Export everyone, with status** (Arabic: **تصدير الجميع مع الحالة**) to download the list.
+
+## Change the site
+
+1. Open https://cilas.salahmohsen.com/admin/globals/site-settings.
+2. Pick a tab: **Contact**, **People pages** (turn each people page on or off), **Home content** (the opening scene and common questions) or **Pigeon Tower rollout**.
+3. Save.
+
+## Change emails
+
+1. Open https://cilas.salahmohsen.com/admin/globals/email-settings.
+2. Edit **Brand**, **Newsletter** or **Emails**, then save.
+
+## Other settings
+
+- Registration defaults hold the **Cycle template**, **Bridge template** and **Workshop template**.
+- **Study prompts** hold the messages that the study buttons prepare.
+- **Connect an AI assistant** explains how an admin can connect Claude or ChatGPT to draft courses and Articles. Drafts still go through review.
+- Media holds pictures and files. Redirects send an old address to a new one.
+
+## Known limits, permissions and common questions
+
+- Only admins use these pages. Governance is for super admins.
+- The newsletter list lives with the email service. People unsubscribe with the link in each issue.
+- If the subscriber page says the list is off, a technical set-up step is missing. Ask whoever runs the site.
+- Most dashboard buttons show in English even in Arabic.
+
+## Screenshot hints (for Afroto)
+
+| Screen          | Path                             | Role (`as_role`) | Viewport | Highlight                |
+| --------------- | -------------------------------- | ---------------- | -------- | ------------------------ |
+| Invite form     | `/admin/invite`                  | admin            | desktop  | "Send the invitation"    |
+| Newsletter list | `/admin/collections/newsletters` | admin            | desktop  | "Newsletters"            |
+| Subscribers     | `/admin/subscribers`             | admin            | desktop  | "Newsletter subscribers" |
+| Site settings   | `/admin/globals/site-settings`   | admin            | desktop  | "Home content"           |
+| Email settings  | `/admin/globals/email-settings`  | admin            | desktop  | "Brand"                  |
+| Study prompts   | `/admin/globals/study-prompts`   | admin            | desktop  | "Study prompts"          |
