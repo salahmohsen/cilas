@@ -417,7 +417,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('brings the words in with the rail, from its start side, on an open', async () => {
     renderShell(language, true)
-    const end = await dragBy(tab(), (-toward * (OPEN - FOLDED)) / 2, { release: false })
+    const end = await dragBy(tab(), -toward * (OPEN - FOLDED) * 0.6, { release: false })
     await waitFor(() => {
       const style = getComputedStyle(homeLabel())
       const slide = parseFloat(style.translate)
