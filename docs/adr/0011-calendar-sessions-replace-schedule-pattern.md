@@ -507,3 +507,9 @@ Fix: collection hooks write schedule changes to an outbox; the worker posts and 
 
 - Every write path (calendar, admin form, AI assistants) must notify, without each one remembering to.
 - Ten drags must make one post and one notification.
+
+Fix: the generic kanban board in `src/components/board/ui/` may also import ui-sdk. It moves cards with `createTransfer` and `bindDrag`; the lint override and `AGENTS.md` name the folder.
+
+- The applicants board needs keyboard drag (Space, arrows, Space or Enter, Escape), debounced polite announcements, RTL arrow order, touch drag and refusal of illegal drops.
+- `createTransfer` gives the draft, the drag copy, auto-scroll and the staged moves; the board adds the RTL and swimlane arrow steps, the hold before a touch drag and the refusal.
+- The check is `src/components/board/ui/board.browser.test.tsx`. If it fails, the board ships with **Move to** only and this entry is reverted.
