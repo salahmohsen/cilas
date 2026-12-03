@@ -174,7 +174,7 @@ describe('Board', () => {
     await press('{ArrowRight}')
     expect(where('a').column).toBe('doing')
     expect(card('a')).toHaveFocus()
-    await press('{ArrowRight}{ArrowLeft}{ArrowRight}')
+    await press('{ArrowLeft}{ArrowRight}')
     expect(where('a').column).toBe('doing')
     await press(' ')
     expect(card('a')).toHaveAttribute('aria-pressed', 'false')

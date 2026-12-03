@@ -2583,8 +2583,8 @@
         "saving": "Saving the decision."
       },
       "ring": {
-        "accepted": "Undo accepting {name}",
-        "rejected": "Undo declining {name}"
+        "accepted": "Accepting {name}",
+        "rejected": "Declining {name}"
       },
       "announce": {
         "undone": "Undone. {name} is back in Waiting.",

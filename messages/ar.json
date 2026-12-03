@@ -2583,8 +2583,8 @@
         "saving": "جارٍ حفظ القرار."
       },
       "ring": {
-        "accepted": "التراجع عن قبول {name}",
-        "rejected": "التراجع عن رفض {name}"
+        "accepted": "قبول {name}",
+        "rejected": "رفض {name}"
       },
       "announce": {
         "undone": "تم التراجع. عاد {name} إلى قائمة الانتظار.",

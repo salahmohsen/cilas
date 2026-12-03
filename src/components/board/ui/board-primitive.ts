@@ -262,6 +262,10 @@ function count(cells: BoardCells, lists: TransferLists, within: (place: BoardPla
 /**
  * A touch drag starts only after a still hold, so a swipe stays a scroll.
  * Once it starts, touchmove is canceled: Chrome then keeps the pointer instead of panning.
+ *
+ * The drag captures the pointer on the card, but a move to another column remounts the card.
+ * Chrome then sends the rest of a touch to the removed card, so pointerup never reaches the
+ * document and the drag never ends. The board root outlives every move, so it takes the capture.
  */
 function holdThenDrag(el: HTMLElement, down: PointerEvent, start: () => void) {
   let held = false
@@ -269,6 +273,11 @@ function holdThenDrag(el: HTMLElement, down: PointerEvent, start: () => void) {
     held = true
     el.dataset.held = 'true'
     start()
+    try {
+      el.closest<HTMLElement>('[data-slot="board"]')?.setPointerCapture(down.pointerId)
+    } catch {
+      // The touch ended before the hold did: there is no drag to keep.
+    }
   }, HOLD_MS)
   const move = (event: PointerEvent) => {
     if (event.pointerId !== down.pointerId || held) return
