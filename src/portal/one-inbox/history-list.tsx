@@ -58,9 +58,9 @@ function Group({
     )
   return (
     <section>
-      <h4 className={styles.day} id={headingId}>
+      <h3 className={styles.day} id={headingId}>
         {t(day)}
-      </h4>
+      </h3>
       <ol className={styles.rows} aria-labelledby={headingId}>
         {events.map((event) => {
           const Icon =
