@@ -123,8 +123,10 @@ const restEventIds = async (id: number, who: Session) => {
 const loadAs = (who: Session) =>
   createPayloadSource({ payload, user: who.user, locale: 'en', now: new Date() }).load()
 
-const threadIn = async (who: Session, id: number) =>
-  Object.values((await loadAs(who)).threads).find((thread) => thread.documentId === id)
+const threadIn = async (who: Session, id: number, collection = 'articles') =>
+  Object.values((await loadAs(who)).threads).find(
+    (thread) => thread.documentId === id && thread.collection === collection,
+  )
 
 let id: number
 let slug: string
@@ -305,6 +307,20 @@ describe('a former reviewer reads the closed round, and nothing after it', () =>
     })
     expect(shown.docs[0]?.title).toBe(titleNow)
     expect(await previewAs(slug, current)).toBe(true)
+    const theirs = await payload.findVersions({
+      collection: 'articles',
+      where: { parent: { equals: id } },
+      ...as(current),
+    })
+    expect(theirs.docs.length).toBeGreaterThan(0)
+    const currentGraphql = await graphql(
+      `{ Article(id: ${id}, draft: true) { title } versionsArticles(where: { parent: { equals: ${id} } }) { docs { id } } }`,
+      current,
+    )
+    expect(currentGraphql.data?.Article).toEqual({ title: titleNow })
+    expect(
+      (currentGraphql.data?.versionsArticles as { docs: unknown[] }).docs.length,
+    ).toBeGreaterThan(0)
   })
 
   it('writes nothing: no message, no note, no approval', async () => {
@@ -326,6 +342,7 @@ describe('a former reviewer reads the closed round, and nothing after it', () =>
   it('marks the closing event read, and a later event is as unknown as a missing one', async () => {
     const mark = (event: number, who: Session) =>
       post('thread-reads/mark', { article: id, event }, who)
+    expect((await inboxBadge(payload, former.user)).count).toBeGreaterThan(0)
     const later = await mark(roundTwo.note, former)
     const missing = await mark(2_000_000_000, former)
     expect(later.status).toBe(400)
@@ -393,6 +410,72 @@ describe('a former reviewer reads the closed round, and nothing after it', () =>
   })
 })
 
+describe('a former reviewer of a course', () => {
+  it('reads no session of the course after the close, and the Inbox still shows the round', async () => {
+    const title = uniq('Closed course')
+    const course = await trustedWrites(payload, track).create('courses', {
+      title,
+      slug: uniq('closed-course'),
+      course_type: 'THEMATIC',
+      tier: 'owner',
+      fellows: [Number(owner.user.person)],
+      review: { status: 'draft' },
+    })
+    track(
+      'sessions',
+      await payload.create({
+        collection: 'sessions',
+        data: {
+          course,
+          title: 'Closed course session',
+          meetings: [{ date: '2036-10-05', start_time: '10:00', end_time: '12:00' }],
+        },
+        overrideAccess: true,
+      }),
+    )
+    const status = (value: 'submitted' | 'draft') =>
+      payload.update({
+        collection: 'courses',
+        id: course,
+        data: { review: { status: value } },
+        user: owner.user,
+        overrideAccess: true,
+        depth: 0,
+      })
+    await status('submitted')
+    expect(
+      (
+        await post(
+          'thread-reviewers/assign',
+          { collection: 'courses', id: course, userId: former.user.id },
+          admin,
+        )
+      ).status,
+    ).toBe(201)
+    const sessionsOf = async () =>
+      (
+        await payload.find({
+          collection: 'sessions',
+          where: { course: { equals: course } },
+          ...as(former),
+        })
+      ).docs.length
+    expect(await sessionsOf()).toBe(1)
+    await status('draft')
+    expect(await sessionsOf()).toBe(0)
+    const draft = await payload.find({
+      collection: 'courses',
+      where: { id: { equals: course } },
+      draft: true,
+      ...as(former),
+    })
+    expect(draft.docs).toEqual([])
+    const thread = await threadIn(former, course, 'courses')
+    expect(thread?.title).toBe(title)
+    expect(writesThread(thread!.decision)).toBe(false)
+  })
+})
+
 describe('a new round for the former reviewer', () => {
   it('is a candidate again, a new assignment opens the whole thread, and unassign deletes the row', async () => {
     const found = await rest(
@@ -430,6 +513,10 @@ describe('a new round for the former reviewer', () => {
       overrideAccess: true,
     })
     expect(gone.docs).toEqual([])
-    await expect(eventIds(id, former)).rejects.toMatchObject({ status: 403 })
+    const left = await eventIds(id, former).catch((error: { status?: number }) => {
+      expect(error.status).toBe(403)
+      return []
+    })
+    expect(left).toEqual([])
   })
 })

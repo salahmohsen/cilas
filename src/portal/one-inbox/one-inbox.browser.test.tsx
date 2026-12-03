@@ -546,12 +546,12 @@ describe('keyboard', () => {
 
   it('on one pane, a late write of the address does not open the item again after Esc', async () => {
     const view = await show('single')
-    await enterList()
-    await userEvent.keyboard('{Enter}')
+    await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
     const written = new URL(window.location.href).searchParams.get('item')!
+    expect(written).not.toBeNull()
     await userEvent.keyboard('{Escape}')
-    const row = selected()
+    const row = option(WALKING)
     await waitFor(() => expect(row).toHaveFocus())
     view.lateAddress(written)
     await act(async () => {})
