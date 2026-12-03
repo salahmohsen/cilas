@@ -88,7 +88,8 @@ export function ApplicantsToolbar({
   const chosen: Record<string, string | null> = {
     course: filters.course === null ? null : String(filters.course),
     reduction: filters.reduction,
-    cycle: String(filters.cycle),
+    // The active cycle is where the board opens, so it shows no chip to remove.
+    cycle: filters.cycle === activeCycle ? null : String(filters.cycle),
   }
   // The chip carries the words; the menu's values carry the identifiers.
   const chips: FilterChip[] = fields.flatMap((field) => {

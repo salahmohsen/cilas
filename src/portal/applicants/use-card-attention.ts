@@ -5,10 +5,11 @@ export type Attention = 'hover' | 'focus'
 type Handlers = {
   onAttend: (cause: Attention, on: boolean) => void
   onEscape: () => void
+  onPress: () => void
 }
 
 /**
- * Hover, focus and Escape on the whole card. The board owns the card element, so a
+ * Hover, focus, a press and Escape on the whole card. The board owns the card element, so a
  * part drawn inside it listens on that element. The listeners go with the part, and
  * what it started ends then, so a card that moves leaves no pause behind.
  */
@@ -26,6 +27,7 @@ export function useCardAttention(inside: RefObject<HTMLElement | null>, handlers
     const listeners = {
       pointerdown: (event: PointerEvent) => {
         touching = event.pointerType === 'touch'
+        latest.current.onPress()
       },
       // A move, not an enter: a card that arrives under a still pointer is not hovered.
       pointermove: (event: PointerEvent) => {

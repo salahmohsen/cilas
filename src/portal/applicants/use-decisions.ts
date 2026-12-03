@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { ChoiceDecision } from '@/forms/application-status'
 import { announce } from '@/portal/feedback/announce'
+import type { PauseCause } from '@/portal/pending/machine'
 import { usePending, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
@@ -18,6 +19,12 @@ import {
   type Outcome,
 } from './model'
 import type { Attention } from './use-card-attention'
+
+/** Focus on the card pauses for its own cause, so the ring's focus and the card's never clear each other. */
+const PAUSE_CAUSE = { hover: 'hover', focus: 'card' } as const satisfies Record<
+  Attention,
+  PauseCause
+>
 
 /** The preview's address for a decision. Its provider answers it on the page. */
 const DECIDE_URL = '/preview/applicants/decide'
@@ -83,8 +90,8 @@ export function useDecisions(onUndone: (key: string) => void) {
     undo: (key: string) => store.undo(key),
     /** A countdown stands still while the pointer or focus is on its card. */
     hold(key: string, cause: Attention, on: boolean) {
-      if (on) store.pause(key, cause)
-      else store.resume(key, cause)
+      if (on) store.pause(key, PAUSE_CAUSE[cause])
+      else store.resume(key, PAUSE_CAUSE[cause])
     },
   }
 }

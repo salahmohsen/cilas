@@ -1,6 +1,6 @@
 import { Ellipsis } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useRef, type ReactNode, type SyntheticEvent } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 import { DropdownMenu, type DropdownItem } from '@/components/arc/dropdown-menu/dropdown-menu'
 import { HoverCard } from '@/components/arc/hover-card/hover-card'
@@ -14,23 +14,9 @@ import { Contribution, PendingText, StatusBadge } from './card-parts'
 import { movesFrom, type ApplicantCard } from './model'
 import { useCardAttention, type Attention } from './use-card-attention'
 
-const stop = (event: SyntheticEvent) => event.stopPropagation()
-
-/**
- * A control of its own inside a card. The card opens on any click that reaches it,
- * and clicks in a portalled menu reach it too, so they stop here.
- */
+/** A control of its own inside a card. The board lifts it above the card's trigger. */
 function Own({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={[styles.own, className].filter(Boolean).join(' ')}
-      data-board-no-drag
-      onClick={stop}
-      onPointerDown={stop}
-    >
-      {children}
-    </span>
-  )
+  return <span className={[styles.own, className].filter(Boolean).join(' ')}>{children}</span>
 }
 
 export type ApplicantCardProps = {
@@ -87,6 +73,7 @@ export function ApplicantCardView({
     onEscape: () => {
       if (pending) onUndo()
     },
+    onPress: onPreload,
   })
 
   const items: DropdownItem[] = [
@@ -106,7 +93,6 @@ export function ApplicantCardView({
       aria-busy={pending ? true : undefined}
       data-applicant-card={card.key}
       data-sibling-highlight={sibling ? 'true' : undefined}
-      onPointerDown={onPreload}
     >
       <div className={styles.head}>
         <span className={styles.name} dir="auto">
@@ -169,8 +155,7 @@ export function ApplicantCardView({
         <div className={styles.foot}>
           {canDecide && card.email === 'sent' ? (
             <span className={styles.money}>{t('card.emailSent')}</span>
-          ) : null}
-          {canDecide && card.email === 'failed' ? (
+          ) : canDecide && card.email === 'failed' ? (
             <>
               <span className={styles.failed}>{t('card.emailFailed')}</span>
               <Own>

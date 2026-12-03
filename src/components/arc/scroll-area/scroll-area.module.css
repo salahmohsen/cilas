@@ -16,7 +16,6 @@
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
-  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -31,12 +30,15 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
+/* Only a viewport that scrolls sideways keeps a sideways swipe; a vertical one passes it on to the scroller around it. */
 .root[data-orientation='horizontal'] > .viewport {
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 .root[data-orientation='both'] > .viewport {
   overflow: auto;
+  overscroll-behavior-x: contain;
 }
 
 /* Each fade is exactly as long as the content hidden past that edge, up to the fade size, so it grows in with the first pixels of scroll. */

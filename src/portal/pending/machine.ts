@@ -1,5 +1,6 @@
 export type PendingState = 'pending' | 'paused' | 'committing' | 'sent' | 'failed' | 'undone'
-export type PauseCause = 'focus' | 'hover' | 'tap' | 'overlay'
+/** `card` is focus anywhere on a board card; `focus` is the ring's own. */
+export type PauseCause = 'focus' | 'card' | 'hover' | 'tap' | 'overlay'
 export type PendingRequest = { url: string; body: unknown }
 export type PendingInput = {
   key: string

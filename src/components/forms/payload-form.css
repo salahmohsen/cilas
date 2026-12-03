@@ -160,3 +160,9 @@
   color: var(--foreground);
   -webkit-text-fill-color: var(--foreground);
 }
+
+/* Locked choices, sliders and checkboxes fade to about 2:1 contrast. Under review they stay readable.
+   The element selector outranks the controls' own disabled rules. */
+form.payload-form[data-review] :is(:disabled, fieldset:disabled > *, [data-disabled]) {
+  opacity: 1;
+}

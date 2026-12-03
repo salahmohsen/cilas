@@ -67,6 +67,15 @@
   min-inline-size: 0;
 }
 
+/* 700px: the shell's phone breakpoint. The board runs to the screen edges; its first column lines up with the title. */
+@media (width < 700px) {
+  .boardArea {
+    --board-inset: var(--portal-gutter, var(--space-4));
+
+    margin-inline: calc(-1 * var(--portal-gutter, 0px));
+  }
+}
+
 .boardArea :global([data-board-item]) {
   border-radius: 10px;
 }
@@ -110,6 +119,10 @@
 
 .foot {
   min-block-size: 24px;
+}
+
+.foot > :is(.money, .failed) {
+  white-space: nowrap;
 }
 
 .name {
@@ -259,7 +272,7 @@
 
 .stepper {
   position: sticky;
-  inset-block-start: calc(-1 * var(--drawer-body-padding, 0px));
+  inset-block-start: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -268,6 +281,16 @@
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--border);
   background: var(--surface-raised);
+}
+
+/* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
+.stepper > button[aria-disabled='true'],
+.stepper > button[aria-disabled='true']:is(:hover, :active) {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .decision {
@@ -334,10 +357,14 @@
   min-inline-size: 0;
 }
 
+.more:focus-visible,
+.more[data-state='open'] {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .more:hover,
-  .more:focus-visible,
-  .more[data-state='open'],
   .pill:hover {
     background: var(--surface-muted);
     color: var(--foreground);

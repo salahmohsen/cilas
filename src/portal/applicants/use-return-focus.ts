@@ -15,8 +15,10 @@ export type FocusTarget = {
 
 export function useReturnFocus(board: RefObject<BoardHandle | null>) {
   const target = useRef<FocusTarget | null>(null)
+  /** Once: a second call, like the panel's close after its exit, finds nothing to do. */
   const apply = () => {
     const wanted = target.current
+    target.current = null
     if (!wanted) return
     if (wanted.item && board.current?.focusItem(wanted.item)) return
     board.current?.focusColumn(wanted.column)

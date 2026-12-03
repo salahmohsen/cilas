@@ -3,6 +3,7 @@ import {
   createTransfer,
   definePrimitive,
   isRTL,
+  keepFocus,
   type ChangeDetails,
   type TransferDraft,
   type TransferLists,
@@ -33,9 +34,6 @@ export type BoardOptions = {
 type BoardState = { lists: TransferLists; moving: TransferDraft | null }
 
 const REASONS = { drag: 'pointer', 'move-key': 'keyboard', imperative: 'code' } as const
-
-const INTERACTIVE =
-  'button, a, input, select, textarea, [role="button"], [role="menuitem"], [data-board-no-drag]'
 
 const HOLD_MS = 400
 const HOLD_SLOP = 8
@@ -85,6 +83,26 @@ export const board = definePrimitive({
 
     const allowed = (move: BoardMove) => options().canMove?.(move) ?? true
 
+    /**
+     * The transfer puts focus back on the card it moves, but the card is a container:
+     * its trigger takes focus. A card that changes list remounts, so focus goes to the new trigger.
+     */
+    const keepTriggerFocus = (key: string) => {
+      const trigger = context.element('trigger', key)
+      if (trigger && trigger === trigger.ownerDocument.activeElement)
+        keepFocus(() => context.element('trigger', key))
+    }
+
+    const holds = new Set<() => void>()
+    context.onDestroy(() => {
+      for (const stop of holds) stop()
+    })
+    /** A touch drag starts only after a still hold, so a swipe stays a scroll. */
+    const hold = (key: string, down: PointerEvent, start: () => void) => {
+      const card = context.element('card', key)
+      if (card) holdThenDrag(card, down, start, holds)
+    }
+
     const transfer = createTransfer(context, {
       key: 'lists',
       draft: 'moving',
@@ -102,6 +120,7 @@ export const board = definePrimitive({
         return change('lists', value, { ...details, move })
       },
       message: (message) => {
+        keepTriggerFocus(message.key)
         const ends = message.type === 'drop' || message.type === 'cancel'
         options().onMessage?.({ ...message, refused: ends && refused })
         if (ends) refused = false
@@ -158,7 +177,7 @@ export const board = definePrimitive({
       return go({ list: cell, index: up ? length(cell) : 0 })
     }
 
-    return { transfer, step, target, targetAllowed, options }
+    return { transfer, step, target, targetAllowed, options, hold }
   },
   slots: (slot) => ({
     root: slot({
@@ -194,6 +213,26 @@ export const board = definePrimitive({
     }),
     card: slot<{ value: string }>({
       props: { value: 'string' },
+      attrs: (state, { api, key }) => {
+        const disabled = !!api.options().dragDisabled
+        const moving = api.transfer.moving(state, key)
+        const dragging = api.transfer.dragging(state, key)
+        return {
+          'data-lifted': moving && !dragging ? 'true' : undefined,
+          'data-dragging': dragging ? 'true' : undefined,
+          'data-draggable': disabled ? undefined : 'true',
+        }
+      },
+      on: {
+        // A mouse press captures the pointer on the card, so its click lands here, not on the trigger.
+        click: (event, { api, key, el, store }) => {
+          if (event.target === el && !store.get().moving) api.options().onActivate?.(key)
+        },
+      },
+      bind: (el, { api, key }) => api.transfer.bindItem(el, key),
+    }),
+    trigger: slot<{ value: string }>({
+      props: { value: 'string' },
       role: 'button',
       focus: 'tab-stop',
       attrs: (state, { api, key }) => {
@@ -203,9 +242,6 @@ export const board = definePrimitive({
         return {
           tabindex: '0',
           'aria-pressed': disabled ? undefined : String(moving && !dragging),
-          'data-lifted': moving && !dragging ? 'true' : undefined,
-          'data-dragging': dragging ? 'true' : undefined,
-          'data-draggable': disabled ? undefined : 'true',
         }
       },
       press: ({ api, key, store }) => {
@@ -238,15 +274,12 @@ export const board = definePrimitive({
           if (api.step(event, key, el!)) return
           api.transfer.keydown(event, key)
         },
-        pointerdown: (event, { api, key, el }) => {
+        pointerdown: (event, { api, key }) => {
           if (api.options().dragDisabled || event.button !== 0) return
-          const from = (event.target as Element).closest(INTERACTIVE)
-          if (from && from !== el) return
           if (event.pointerType !== 'touch') api.transfer.pointerdown(event, key)
-          else holdThenDrag(el!, event, () => api.transfer.pointerdown(event, key))
+          else api.hold(key, event, () => api.transfer.pointerdown(event, key))
         },
       },
-      bind: (el, { api, key }) => api.transfer.bindItem(el, key),
     }),
   }),
 })
@@ -260,21 +293,26 @@ function count(cells: BoardCells, lists: TransferLists, within: (place: BoardPla
 }
 
 /**
- * A touch drag starts only after a still hold, so a swipe stays a scroll.
- * Once it starts, touchmove is canceled: Chrome then keeps the pointer instead of panning.
+ * Once the hold starts a drag, touchmove is canceled: Chrome then keeps the pointer instead of panning.
  *
- * The drag captures the pointer on the card, but a move to another column remounts the card.
+ * The drag captures the pointer, but a move to another column remounts the card.
  * Chrome then sends the rest of a touch to the removed card, so pointerup never reaches the
  * document and the drag never ends. The board root outlives every move, so it takes the capture.
  */
-function holdThenDrag(el: HTMLElement, down: PointerEvent, start: () => void) {
+function holdThenDrag(
+  card: HTMLElement,
+  down: PointerEvent,
+  start: () => void,
+  holds: Set<() => void>,
+) {
   let held = false
   const timer = window.setTimeout(() => {
+    if (!card.isConnected) return stop()
     held = true
-    el.dataset.held = 'true'
+    card.dataset.held = 'true'
     start()
     try {
-      el.closest<HTMLElement>('[data-slot="board"]')?.setPointerCapture(down.pointerId)
+      card.closest<HTMLElement>('[data-slot="board"]')?.setPointerCapture(down.pointerId)
     } catch {
       // The touch ended before the hold did: there is no drag to keep.
     }
@@ -283,19 +321,24 @@ function holdThenDrag(el: HTMLElement, down: PointerEvent, start: () => void) {
     if (event.pointerId !== down.pointerId || held) return
     if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > HOLD_SLOP) stop()
   }
+  const end = (event: PointerEvent) => {
+    if (event.pointerId === down.pointerId) stop()
+  }
   const block = (event: TouchEvent) => {
     if (held) event.preventDefault()
   }
   const stop = () => {
     window.clearTimeout(timer)
-    delete el.dataset.held
-    el.removeEventListener('pointermove', move)
-    el.removeEventListener('touchmove', block)
-    window.removeEventListener('pointerup', stop)
-    window.removeEventListener('pointercancel', stop)
+    delete card.dataset.held
+    card.removeEventListener('pointermove', move)
+    card.removeEventListener('touchmove', block)
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    holds.delete(stop)
   }
-  el.addEventListener('pointermove', move)
-  el.addEventListener('touchmove', block, { passive: false })
-  window.addEventListener('pointerup', stop)
-  window.addEventListener('pointercancel', stop)
+  card.addEventListener('pointermove', move)
+  card.addEventListener('touchmove', block, { passive: false })
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
+  holds.add(stop)
 }

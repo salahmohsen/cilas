@@ -271,9 +271,9 @@ export function ApplicantsBoard({
           items={items}
           dragDisabled={!canDecide}
           canMove={canMove}
-          onRefuse={({ item, to }) => {
+          onRefuse={({ item, from, to }) => {
             const card = byKey.get(item)
-            if (!card || card.pending || card.decision === 'pending') return
+            if (!card || card.pending || card.decision === 'pending' || from.row !== to.row) return
             if (to.column !== 'pending' && to.column !== card.decision)
               announceLast(t('announce.reopenFirst'))
           }}

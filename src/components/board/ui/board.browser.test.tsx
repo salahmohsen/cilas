@@ -122,10 +122,14 @@ function Host({
 }
 
 const card = (id: string) => document.querySelector<HTMLElement>(`[data-board-item="${id}"]`)!
+const trigger = (id: string) =>
+  card(id).querySelector<HTMLElement>(':scope > [data-board-trigger]')!
 const list = (column: string, row?: string) =>
   document.querySelector<HTMLElement>(
-    `[data-board-column="${column}"]${row ? `[data-board-row="${row}"]` : ':not([data-board-row])'}:not(h3)`,
+    `[data-board-column="${column}"]${row ? `[data-board-row="${row}"]` : ':not([data-board-row])'}:not([data-slot="board-heading"])`,
   )!
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 const where = (id: string) => {
   const owner = card(id).parentElement!
   return {
@@ -167,17 +171,17 @@ describe('Board', () => {
 
   it('lifts with Space, moves across columns with the arrows and drops with Space', async () => {
     render(<Host />)
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
-    expect(card('a')).toHaveAttribute('aria-pressed', 'true')
+    expect(trigger('a')).toHaveAttribute('aria-pressed', 'true')
     expect(card('a')).toHaveAttribute('data-lifted', 'true')
     await press('{ArrowRight}')
     expect(where('a').column).toBe('doing')
-    expect(card('a')).toHaveFocus()
+    expect(trigger('a')).toHaveFocus()
     await press('{ArrowLeft}{ArrowRight}')
     expect(where('a').column).toBe('doing')
     await press(' ')
-    expect(card('a')).toHaveAttribute('aria-pressed', 'false')
+    expect(trigger('a')).toHaveAttribute('aria-pressed', 'false')
     expect(card('a')).not.toHaveAttribute('data-lifted')
     await logged(/moved a to doing\s+at 0/)
     expect(where('a')).toEqual({ column: 'doing', row: undefined, index: 0 })
@@ -186,7 +190,7 @@ describe('Board', () => {
 
   it('reorders within a column with Up and Down and drops with Enter', async () => {
     render(<Host />)
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     await press('{ArrowDown}')
     expect(where('a').index).toBe(1)
@@ -198,13 +202,13 @@ describe('Board', () => {
 
   it('Escape puts the card back in its column and place', async () => {
     render(<Host />)
-    card('b').focus()
+    trigger('b').focus()
     await press(' ')
     await press('{ArrowUp}{ArrowRight}{ArrowRight}')
     expect(where('b').column).toBe('done')
     await press('{Escape}')
     expect(where('b')).toEqual({ column: 'todo', row: undefined, index: 1 })
-    expect(card('b')).toHaveAttribute('aria-pressed', 'false')
+    expect(trigger('b')).toHaveAttribute('aria-pressed', 'false')
     expect(lines().some((line) => line?.startsWith('moved'))).toBe(false)
   })
 
@@ -213,19 +217,19 @@ describe('Board', () => {
     const prevented: boolean[] = []
     const listen = (event: KeyboardEvent) => prevented.push(event.defaultPrevented)
     window.addEventListener('keydown', listen)
-    card('a').focus()
+    trigger('a').focus()
     await press('{ArrowRight}{ArrowLeft}{ArrowDown}{ArrowUp}')
     window.removeEventListener('keydown', listen)
     expect(prevented).toEqual([false, false, false, false])
     expect(where('a').column).toBe('todo')
-    expect(card('a')).toHaveAttribute('aria-pressed', 'false')
+    expect(trigger('a')).toHaveAttribute('aria-pressed', 'false')
     await press('{Enter}')
     await logged('activated a')
   })
 
   it('announces lift, drop and cancel once and debounces moves, in English', async () => {
     render(<Host />)
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     expect(said()).toEqual(['said Picked up Alpha. To do, position 1 of 2.'])
     await press('{ArrowRight}{ArrowDown}')
@@ -234,7 +238,7 @@ describe('Board', () => {
     expect(said()).toHaveLength(2)
     await press(' ')
     await logged('said Dropped Alpha. Doing, position 2 of 2.')
-    card('b').focus()
+    trigger('b').focus()
     await press(' ')
     await press('{Escape}')
     await logged('said Move canceled. Bravo is back in To do.')
@@ -249,7 +253,7 @@ describe('Board', () => {
 
   it('says each step in the shared polite live region when no onAnnounce is given', async () => {
     render(<Host announceToLog={false} />)
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     const polite = () =>
       [...document.querySelectorAll('[aria-live="polite"]')]
@@ -264,7 +268,7 @@ describe('Board', () => {
     expect(list('doing').getBoundingClientRect().left).toBeLessThan(
       list('todo').getBoundingClientRect().left,
     )
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     await press('{ArrowLeft}')
     expect(where('a').column).toBe('doing')
@@ -280,10 +284,21 @@ describe('Board', () => {
       'said Alpha: قيد العمل',
       'said أسقطت Alpha. قيد العمل',
     ])
-    card('b').focus()
+    trigger('b').focus()
     await press(' ')
     await press('{Escape}')
     await logged('said ألغيت. Bravo في للعمل')
+  })
+
+  it('never puts a control inside a button', () => {
+    render(<Host withMenu />)
+    const controls = [...root().querySelectorAll('button, [role="button"]')]
+    expect(controls.length).toBeGreaterThan(3)
+    for (const control of controls)
+      expect(control.parentElement!.closest('button, [role="button"]')).toBeNull()
+    expect(trigger('a')).toBeEmptyDOMElement()
+    expect(trigger('a')).toHaveAttribute('aria-label', 'Alpha')
+    expect(trigger('a')).toHaveAttribute('tabindex', '0')
   })
 
   it('a click activates the card without a drag', async () => {
@@ -330,7 +345,7 @@ describe('Board', () => {
     await mouse.up(centerOf(list('done')))
     await logged('refused a to done')
     expect(where('a')).toEqual({ column: 'todo', row: undefined, index: 0 })
-    card('b').focus()
+    trigger('b').focus()
     await press(' ')
     await press('{ArrowRight}{ArrowRight}')
     expect(list('done')).toHaveAttribute('data-invalid-target', 'true')
@@ -379,7 +394,7 @@ describe('Board', () => {
     const scroller = list('todo', 'r1').parentElement!
     expect(getComputedStyle(scroller).overflowY).toBe('auto')
     expect(getComputedStyle(screen.getByRole('heading', { name: /To do/ })).position).toBe('sticky')
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     await press('{ArrowRight}')
     expect(where('a')).toEqual({ column: 'doing', row: 'r1', index: 0 })
@@ -392,9 +407,29 @@ describe('Board', () => {
     expect(where('b')).toEqual({ column: 'done', row: 'r2', index: 0 })
   })
 
+  it('stacks swimlane titles and cards without overlap on a short board', async () => {
+    const many = ROWS.flatMap((row) =>
+      COLUMNS.flatMap((column) =>
+        Array.from({ length: 8 }, (_, index) => ({
+          id: `${row.id}-${column.id}-${index}`,
+          column: column.id,
+          row: row.id,
+          label: `${row.title} ${column.title} ${index}`,
+        })),
+      ),
+    )
+    render(<Host rows={ROWS} initial={many} />)
+    const boxes = [
+      ...root().querySelectorAll('[data-board-item], [data-board-row]:not([data-board-column])'),
+    ].map((el) => el.getBoundingClientRect())
+    expect(boxes).toHaveLength(50)
+    const hits = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => overlaps(a, b)))
+    expect(hits).toHaveLength(0)
+  })
+
   it('Down from the end of a swimlane cell goes to the next row', async () => {
     render(<Host rows={ROWS} initial={LANE_ITEMS} />)
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     await press('{ArrowDown}')
     expect(where('a')).toEqual({ column: 'todo', row: 'r2', index: 0 })
@@ -415,6 +450,38 @@ describe('Board', () => {
     const next = screen.getByRole('heading', { name: /Doing/ }).getBoundingClientRect()
     expect(next.left).toBeLessThan(390)
     expect(390 - next.left).toBeGreaterThanOrEqual(20)
+  })
+
+  it('turns off snapping while a drag scrolls a phone board', async () => {
+    await page.viewport(390, 844)
+    render(<Host />)
+    const scroller = screen.getByRole('heading', { name: /To do/ }).parentElement!
+    expect(getComputedStyle(scroller).scrollSnapType).toBe('x mandatory')
+    const start = centerOf(card('a'))
+    await mouse.down(start)
+    await mouse.move({ x: start.x + 12, y: start.y + 12 })
+    await mouse.move({ x: start.x + 24, y: start.y + 24 })
+    await expect.element(root()).toHaveAttribute('data-dragging', 'true')
+    expect(getComputedStyle(scroller).scrollSnapType).toBe('none')
+    await mouse.up({ x: start.x + 24, y: start.y + 24 })
+    await expect.element(root()).not.toHaveAttribute('data-dragging')
+    expect(getComputedStyle(scroller).scrollSnapType).toBe('x mandatory')
+  })
+
+  it('keeps a two-digit count in reading order and small in RTL', () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({
+      id: `n${index}`,
+      column: 'todo',
+      label: `Item ${index}`,
+    }))
+    render(<Host dir="rtl" columns={AR_COLUMNS} initial={twelve} />)
+    const heading = screen.getByRole('heading', { name: /للعمل/ })
+    const wheels = [...heading.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')]
+    expect(wheels).toHaveLength(2)
+    expect(wheels[0]!.getBoundingClientRect().left).toBeLessThan(
+      wheels[1]!.getBoundingClientRect().left,
+    )
+    expect(Number.parseFloat(getComputedStyle(wheels[0]!).fontSize)).toBeLessThanOrEqual(16)
   })
 
   it('balances columns across a wide board, each scrolling on its own', async () => {
@@ -441,9 +508,9 @@ describe('Board', () => {
 
   it('dragDisabled turns off lifting and pointer drags', async () => {
     render(<Host dragDisabled />)
-    expect(card('a')).not.toHaveAttribute('aria-pressed')
+    expect(trigger('a')).not.toHaveAttribute('aria-pressed')
     expect(card('a')).not.toHaveAttribute('data-draggable')
-    card('a').focus()
+    trigger('a').focus()
     await press(' ')
     expect(card('a')).not.toHaveAttribute('data-lifted')
     await dragTo(card('a'), list('done'))
@@ -456,7 +523,7 @@ describe('Board', () => {
     const handle = createRef<BoardHandle>()
     render(<Host handle={handle} />)
     expect(handle.current!.focusItem('c')).toBe(true)
-    expect(card('c')).toHaveFocus()
+    expect(trigger('c')).toHaveFocus()
     expect(handle.current!.focusColumn('done')).toBe(true)
     expect(screen.getByRole('heading', { name: /Done/ })).toHaveFocus()
     expect(handle.current!.focusItem('missing')).toBe(false)

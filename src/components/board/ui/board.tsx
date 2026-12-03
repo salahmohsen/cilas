@@ -56,7 +56,13 @@ export type BoardProps<Item extends BoardItem> = {
 
 const MOVE_DEBOUNCE_MS = 450
 
-const parts = createParts(board, { heading: 'h3', lane: 'div', list: 'div', card: 'div' })
+const parts = createParts(board, {
+  heading: 'h2',
+  lane: 'div',
+  list: 'div',
+  card: 'div',
+  trigger: 'div',
+})
 
 export function Board<Item extends BoardItem>({
   ref,
@@ -125,7 +131,7 @@ export function Board<Item extends BoardItem>({
       return !!el
     }
     return {
-      focusItem: (id) => focus(`[data-board-item="${CSS.escape(id)}"]`),
+      focusItem: (id) => focus(`[data-board-item="${CSS.escape(id)}"] > [data-board-trigger]`),
       focusColumn: (id) =>
         focus(`[data-board-column="${CSS.escape(id)}"][data-slot="board-heading"]`),
     }
@@ -146,13 +152,14 @@ export function Board<Item extends BoardItem>({
           : ids.map((id) => {
               const item = byId.get(id)
               return (
-                <parts.Card
-                  key={id}
-                  value={id}
-                  className={styles.card}
-                  data-board-item={id}
-                  aria-describedby={dragDisabled ? undefined : instructionsId}
-                >
+                <parts.Card key={id} value={id} className={styles.card} data-board-item={id}>
+                  <parts.Trigger
+                    value={id}
+                    className={styles.trigger}
+                    data-board-trigger
+                    aria-label={item?.label ?? id}
+                    aria-describedby={dragDisabled ? undefined : instructionsId}
+                  />
                   {item ? renderItem(item) : null}
                 </parts.Card>
               )
@@ -181,7 +188,7 @@ export function Board<Item extends BoardItem>({
                 {column.icon ? <span className={styles.icon}>{column.icon}</span> : null}
                 <span className={styles.title}>{column.title}</span>
                 <span className={styles.count}>
-                  <AnimatedCounter value={count} />
+                  <AnimatedCounter value={count} size="inherit" />
                 </span>
                 {columnHeaderEnd ? (
                   <span className={styles.end}>{columnHeaderEnd(column)}</span>
@@ -198,7 +205,7 @@ export function Board<Item extends BoardItem>({
                     <h3 className={styles.laneTitle}>
                       <span className={styles.title}>{row.title}</span>
                       <span className={styles.count}>
-                        <AnimatedCounter value={count} />
+                        <AnimatedCounter value={count} size="inherit" />
                       </span>
                     </h3>
                   )}

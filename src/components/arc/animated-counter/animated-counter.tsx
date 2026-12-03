@@ -25,6 +25,8 @@ export interface AnimatedCounterProps {
   animateOnView?: boolean
   /** Formatting locale. Fixed by default so server and client render the same digits. */
   locale?: string
+  /** `display` is a hero figure. `inherit` takes the font and color of the text around it. */
+  size?: 'display' | 'inherit'
 }
 
 type Part = { key: string; digit: number; order: number } | { key: string; text: string }
@@ -186,6 +188,7 @@ export function AnimatedCounter({
   decimals = 0,
   animateOnView = false,
   locale = 'en-US',
+  size = 'display',
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true, amount: 0.6 })
@@ -200,7 +203,7 @@ export function AnimatedCounter({
   const text = `${prefix}${parts.map((part) => ('text' in part ? part.text : part.digit)).join('')}${suffix}`
   const armed = animateOnView && !inView
   return (
-    <span ref={ref} className={styles.counter}>
+    <span ref={ref} className={styles.counter} data-size={size}>
       {label && (
         <span className={styles.label}>
           <span className={styles.labelSwap}>

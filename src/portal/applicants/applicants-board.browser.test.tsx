@@ -90,14 +90,22 @@ async function setup({
 
 const every = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
 const card = (key: string) => document.querySelector<HTMLElement>(`[data-board-item="${key}"]`)!
+const trigger = (key: string) =>
+  card(key).querySelector<HTMLElement>(':scope > [data-board-trigger]')!
 const face = (key: string) => card(key).querySelector<HTMLElement>('[data-applicant-card]')!
 const cards = () => every('[data-board-item]')
+const list = (column: string) =>
+  document.querySelector(`[data-board-column="${column}"]:not([data-slot="board-heading"])`)!
 const keysIn = (column: string) =>
-  every(`[data-board-column="${column}"]:not(h3) [data-board-item]`).map((el) =>
+  [...list(column).querySelectorAll('[data-board-item]')].map((el) =>
     el.getAttribute('data-board-item'),
   )
-const headings = () => every('h3[data-board-column]')
-const focused = () => document.activeElement?.getAttribute('data-board-item')
+const headings = () => every('h2[data-board-column]')
+const focused = () =>
+  document.activeElement
+    ?.closest('[data-board-trigger]')
+    ?.closest('[data-board-item]')
+    ?.getAttribute('data-board-item')
 const live = () => document.querySelector('[data-portal-live]')?.textContent
 const overflow = () => document.documentElement.scrollWidth - window.innerWidth
 const dialog = (name: string) => screen.findByRole('dialog', { name: new RegExp(name) }, WAIT)
@@ -113,7 +121,7 @@ const choose = async (key: string, name: string, item: string) => {
   await userEvent.click(within(menu).getByRole('menuitem', { name: item }))
 }
 
-const openName = (key: string, name: string) => userEvent.click(within(card(key)).getByText(name))
+const openCard = (key: string) => userEvent.click(trigger(key))
 
 const filterRows = () => every('[data-filter-trigger] ~ * [role="dialog"]:not([inert]) [data-row]')
 const filterRow = (text: RegExp) =>
@@ -132,7 +140,7 @@ const pick = async (field: RegExp, option: RegExp) => {
 
 const drag = async (key: string, column: string) => {
   const start = centerOf(card(key))
-  const end = centerOf(document.querySelector(`[data-board-column="${column}"]:not(h3)`)!)
+  const end = centerOf(list(column))
   await mouse.down(start)
   await mouse.move({ x: start.x + 12, y: start.y + 12 })
   await mouse.move(end)
@@ -155,10 +163,19 @@ describe('applicants: board layout', () => {
     expect(overflow()).toBeLessThanOrEqual(0)
   })
 
+  it('never puts a control inside a button', async () => {
+    await setup()
+    const controls = every('[data-board-item] :is(button, [role="button"])')
+    expect(controls.length).toBeGreaterThan(18)
+    for (const control of controls)
+      expect(control.parentElement!.closest('button, [role="button"]')).toBeNull()
+    expect(trigger(abdoUnseen)).toHaveAttribute('aria-label', ABDO)
+  })
+
   it.each(LOCALES)('fits a phone and opens a bottom sheet in %s', async (locale) => {
     await setup({ locale, width: 390, height: 844 })
     expect(overflow()).toBeLessThanOrEqual(0)
-    await openName(salmaMasr, SALMA)
+    await openCard(salmaMasr)
     const sheet = await dialog(SALMA)
     const labels = messagesOf[locale].Portal.applicants.panel
     expect(within(sheet).getByRole('button', { name: labels.collapse })).toBeVisible()
@@ -217,9 +234,13 @@ describe('applicants: search and filters', () => {
   it('opens on the active cycle and looks up the archived one', async () => {
     await setup()
     expect(screen.queryByText('Rana Sobhy')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
     await pick(/Cycle/, /Fall 2025/)
     await waitFor(() => expect(cards()).toHaveLength(3))
     expect(screen.getByText('Rana Sobhy')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    await waitFor(() => expect(cards()).toHaveLength(18))
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
   })
 })
 
@@ -259,7 +280,7 @@ describe('applicants: decisions', () => {
     await userEvent.unhover(card(abdoUnseen))
     await expect.poll(() => face(abdoUnseen).textContent, WAIT).toContain('Accepting.')
 
-    card(abdoUnseen).focus()
+    trigger(abdoUnseen).focus()
     await expect.poll(() => face(abdoUnseen).textContent, WAIT).toContain('Paused. Email waits.')
 
     await userEvent.click(within(card(abdoUnseen)).getByRole('button', { name: 'Undo' }))
@@ -274,7 +295,7 @@ describe('applicants: decisions', () => {
     await choose(youssefUnseen, 'Youssef Adel', 'Decline')
     await expect.poll(focused, WAIT).toBe(cardKey(105, COURSE.unseen))
     expect(keysIn('rejected')[0]).toBe(youssefUnseen)
-    card(youssefUnseen).focus()
+    trigger(youssefUnseen).focus()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(keysIn('pending')).toContain(youssefUnseen), WAIT)
   })
@@ -283,6 +304,7 @@ describe('applicants: decisions', () => {
     await setup({ undoMs: 600 })
     await choose(youssefUnseen, 'Youssef Adel', 'Accept')
     await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email sent')
+    expect(face(youssefUnseen).querySelector('[data-contribution]')).toBeNull()
     expect(face(youssefUnseen)).not.toHaveAttribute('aria-busy')
     expect(keysIn('accepted')).toContain(youssefUnseen)
     await expect.poll(live, WAIT).toBe('Email sent')
@@ -352,13 +374,13 @@ describe('applicants: one applicant, several courses', () => {
     expect(face(abdoUnseen)).not.toHaveAttribute('data-sibling-highlight')
     await userEvent.unhover(card(salmaMasr))
     await waitFor(() => expect(face(salmaUnseen)).not.toHaveAttribute('data-sibling-highlight'))
-    card(abdoMasr).focus()
+    trigger(abdoMasr).focus()
     await waitFor(() => expect(face(abdoUnseen)).toHaveAttribute('data-sibling-highlight', 'true'))
   })
 
   it('switches choice inside the same panel', async () => {
     await setup()
-    await openName(salmaMasr, SALMA)
+    await openCard(salmaMasr)
     const panel = await dialog(SALMA)
     await userEvent.click(within(panel).getByRole('button', { name: /Seeing the Unseen/ }))
     await waitFor(() =>
@@ -373,7 +395,7 @@ describe('applicants: one applicant, several courses', () => {
 describe('applicants: panel', () => {
   it('walks the queue and shows the read-only application', async () => {
     await setup()
-    await openName(salmaMasr, SALMA)
+    await openCard(salmaMasr)
     const first = await dialog(SALMA)
     expect(within(first).queryByRole('button', { name: /copy/i })).toBeNull()
     expect(within(first).getByRole('button', { name: 'Previous applicant' })).toHaveAttribute(
@@ -402,7 +424,7 @@ describe('applicants: panel', () => {
 
   it('closes on a decision, starts the countdown and moves focus on', async () => {
     await setup()
-    await openName(abdoUnseen, ABDO)
+    await openCard(abdoUnseen)
     const panel = await dialog(ABDO)
     await userEvent.click(within(panel).getByRole('button', { name: 'Accept' }))
     await noDialog(ABDO)
@@ -442,7 +464,7 @@ describe('applicants: Fellow', () => {
     ).not.toContain('Urban Ecologies')
     await userEvent.keyboard('{Escape}')
 
-    await openName(abdoUnseen, ABDO)
+    await openCard(abdoUnseen)
     const panel = await dialog(ABDO)
     expect(within(panel).queryByRole('button', { name: /Accept|Decline|Reopen/ })).toBeNull()
     expect(panel).toHaveTextContent(formatAmount(800, 'en'))

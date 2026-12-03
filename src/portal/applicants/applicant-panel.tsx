@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useLayoutEffect, useRef } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
@@ -86,6 +87,12 @@ export function ApplicantPanel({
   )
 }
 
+function scrollerOf(el: HTMLElement | null) {
+  for (let node = el?.parentElement; node; node = node.parentElement)
+    if (/auto|scroll/.test(getComputedStyle(node).overflowY)) return node
+  return null
+}
+
 type BodyProps = Omit<ApplicantPanelProps, 'open' | 'wide' | 'onClose' | 'onCloseAutoFocus'>
 
 function PanelBody({
@@ -107,9 +114,16 @@ function PanelBody({
   const first = position <= 0
   const last = position === -1 || position >= total - 1
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight]
+  const root = useRef<HTMLDivElement>(null)
+
+  // The panel stays open as it steps, so each card would start where the last one was read.
+  useLayoutEffect(() => {
+    const scroller = scrollerOf(root.current)
+    if (scroller) scroller.scrollTop = 0
+  }, [card.key])
 
   return (
-    <div className={styles.panel} dir={rtl ? 'rtl' : 'ltr'}>
+    <div ref={root} className={styles.panel} dir={rtl ? 'rtl' : 'ltr'}>
       <div className={styles.stepper}>
         {/* Not `disabled`: focus would drop out of the panel at the end of the queue. */}
         <Button
