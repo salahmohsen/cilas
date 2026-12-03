@@ -47,6 +47,7 @@ const menuWords = {
 const host = { kind: () => 'Session', newItem: 'New session' }
 
 type Props = {
+  items?: CalendarItem[]
   locale?: 'en' | 'ar'
   readOnly?: boolean
   mode?: 'edit' | 'view'
@@ -62,10 +63,11 @@ function Host({
   onOpen = vi.fn(),
   locale = 'en',
   readOnly = false,
+  items: loaded = items,
 }: Props) {
   const labels = useCalendarLabels(menu ? { ...host, menu: menuWords } : host)
   const shared = {
-    items: readOnly ? items.map((item) => ({ ...item, readOnly: true as const })) : items,
+    items: readOnly ? loaded.map((item) => ({ ...item, readOnly: true as const })) : loaded,
     labels,
     locale,
     day: '2026-11-17',
@@ -78,16 +80,17 @@ function Host({
   )
 }
 
-const show = (props: Props = {}) =>
-  render(
-    <NextIntlClientProvider
-      locale={props.locale ?? 'en'}
-      messages={props.locale === 'ar' ? ar : en}
-      timeZone="Africa/Cairo"
-    >
-      <Host {...props} />
-    </NextIntlClientProvider>,
-  )
+const page = (props: Props) => (
+  <NextIntlClientProvider
+    locale={props.locale ?? 'en'}
+    messages={props.locale === 'ar' ? ar : en}
+    timeZone="Africa/Cairo"
+  >
+    <Host {...props} />
+  </NextIntlClientProvider>
+)
+
+const show = (props: Props = {}) => render(page(props))
 
 const tuesday = () => screen.getByRole('button', { name: /^Week 3, Tuesday/ })
 const menu = () => screen.queryByRole('menu')
@@ -169,6 +172,40 @@ describe('opening the menu', () => {
     // WARNING: the popup checks its anchor on later frames. Without this wait the test passes while broken.
     for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
     expect(names()).toHaveLength(5)
+  })
+
+  it.each([
+    ['a timed block, when the grid scrolls', /^Week 3, Tuesday/, 'scroll'],
+    ['an all-day block, when the page above grows', /^Archive week, Wednesday/, 'grow'],
+  ] as const)('keeps the "⋯" menu beside %s', async (_name, name, change) => {
+    const { container } = show()
+    const block = screen.getByRole('button', { name })
+    block.focus()
+    fireEvent.click(block.querySelector('[data-block-menu]')!)
+    await waitFor(() => expect(menu()!.contains(document.activeElement)).toBe(true))
+    await Promise.all(
+      menu()!
+        .getAnimations()
+        .map((animation) => animation.finished),
+    )
+    const top = (el: Element) => el.getBoundingClientRect().top
+    const before = { block: top(block), menu: top(menu()!) }
+
+    if (change === 'scroll') block.closest<HTMLElement>('[data-scroll]')!.scrollTop -= 40
+    else container.style.paddingTop = '40px'
+
+    expect(top(block) - before.block).toBeCloseTo(40, 0)
+    await waitFor(() => expect(top(menu()!) - before.menu).toBeCloseTo(40, 0))
+  })
+
+  it('closes when the host takes its block away', async () => {
+    const shown = show()
+    await open()
+    const [week, ...rest] = items
+    shown.rerender(
+      page({ items: [{ ...week!, version: 'v2', blocks: week!.blocks.slice(1) }, ...rest] }),
+    )
+    await waitFor(() => expect(menu()).toBeNull())
   })
 
   it('opens on a long press with touch', async () => {
