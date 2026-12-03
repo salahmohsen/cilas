@@ -1,7 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import * as z from 'zod'
 
-import { threadPartOf, type ThreadRole } from '@/access'
+import { readsThreadOf, threadPartOf } from '@/access'
 
 import { threadDocumentOf, type ThreadDocument } from './document-owners'
 import { inTransaction } from './in-transaction'
@@ -31,16 +31,16 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 
 /**
  * The checks every thread write shares: a signed-in account on this site's own
- * pages, a body of the schema, one named document the account may open. The
- * ownership answer comes before the existence answer, so a stranger learns
- * nothing about ids. Returns the result or the refusal to send.
+ * pages, a body of the schema, one named document the account may open
+ * (`allowed`: its part, `null` for none). The part comes before the existence
+ * answer, so a stranger learns nothing about ids. Returns the result or the
+ * refusal to send.
  */
-const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
+const openThread = async <Shape extends z.ZodType<Record<string, unknown>>, Part extends object>(
   req: PayloadRequest,
   schema: Shape,
-): Promise<
-  { body: z.infer<Shape>; document: ThreadDocument; role: ThreadRole; internal: boolean } | Response
-> => {
+  allowed: (req: PayloadRequest, document: ThreadDocument) => Promise<Part | null>,
+): Promise<({ body: z.infer<Shape>; document: ThreadDocument } & Part) | Response> => {
   if (!req.user) return refuse(401, 'Sign in.')
   if (!isOwnOrigin(req)) return refuse(403, 'Wrong origin.')
   const raw: unknown = await req.json?.().catch(() => undefined)
@@ -48,7 +48,7 @@ const openThread = async <Shape extends z.ZodType<Record<string, unknown>>>(
   if (!parsed.success) return refuse(400, parsed.error.issues[0]?.message ?? 'Bad request.')
   const document = threadDocumentOf(parsed.data)
   if (!document) return refuse(400, 'Name one document: article, course or publication.')
-  const part = await threadPartOf(req, document)
+  const part = await allowed(req, document)
   if (!part) return refuse(403, 'Not allowed.')
   const found = await req.payload.findByID({
     collection: document.collection,
@@ -76,7 +76,7 @@ export const messageEndpoint: Endpoint = {
   path: '/message',
   method: 'post',
   handler: async (req) => {
-    const opened = await openThread(req, messageSchema)
+    const opened = await openThread(req, messageSchema, threadPartOf)
     if (opened instanceof Response) return opened
     const { body, document, role, internal } = opened
     if (body.visibility === 'internal' && !internal) return refuse(403, 'Not allowed.')
@@ -119,34 +119,45 @@ export const messageEndpoint: Endpoint = {
 const isLater = (a: { at: string; id: number }, b: { at: string; id: number }) =>
   (Date.parse(a.at) - Date.parse(b.at) || a.id - b.id) > 0
 
+/** Reading is the part a read mark needs: a former reviewer marks the events it still reads. */
+const reader = async (req: PayloadRequest, document: ThreadDocument) =>
+  (await readsThreadOf(req, document)) ? {} : null
+
 /**
  * `POST /api/thread-reads/mark`: the account has read the thread up to `event`.
  * One row per account and document: the first mark makes it, every later mark
  * updates it (200, never a unique-index error). A mark never moves the row back
  * to an earlier event, so two tabs that mark out of order keep the newer one.
  * The document's row lock orders two marks of the same thread. An event the
- * account may not read (an internal note, for an owner) is not in its thread.
+ * account may not read (an internal note for an owner, an event after the
+ * closing one for a former reviewer) is not in its thread: the same answer as
+ * an id that does not exist.
  */
 export const markEndpoint: Endpoint = {
   path: '/mark',
   method: 'post',
   handler: async (req) => {
-    const opened = await openThread(req, markSchema)
+    const opened = await openThread(req, markSchema, reader)
     if (opened instanceof Response) return opened
-    const { body, document, internal } = opened
+    const { body, document } = opened
     const column = THREAD_FIELD[document.collection]
     const read = { depth: 0, overrideAccess: true, req } as const
     const row = await inTransaction(req, async () => {
       await requireRowLock(req, document.collection, document.id)
-      const event = await req.payload.findByID({
+      // The thread's read rule decides, as for every other read of an event.
+      const {
+        docs: [event],
+      } = await req.payload.find({
         collection: 'thread-events',
-        id: body.event,
-        disableErrors: true,
-        ...read,
+        where: { and: [{ id: { equals: body.event } }, { [column]: { equals: document.id } }] },
+        limit: 1,
+        pagination: false,
+        depth: 0,
+        user: req.user,
+        overrideAccess: false,
+        req,
       })
-      if (!event || relId(event[column]) !== document.id) return null
-      // No visibility hides the event from owners, as the read rule does.
-      if (event.visibility !== 'public' && !internal) return null
+      if (!event) return null
       const {
         docs: [stored],
       } = await req.payload.find({

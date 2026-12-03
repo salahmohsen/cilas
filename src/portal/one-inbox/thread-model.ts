@@ -225,6 +225,17 @@ export const historyGroups = (
     .filter((group) => group.events.length > 0)
 }
 
+/**
+ * The viewer may write in the thread: an admin, an owner, or a reviewer of the
+ * open round. A former reviewer reads a closed round and writes nothing.
+ */
+export const writesThread = ({
+  canDecide,
+  canSend,
+  canWriteInternalNote,
+}: Pick<DecisionOptions, 'canDecide' | 'canSend' | 'canWriteInternalNote'>): boolean =>
+  canDecide || canSend || canWriteInternalNote
+
 export type Move = 'approve' | 'decline' | 'remove' | 'keep' | 'withdraw'
 
 /** The moves that tell the owner no, so the review rules want a note (`review-moves.ts`). */

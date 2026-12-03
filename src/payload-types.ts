@@ -2851,6 +2851,8 @@ export interface ThreadReviewer {
   assigned_at: string;
   approved_at?: string | null;
   approved_version?: number | null;
+  ended_at?: string | null;
+  ended_event_id?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4917,6 +4919,8 @@ export interface ThreadReviewersSelect<T extends boolean = true> {
   assigned_at?: T;
   approved_at?: T;
   approved_version?: T;
+  ended_at?: T;
+  ended_event_id?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

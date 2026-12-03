@@ -4,7 +4,7 @@ import { createLocalReq, type Payload } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
 import { waitingApplicantChoices } from '@/forms/applicants'
-import { takesPart, threadParticipation } from '@/lib/document-owners'
+import { ACTIVE_REVIEWER, takesPart, threadParticipation } from '@/lib/document-owners'
 import { relId, relIds } from '@/lib/relation'
 import { REVIEWED } from '@/lib/reviewed-collections'
 import { isOpenStatus, sendCount, type ThreadStatus } from '@/lib/thread-state'
@@ -24,8 +24,9 @@ export type PortalCounts = NeedsCounts & {
 /**
  * The number on the Inbox: what `badgeCount` gives for the rows of the page, read without the
  * page. A thread counts once, when it has unread activity for the viewer or while it is open
- * and waits on them: for an admin, a decision; for an assigned reviewer, an initial approval
- * of the owner's newest send. The applicants row counts once. Updates never count. The status
+ * and waits on them: for an admin, a decision; for an active reviewer, an initial approval
+ * of the owner's newest send. A former reviewer's thread ends at its closing event, and only
+ * counts while that part is unread. The applicants row counts once. Updates never count. The status
  * is the document's own `thread_status`, which the thread writes keep.
  *
  * `updatesUnread`: one of the page's Updates rows is unread. A failed read of it is `false`
@@ -53,7 +54,11 @@ export const inboxBadge = async (
     return { count: applicants, updatesUnread: await updatesUnreadBeside([]) }
   }
   const read = { depth: 0, pagination: false, user, overrideAccess: false, req } as const
+  const reviewed = (collection: (typeof REVIEWED)[number]['collection']) =>
+    participation?.assigned[collection] ?? []
   const links = { article: true, course: true, publication: true } as const
+  // Only a thread the viewer reviews now waits on them; a closed round never does.
+  const reviewsNow = REVIEWED.some(({ collection }) => reviewed(collection).length > 0)
   const [events, reads, reviewing] = await Promise.all([
     payload.find({
       ...read,
@@ -62,12 +67,14 @@ export const inboxBadge = async (
       select: { actor: true, kind: true, source: true, ...links },
     }),
     payload.find({ ...read, collection: 'thread-reads' }),
-    payload.find({
-      ...read,
-      collection: 'thread-reviewers',
-      where: { user: { equals: user.id } },
-      select: { approved_version: true, ...links },
-    }),
+    reviewsNow
+      ? payload.find({
+          ...read,
+          collection: 'thread-reviewers',
+          where: { and: [{ user: { equals: user.id } }, ACTIVE_REVIEWER] },
+          select: { approved_version: true, ...links },
+        })
+      : { docs: [] },
   ])
   type Entry = { id: string; actor: { id: string }; kind: string; source?: string | null }
   const threads = new Map<string, Entry[]>()
@@ -101,8 +108,6 @@ export const inboxBadge = async (
     }),
   )
   const open = new Set<string>()
-  const reviewed = (collection: (typeof REVIEWED)[number]['collection']) =>
-    participation?.assigned[collection] ?? []
   if (admin || approved.size > 0) {
     await Promise.all(
       REVIEWED.map(async ({ collection }) => {

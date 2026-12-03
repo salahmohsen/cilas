@@ -240,8 +240,14 @@ describe('the Payload Inbox source', () => {
   it('a thread payload carries no email and no account id, as a name or as a value', async () => {
     for (const user of [admin, owner]) {
       const data = await load(user)
-      const text = JSON.stringify(data)
-      expect(text).not.toContain('@cilas.test')
+      const reviewerAccounts = Object.values(data.threads).flatMap(({ reviewers }) =>
+        reviewers.map(({ account }) => account),
+      )
+      if (user === owner) expect(reviewerAccounts.every((account) => account === null)).toBe(true)
+      const text = JSON.stringify(data, (name, value: unknown) =>
+        name === 'reviewers' ? undefined : value,
+      )
+      expect(JSON.stringify(data)).not.toContain('@cilas.test')
       expect(text).not.toMatch(/"(email|account|user)":/)
       expect(text).not.toMatch(/account:/)
       expect(data.viewer.id).toMatch(/^person-\d+$/)

@@ -382,7 +382,7 @@ describe('an assigned reviewer', () => {
     })
   })
 
-  it('loses every read once the thread closes, a later draft and a new round included', async () => {
+  it('keeps the row as ended when the thread closes, and reads no later draft', async () => {
     const { id, slug } = await threadArticle('closed')
     await assign(id, reviewer.user.id)
     expect((await reach(id, reviewer)).draft).toBe(1)
@@ -393,13 +393,15 @@ describe('an assigned reviewer', () => {
       data: { review: { status: 'draft' } },
       ...asOwner,
     })
+    const closing = (await threadOf(id)).at(-1)!
     const rows = await payload.find({
       collection: 'thread-reviewers',
       where: { article: { equals: id } },
       depth: 0,
       overrideAccess: true,
     })
-    expect(rows.docs).toEqual([])
+    expect(rows.docs).toHaveLength(1)
+    expect(rows.docs[0]).toMatchObject({ user: reviewer.user.id, ended_event_id: closing.id })
     await payload.update({
       collection: 'articles',
       id,
@@ -407,24 +409,10 @@ describe('an assigned reviewer', () => {
       draft: true,
       ...asOwner,
     })
-    expect(await reach(id, reviewer)).toEqual({ events: 0, draft: 0, versions: 0 })
+    expect(await reach(id, reviewer)).toMatchObject({ draft: 0, versions: 0 })
     expect(await draftAs(slug, reviewer)).toBeUndefined()
     expect((await previewAs(slug, reviewer)).enabled).toBe(false)
-
-    await payload.update({
-      collection: 'articles',
-      id,
-      data: { review: { status: 'submitted' } },
-      ...asOwner,
-    })
-    const note = await post(
-      'thread-events/message',
-      { article: id, body: 'Admins only', visibility: 'internal' },
-      admin,
-    )
-    expect(note.status).toBe(201)
-    expect(await reach(id, reviewer)).toEqual({ events: 0, draft: 0, versions: 0 })
-    expect((await approve(id, reviewer, 2)).status).toBe(403)
+    expect((await approve(id, reviewer)).status).toBe(403)
   })
 
   it('reads the sessions of the assigned draft course only, until unassigned', async () => {

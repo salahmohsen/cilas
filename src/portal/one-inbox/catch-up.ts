@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createLocalReq, type Payload, type Where } from 'payload'
 
-import { threadRoleOf } from '@/access'
+import { readsThreadOf } from '@/access'
 import type { Locale } from '@/i18n/routing'
 import { relIds } from '@/lib/relation'
 import { personNames } from '@/lib/review-history'
@@ -19,8 +19,9 @@ export type Cursor = { at: string; id: number }
 /**
  * The events of one thread after `after`, for a tab that missed some: after a
  * reconnect, a `resync`, the tab coming back, or a live event too big to carry.
- * The same rule as the thread's other reads and writes (`threadRoleOf`, then
- * the `thread-events` read rule). A dashboard edit that changed after the
+ * The same rule as the thread's other reads (`readsThreadOf`, then the
+ * `thread-events` read rule, which ends a former reviewer's thread at its
+ * closing event). A dashboard edit that changed after the
  * cursor comes again, with its new time. An owner's send has no number here:
  * the tab counts it among the events it holds.
  */
@@ -41,7 +42,7 @@ export const threadSince = async ({
 }): Promise<ThreadEvent[] | 'refused'> => {
   const entry = REVIEWED.find((candidate) => candidate.collection === collection)!
   const req = await createLocalReq({ user }, payload)
-  if (!(await threadRoleOf(req, { collection, id }))) return 'refused'
+  if (!(await readsThreadOf(req, { collection, id }))) return 'refused'
   const where: Where = {
     and: [
       { [entry.kind]: { equals: id } },

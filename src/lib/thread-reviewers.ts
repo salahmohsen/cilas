@@ -6,7 +6,7 @@ import type { User } from '@/payload-types'
 
 import { documentLinks } from './document-href'
 import { threadRecipients } from './realtime/thread-publish'
-import { ownedDocuments, type ThreadDocument } from './document-owners'
+import { isActiveReviewer, ownedDocuments, type ThreadDocument } from './document-owners'
 import { inTransaction } from './in-transaction'
 import { hasSignedIn } from './invitation'
 import { actorOf, notify } from './notify'
@@ -86,7 +86,7 @@ const adminOnly = (req: PayloadRequest): Response | null =>
 
 const read = (req: PayloadRequest) => ({ depth: 0, overrideAccess: true, req }) as const
 
-/** The reviewer row of one account on one document, if any. */
+/** The reviewer row of one account on one document, if any: active, or of a closed round. */
 const reviewerRow = async (req: PayloadRequest, document: ThreadDocument, account: number) => {
   const {
     docs: [row],
@@ -130,7 +130,8 @@ const ACTIVE: Where = { or: [{ activated_at: { exists: true } }, { sub: { exists
  * `GET /api/thread-reviewers/candidates?q=&collection=&id=`: the active
  * accounts an admin may assign to a document, by name or email, at most
  * `CANDIDATES_MAX`. Whoever reads the thread already (`threadRecipients`:
- * admins, owners, reviewers) is left out. Admins only.
+ * admins, owners, active reviewers) is left out; a reviewer of a closed round
+ * is a candidate again. Admins only.
  */
 export const candidatesEndpoint: Endpoint = {
   path: '/candidates',
@@ -204,8 +205,8 @@ export const candidatesEndpoint: Endpoint = {
 
 /**
  * `POST /api/thread-reviewers/assign` `{ collection, id, userId }`: an admin
- * makes an active account a reviewer of an open thread. Assigning again
- * changes nothing (200). A new reviewer gets a notification that opens the
+ * makes an active account a reviewer of an open thread. Assigning a reviewer
+ * again changes nothing (200); a reviewer of a closed round is assigned anew (201). A new reviewer gets a notification that opens the
  * thread, and the `assigned` event goes live to every reader, them included.
  */
 export const assignEndpoint: Endpoint = {
@@ -240,17 +241,27 @@ export const assignEndpoint: Endpoint = {
         return 'closed' as const
       }
       const stored = await reviewerRow(req, document, account.id)
-      if (stored) return { row: stored, created: false }
-      const row = await req.payload.create({
-        collection: 'thread-reviewers',
-        data: {
-          user: account.id,
-          [document.kind]: document.id,
-          assigned_by: req.user!.id,
-          assigned_at: new Date().toISOString(),
-        },
-        ...read(req),
-      })
+      if (stored && isActiveReviewer(stored)) return { row: stored, created: false }
+      const assignment = { assigned_by: req.user!.id, assigned_at: new Date().toISOString() }
+      // A reviewer of a closed round starts this one afresh: the same row, active again.
+      const row = stored
+        ? await req.payload.update({
+            collection: 'thread-reviewers',
+            id: stored.id,
+            data: {
+              ...assignment,
+              ended_at: null,
+              ended_event_id: null,
+              approved_at: null,
+              approved_version: null,
+            },
+            ...read(req),
+          })
+        : await req.payload.create({
+            collection: 'thread-reviewers',
+            data: { user: account.id, [document.kind]: document.id, ...assignment },
+            ...read(req),
+          })
       await writeReviewerEvent(req, document, {
         move: 'assigned',
         side: 'admin',
@@ -278,11 +289,12 @@ export const assignEndpoint: Endpoint = {
 
 /**
  * `POST /api/thread-reviewers/unassign` `{ collection, id, userId }`: an admin
- * takes a reviewer off a thread. The `unassigned` event is written before the
- * row goes, so it reaches the removed reviewer too: their open Inbox reads the
- * page again and the thread leaves it. From the next request they read
- * nothing of the thread or its draft. Unassigning someone who is not
- * assigned changes nothing (200).
+ * takes a reviewer off a thread, a former reviewer of a closed round too. The
+ * `unassigned` event is written before the row goes, so it reaches an active
+ * reviewer too: their open Inbox reads the page again and the thread leaves
+ * it. From the next request they read nothing of the thread or its draft, its
+ * closed rounds included. Unassigning someone who is not assigned changes
+ * nothing (200).
  */
 export const unassignEndpoint: Endpoint = {
   path: '/unassign',
@@ -336,7 +348,7 @@ export const approveEndpoint: Endpoint = {
         return 'closed' as const
       }
       const stored = await reviewerRow(req, document, user.id)
-      if (!stored) return 'refused' as const
+      if (!stored || !isActiveReviewer(stored)) return 'refused' as const
       const { docs: events } = await req.payload.find({
         collection: 'thread-events',
         where: { [document.kind]: { equals: document.id } },

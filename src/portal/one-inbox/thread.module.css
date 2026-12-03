@@ -563,6 +563,15 @@
   padding-inline: var(--space-3);
 }
 
+.readOnly {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .card {
   display: flex;
   flex-direction: column;

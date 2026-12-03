@@ -8168,6 +8168,24 @@
     }
   },
   {
+    "entity": "collection:thread-reviewers",
+    "field": "ended_at",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "ended_event_id",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
     "entity": "collection:push-subscriptions",
     "field": "*",
     "rules": {

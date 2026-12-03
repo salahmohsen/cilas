@@ -8,7 +8,15 @@ import { waitingApplicantChoices } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
 import { documentLinks, resolveNotificationLink } from '@/lib/document-href'
-import { roleIn, seesInternalNotes, takesPart, threadParticipation } from '@/lib/document-owners'
+import {
+  archivedIn,
+  isActiveReviewer,
+  roleIn,
+  seesInternalNotes,
+  takesPart,
+  threadParticipation,
+  type ArchivedThread,
+} from '@/lib/document-owners'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import { isNotificationKind } from '@/lib/notification-kinds'
 import { noteText } from '@/lib/notifications-client'
@@ -21,10 +29,12 @@ import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { peopleRows, profileOf } from '@/lib/space-members'
 import type { ChangePart } from '@/lib/thread-parts'
 import {
+  isOpenStatus,
   startedLive,
   type PublishedTier,
   type ReviewerMove,
   type ThreadKind,
+  type ThreadStatus,
   type ThreadVisibility,
 } from '@/lib/thread-state'
 import { titleOf } from '@/lib/title-of'
@@ -255,12 +265,13 @@ type LatestCopy = {
   request: ReviewRequest
 }
 
-/** The main row of a document: whether the site shows it, and at which tier and cycle. */
+/** The main row of a document: whether the site shows it, at which tier and cycle, and its thread's status. */
 type MainRow = {
   id: number
   _status?: 'draft' | 'published' | null
   tier?: string | null
   cycle?: number | { id: number } | null
+  thread_status?: ThreadStatus | null
 }
 
 /** The latest copy of each document, in one find per collection, picked as `latestVersionOf` picks it. */
@@ -373,7 +384,77 @@ type ReviewerRow = {
   assigned_at: string
   approved_at?: string | null
   approved_version?: number | null
+  ended_at?: string | null
+  ended_event_id?: number | null
 } & Partial<Record<'article' | 'course' | 'publication', number | { id: number } | null>>
+
+/**
+ * The reviewers a thread shows: those of the open round, else those of the
+ * round that closed last (the rows that keep the newest closing event).
+ */
+const roundOf = (rows: ReviewerRow[], main: MainRow | undefined): ReviewerRow[] => {
+  if (isOpenStatus(main?.thread_status)) return rows.filter(isActiveReviewer)
+  const last = Math.max(-1, ...rows.flatMap((row) => row.ended_event_id ?? []))
+  return rows.filter((row) => row.ended_event_id === last)
+}
+
+/**
+ * The reviewers of a closed round as its own events give them, up to the
+ * closing event: assigned, not taken off, and their initial approval. A former
+ * reviewer reads these and never the rows, which a later round changes.
+ */
+const reviewersAtClose = (events: readonly EventRow[]): ReviewerRow[] => {
+  const rows = new Map<number, ReviewerRow>()
+  for (const event of events) {
+    const account = relIds(event.reviewer)[0]
+    if (event.kind !== 'reviewer' || account === undefined) continue
+    const row = rows.get(account)
+    if (event.reviewer_move === 'assigned')
+      rows.set(account, { user: account, assigned_at: event.at })
+    else if (event.reviewer_move === 'unassigned') rows.delete(account)
+    else if (row && event.reviewer_move === 'initial-approved') {
+      rows.set(account, { ...row, approved_at: event.at, approved_version: event.version ?? null })
+    }
+  }
+  return [...rows.values()]
+}
+
+/**
+ * The newest copy of each closed-round document saved at or before its
+ * closing event. Payload stamps a copy it rewrites in place with a new
+ * `updatedAt`, so a copy from before the close still holds what it held then.
+ * None: the document shows no title.
+ */
+const copiesAtClose = async (
+  payload: Payload,
+  req: PayloadRequest,
+  collection: ReviewedCollection,
+  rounds: ArchivedThread[],
+  locale: Locale,
+): Promise<DocRow[]> => {
+  if (rounds.length === 0) return []
+  const { docs } = await payload.findVersions({
+    collection,
+    where: {
+      or: rounds.map(({ id, endedAt }): Where => ({
+        and: [{ parent: { equals: id } }, { updatedAt: { less_than_equal: endedAt } }],
+      })),
+    },
+    sort: '-updatedAt',
+    select: { parent: true, version: selectOf(collection) } as never,
+    depth: 0,
+    pagination: false,
+    locale,
+    overrideAccess: true,
+    req,
+  })
+  const picked = new Map<number, DocRow>()
+  for (const row of docs as unknown as { parent: unknown; version: DocRow }[]) {
+    const parent = Number(relId(row.parent as never))
+    if (!picked.has(parent)) picked.set(parent, { ...row.version, id: parent })
+  }
+  return [...picked.values()]
+}
 
 /**
  * The real One Inbox source: the threads the signed-in viewer may read, with
@@ -466,6 +547,22 @@ export const createPayloadSource = ({
         events.flatMap((row) => (docOf(row)?.collection === collection ? docOf(row)!.id : [])),
       ),
     ]
+    /**
+     * The closed rounds the viewer reviewed and takes no other part in. Of
+     * these it reads only what it could read at the closing event: never the
+     * document's later drafts, its live row or its reviewers now.
+     */
+    const closedRoundOf = (target: { collection: ReviewedCollection; id: number }) =>
+      participation && roleIn(participation, target) === null
+        ? archivedIn(participation, target)
+        : null
+    const closedOf = (collection: ReviewedCollection) =>
+      new Map(
+        idsOf(collection).flatMap((id) => {
+          const round = closedRoundOf({ collection, id })
+          return round ? [[id, round] as const] : []
+        }),
+      )
 
     const accounts = accountsOf(events)
     // Review history of the documents in the result only, never the whole table.
@@ -478,17 +575,24 @@ export const createPayloadSource = ({
       await Promise.all([
         Promise.all(
           REVIEWED.map(async ({ collection }) => {
-            const ids = idsOf(collection)
-            if (ids.length === 0) return [collection, [] as DocRow[]] as const
-            const { docs } = await payload.find({
-              ...read,
-              collection,
-              where: { id: { in: ids } },
-              draft: true,
-              select: selectOf(collection),
-              overrideAccess: true,
-            })
-            return [collection, docs as unknown as DocRow[]] as const
+            const closed = closedOf(collection)
+            const ids = idsOf(collection).filter((id) => !closed.has(id))
+            const [current, frozen] = await Promise.all([
+              ids.length === 0
+                ? []
+                : payload
+                    .find({
+                      ...read,
+                      collection,
+                      where: { id: { in: ids } },
+                      draft: true,
+                      select: selectOf(collection),
+                      overrideAccess: true,
+                    })
+                    .then(({ docs }) => docs as unknown as DocRow[]),
+              copiesAtClose(payload, req, collection, [...closed.values()], locale),
+            ])
+            return [collection, [...current, ...frozen]] as const
           }),
         ),
         payload.find({
@@ -536,6 +640,7 @@ export const createPayloadSource = ({
               draft: false,
               select: {
                 _status: true,
+                thread_status: true,
                 ...(collection === 'publications' ? {} : { tier: true }),
                 ...(collection === 'courses' ? { cycle: true } : {}),
               } as never,
@@ -558,7 +663,10 @@ export const createPayloadSource = ({
           .then(({ docs }) => docs as unknown as ReviewerRow[]),
       ])
     const reviewerUsers = await reviewerAccounts(payload, req, [
-      ...new Set(reviewerRows.flatMap((row) => relIds(row.user))),
+      ...new Set([
+        ...reviewerRows.flatMap((row) => relIds(row.user)),
+        ...events.flatMap((row) => relIds(row.reviewer)),
+      ]),
     ])
     const reviewersOf = new Map<string, ReviewerRow[]>()
     for (const row of reviewerRows) {
@@ -652,7 +760,10 @@ export const createPayloadSource = ({
       }))
       const role = participation ? roleIn(participation, target) : null
       const owns = role === 'owner'
-      const rowsOfThread = reviewersOf.get(key) ?? []
+      const round = closedRoundOf(target)
+      const rowsOfThread = round
+        ? reviewersAtClose(group)
+        : roundOf(reviewersOf.get(key) ?? [], mains.get(target.collection)?.get(target.id))
       const reviewers: ItemReviewer[] = rowsOfThread.map((row) => {
         const account = relIds(row.user)[0]!
         const reviewer = reviewerUsers.get(account)
@@ -665,9 +776,9 @@ export const createPayloadSource = ({
           approvedVersion: row.approved_version ?? null,
         }
       })
-      const own = rowsOfThread.find((row) => relIds(row.user)[0] === user.id)
-      const copy = copies.get(target.collection)?.get(target.id)
-      const main = mains.get(target.collection)?.get(target.id)
+      const own = round ? undefined : rowsOfThread.find((row) => relIds(row.user)[0] === user.id)
+      const copy = round ? undefined : copies.get(target.collection)?.get(target.id)
+      const main = round ? undefined : mains.get(target.collection)?.get(target.id)
       // One document at a time: an owner has few, and a viewer who owns none pays nothing.
       // A failed read leaves this item without its summary, not the Inbox without its rows.
       const ownerDraft =
@@ -693,9 +804,9 @@ export const createPayloadSource = ({
         requestedTier: requested,
         links: {
           dashboard:
-            role === 'reviewer' ? null : `/admin/collections/${target.collection}/${target.id}`,
+            viewerIsAdmin || owns ? `/admin/collections/${target.collection}/${target.id}` : null,
           preview:
-            target.collection === 'publications' || !doc.slug
+            round || target.collection === 'publications' || !doc.slug
               ? null
               : previewUrl(target.collection)({ data: doc, locale: { code: locale } }),
           live: null,

@@ -26,7 +26,7 @@ import { usePendingDecisions, type AdminMove } from './pending-decisions'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
 import { ReviewerList } from './reviewer-list'
-import { ThreadComposer } from './thread-composer'
+import { ReadOnlyNote, ThreadComposer } from './thread-composer'
 import { ThreadDecision, type OwnerProblem } from './thread-decision'
 import { ThreadDetails, type DetailsTab } from './thread-details'
 import { eventElementId } from './thread-events'
@@ -43,6 +43,7 @@ import {
   type RowType,
   type InboxView,
   type NoteMove,
+  writesThread,
 } from './thread-model'
 import type { InboxData, ItemThread } from './types'
 import { useEventText } from './use-event-text'
@@ -610,23 +611,27 @@ export function OneInbox({
           onExpand={(eventId, isOpen) => dispatch({ type: 'expand', eventId, open: isOpen })}
           onUndo={() => undoDecision(thread.key, 'thread')}
         />
-        <ThreadComposer
-          key={`composer:${thread.key}`}
-          to={thread.decision.canSend ? t('composer.admins') : (thread.owners[0]?.name ?? '')}
-          first={!thread.events.some((event) => event.kind === 'message')}
-          value={state.drafts[thread.key] ?? ''}
-          failed={Boolean(state.sendFailed[thread.key])}
-          notes={
-            thread.decision.canWriteInternalNote
-              ? {
-                  on: Boolean(state.notes[thread.key]),
-                  onChange: (on) => dispatch({ type: 'noteMode', key: thread.key, on }),
-                }
-              : null
-          }
-          onChange={(value) => dispatch({ type: 'draft', key: thread.key, text: value })}
-          onSend={() => send(thread)}
-        />
+        {writesThread(thread.decision) ? (
+          <ThreadComposer
+            key={`composer:${thread.key}`}
+            to={thread.decision.canSend ? t('composer.admins') : (thread.owners[0]?.name ?? '')}
+            first={!thread.events.some((event) => event.kind === 'message')}
+            value={state.drafts[thread.key] ?? ''}
+            failed={Boolean(state.sendFailed[thread.key])}
+            notes={
+              thread.decision.canWriteInternalNote
+                ? {
+                    on: Boolean(state.notes[thread.key]),
+                    onChange: (on) => dispatch({ type: 'noteMode', key: thread.key, on }),
+                  }
+                : null
+            }
+            onChange={(value) => dispatch({ type: 'draft', key: thread.key, text: value })}
+            onSend={() => send(thread)}
+          />
+        ) : (
+          <ReadOnlyNote />
+        )}
       </>
     )
   }

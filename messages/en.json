@@ -2305,6 +2305,7 @@
       "newMessages": "New messages",
       "composer": {
         "label": "Message to {name}",
+        "readOnly": "This review is closed. You can read its history, but you cannot send new messages.",
         "admins": "the admins",
         "send": "Send",
         "placeholder": "Write a message to {name}",

@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import { copyById, latestCopies, ownerSendParts, partsBetween } from './change-diff'
+import { ACTIVE_REVIEWER } from './document-owners'
 import { relId } from './relation'
 import { REVIEW_EVENT_FIELD } from './reviewed-collections'
 import type { ReviewedCollection } from './reviewed-fields'
@@ -123,10 +124,10 @@ export const storedThreadStatus = async (
  * review hook runs again and the review endpoint's stale check (the latest
  * version's time) does not move.
  *
- * A thread that closes loses its assigned reviewers: they read nothing more
- * of the document, its later drafts or a later round. The closing event goes
- * live before this runs, so it still reaches them. The `reviewer` events keep
- * who reviewed.
+ * A thread that closes ends the round of its reviewers: each active row keeps
+ * the closing event (the newest), so a former reviewer reads the thread up to
+ * it and nothing more of the document, its later drafts or a later round. The
+ * closing event goes live before this runs, so it still reaches them.
  */
 export const syncThreadStatus = async (
   req: PayloadRequest,
@@ -143,9 +144,27 @@ export const syncThreadStatus = async (
     req,
   })
   if (isOpenStatus(status)) return
-  await req.payload.db.deleteMany({
+  const field = THREAD_FIELD[collection]
+  const {
+    docs: [closing],
+  } = await req.payload.find({
+    collection: 'thread-events',
+    where: { [field]: { equals: id } },
+    sort: ['-at', '-id'],
+    limit: 1,
+    select: { at: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  if (!closing) return
+  await req.payload.update({
     collection: 'thread-reviewers',
-    where: { [THREAD_FIELD[collection]]: { equals: id } },
+    where: { and: [{ [field]: { equals: id } }, ACTIVE_REVIEWER] },
+    data: { ended_at: closing.at, ended_event_id: closing.id },
+    depth: 0,
+    overrideAccess: true,
     req,
   })
 }

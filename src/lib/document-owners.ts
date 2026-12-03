@@ -64,30 +64,76 @@ export const ownedDocuments = async (
 
 const noDocuments = (): OwnedDocuments => ({ articles: [], courses: [], publications: [] })
 
-/** The reviewed documents an account reviews: a `thread-reviewers` row names it. One find. */
-export const assignedDocuments = async (
-  payload: Payload,
-  req: PayloadRequest,
-  account: number,
-): Promise<OwnedDocuments> => {
+/**
+ * A `thread-reviewers` row is active while the thread is open: both end
+ * columns empty. When the thread closes the row keeps the closing event
+ * (`ended_at`, `ended_event_id`), and the account reads the thread up to that
+ * event and nothing after it. A row with only one of the two is neither: it
+ * grants nothing.
+ */
+export const ACTIVE_REVIEWER: Where = {
+  and: [{ ended_at: { exists: false } }, { ended_event_id: { exists: false } }],
+}
+
+type ReviewerEnd = { ended_at?: string | null; ended_event_id?: number | null }
+
+/** `ACTIVE_REVIEWER` for a row already read. */
+export const isActiveReviewer = (row: ReviewerEnd): boolean =>
+  row.ended_at == null && row.ended_event_id == null
+
+/** The thread of a closed review round, as one former reviewer reads it: up to its closing event. */
+export type ArchivedThread = { id: number; endedAt: string; endedEventId: number }
+
+export type ArchivedDocuments = Record<ReviewedCollection, ArchivedThread[]>
+
+type ReviewerRowRead = Record<string, unknown> & ReviewerEnd
+
+/** The `thread-reviewers` rows of one account: those it reviews now, and the closed rounds it reviewed. */
+const reviewerRowsOf = async (payload: Payload, req: PayloadRequest, account: number) => {
   const { docs } = await payload.find({
     collection: 'thread-reviewers',
     where: { user: { equals: account } },
-    select: { article: true, course: true, publication: true },
+    select: {
+      article: true,
+      course: true,
+      publication: true,
+      ended_at: true,
+      ended_event_id: true,
+    },
     depth: 0,
     pagination: false,
     overrideAccess: true,
     req,
   })
   const assigned = noDocuments()
-  for (const row of docs) {
-    const document = threadDocumentOf(row as Record<string, unknown>)
-    if (document) assigned[document.collection].push(document.id)
+  const archived: ArchivedDocuments = { articles: [], courses: [], publications: [] }
+  for (const row of docs as unknown as ReviewerRowRead[]) {
+    const document = threadDocumentOf(row)
+    if (!document) continue
+    const { ended_at: endedAt, ended_event_id: endedEventId } = row
+    if (isActiveReviewer(row)) assigned[document.collection].push(document.id)
+    else if (typeof endedAt === 'string' && Number.isSafeInteger(endedEventId)) {
+      archived[document.collection].push({
+        id: document.id,
+        endedAt,
+        endedEventId: endedEventId as number,
+      })
+    }
   }
-  return assigned
+  return { assigned, archived }
 }
 
-/** The accounts assigned to review one document. */
+/**
+ * The reviewed documents an account reviews now: an active `thread-reviewers`
+ * row names it. A closed round's row grants no draft, version or preview.
+ */
+export const assignedDocuments = async (
+  payload: Payload,
+  req: PayloadRequest,
+  account: number,
+): Promise<OwnedDocuments> => (await reviewerRowsOf(payload, req, account)).assigned
+
+/** The accounts that review one document now: its active rows. */
 export const reviewerAccounts = async (
   payload: Payload,
   req: PayloadRequest,
@@ -95,7 +141,7 @@ export const reviewerAccounts = async (
 ): Promise<number[]> => {
   const { docs } = await payload.find({
     collection: 'thread-reviewers',
-    where: { [kind]: { equals: id } },
+    where: { and: [{ [kind]: { equals: id } }, ACTIVE_REVIEWER] },
     select: { user: true },
     depth: 0,
     pagination: false,
@@ -110,38 +156,63 @@ export const reviewerAccounts = async (
 
 /**
  * The threads a non-admin account takes part in: the documents its person
- * owns now, and those it is an assigned reviewer of. The one answer behind
- * every thread read, write, the Inbox source and its badge.
+ * owns now, those it reviews now (`assigned`), and the closed rounds it
+ * reviewed (`archived`), each read up to its closing event. The one answer
+ * behind every thread read, write, the Inbox source and its badge.
  */
-export type ThreadParticipation = { owned: OwnedDocuments; assigned: OwnedDocuments }
+export type ThreadParticipation = {
+  owned: OwnedDocuments
+  assigned: OwnedDocuments
+  archived: ArchivedDocuments
+}
 
 export const threadParticipation = async (
   payload: Payload,
   req: PayloadRequest,
   { account, person }: { account: number; person: number | null },
 ): Promise<ThreadParticipation> => {
-  const [owned, assigned] = await Promise.all([
+  const [owned, { assigned, archived }] = await Promise.all([
     person === null ? noDocuments() : ownedDocuments(payload, req, person),
-    assignedDocuments(payload, req, account),
+    reviewerRowsOf(payload, req, account),
   ])
-  return { owned, assigned }
+  return { owned, assigned, archived }
 }
 
-/** The part an account plays in one thread. An owner who is also assigned speaks as the owner. */
+/** The closed round of one thread the account reviewed, if any. */
+export const archivedIn = (
+  { archived }: ThreadParticipation,
+  { collection, id }: { collection: ReviewedCollection; id: number },
+): ArchivedThread | null => archived[collection].find((thread) => thread.id === id) ?? null
+
+/**
+ * The part an account plays in one thread, the side it writes on. An owner who
+ * is also assigned speaks as the owner. A former reviewer has none: it reads,
+ * and writes nothing.
+ */
 export const roleIn = (
   { owned, assigned }: ThreadParticipation,
   { collection, id }: { collection: ReviewedCollection; id: number },
 ): 'owner' | 'reviewer' | null =>
   owned[collection].includes(id) ? 'owner' : assigned[collection].includes(id) ? 'reviewer' : null
 
+/** Whether the account reads a thread: it owns it, reviews it, or reviewed a closed round of it. */
+export const readsThread = (
+  participation: ThreadParticipation,
+  document: { collection: ReviewedCollection; id: number },
+): boolean =>
+  roleIn(participation, document) !== null || archivedIn(participation, document) !== null
+
 /** Whether the account takes part in any thread. */
-export const takesPart = ({ owned, assigned }: ThreadParticipation): boolean =>
-  REVIEWED.some(({ collection }) => owned[collection].length + assigned[collection].length > 0)
+export const takesPart = ({ owned, assigned, archived }: ThreadParticipation): boolean =>
+  REVIEWED.some(
+    ({ collection }) =>
+      owned[collection].length + assigned[collection].length + archived[collection].length > 0,
+  )
 
 /**
- * The rows of a table that names a reviewed document (one column per kind,
- * `thread-events`, `thread-reads` and `thread-reviewers` among them) whose
- * thread the account takes part in. `null`: it takes part in none.
+ * The `thread-reviewers` rows the account reads: those of the threads it owns
+ * or reviews now. A former reviewer reads none, so no row tells it that a
+ * thread opened again. `null`: none.
  */
 export const whereParticipant = ({ owned, assigned }: ThreadParticipation): Where | null => {
   const clauses = REVIEWED.flatMap(({ collection, kind }) => {
@@ -164,18 +235,32 @@ export const seesInternalNotes = (
 
 /**
  * The `thread-events` rows a non-admin account reads: every event of a thread
- * it reviews, and only the `public` events of one it owns and does not review.
+ * it reviews, only the `public` events of one it owns and does not review, and
+ * of a closed round it reviewed every event up to the closing one. An event
+ * after the closing one, or one changed after it (a later time), stays out.
  * `null`: it takes part in none.
  */
-export const whereThreadEventReader = ({ owned, assigned }: ThreadParticipation): Where | null => {
+export const whereThreadEventReader = ({
+  owned,
+  assigned,
+  archived,
+}: ThreadParticipation): Where | null => {
   const clauses = REVIEWED.flatMap(({ collection, kind }): Where[] => {
     const reviews = [...new Set(assigned[collection])]
     const ownsOnly = owned[collection].filter((id) => !reviews.includes(id))
+    const closed = archived[collection].filter(({ id }) => !reviews.includes(id))
     return [
       ...(reviews.length > 0 ? [{ [kind]: { in: reviews } }] : []),
       ...(ownsOnly.length > 0
         ? [{ and: [{ [kind]: { in: ownsOnly } }, { visibility: { equals: 'public' } }] }]
         : []),
+      ...closed.map(({ id, endedAt, endedEventId }): Where => ({
+        and: [
+          { [kind]: { equals: id } },
+          { id: { less_than_equal: endedEventId } },
+          { at: { less_than_equal: endedAt } },
+        ],
+      })),
     ]
   })
   return clauses.length > 0 ? { or: clauses } : null

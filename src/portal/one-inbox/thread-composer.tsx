@@ -113,3 +113,15 @@ export function ThreadComposer({
     </form>
   )
 }
+
+/** In place of the composer, for a viewer who reads a closed review and writes nothing. */
+export function ReadOnlyNote(): React.JSX.Element {
+  const t = useTranslations('Portal.oneInbox.composer')
+  return (
+    <div className={styles.composer}>
+      <p className={styles.readOnly} role="note">
+        {t('readOnly')}
+      </p>
+    </div>
+  )
+}

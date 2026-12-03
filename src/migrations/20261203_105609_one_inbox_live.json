@@ -33605,6 +33605,18 @@
           "type": "numeric",
           "primaryKey": false,
           "notNull": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_event_id": {
+          "name": "ended_event_id",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -42657,6 +42669,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "09452f90-a5a6-4d3c-b021-fd7cc01e0ef4",
+  "id": "67afea2a-48d4-4c86-b460-684bc337fd44",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -157,7 +157,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"assigned_by_id" integer,
   	"assigned_at" timestamp(3) with time zone NOT NULL,
   	"approved_at" timestamp(3) with time zone,
-  	"approved_version" numeric
+  	"approved_version" numeric,
+  	"ended_at" timestamp(3) with time zone,
+  	"ended_event_id" numeric
   );
   
   ALTER TABLE "thread_events" ADD COLUMN "visibility" "enum_thread_events_visibility" DEFAULT 'public';

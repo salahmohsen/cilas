@@ -15,6 +15,7 @@ import { appendVersionToQueryKey } from 'payload'
 import { OWNER_FIELD, type OwnerField } from '@/lib/reviewed-collections'
 import {
   assignedDocuments,
+  readsThread,
   roleIn,
   seesInternalNotes,
   threadParticipation,
@@ -606,6 +607,19 @@ export const threadPartOf = async (
   return role ? { role, internal: seesInternalNotes(reach, document) } : null
 }
 
+/**
+ * Whether the account reads the thread of one document: an admin, an owner,
+ * a reviewer, or a reviewer of a closed round (up to its closing event, which
+ * the `thread-events` rule keeps). Reading is all it allows.
+ */
+export const readsThreadOf = async (
+  req: PayloadRequest,
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<boolean> => {
+  const reach = await threadReach(req)
+  return reach === 'all' || (reach !== null && readsThread(reach, document))
+}
+
 /** The part the account plays in the thread of one document: `threadPartOf`'s role. */
 export const threadRoleOf = async (
   req: PayloadRequest,
@@ -614,9 +628,10 @@ export const threadRoleOf = async (
 
 /**
  * A reviewed collection's read rule, plus the documents the account is an
- * assigned reviewer of (`thread-reviewers`): that document and, with
+ * active reviewer of (`thread-reviewers`): that document and, with
  * `versions`, its versions, drafts included. Read only: no write rule names
- * it. An unassign deletes the row, so the next request reads nothing more.
+ * it. Only an active row counts: from the request after the thread closes, or
+ * after an unassign, it reads nothing more of the document.
  */
 export const orAssignedReviewer = (
   collection: ReviewedCollection,

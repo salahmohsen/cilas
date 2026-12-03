@@ -2,7 +2,7 @@ import { createLocalReq } from 'payload'
 import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { down, recopyReviewEvents, up } from '@/migrations/20261202_215112_one_inbox_live'
+import { down, recopyReviewEvents, up } from '@/migrations/20261203_105609_one_inbox_live'
 import { SEND_NEW_VERSION } from '@/lib/review'
 import { startedLive, threadStatusOf, type StateEvent } from '@/lib/thread-state'
 import { mockNetwork } from '../../../testing/msw-node.test-utils'
