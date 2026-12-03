@@ -292,13 +292,8 @@ function count(cells: BoardCells, lists: TransferLists, within: (place: BoardPla
     .reduce((total, key) => total + (lists[key]?.length ?? 0), 0)
 }
 
-/**
- * Once the hold starts a drag, touchmove is canceled: Chrome then keeps the pointer instead of panning.
- *
- * The drag captures the pointer, but a move to another column remounts the card.
- * Chrome then sends the rest of a touch to the removed card, so pointerup never reaches the
- * document and the drag never ends. The board root outlives every move, so it takes the capture.
- */
+// Once the hold starts a drag, touchmove is canceled: Chrome then keeps the pointer instead of panning.
+// The board root holds the pointer: a card that holds it and remounts in a new column loses pointerup.
 function holdThenDrag(
   card: HTMLElement,
   down: PointerEvent,
@@ -306,16 +301,24 @@ function holdThenDrag(
   holds: Set<() => void>,
 ) {
   let held = false
+  let root: HTMLElement | null = null
+  const capture = () => root?.setPointerCapture(down.pointerId)
+  const keep = (event: PointerEvent) => {
+    if (event.pointerId === down.pointerId) capture()
+  }
   const timer = window.setTimeout(() => {
     if (!card.isConnected) return stop()
     held = true
     card.dataset.held = 'true'
     start()
+    root = card.closest<HTMLElement>('[data-slot="board"]')
     try {
-      card.closest<HTMLElement>('[data-slot="board"]')?.setPointerCapture(down.pointerId)
+      capture()
     } catch {
       // The touch ended before the hold did: there is no drag to keep.
     }
+    // On window, so it runs after the transfer's document listener captures on the card.
+    window.addEventListener('pointermove', keep)
   }, HOLD_MS)
   const move = (event: PointerEvent) => {
     if (event.pointerId !== down.pointerId || held) return
@@ -332,6 +335,7 @@ function holdThenDrag(
     delete card.dataset.held
     card.removeEventListener('pointermove', move)
     card.removeEventListener('touchmove', block)
+    window.removeEventListener('pointermove', keep)
     window.removeEventListener('pointerup', end)
     window.removeEventListener('pointercancel', end)
     holds.delete(stop)
