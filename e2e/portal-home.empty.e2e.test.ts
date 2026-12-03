@@ -244,7 +244,8 @@ test.describe('portal Inbox with a small review queue', () => {
       await inContext(browser, at, async (writer) => {
         await login({ page: writer, user: admin, next: inbox })
         await inContext(browser, at, async (reader) => {
-          await login({ page: reader, user: secondAdmin, next: inbox })
+          // WARNING: stay on Home. An Inbox that shows `next-review` reads the decision as it arrives.
+          await login({ page: reader, user: secondAdmin, next: '/en/tower' })
           await expect(inboxLink(reader)).toHaveAccessibleName('Inbox, 2 tasks')
           const response = await write(writer, draft, {
             _status: 'published',
@@ -253,6 +254,7 @@ test.describe('portal Inbox with a small review queue', () => {
           expect(response.ok(), await response.text()).toBe(true)
           await reader.reload()
           await expect(inboxLink(reader)).toHaveAccessibleName('Inbox, 2 tasks')
+          await reader.goto(inbox)
           await reader.getByRole('option').filter({ hasText: 'next-review' }).click()
           await expect(inboxLink(reader)).toHaveAccessibleName('Inbox, 1 task')
           await expect(chipOf(reader)).toHaveText('1')

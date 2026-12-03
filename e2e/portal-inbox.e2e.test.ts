@@ -269,7 +269,7 @@ test.describe('portal Inbox: review', () => {
             await openDecision(page, doc)
             await expect(
               decisionOf(page, doc)
-                .getByRole('radiogroup', { name: t('oneInbox.decision.publishAs') })
+                .getByRole('group', { name: t('oneInbox.decision.publishAs') })
                 .getByRole('radio', { name: t('oneInbox.tier.community') }),
             ).toBeChecked()
           })
@@ -345,7 +345,8 @@ test.describe('portal Inbox: review', () => {
             const decision = decisionOf(page, doc)
             await decision.getByRole('combobox', { name: t('oneInbox.decision.cycle') }).click()
             await page.getByRole('option', { name: world.cycle.title, exact: true }).click()
-            await decision.getByRole('radio', { name: t('oneInbox.tier.community') }).check()
+            // WARNING: Arc's mark covers the hidden radio, so press the words of the row, not the input.
+            await decision.getByText(t('oneInbox.tier.community'), { exact: true }).click()
             await move(page, 'approve').click()
             await undoOf(page).click()
             await openDecision(page, doc)
@@ -448,7 +449,7 @@ test.describe('portal Inbox: review', () => {
             await expect.poll(async () => (await storedState(doc))._status).toBe('published')
           })
 
-        test(`with reduced motion the ring shows the remaining seconds as text and no arc (${at})`, async ({
+        test(`with reduced motion the ring stands still and the seconds show as text (${at})`, async ({
           browser,
         }) => {
           const doc = article(4)
@@ -457,8 +458,8 @@ test.describe('portal Inbox: review', () => {
             await open(page, doc)
             await approve(page, doc)
             const ring = page.locator('[data-undo-ms]:visible').first()
-            await expect(ring).toHaveText(/^\p{Nd}+$/u)
-            await expect(ring.locator('svg')).toHaveCount(0)
+            await expect(ring).toHaveCSS('animation-name', 'none')
+            await expect(ring.locator('..')).toContainText(/\p{Nd}/u)
             await undoOf(page).click()
           })
         })

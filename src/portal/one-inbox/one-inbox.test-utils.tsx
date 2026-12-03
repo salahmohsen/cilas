@@ -104,6 +104,7 @@ export const renderInbox = async ({
   locale = 'en',
   side = 'admin',
   scenario = 'normal',
+  shape = (data) => data,
   width,
   undoMs = 5000,
   frame = (inbox) => (
@@ -122,6 +123,8 @@ export const renderInbox = async ({
   locale?: Locale
   side?: Side
   scenario?: FixtureScenario
+  /** What of the sample data the page loads with. */
+  shape?: (data: InboxData) => InboxData
   /** The room the Inbox gets, in px. */
   width?: number
   /** The undo window: the production one, whatever the test shell sets. */
@@ -142,7 +145,7 @@ export const renderInbox = async ({
   stillMotion = reducedMotion
   // The Inbox writes the open item in the address: each test starts from the plain one.
   window.history.replaceState(null, '', item ? `?item=${item}` : window.location.pathname)
-  const data = await createFixtureSource({ locale, side, scenario, now: new Date() }).load()
+  const data = shape(await createFixtureSource({ locale, side, scenario, now: new Date() }).load())
   const router = createBrowserRouter()
   const writes: Write[] = []
   const fetcher: typeof fetch = (url, init) => {

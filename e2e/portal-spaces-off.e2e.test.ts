@@ -168,14 +168,6 @@ test.describe('portal spaces', () => {
   test.describe('spaces off', () => {
     test.beforeAll(async () => {
       await spaces.set('off')
-      for (const role of ROLES) {
-        await payload.delete({
-          collection: 'notifications',
-          where: { recipient: { equals: world.accounts[role].id } },
-          overrideAccess: true,
-        })
-        await notifyOf(payload, world.accounts[role], world.course.postPath)
-      }
     })
 
     test.afterAll(async () => {
@@ -188,6 +180,13 @@ test.describe('portal spaces', () => {
           const at = `(${role}, ${locale} ${viewport.width})`
 
           test(`spaces off: /tower loads with no space ${at}`, async ({ browser }) => {
+            // WARNING: opening the update reads it, and a read-only Inbox lists no row: seed per run.
+            await payload.delete({
+              collection: 'notifications',
+              where: { recipient: { equals: world.accounts[role].id } },
+              overrideAccess: true,
+            })
+            await notifyOf(payload, world.accounts[role], world.course.postPath)
             await inContext(browser, { viewport, role }, async (page) => {
               const response = await page.goto(localePath('/en/tower', locale))
               expect(response!.status()).toBe(200)

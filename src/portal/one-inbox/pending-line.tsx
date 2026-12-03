@@ -40,6 +40,7 @@ export function UndoRing({ pending }: { pending: PendingDecision }): React.JSX.E
   return (
     <span
       className={styles.ring}
+      data-undo-ms={store.undoMs}
       style={
         {
           '--ring-duration': `${duration}ms`,

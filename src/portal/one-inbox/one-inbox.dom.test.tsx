@@ -1152,7 +1152,7 @@ describe('live updates', () => {
   const sinces = (writes: Write[]) =>
     writes.filter(({ url }) => url.startsWith('/api/portal/thread-since'))
 
-  const layOut = () => {
+  const layOut = ({ glides = false } = {}) => {
     const viewport = thread().closest<HTMLElement>('[tabindex="-1"]')!
     let top = 800
     let height = 1000
@@ -1162,7 +1162,9 @@ describe('live updates', () => {
       scrollTop: {
         configurable: true,
         get: () => top,
-        set: (value: number) => (top = Math.min(value, height - 200)),
+        set: (value: number) => {
+          if (!glides) top = Math.min(value, height - 200)
+        },
       },
     })
     return {
@@ -1191,6 +1193,27 @@ describe('live updates', () => {
     expect(box_.top).toBe(920)
     expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
   })
+
+  it.each([
+    { motion: 'no motion', reducedMotion: true, glides: false, moves: [0] },
+    { motion: 'a smooth jump', reducedMotion: false, glides: true, moves: [850, 0] },
+  ])(
+    'shows New messages to a reader who went up after the view followed ($motion)',
+    async ({ reducedMotion, glides, moves }) => {
+      await renderInbox({ reducedMotion })
+      await openRow('Walking through History')
+      const box_ = layOut({ glides })
+      box_.grow()
+      await stream.thread({ ...WALKING, self: false, event: live() })
+      await settle()
+      for (const to of moves) box_.scroll(to)
+      box_.grow()
+      await stream.thread({ ...WALKING, self: false, event: live({ id: 7002, body: 'Again' }) })
+      await settle()
+      expect(box_.top).toBe(0)
+      expect(screen.getByRole('button', { name: 'New messages' })).toBeVisible()
+    },
+  )
 
   it('stays where a reader scrolled up, shows New messages, and goes down when asked', async () => {
     const { writes } = await renderInbox()
@@ -1330,6 +1353,24 @@ describe('the item in the address', () => {
     await settle()
     expect(row(/Walking through History/)).toBeInTheDocument()
     expect(screen.getAllByRole('option', { selected: true })).toHaveLength(1)
+  })
+})
+
+describe('an Inbox whose one item is an unread update', () => {
+  const onlyUpdate = (data: InboxData) => {
+    const update = data.rows.find((candidate) => candidate.nature === 'update' && candidate.unread)!
+    return { ...data, rows: [update], threads: {} } satisfies InboxData
+  }
+
+  it('keeps the update on screen once it counts as read, and after the reader opens it', async () => {
+    await renderInbox({ shape: onlyUpdate })
+    await settle()
+    const [only] = within(list()).getAllByRole('option')
+    fireEvent.click(only!)
+    await settle()
+    expect(screen.queryByText('All done')).toBeNull()
+    expect(within(list()).getAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('region', { name: 'Open item' })).toContainElement(heading())
   })
 })
 

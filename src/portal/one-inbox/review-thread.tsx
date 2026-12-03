@@ -26,6 +26,9 @@ const OPEN_OFFSET = 16
 /** Within this of the end, the reader is at the bottom. */
 const AT_BOTTOM = 32
 
+const isAtBottom = (node: HTMLElement) =>
+  node.scrollHeight - node.scrollTop - node.clientHeight <= AT_BOTTOM
+
 /**
  * The conversation of one item, newest at the bottom. It opens at the New line,
  * else at the newest event. Mount it with the item's key: a new item opens anew.
@@ -90,8 +93,8 @@ export function ReviewThread({
   const atBottom = useRef(true)
   /**
    * The view is on its way to the end (the scroll is smooth where the reader
-   * allows motion): it counts as at the end until it is there, or until the
-   * reader scrolls themselves.
+   * allows motion): it counts as at the end until it is there, until it moves
+   * up, or until the reader scrolls themselves.
    */
   const jumping = useRef(false)
   /** Entries that came while the reader was scrolled up: the New messages button shows. */
@@ -99,9 +102,13 @@ export function ReviewThread({
   useEffect(() => {
     const node = viewport.current
     if (!node) return
+    let top = node.scrollTop
     const read = () => {
-      const end = node.scrollHeight - node.scrollTop - node.clientHeight <= AT_BOTTOM
-      if (jumping.current && !end) return
+      const end = isAtBottom(node)
+      // A jump only goes down: a view that moved up is no longer on it.
+      const up = node.scrollTop < top
+      top = node.scrollTop
+      if (jumping.current && !end && !up) return
       jumping.current = false
       atBottom.current = end
       if (!end) return
@@ -127,9 +134,12 @@ export function ReviewThread({
   const toEnd = () => {
     const node = viewport.current
     if (!node) return
-    jumping.current = true
     setUnseen(false)
     node.scrollTop = node.scrollHeight
+    // With no motion the view is there now. Its one scroll event may also carry the reader's
+    // next move, so nothing may wait for that event to say the jump is over.
+    jumping.current = !isAtBottom(node)
+    atBottom.current = true
   }
 
   // The view follows a new entry at the bottom, and the viewer's own wherever they are.

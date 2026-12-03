@@ -169,7 +169,10 @@ export function OneInbox({
   const typeCounts = Object.fromEntries(
     TYPE_FILTERS.map((type) => [type, view.rows.filter((row) => typeOf(row) === type).length]),
   ) as Record<RowType, number>
+  // All done is for a reader who comes to nothing to do. What they open here stays on screen:
+  // `rowUnread` holds what they read or marked in this visit.
   const allDone =
+    Object.keys(state.rowUnread).length === 0 &&
     filter.view === 'all' &&
     filter.type === null &&
     filter.query.trim() === '' &&
