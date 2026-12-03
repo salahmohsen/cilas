@@ -1,50 +1,93 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useReducer, useRef, useState } from 'react'
 
-import { inboxReducer, initialState, type PendingDecision } from './inbox-state'
-import type { InboxData } from './types'
+import { workChanged } from '@/portal/needs/own-work'
+
+import { flatRows, groupRows, NO_FILTER } from './thread-model'
+import { inboxReducer, initialState, selectAction, viewOf } from './inbox-state'
+import { deleteUpdate, patchUpdate, postMessage, postRead } from './thread-writes'
+import type { InboxData, ItemThread } from './types'
 
 /**
- * The Inbox state with its undo windows. A decision waits as long as the portal's
- * undo window, then lands in the thread. This preview keeps it on the page: no
- * request is made, so it does not use the pending provider, which sends one.
+ * What the page shows first: the item the link names, open also where there is
+ * one pane only; else the first row of the list.
  */
-export function useInbox(data: InboxData, undoMs: number) {
-  const [state, dispatch] = useReducer(inboxReducer, data, initialState)
-  const timers = useRef(new Map<string, number>())
+const firstState = ({ data, item }: { data: InboxData; item: string | null }) => {
+  const linked = data.rows.find((row) => row.key === item)
+  const first = linked ?? flatRows(groupRows(data.rows, NO_FILTER, () => '', data.now))[0]
+  if (!first) return initialState
+  const picked = inboxReducer(initialState, selectAction(data, first.key, false))
+  return linked ? { ...picked, pane: 'item' as const } : picked
+}
 
-  useEffect(() => {
-    const waiting = timers.current
-    return () => waiting.forEach((timer) => window.clearTimeout(timer))
-  }, [])
-
-  const stop = (key: string) => {
-    window.clearTimeout(timers.current.get(key))
-    timers.current.delete(key)
-  }
+/**
+ * The Inbox state over the server's data, with the writes the reader makes by
+ * reading and writing: messages and read marks. A decision is the pending
+ * provider's.
+ */
+export function useInbox(data: InboxData, fetcher: typeof fetch, item: string | null) {
+  const [state, dispatch] = useReducer(inboxReducer, { data, item }, firstState)
+  const view = viewOf(data, state)
+  /** The newest event of each thread the server has been told about. */
+  const marked = useRef(new Map<string, string>())
+  const [sends, setSends] = useState(0)
 
   return {
     state,
+    view,
     dispatch,
-    /** `onLand` runs just before the decision lands, while the page still shows Undo. */
-    decide: (key: string, decision: Omit<PendingDecision, 'endsAt'>, onLand: () => void) => {
-      stop(key)
-      dispatch({
-        type: 'decide',
-        key,
-        pending: { ...decision, endsAt: Date.now() + undoMs },
+    select: (key: string, seen: boolean) => {
+      dispatch(selectAction(view, key, seen))
+      const row = view.rows.find((candidate) => candidate.key === key)
+      // An update is read once, by its notification. A failed write leaves it unread on the server.
+      if (seen && row?.nature === 'update' && row.unread) {
+        patchUpdate(fetcher, key, true).catch(() => {})
+      }
+    },
+    markUnread: (key: string) => {
+      dispatch({ type: 'markUnread', key })
+      patchUpdate(fetcher, key, false).catch(() => {})
+    },
+    /** Takes an update out of the list at once. It comes back, and this rejects, if it does not save. */
+    dismiss: (key: string) => {
+      dispatch({ type: 'dismiss', key })
+      return deleteUpdate(fetcher, key).catch((error: unknown) => {
+        dispatch({ type: 'restore', key })
+        throw error
       })
-      timers.current.set(
-        key,
-        window.setTimeout(() => {
-          timers.current.delete(key)
-          onLand()
-          dispatch({ type: 'commit', key, at: new Date().toISOString() })
-        }, undoMs),
+    },
+    /** Sends the message box. It shows at once, and goes back to the box if it does not save. */
+    send: (thread: ItemThread) => {
+      const body = state.drafts[thread.key]?.trim()
+      if (!body) return
+      const id = `sending-${sends}`
+      // Words written as a note go as a note. A viewer who may no longer write one gets the server's 403.
+      const visibility = state.notes[thread.key] ? ('internal' as const) : undefined
+      setSends(sends + 1)
+      dispatch({ type: 'sending', key: thread.key, message: { id, body, visibility } })
+      postMessage(fetcher, thread, body, visibility).then(
+        (saved) =>
+          dispatch({
+            type: 'sentMessage',
+            key: thread.key,
+            id,
+            event: { ...saved, kind: 'message', actor: view.viewer },
+          }),
+        () => dispatch({ type: 'sendFailed', key: thread.key, id }),
       )
     },
-    undo: (key: string) => {
-      stop(key)
-      dispatch({ type: 'undo', key })
+    /** The reader has seen a thread up to `eventId`. One write for each newest event. */
+    markRead: (thread: ItemThread, eventId: string) => {
+      const { key } = thread
+      const known = marked.current.get(key) ?? data.threads[key]?.lastReadEventId
+      dispatch({ type: 'read', key, eventId })
+      if (known === eventId) return
+      marked.current.set(key, eventId)
+      // A mark that did not save is tried again at the next visit.
+      postRead(fetcher, thread, eventId).then(
+        // The nav badge counts this thread no more.
+        workChanged,
+        () => marked.current.delete(key),
+      )
     },
   }
 }

@@ -931,7 +931,7 @@
         "hint": "An invited person signs in for the first time. Shown to admins."
       }
     },
-    "spaceGroup": "Spaces",
+    "spaceGroup": "Pigeon Tower",
     "spaceHint": "Email from the spaces you belong to. The bell and device alerts are set below and are not changed here.",
     "spaceEmailLabel": "Email from spaces",
     "spaceEmailHint": "Digests and announcements from every space. Turn it off to stop them all; your digest choice is kept.",
@@ -1054,12 +1054,14 @@
       "moderation": "Moderation issue",
       "report": "New report",
       "event_changed": "Event changed",
-      "joined": "Invitation accepted"
+      "joined": "Invitation accepted",
+      "review_assigned": "Review assigned",
+      "initially_approved": "Initially approved"
     }
   },
   "Spaces": {
-    "metaTitle": "My spaces | CILAS",
-    "title": "My spaces",
+    "metaTitle": "Pigeon Tower | CILAS",
+    "title": "Pigeon Tower",
     "community": "Community space",
     "cohort": "Cohort space",
     "course": "Course space",
@@ -1189,7 +1191,7 @@
     "readOnlyNotice": "This space is archived and read-only.",
     "placeAnnouncementLabel": "Announcement",
     "filesDrop": "Add photos",
-    "saveError_mode": "Spaces are off right now.",
+    "saveError_mode": "Pigeon Tower is off right now.",
     "saveError_not_member": "Only members post here.",
     "saveError_read_only": "This space is read-only.",
     "saveError_posting_level": "Your posting level does not allow this here.",
@@ -1727,7 +1729,7 @@
       "home": "Home",
       "calendar": "Calendar",
       "openDashboard": "Open dashboard",
-      "spaces": "Spaces",
+      "spaces": "Pigeon Tower",
       "unread": "{count, plural, one {, {shown} unread post} other {, {shown} unread posts}}",
       "unreadMany": ", more than {cap} unread posts",
       "more": "More",
@@ -1735,9 +1737,9 @@
       "articles": "Articles",
       "courses": "Courses",
       "inbox": "Inbox",
-      "review": "To review",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
-      "countMany": ", more than {cap} tasks"
+      "countMany": ", more than {cap} tasks",
+      "updatesUnread": ", unread updates"
     },
     "calendar": {
       "yourCourses": "Your courses",
@@ -1781,7 +1783,7 @@
     },
     "workspace": {
       "label": "Switch area",
-      "portal": "Pigeon tower",
+      "portal": "Pigeon Tower",
       "portalHint": "Your courses, articles and reviews",
       "site": "Public website",
       "siteHint": "The CILAS site"
@@ -1922,9 +1924,6 @@
     "latest": {
       "heading": "Latest",
       "empty": "Nothing new yet. Replies, reviews and decisions show here.",
-      "showMore": "Show more",
-      "cap": "Only the newest {count, number, digits} show.",
-      "moreRows": "{count, plural, one {{count, number, digits} more row.} other {{count, number, digits} more rows.}}",
       "unread": "Unread"
     },
     "home": {
@@ -1977,10 +1976,6 @@
       }
     },
     "inbox": {
-      "title": "Inbox",
-      "metaTitle": "Inbox",
-      "jumpToLatest": "Jump to Latest",
-      "loading": "Loading the inbox",
       "failed": "This could not load.",
       "retry": "Retry"
     },
@@ -2014,75 +2009,6 @@
         "undo": "{label}. Undo."
       }
     },
-    "review": {
-      "title": "To review",
-      "listLabel": "Waiting for review",
-      "empty": {
-        "title": "Nothing waits for review.",
-        "body": "New submissions and removal requests show here."
-      },
-      "nothingElse": "Nothing else waits.",
-      "queued": "Your decision is waiting. Undo it in the list.",
-      "back": "To review",
-      "left": "{n, number, digits} left.",
-      "sending": "Sending the decision.",
-      "pane": "Review pane",
-      "facts": {
-        "asksFor": "Asks for: {tier}",
-        "translatedFrom": "Translated from {language}",
-        "tags": "{n, plural, one {{n, number, digits} tag} other {{n, number, digits} tags}}",
-        "sessions": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
-        "startsOn": "Starts {date}",
-        "languages": "In {languages}",
-        "titleIn": "Title in {languages}"
-      },
-      "changes": {
-        "title": "What changed",
-        "none": "Nothing changed in the fields shown here.",
-        "pruned": "The earlier version is no longer stored.",
-        "removed": "Removed",
-        "added": "Added",
-        "withLocale": "{field} ({language})",
-        "formatting": "Formatting or links changed."
-      },
-      "readFull": {
-        "articles": "Read the full article",
-        "courses": "Open the full course",
-        "publications": "Open the publication"
-      },
-      "field": {
-        "title": "Title",
-        "body": "Text",
-        "description": "Description",
-        "epigraph": "Epigraph",
-        "bibliography": "Bibliography",
-        "facilitator_note": "Note from the teachers",
-        "content_warning": "Content warning"
-      },
-      "actions": {
-        "label": "Your decision",
-        "note": "Note to the owner",
-        "noteHint": "Needed to ask for changes or to decline.",
-        "noteHintKeep": "Needed to keep it published.",
-        "publishAs": "Publish as",
-        "cycle": "Cycle",
-        "cyclePlaceholder": "Choose a cycle",
-        "tier": "Tier",
-        "approve": "Approve and publish",
-        "approveFellows": "Approving makes {names} fellows.",
-        "changes": "Ask for changes",
-        "decline": "Decline",
-        "remove": "Remove from the site",
-        "keep": "Keep it published"
-      },
-      "errors": {
-        "note": "Write a note for the owner.",
-        "cycle": "Choose a cycle.",
-        "server": "The server did not accept this decision.",
-        "serverWhy": "The server did not accept this decision: {reason}",
-        "registration": "Set up registration on this cycle before publishing."
-      }
-    },
     "banner": {
       "title": "Review status",
       "note": "Latest note"
@@ -2098,7 +2024,7 @@
     "document": {
       "edit": "Edit",
       "viewOnSite": "View on the site",
-      "backToReview": "To review",
+      "backToInbox": "Inbox",
       "untitled": "Untitled",
       "metaTitle": "{title} — CILAS",
       "showMore": "Show more",
@@ -2122,7 +2048,10 @@
       "notVisible": "{n, plural, one {1 item not visible to you} other {# items not visible to you}}",
       "moreNotVisible": "{names}, and {n, plural, one {1 more} other {# more}} not visible to you",
       "option": {
-        "requested_tier": { "community": "Community", "public": "Public" },
+        "requested_tier": {
+          "community": "Community",
+          "public": "Public"
+        },
         "course_type": {
           "CORE": "Core course",
           "THEMATIC": "Thematic course",
@@ -2130,8 +2059,15 @@
           "WORKSHOP": "Workshop",
           "SHORT": "Short course"
         },
-        "location": { "OFFLINE": "In person", "ONLINE": "Online", "HYBRID": "Hybrid" },
-        "teaching_languages": { "ar": "Arabic", "en": "English" },
+        "location": {
+          "OFFLINE": "In person",
+          "ONLINE": "Online",
+          "HYBRID": "Hybrid"
+        },
+        "teaching_languages": {
+          "ar": "Arabic",
+          "en": "English"
+        },
         "kind": {
           "essay_collection": "Essay collection",
           "translation_booklet": "Translation booklet",
@@ -2204,7 +2140,7 @@
       }
     },
     "oneInbox": {
-      "metaTitle": "Inbox preview",
+      "metaTitle": "Inbox",
       "age": {
         "now": "now",
         "minutes": "{n, number, digits}m",
@@ -2213,9 +2149,7 @@
       },
       "moreOwners": "+{n, number, digits}",
       "title": "Inbox",
-      "preview": "Preview with sample data. Nothing is saved. Titles and quoted text come from public CILAS content. The messages, changes and admin names are invented.",
       "typeChip": "{type} {n, number, digits}",
-      "previewShort": "Preview",
       "keys": "Keys",
       "views": {
         "label": "Views",
@@ -2244,6 +2178,7 @@
       "groups": {
         "open": "Open",
         "closed": "Closed this week",
+        "older": "Closed earlier",
         "updates": "Updates"
       },
       "listLabel": "Inbox items",
@@ -2268,7 +2203,6 @@
       "loading": "Loading the inbox",
       "you": "You",
       "adminTag": "admin",
-      "studentTag": "student",
       "unread": "Unread",
       "newCount": "{n, plural, one {{n, number, digits} new} other {{n, number, digits} new}}",
       "status": {
@@ -2296,7 +2230,10 @@
         "declined": "{self, select, true {<who>{name}</who> declined it} other {<who>{name}</who> declined it}}",
         "removed": "{self, select, true {<who>{name}</who> removed it from the site} other {<who>{name}</who> removed it from the site}}",
         "kept": "{self, select, true {<who>{name}</who> kept it published} other {<who>{name}</who> kept it published}}",
-        "withdrawn": "{self, select, true {<who>{name}</who> withdrew it} other {<who>{name}</who> withdrew it}}"
+        "withdrawn": "{self, select, true {<who>{name}</who> withdrew it} other {<who>{name}</who> withdrew it}}",
+        "reviewerAssigned": "{self, select, true {<who>{name}</who> asked {reviewer} to review it} other {<who>{name}</who> asked {reviewer} to review it}}",
+        "reviewerUnassigned": "{self, select, true {<who>{name}</who> took {reviewer} off the review} other {<who>{name}</who> took {reviewer} off the review}}",
+        "initialApproved": "{self, select, true {<who>{name}</who> gave an initial approval to version {version, number, digits}} other {<who>{name}</who> gave an initial approval to version {version, number, digits}}}"
       },
       "messagePreview": "<who>{name}</who>: {body}",
       "summary": {
@@ -2309,6 +2246,8 @@
         "cover": "Cover changed",
         "sessions": "{n, plural, one {Sessions changed ({n, number, digits})} other {Sessions changed ({n, number, digits})}}",
         "sessionsNew": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
+        "reading": "{n, plural, one {Reading list changed ({n, number, digits})} other {Reading list changed ({n, number, digits})}}",
+        "readingNew": "{n, plural, one {{n, number, digits} reading} other {{n, number, digits} readings}}",
         "fellows": "{n, plural, one {{n, number, digits} new fellow} other {{n, number, digits} new fellows}}",
         "people": "People changed",
         "order": "Reading order changed",
@@ -2328,7 +2267,6 @@
           "ar": "Arabic",
           "mixed": "Arabic and English"
         },
-        "readFull": "Read the full text",
         "addedStart": "Added:",
         "addedEnd": "End of added text.",
         "removedStart": "Removed:",
@@ -2339,10 +2277,13 @@
         "oldCover": "Old cover",
         "newCover": "New cover",
         "noCover": "No cover",
+        "readingHeading": "Reading list",
         "sessionsHeading": "Sessions",
         "added": "added",
         "removed": "removed",
         "renamed": "renamed",
+        "edited": "details changed",
+        "reordered": "moved",
         "was": "was:",
         "fellows": "Fellows",
         "authors": "Authors",
@@ -2363,58 +2304,62 @@
         }
       },
       "newDivider": "New",
+      "newMessages": "New messages",
       "composer": {
         "label": "Message to {name}",
+        "readOnly": "This review is closed. You can read its history, but you cannot send new messages.",
         "admins": "the admins",
         "send": "Send",
         "placeholder": "Write a message to {name}",
-        "first": "Write the first message to {name}"
+        "first": "Write the first message to {name}",
+        "sending": "Sending",
+        "failed": "Message not sent. Your words are still here.",
+        "mode": "Message type",
+        "reply": "Reply",
+        "note": "Internal note",
+        "notePlaceholder": "Write a note for admins and reviewers",
+        "noteLabel": "Internal note for admins and reviewers",
+        "addNote": "Add note"
       },
       "item": {
         "back": "Back to the list",
         "position": "{at, number, digits} of {of, number, digits}",
         "previous": "Previous item",
         "next": "Next item",
-        "openDashboard": "Open in dashboard",
+        "edit": "Edit",
+        "editNewTab": "Edit (opens in a new tab)",
         "statusButton": "{status}, open details",
         "hideDetails": "Hide details",
-        "showDetails": "Show details"
+        "showDetails": "Show details",
+        "people": "{count, plural, =1 {1 person in this thread} other {# people in this thread}}",
+        "morePeople": "{count, plural, =1 {Show 1 more person} other {Show # more people}}",
+        "peopleTitle": "People in this thread"
       },
       "details": {
         "title": "Details",
         "close": "Close details",
         "decision": "Status and decision",
-        "timeline": "Versions and edits",
+        "history": "History",
+        "noHistory": "No versions or edits yet.",
         "version": "version {version, number, digits}",
         "facts": {
           "type": "Type",
-          "owner": "Owner",
-          "tier": "Tier",
           "space": "Space",
           "started": "Started"
         },
-        "askedFor": "asked for: {tier}",
-        "liveNow": "live now: {tier}",
         "newSpace": "A space is made on approval",
-        "readFull": "Read the full text",
         "openLive": "Open the live page",
         "sheetExpand": "Expand details",
         "sheetCollapse": "Collapse details",
         "sheetExpanded": "Details expanded",
         "sheetCollapsed": "Details collapsed",
-        "sheetHeight": "Details at {percent, number, digits} percent height"
+        "sheetHeight": "Details at {percent, number, digits} percent height",
+        "owners": "{count, plural, =1 {Owner} other {Owners}}"
       },
       "timeline": {
         "today": "Today",
         "yesterday": "Yesterday",
-        "updates": "{n, plural, one {change} other {changes}}",
-        "now": "Now",
-        "justNow": "just now",
-        "minutesShort": "{n, number, digits}m",
-        "minutes": "{n, plural, one {{n, number, digits} minute ago} other {{n, number, digits} minutes ago}}",
-        "hoursShort": "{n, number, digits}h",
-        "hours": "{n, plural, one {{n, number, digits} hour ago} other {{n, number, digits} hours ago}}",
-        "announce": "New change: {text}"
+        "earlier": "Earlier"
       },
       "decision": {
         "publishAs": "Publish as",
@@ -2432,11 +2377,19 @@
         "sendVersion": "Send new version",
         "draftHas": "{n, plural, one {Your draft has {n, number, digits} change since version {version, number, digits}.} other {Your draft has {n, number, digits} changes since version {version, number, digits}.}}",
         "draftNone": "No changes since version {version, number, digits}. Edit it in the dashboard first.",
+        "draftUnavailable": "Could not read the changes in your draft. You can still send it.",
         "ownerNote": "The admins see this conversation. Nothing is final until an admin publishes it.",
         "publishedHint": "Published as {tier}. The conversation stays open. A new version from the owner opens it for review again.",
         "publishedHintNoTier": "Published. The conversation stays open. A new version from the owner opens it for review again.",
         "closedHint": "Closed. The conversation stays open.",
-        "preview": "Preview: nothing is saved."
+        "stale": "This changed while you reviewed it. Check the new version, then decide again.",
+        "refused": "The decision was not saved.",
+        "waitsOwner": "Nothing waits for a decision. The owner has not sent a new version.",
+        "owner": {
+          "refused": "That did not go through. Reload the page and try again.",
+          "busy": "This is busy. Try again in a moment.",
+          "decided": "An admin decided this first."
+        }
       },
       "pending": {
         "approveAs": "Publishing as {tier}",
@@ -2453,7 +2406,10 @@
         "open": "Open",
         "markUnread": "Mark as unread",
         "markedUnread": "Marked as unread.",
-        "read": "Read. Opening an update marks it read."
+        "read": "Read. Opening an update marks it read.",
+        "dismiss": "Dismiss",
+        "dismissed": "Update dismissed.",
+        "dismissFailed": "The update was not dismissed. Try again."
       },
       "applicants": {
         "title": "{n, plural, one {{n, number, digits} applicant waits for a decision} other {{n, number, digits} applicants wait for a decision}}",
@@ -2473,7 +2429,93 @@
         "undo": "Undo the waiting decision",
         "help": "Show the keys",
         "scope": "Keys work when focus is in the list or the conversation, never in a text field."
-      }
+      },
+      "decided": {
+        "published": "{self, select, true {Approved and published by you, {date}} other {Approved and published by {name}, {date}}}",
+        "declined": "{self, select, true {Declined by you, {date}} other {Declined by {name}, {date}}}",
+        "removed": "{self, select, true {Removed from the site by you, {date}} other {Removed from the site by {name}, {date}}}",
+        "kept": "{self, select, true {Kept published by you, {date}} other {Kept published by {name}, {date}}}",
+        "withdrawn": "{self, select, true {Withdrawn by you, {date}} other {Withdrawn by {name}, {date}}}"
+      },
+      "noteModal": {
+        "note": "Note to the owner",
+        "needed": "Needed before you can confirm.",
+        "close": "Close",
+        "hint": "Press and hold for {seconds} seconds to confirm. With a keyboard, hold Space or Enter.",
+        "decline": {
+          "title": "Decline",
+          "question": "Are you sure you want to reject \"{title}\"?",
+          "hold": "Hold to reject",
+          "done": "Rejected"
+        },
+        "keep": {
+          "title": "Keep it published",
+          "question": "Are you sure you want to keep \"{title}\" published?",
+          "hold": "Hold to keep it published",
+          "done": "Kept"
+        }
+      },
+      "reviewerTag": "Reviewer",
+      "reviewers": {
+        "heading": "Reviewers",
+        "none": "No reviewers yet.",
+        "assign": "Assign reviewer",
+        "unassign": "Remove {name} as reviewer",
+        "waiting": "Waiting",
+        "approved": "Approved",
+        "approvedOlder": "Approved v{version, number, digits}",
+        "assignTitle": "Assign a reviewer",
+        "assignDescription": "The reviewer reads the draft of “{title}” and writes in its thread. Only an admin decides.",
+        "close": "Close",
+        "searchLabel": "Account",
+        "searchPlaceholder": "Search by name or email",
+        "searchHint": "Active accounts only. Shows up to 20.",
+        "searching": "Searching…",
+        "searchFailed": "The search did not work. Try again.",
+        "noMatch": "No account matches.",
+        "assignFailed": "Some reviewers were not assigned. Try again.",
+        "unassignFailed": "The reviewer was not removed. Try again.",
+        "count": "{count, number, digits}",
+        "roles": {
+          "admin": "Admin",
+          "fellow": "Fellow",
+          "member": "Member",
+          "student": "Student"
+        },
+        "confirm": {
+          "title": "Remove {name}?",
+          "question": "Remove <bdi>{name}</bdi>?",
+          "consequence": "They lose access to this thread right away",
+          "cancel": "Cancel",
+          "remove": "Remove"
+        },
+        "removed": "Removed {name} as reviewer",
+        "added": "Added {name} as reviewer",
+        "queued": "Reviewers to assign",
+        "dequeue": "Remove {name}",
+        "dequeued": "Removed {name} from selection",
+        "submit": "{count, plural, =0 {Assign} =1 {Assign 1 reviewer} other {Assign # reviewers}}",
+        "filter": "Filter reviewers",
+        "filterClear": "Clear filter",
+        "applied": "Changes apply right away"
+      },
+      "initial": {
+        "approve": "Initial approve",
+        "hint": "Tell the admins your review of version {version, number, digits} is done. An admin still decides.",
+        "done": "Initially approved by you, {date}",
+        "newer": "You approved version {approved, number, digits}. Version {version, number, digits} is new.",
+        "failed": "The approval was not saved. Try again."
+      },
+      "preview": {
+        "open": "Preview",
+        "title": "Preview of “{title}”",
+        "frame": "Draft of “{title}” as the site shows it",
+        "close": "Close preview",
+        "actions": "Open this item"
+      },
+      "internalNote": "Internal note",
+      "internalPreview": "Internal note, <who>{name}</who>: {body}",
+      "internalPreviewBare": "Internal note: {body}"
     }
   }
 }

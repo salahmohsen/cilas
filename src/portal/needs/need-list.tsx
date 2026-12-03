@@ -14,6 +14,7 @@ import { useId, type ReactNode } from 'react'
 import { localeOf, type Locale } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
 import { localizedLink } from '@/lib/document-href'
+import { INBOX_PATH } from '@/lib/reviewed-collections'
 import { Announce } from '@/portal/feedback/announce'
 import { DEFAULT_PARAMS, hrefOf } from '@/portal/lists/list-params'
 
@@ -45,8 +46,6 @@ const KIND_LOOK = {
 /** How many names a second line writes before it counts the rest. */
 const NAMED = 2
 
-const REVIEW_PAGE = `${PORTAL_PATH}/review`
-
 /** Group by kind and destination so each count describes the work its link opens. */
 const grouped = (rows: NeedRow[], locale: Locale): Shown[] => {
   const groups = new Map<string, Shown>()
@@ -62,7 +61,7 @@ const grouped = (rows: NeedRow[], locale: Locale): Shown[] => {
         : null
     const href = list
       ? hrefOf(`${PORTAL_PATH}/${list}`, { ...DEFAULT_PARAMS, show: 'needsYou' }, locale)
-      : localizedLink(REVIEW_PAGE, locale)
+      : localizedLink(INBOX_PATH, locale)
     const key = `${kind}:${href}`
     const existing = groups.get(key)
     if (existing) {

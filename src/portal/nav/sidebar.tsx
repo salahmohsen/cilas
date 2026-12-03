@@ -51,7 +51,7 @@ export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: Spa
               <span id={spacesId} className={styles.heading}>
                 {t('nav.spaces')}
               </span>
-              <ul className={styles.list} aria-labelledby={spacesId}>
+              <ul className={`${styles.list} ${styles.spaces}`} aria-labelledby={spacesId}>
                 {spaces.map((row) => (
                   <li key={row.id}>
                     <Tooltip

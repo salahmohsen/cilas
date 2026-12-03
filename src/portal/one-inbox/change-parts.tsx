@@ -4,13 +4,12 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { Avatar } from '@/components/arc/avatar/avatar'
-import { Link } from '@/i18n/navigation'
 
-import type { ChangeOp, ChangePart, ContentLang, CoverRef, Segment } from './types'
+import type { ChangeOp, ChangePart, ContentLang, CoverRef, Segment } from '@/lib/thread-parts'
 import styles from './thread.module.css'
 
 type PartOf<Op extends ChangeOp> = Extract<ChangePart, { op: Op }>
-type ViewProps<Op extends ChangeOp> = { part: PartOf<Op>; readHref: string | null }
+type ViewProps<Op extends ChangeOp> = { part: PartOf<Op> }
 
 /** The language and direction of a piece of content, whatever the page's own are. */
 const contentProps = (lang: ContentLang | undefined) =>
@@ -83,19 +82,13 @@ function PartSection({ heading, children }: { heading: string; children: ReactNo
   )
 }
 
-function Submission({ part, readHref }: ViewProps<'submission'>) {
-  const t = useTranslations('Portal.oneInbox.change')
+function Submission({ part }: ViewProps<'submission'>) {
   return (
     <div className={styles.part}>
       {part.excerpt && (
         <p className={styles.excerpt} {...contentProps(part.lang)}>
           {part.excerpt}
         </p>
-      )}
-      {readHref && (
-        <Link href={readHref} className={styles.readLink}>
-          {t('readFull')}
-        </Link>
       )}
     </div>
   )
@@ -183,12 +176,19 @@ function Cover({ part }: ViewProps<'cover'>) {
   )
 }
 
-const SESSION_MARKS = { added: '+', removed: '−', renamed: '~' } as const
+const SESSION_MARKS = {
+  added: '+',
+  removed: '−',
+  renamed: '~',
+  edited: '~',
+  reordered: '↕',
+} as const
 
-function Sessions({ part }: ViewProps<'sessions'>) {
+/** A list of named entries: a course's sessions, or its reading list. */
+function Entries({ part }: ViewProps<'sessions' | 'reading'>) {
   const t = useTranslations('Portal.oneInbox.change')
   return (
-    <PartSection heading={t('sessionsHeading')}>
+    <PartSection heading={t(part.op === 'sessions' ? 'sessionsHeading' : 'readingHeading')}>
       <ol className={styles.entries} {...(part.lang ? contentProps(part.lang) : {})}>
         {part.items.map((item, index) => {
           const change = part.allNew || item.change === 'kept' ? null : item.change
@@ -302,27 +302,22 @@ const PART_VIEWS: { [Op in ChangeOp]: (props: ViewProps<Op>) => ReactNode } = {
   title: Title,
   details: Details,
   cover: Cover,
-  sessions: Sessions,
+  sessions: (props) => <Entries {...props} />,
+  reading: (props) => <Entries {...props} />,
   people: People,
   order: Order,
   removal: Removal,
 }
 
-function PartView({ part, readHref }: { part: ChangePart; readHref: string | null }) {
+function PartView({ part }: { part: ChangePart }) {
   const View = PART_VIEWS[part.op] as (props: ViewProps<ChangeOp>) => ReactNode
-  return <View part={part} readHref={readHref} />
+  return <View part={part} />
 }
 
 type Run = { text: boolean; parts: ChangePart[] }
 
 /** The parts of one save in order. Changed paragraphs that follow each other share one box. */
-export function ChangeParts({
-  parts,
-  readHref,
-}: {
-  parts: readonly ChangePart[]
-  readHref: string | null
-}): React.JSX.Element {
+export function ChangeParts({ parts }: { parts: readonly ChangePart[] }): React.JSX.Element {
   const runs: Run[] = []
   for (const part of parts) {
     const last = runs.at(-1)
@@ -335,11 +330,11 @@ export function ChangeParts({
         run.text ? (
           <div key={index} className={styles.textGroup}>
             {run.parts.map((part, at) => (
-              <PartView key={at} part={part} readHref={readHref} />
+              <PartView key={at} part={part} />
             ))}
           </div>
         ) : (
-          <PartView key={index} part={run.parts[0]!} readHref={readHref} />
+          <PartView key={index} part={run.parts[0]!} />
         ),
       )}
     </>

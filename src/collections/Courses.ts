@@ -9,16 +9,19 @@ import { addSelfAs } from '@/lib/review-ownership'
 import {
   adminPublishes,
   adminWrites,
-  isAdminUser,
   canTeach,
   isAdminOrOwn,
-  ownList,
+  isAdminUser,
   nobody,
+  orAssignedReviewer,
   OWNER_DELETE,
   OWNER_EDITS,
+  ownList,
   ownsViaFellows,
   readTiers,
+  reviewFiltersForOwners,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { activitiesField } from '@/fields/activities'
 import { bibliographyField } from '@/fields/bibliography'
 import { COURSE_TYPE_OPTIONS } from '@/fields/course-type'
@@ -144,7 +147,10 @@ export const revokeDeletedCourseFellows: CollectionAfterDeleteHook<Course> = asy
 }
 
 /** Who reads a course; its sessions follow it (collections/Sessions.ts). */
-export const readCourse = readTiers(ownsViaFellows, { drafts: true })
+export const readCourse = reviewFiltersForOwners(
+  orAssignedReviewer('courses', readTiers(ownsViaFellows, { drafts: true })),
+  ownsViaFellows,
+)
 
 /**
  * Who may delete a course: an admin, or a fellow their own never-published
@@ -161,11 +167,13 @@ export const Courses: CollectionConfig = {
   access: {
     read: readCourse,
     // Without this, any signed-in account reads drafts via the versions endpoint.
-    readVersions: isAdminOrOwn(ownsViaFellows, { versions: true }),
+    readVersions: orAssignedReviewer('courses', isAdminOrOwn(ownsViaFellows, { versions: true }), {
+      versions: true,
+    }),
     // A fellow saves drafts; an admin approves a course by publishing it.
     create: adminPublishes(canTeach),
-    // A fellow edits while the course is with them; submitted, it waits for the
-    // admin. Published, their edits are a draft for review beside it.
+    // A fellow edits while the course is with them and while it is submitted.
+    // Published, their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaFellows, { allow: ['fellow'], while: OWNER_EDITS })),
     // Closed so the panel's stock delete never shows: a course is deleted
     // through the delete dialog, which lists what goes with it first
@@ -215,7 +223,7 @@ export const Courses: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(courseNoun, { owners: 'fellows' }),
+      fields: reviewFields(courseNoun, { owners: OWNER_FIELD.courses }),
     },
     tierField({
       sidebar: true,
@@ -614,7 +622,7 @@ export const Courses: CollectionConfig = {
   hooks: {
     beforeOperation: [...courseReview.beforeOperation, recordRevalidationDraft],
     beforeValidate: [
-      addSelfAs('fellows'),
+      addSelfAs(OWNER_FIELD.courses),
       copyRegistrationTemplate(
         'workshop_template',
         (course) => course.registration?.mode === 'own',

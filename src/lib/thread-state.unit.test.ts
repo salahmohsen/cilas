@@ -31,6 +31,14 @@ describe('threadStatusOf', () => {
     expect(statusOf([send, message, send, message], true)).toBe('discussion')
   })
 
+  it('an internal note is no talk with the owner: it never moves the status', () => {
+    const note: StateEvent = { kind: 'message', visibility: 'internal' }
+    expect(statusOf([send, note])).toBe('sent')
+    expect(statusOf([send, note], true)).toBe('edits')
+    expect(statusOf([send, note, message])).toBe('discussion')
+    expect(statusOf([send, { kind: 'message', visibility: 'public' }])).toBe('discussion')
+  })
+
   it('a status event ends the discussion', () => {
     expect(statusOf([send, message, status('published')])).toBe('published')
     expect(statusOf([send, message, status('declined')])).toBe('declined')

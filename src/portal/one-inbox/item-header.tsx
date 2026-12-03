@@ -1,14 +1,26 @@
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, PanelRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronUp, Eye, PanelRight, PenLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode, Ref } from 'react'
+import { useRef, type ReactNode, type Ref } from 'react'
 
+import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { Button } from '@/components/arc/button/button'
-import buttonStyles from '@/components/arc/button/button.module.css'
+import { ButtonGroup, type ButtonGroupItem } from '@/components/arc/button-group/button-group'
+import { PersonHover } from '@/components/space/person-hover'
+import { preloadable } from '@/lib/preloadable'
 
+import { faceOf, usePersonCard } from './person-row'
 import type { RowType } from './thread-model'
 import { TypeIcon } from './type-icon'
-import type { ItemStatus } from './types'
+import type { ItemStatus, ItemThread } from './types'
+import { useOverlay } from './use-overlay'
 import styles from './thread.module.css'
+
+const ThreadPeopleDialog = preloadable(() =>
+  import('./thread-people-dialog').then((m) => m.ThreadPeopleDialog),
+)
+
+/** The faces the header shows before the rest become a count. */
+const FACES = 5
 
 /** The type of the open item: its glyph and its word. */
 export function TypeLabel({ type }: { type: RowType }): React.JSX.Element {
@@ -17,6 +29,57 @@ export function TypeLabel({ type }: { type: RowType }): React.JSX.Element {
     <span className={styles.type}>
       <TypeIcon type={type} size={14} />
       {t(type)}
+    </span>
+  )
+}
+
+/**
+ * The faces of the owners and the assigned reviewers, once the item has a
+ * reviewer. Each face opens its person's card; the count of the rest opens
+ * everyone in a dialog.
+ */
+export function ThreadPeople({ thread }: { thread: ItemThread }): React.JSX.Element | null {
+  const t = useTranslations('Portal.oneInbox.item')
+  const cardOf = usePersonCard()
+  const dialog = useOverlay()
+  const opener = useRef<HTMLButtonElement>(null)
+  const { owners, reviewers } = thread
+  if (reviewers.length === 0) return null
+  const people = [
+    ...owners.map((member, index) => ({ id: `owner:${index}:${member.name}`, member })),
+    ...reviewers.map((member) => ({ id: `reviewer:${member.assignedAt}:${member.name}`, member })),
+  ]
+  const byId = new Map(people.map(({ id, member }) => [id, member]))
+  const intent = people.length > FACES ? ThreadPeopleDialog.preload : undefined
+  return (
+    <span className={styles.faces} onPointerEnter={intent} onPointerDown={intent} onFocus={intent}>
+      <AvatarGroup
+        members={people.map(({ id, member }) => ({ id, ...faceOf(member) }))}
+        size="sm"
+        max={FACES}
+        label={t('people', { count: people.length })}
+        overflowLabel={(count) => t('morePeople', { count })}
+        wrap={({ id }, face) => (
+          <PersonHover person={cardOf(byId.get(String(id))!)}>{face}</PersonHover>
+        )}
+        onOverflowClick={(event) => {
+          // The pressed button itself: not every browser focuses a button on a click.
+          opener.current = event.currentTarget
+          dialog.show()
+        }}
+      />
+      {dialog.used && (
+        <ThreadPeopleDialog
+          open={dialog.open}
+          thread={thread}
+          onOpenChange={dialog.change}
+          // The dialog has no trigger of its own: focus goes back to the count.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            opener.current?.focus()
+          }}
+        />
+      )}
     </span>
   )
 }
@@ -31,16 +94,64 @@ export type DetailsButton = {
   onIntent: () => void
 }
 
+/** Where the open item opens: its draft preview and its dashboard page, when the viewer has them. */
+export type ItemOpen = {
+  dashboard: string | null
+  preview: string | null
+  onPreview: () => void
+  /** The pointer or focus is on Preview: fetch its dialog. */
+  onPreviewIntent: () => void
+}
+
+/**
+ * Preview and Edit (the dashboard page, in a new tab) side by side, each only
+ * for a viewer who has it.
+ */
+function OpenButtons({ dashboard, preview, onPreview, onPreviewIntent }: ItemOpen) {
+  const t = useTranslations('Portal.oneInbox')
+  const items: ButtonGroupItem[] = []
+  if (preview) {
+    items.push({
+      id: 'preview',
+      label: t('preview.open'),
+      icon: <Eye size={16} aria-hidden="true" />,
+      onSelect: onPreview,
+    })
+  }
+  if (dashboard) {
+    items.push({
+      id: 'edit',
+      label: t('item.edit'),
+      name: t('item.editNewTab'),
+      icon: <PenLine size={16} aria-hidden="true" />,
+      href: dashboard,
+      target: '_blank',
+    })
+  }
+  if (items.length === 0) return null
+  const intent = preview ? onPreviewIntent : undefined
+  return (
+    <span
+      className={styles.openGroup}
+      onPointerEnter={intent}
+      onPointerDown={intent}
+      onFocus={intent}
+    >
+      <ButtonGroup label={t('preview.actions')} size="sm" collapseLabels items={items} />
+    </span>
+  )
+}
+
 /**
  * The header of the open item. One slim row: the way around the list (back,
- * previous, next, the place in it), then the buttons of the item. Then the
- * title, and one line of what the item is, which the caller writes.
+ * previous, next, the place in it), then the buttons of the item, with the
+ * Details button last, beside the panel it opens. Then the title, and one line of what the item is, which the caller writes.
  */
 export function ItemHeader({
   title,
   position,
   details,
-  dashboardHref,
+  open,
   children,
   onBack,
   onPrevious,
@@ -51,7 +162,7 @@ export function ItemHeader({
   position: { at: number; of: number } | null
   /** Opens Details where it has no column. */
   details?: DetailsButton
-  dashboardHref?: string
+  open?: ItemOpen
   children?: ReactNode
   onBack: () => void
   onPrevious: (() => void) | undefined
@@ -95,6 +206,7 @@ export function ItemHeader({
         </Button>
         {position && <span className={styles.position}>{t('item.position', position)}</span>}
         <span className={styles.grow} />
+        {open && <OpenButtons {...open} />}
         {details && (
           <Button
             ref={details.ref}
@@ -118,18 +230,6 @@ export function ItemHeader({
           >
             <PanelRight size={16} aria-hidden="true" />
           </Button>
-        )}
-        {dashboardHref && (
-          <a
-            href={dashboardHref}
-            target="_blank"
-            rel="noopener"
-            aria-label={t('item.openDashboard')}
-            className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
-          >
-            <ExternalLink size={16} aria-hidden="true" />
-            <span className={styles.dashboardLabel}>{t('item.openDashboard')}</span>
-          </a>
         )}
       </div>
       <div className={styles.itemTitle}>

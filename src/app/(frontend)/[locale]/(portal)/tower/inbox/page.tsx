@@ -1,35 +1,53 @@
-import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import type { Metadata, Viewport } from 'next'
+import config from '@payload-config'
+import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
+import { getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
-import { PORTAL_PATH } from '@/lib/portal-path'
+import { getPayload } from 'payload'
 
 import { localeOf } from '@/i18n/routing'
+import { INBOX_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
-import { InboxPage } from '@/portal/inbox/inbox-page'
-import { latestPagesOf } from '@/portal/needs/latest'
+import { INBOX_PATH } from '@/lib/reviewed-collections'
+import { ownerMoveAction } from '@/portal/document/owner-actions'
+import { OneInbox } from '@/portal/one-inbox/one-inbox'
+import { createPayloadSource } from '@/portal/one-inbox/payload-source'
 
-type Props = {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
+type Props = { params: Promise<{ locale: string }> }
+
+// The on-screen keyboard of a phone shrinks the page, so it does not cover the message box.
+export const viewport: Viewport = { interactiveWidget: 'resizes-content' }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('Portal')
-  return { title: t('inbox.metaTitle'), robots: { index: false } }
+  const t = await getTranslations('Portal.oneInbox')
+  return { title: t('metaTitle'), robots: { index: false } }
 }
 
-export default async function InboxRoute({ params, searchParams }: Props) {
-  const [{ locale }, query] = await Promise.all([params, searchParams])
-  const user = await currentReader()
-  if (!user)
-    redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${PORTAL_PATH}/inbox`)}`)
-  const focus = query.focus
+/** The Inbox: the reader's review threads, applicants and updates. `?item=` opens one thread. */
+export default async function InboxRoute({ params }: Props) {
+  const [{ locale }, user] = await Promise.all([params, currentReader()])
+  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${INBOX_PATH}`)}`)
+  // The words of this page reach the client only here (see `scoped-messages.ts`). A nested
+  // provider replaces the root's words, so the pending toasts' words come along.
+  const all = await getMessages()
+  const messages = {
+    Portal: {
+      ...(scopedMessages(all, INBOX_MESSAGES).Portal as object),
+      pending: (all.Portal as AbstractIntlMessages).pending,
+    },
+    Notifications: {
+      kinds: (all.Notifications as AbstractIntlMessages).kinds as AbstractIntlMessages,
+    },
+  }
+  const data = await createPayloadSource({
+    payload: await getPayload({ config }),
+    user,
+    locale: localeOf(locale),
+    now: new Date(),
+  }).load()
   return (
-    <InboxPage
-      user={user}
-      locale={localeOf(locale)}
-      pages={latestPagesOf(query.latest)}
-      focus={(Array.isArray(focus) ? focus[0] : focus) === 'latest'}
-    />
+    <NextIntlClientProvider messages={messages}>
+      <OneInbox data={data} act={ownerMoveAction} />
+    </NextIntlClientProvider>
   )
 }

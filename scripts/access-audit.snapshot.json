@@ -1668,8 +1668,8 @@
     "field": "*",
     "rules": {
       "create": "adminPublishes(canTeach)#8aca82e0",
-      "read": "readTiers(ownsVia(fellows),drafts)#d187dc79",
-      "readVersions": "isAdminOrOwn(ownsVia(fellows),versions)#0286aa49",
+      "read": "reviewFiltersForOwners(orAssignedReviewer(courses,readTiers(ownsVia(fellows),drafts)),ownsVia(fellows))#4618e38d",
+      "readVersions": "orAssignedReviewer(courses,isAdminOrOwn(ownsVia(fellows),versions),versions)#c753ad91",
       "update": "adminPublishes(isAdminOrOwn(ownsVia(fellows),allow=fellow,while={\"_status\":{\"in\":[\"draft\",\"published\"]}}))#8aca82e0",
       "delete": "nobody#c75af6b3",
       "unlock": "payload:defaultUnlock"
@@ -1689,7 +1689,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "adminOrOwnerField(fellows)#12ad3dce",
+      "read": "adminOrOwnerField(fellows)#c0ea2d84",
       "update": "open"
     }
   },
@@ -1716,7 +1716,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "adminOrOwnerFieldAdminFilters(fellows)#12ad3dce",
+      "read": "adminOrOwnerFieldAdminFilters(fellows)#c0ea2d84",
       "update": "adminOnlyField#e1eb4a50"
     }
   },
@@ -3273,7 +3273,7 @@
     "field": "*",
     "rules": {
       "create": "createSession#28b95dd8",
-      "read": "throughRelation(course,readTiers(ownsVia(fellows),drafts))#1af94745",
+      "read": "throughRelation(course,reviewFiltersForOwners(orAssignedReviewer(courses,readTiers(ownsVia(fellows),drafts)),ownsVia(fellows)))#1af94745",
       "readVersions": "isAdmin#b15b4fe4",
       "update": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
       "delete": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
@@ -4426,8 +4426,8 @@
     "field": "*",
     "rules": {
       "create": "adminPublishes(canAuthor)#8aca82e0",
-      "read": "readTiers(ownsVia(authors),drafts)#d187dc79",
-      "readVersions": "isAdminOrOwn(ownsVia(authors),versions)#0286aa49",
+      "read": "reviewFiltersForOwners(orAssignedReviewer(articles,readTiers(ownsVia(authors),drafts)),ownsVia(authors))#4618e38d",
+      "readVersions": "orAssignedReviewer(articles,isAdminOrOwn(ownsVia(authors),versions),versions)#c753ad91",
       "update": "adminPublishes(isAdminOrOwn(ownsVia(authors),while={\"_status\":{\"in\":[\"draft\",\"published\"]}}))#8aca82e0",
       "delete": "isAdminOrOwn(ownsVia(authors),draft,while={\"review.status\":{\"in\":[\"draft\",\"changes_requested\",\"rejected\"]}})#0286aa49",
       "unlock": "payload:defaultUnlock"
@@ -4483,7 +4483,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "adminOrOwnerField(authors)#12ad3dce",
+      "read": "adminOrOwnerField(authors)#c0ea2d84",
       "update": "open"
     }
   },
@@ -4510,7 +4510,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "adminOrOwnerFieldAdminFilters(authors)#12ad3dce",
+      "read": "adminOrOwnerFieldAdminFilters(authors)#c0ea2d84",
       "update": "adminOnlyField#e1eb4a50"
     }
   },
@@ -4807,8 +4807,8 @@
     "field": "*",
     "rules": {
       "create": "adminPublishes(canProposePublication)#8aca82e0",
-      "read": "publishedOrOwn(ownsVia(editors))#2852e61b",
-      "readVersions": "isAdminOrOwn(ownsVia(editors),versions)#0286aa49",
+      "read": "reviewFiltersForOwners(orAssignedReviewer(publications,publishedOrOwn(ownsVia(editors))),ownsVia(editors))#4618e38d",
+      "readVersions": "orAssignedReviewer(publications,isAdminOrOwn(ownsVia(editors),versions),versions)#c753ad91",
       "update": "adminPublishes(isAdminOrOwn(ownsVia(editors),allow=member|non_degree_seeking|fellow,while={\"_status\":{\"in\":[\"draft\",\"published\"]}}))#8aca82e0",
       "delete": "isAdminOrOwn(ownsVia(editors),allow=member|non_degree_seeking|fellow,draft,while={\"review.status\":{\"in\":[\"draft\",\"changes_requested\"]}})#0286aa49",
       "unlock": "payload:defaultUnlock"
@@ -4828,7 +4828,7 @@
     "field": "review",
     "rules": {
       "create": "open",
-      "read": "adminOrOwnerField(editors)#12ad3dce",
+      "read": "adminOrOwnerField(editors)#c0ea2d84",
       "update": "open"
     }
   },
@@ -4855,7 +4855,7 @@
     "field": "review.review_note",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
-      "read": "adminOrOwnerFieldAdminFilters(editors)#12ad3dce",
+      "read": "adminOrOwnerFieldAdminFilters(editors)#c0ea2d84",
       "update": "adminOnlyField#e1eb4a50"
     }
   },
@@ -7860,7 +7860,7 @@
     "field": "*",
     "rules": {
       "create": "nobody#c75af6b3",
-      "read": "adminOrDocumentOwners#37dd299c",
+      "read": "threadEventReaders#b799bbe4",
       "update": "nobody#c75af6b3",
       "delete": "nobody#c75af6b3",
       "unlock": "payload:defaultUnlock"
@@ -7940,6 +7940,15 @@
   },
   {
     "entity": "collection:thread-events",
+    "field": "visibility",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-events",
     "field": "status",
     "rules": {
       "create": "open",
@@ -8002,12 +8011,30 @@
     }
   },
   {
+    "entity": "collection:thread-events",
+    "field": "reviewer_move",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-events",
+    "field": "reviewer",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
     "entity": "collection:thread-reads",
     "field": "*",
     "rules": {
-      "create": "isAuthenticated#d9ac4323",
+      "create": "nobody#c75af6b3",
       "read": "ownThreadReads#ecc892a9",
-      "update": "ownThreadReads#ecc892a9",
+      "update": "nobody#c75af6b3",
       "delete": "ownThreadReads#ecc892a9",
       "unlock": "payload:defaultUnlock"
     }
@@ -8051,6 +8078,107 @@
   {
     "entity": "collection:thread-reads",
     "field": "last_read_event",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "*",
+    "rules": {
+      "create": "nobody#c75af6b3",
+      "read": "adminOrThreadParticipants#54ca7b4d",
+      "update": "nobody#c75af6b3",
+      "delete": "nobody#c75af6b3",
+      "unlock": "payload:defaultUnlock"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "user",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "article",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "course",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "publication",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "assigned_by",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "assigned_at",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "approved_at",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "approved_version",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "ended_at",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:thread-reviewers",
+    "field": "ended_event_id",
     "rules": {
       "create": "open",
       "read": "open",

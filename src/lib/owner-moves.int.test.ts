@@ -330,6 +330,19 @@ describe('review-events: owner moves', () => {
     expect(inbox.sent.filter((m) => m.html.includes(title))).toEqual([])
   })
 
+  it('send on a live article sends the edited draft, not the live copy', async () => {
+    const title = uniq('Send edits')
+    const id = await live(title)
+    await writes().edit('articles', id, { title: `${title}, edited` })
+
+    expect(await ownerMove(payload, owner, target(id), { move: 'send' })).toEqual({ ok: true })
+
+    expect(await keyOf(id)).toBe('published_edits')
+    const { version } = await latestVersion(id)
+    expect(version.title).toMatchObject({ en: `${title}, edited` })
+    expect(await publicTitle(id)).toBe(title)
+  })
+
   it('withdraw a removal request', async () => {
     const title = uniq('Withdraw removal')
     const id = await live(title)

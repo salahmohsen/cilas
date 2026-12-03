@@ -70,11 +70,11 @@
   flex: none;
   box-sizing: border-box;
   inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
-  clip-path: inset(0 var(--row-clip) 0 0 round var(--radius-control));
+  clip-path: inset(0 var(--row-clip) 0 -2px round var(--radius-control));
 }
 
 :global([dir='rtl']) .shell[data-fold-moving] .nav .row {
-  clip-path: inset(0 0 0 var(--row-clip) round var(--radius-control));
+  clip-path: inset(0 -2px 0 var(--row-clip) round var(--radius-control));
 }
 
 /* A cut row still takes its whole width: the list must not scroll sideways to it. */
@@ -92,7 +92,7 @@
  * past a group's `--reveal-from`: on the 400ms spring each group starts about
  * 10ms after the one before, and the last is in at about 300ms.
  */
-.shell[data-fold-moving] .wordmark {
+.shell[data-fold-moving] :is(.wordmark, .foldIcon) {
   --reveal-from: 0.3;
 }
 
@@ -108,17 +108,13 @@
   --reveal-from: 0.46;
 }
 
-.shell[data-fold-moving] .nextCard {
-  --reveal-from: 0.5;
-}
-
 .shell[data-fold-moving]
   :is(
     .wordmark,
+    .foldIcon,
     .nav .label,
     .heading,
-    .account button[aria-haspopup='menu'] > :not(:first-child),
-    .nextCard
+    .account button[aria-haspopup='menu'] > :not(:first-child)
   ) {
   --reveal: clamp(0, calc((1 - var(--rail-fold) - var(--reveal-from)) / 0.4), 1);
   opacity: var(--reveal);
@@ -130,10 +126,10 @@
 .shell[data-fold-moving='closing']
   :is(
     .wordmark,
+    .foldIcon,
     .nav .label,
     .heading,
-    .account button[aria-haspopup='menu'] > :not(:first-child),
-    .nextCard
+    .account button[aria-haspopup='menu'] > :not(:first-child)
   ) {
   opacity: clamp(0, calc((0.3 - var(--rail-fold)) / 0.3), 1);
   translate: none;
@@ -201,7 +197,6 @@
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  transition: opacity var(--portal-duration) var(--ease-standard);
 }
 
 .wordmark {
@@ -234,18 +229,48 @@
   display: none;
 }
 
+/*
+ * The card goes down behind the account menu as the rail folds, gone at three quarters of the way, and comes
+ * back the same way. The slot keeps its height folded too, so the list above never moves. It clips the card,
+ * with 4px around it for its focus ring.
+ */
+.nextSlot {
+  --next-exit: clamp(0, calc(var(--rail-fold, 0) / 0.75), 1);
+  overflow: clip;
+  margin: -4px -4px calc(var(--space-2) - 4px);
+  padding: 4px;
+}
+
+.nextSlot:empty {
+  display: none;
+}
+
+.shell:has(.sidebar[data-folded]) .nextSlot {
+  visibility: hidden;
+}
+
+.shell[data-fold-moving] .nextCard {
+  opacity: calc(1 - var(--next-exit));
+  transform: translateY(calc(var(--next-exit) * 100%)) scale(calc(1 - var(--next-exit) * 0.03));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell[data-fold-moving] .nextCard {
+    transform: none;
+  }
+}
+
 .footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: none;
-  gap: var(--space-2);
+  margin-block-start: 2px;
 }
 
 /* A small card over a cover, the session's own or the Bridge default, in both themes. */
 .nextCard {
   --next-card-padding: var(--space-3);
   /* Its open width, also while the rail moves, so its words never reflow. */
-  flex: none;
   inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   --cover-radius: var(--radius-inner);
   position: relative;
@@ -260,6 +285,13 @@
   --cover-ground: oklch(20% 0 0);
   color: white;
   line-height: 1.3;
+}
+
+/* On a short screen the card gives up its picture's height, so the list above keeps at least two rows. */
+@media (max-height: 30rem) {
+  .nextCard {
+    min-block-size: 0;
+  }
 }
 
 .nextCard small {
@@ -327,10 +359,6 @@
 
 .nextAlso {
   color: oklch(100% 0 0 / 0.82);
-}
-
-.shell:has(.sidebar[data-folded]) .nextCard {
-  display: none;
 }
 
 @media (forced-colors: active) {
@@ -435,7 +463,10 @@
   min-inline-size: 0;
 }
 
-/* Open, the panel icon at the end of the header. Folded, the same button covers the mark and shows the icon on hover or focus. */
+/*
+ * Open, the panel icon at the end of the header. It rides the rail's end while the rail moves, and covers the
+ * mark only once the rail rests folded, where its icon is out of sight until hover or keyboard focus.
+ */
 .fold {
   --focus-outline-offset: -2px;
   position: absolute;
@@ -455,7 +486,12 @@
   touch-action: none;
 }
 
-.shell[data-fold-to='folded'] .fold {
+/* WARNING: the start clamp keeps the moving button off the mark, which ends 40px from the rail's start. */
+.shell[data-fold-moving] .fold {
+  inset-inline: max(var(--rail-pad) + 32px, 100% - 42px) auto;
+}
+
+.shell:has(.sidebar[data-folded]) .fold {
   inset-block-start: 10px;
   inset-inline: var(--rail-pad) auto;
   inline-size: 40px;
@@ -463,23 +499,19 @@
   border-radius: 10px;
 }
 
-.foldIcon {
-  transition: opacity var(--portal-duration) var(--ease-standard);
+.shell:has(.sidebar[data-folded]) :is(.foldIcon, .workspaceMark) {
+  transition:
+    opacity var(--fold-swap-time, 150ms) cubic-bezier(0.23, 1, 0.32, 1),
+    filter var(--fold-swap-time, 150ms) cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.shell[data-fold-to='folded'] .foldIcon {
+.shell:has(.sidebar[data-folded]) .foldIcon {
   opacity: 0;
+  filter: blur(var(--fold-swap-blur, 2px));
 }
 
 :global([dir='rtl']) .foldIcon {
   scale: -1 1;
-}
-
-@media (hover: hover) {
-  .fold:hover {
-    background: var(--portal-row-hover);
-    color: var(--foreground);
-  }
 }
 
 .fold:focus-visible {
@@ -487,12 +519,38 @@
   color: var(--foreground);
 }
 
-.shell[data-fold-to='folded'] .fold:is(:hover, :focus-visible) .foldIcon {
+.shell:has(.sidebar[data-folded]) .fold:focus-visible .foldIcon {
   opacity: 1;
+  filter: none;
 }
 
-.shell[data-fold-to='folded'] .head:has(.fold:is(:hover, :focus-visible)) .workspaceMark {
+.shell:has(.sidebar[data-folded]) .head:has(.fold:focus-visible) .workspaceMark {
   opacity: 0;
+  filter: blur(var(--fold-swap-blur, 2px));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fold:hover {
+    background: var(--portal-row-hover);
+    color: var(--foreground);
+  }
+
+  .shell:has(.sidebar[data-folded]) .fold:hover .foldIcon {
+    opacity: 1;
+    filter: none;
+  }
+
+  .shell:has(.sidebar[data-folded]) .head:has(.fold:hover) .workspaceMark {
+    opacity: 0;
+    filter: blur(var(--fold-swap-blur, 2px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell {
+    --fold-swap-blur: 0px;
+    --fold-swap-time: 0s;
+  }
 }
 
 /* The rail edge drags too: a strip across the gap, for pointers only. */
@@ -515,14 +573,27 @@
 }
 
 /*
- * The rounded square turns into a circle as the rail folds, and grows from 20px to the account avatar's 32px
- * (the `sm` face of the user menu). Its margins keep its centre at 20px of the 40px row all the way, so it
- * sits on the rail's centre line. The clamp holds both ends while a drag stretches past them.
+ * A space's cover grows and turns from a rounded square into a circle as the rail folds: 20px to 36px. Its
+ * margins keep its centre at 20px of the 40px row all the way, so it sits on the rail's centre line. Its row
+ * and the list's gap grow with it, to 42px and 4px, which leaves 10px between two circles. `--cover-fold`
+ * clamps both ends while a drag stretches past them.
  */
-.sidebar .cover {
+.sidebar {
   --cover-fold: clamp(0, var(--rail-fold, 0), 1);
-  --cover-size: calc(20px + 12px * var(--cover-fold));
-  margin-inline: calc(10px - 6px * var(--cover-fold)) calc(8px - 4px * var(--cover-fold));
+}
+
+.sidebar .spaces {
+  gap: calc(1px + 3px * var(--cover-fold));
+}
+
+/* `--row-floor`: a touch pointer's rows keep 44px. */
+.sidebar .spaces .row {
+  min-block-size: max(var(--row-floor, 32px), calc(32px + 10px * var(--cover-fold)));
+}
+
+.sidebar .cover {
+  --cover-size: calc(20px + 16px * var(--cover-fold));
+  margin-inline: calc(10px - 8px * var(--cover-fold)) calc(8px - 6px * var(--cover-fold));
   border-radius: calc(
     var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
   );
@@ -536,14 +607,19 @@
   overflow: visible;
 }
 
+/* On the top end of the cover's rim, small enough to leave the picture in view. */
 .sidebar[data-folded] .count {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  min-inline-size: 1.25rem;
-  block-size: 1.25rem;
-  padding-inline: var(--space-1);
-  box-shadow: 0 0 0 2px var(--surface-muted);
+  inset-block-start: 2px;
+  inset-inline-end: 1px;
+  min-inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-end: 0;
+  padding-inline: 3px;
+  box-shadow: 0 0 0 1.5px var(--surface-muted);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .nav {
@@ -634,19 +710,21 @@
   font-weight: 500;
 }
 
+/* Folded, a space's cover starts 2px into its row, so the bar moves out by what it is wider than that. */
 .row[aria-current='page']::before {
+  --mark-size: 3px;
   position: absolute;
   inset-block: 7px;
-  inset-inline-start: 0;
-  border-inline-start: 3px solid var(--portal-current-mark);
+  inset-inline-start: calc((2px - var(--mark-size)) * clamp(0, var(--rail-fold, 0), 1));
+  border-inline-start: var(--mark-size) solid var(--portal-current-mark);
   border-radius: var(--radius-pill);
   content: '';
 }
 
 @media (prefers-contrast: more) {
   .row[aria-current='page']::before {
+    --mark-size: 4px;
     inset-block: 5px;
-    border-inline-start-width: 4px;
   }
 }
 
@@ -786,6 +864,29 @@
   font-weight: 500;
 }
 
+/* Unread updates and no work: a dot in the number's place, at every size of the nav. */
+.navCount[data-nav-dot] {
+  visibility: visible;
+}
+
+.navCount[data-nav-dot]::after {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--portal-unread);
+}
+
+.sidebar[data-folded] .navCount[data-nav-dot] {
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  .navCount[data-nav-dot]::after {
+    background: CanvasText;
+  }
+}
+
 .more {
   display: flex;
   flex-direction: column;
@@ -840,7 +941,7 @@
 @media (pointer: coarse) {
   /* The fold button is 44px, with its centre where the 32px one has it, over the room the area menu leaves it. */
   .fold,
-  .shell[data-fold-to='folded'] .fold {
+  .shell:has(.sidebar[data-folded]) .fold {
     inline-size: 44px;
     block-size: 44px;
     inset-block-start: 10px;
@@ -850,7 +951,11 @@
     inset-inline-end: 4px;
   }
 
-  .shell[data-fold-to='folded'] .fold {
+  .shell[data-fold-moving] .fold {
+    inset-inline: max(var(--rail-pad) + 32px, 100% - 48px) auto;
+  }
+
+  .shell:has(.sidebar[data-folded]) .fold {
     inset-inline: 6px auto;
   }
 
@@ -862,6 +967,10 @@
 
   .nav .row {
     min-block-size: 44px;
+  }
+
+  .sidebar .spaces {
+    --row-floor: 44px;
   }
 
   .skip,
@@ -886,19 +995,14 @@
 }
 
 /*
- * The account and the bell take their new places as the fold is asked for, not when the rail comes to rest, so
- * neither jumps at the end. Folded they stack, each held in the icon column. On the way open they keep the open
- * row's width, which the rail uncovers, so they never crowd each other.
+ * The account takes its new place as the fold is asked for, not when the rail comes to rest, so it does not
+ * jump at the end. On the way open it keeps the open row's width, which the rail uncovers.
  */
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
   .shell[data-fold-to='folded'] .tools {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .shell[data-fold-to='folded'] .tools > :not(.account) {
-    margin-inline-start: calc((var(--rail-folded) - 2 * var(--rail-pad) - 44px) / 2);
   }
 
   .shell[data-fold-moving]:not([data-fold-to]) .tools {
@@ -994,7 +1098,7 @@
   .rail {
     position: static;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: var(--space-2);
     inline-size: auto;
@@ -1014,8 +1118,7 @@
 
   .rail .sidebar,
   .workspaceSlot,
-  .nextCard,
-  .account,
+  .footer,
   .fold,
   .railEdge {
     display: none;

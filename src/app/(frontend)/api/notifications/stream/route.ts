@@ -14,7 +14,8 @@ const MAX_AGE_MS = 15 * 60_000
 /**
  * The signed-in account's live notifications as Server-Sent Events
  * (docs/realtime-notifications.md). Static, so it wins over Payload's
- * /api/[...slug]. Each event is one `notifications` row change; `resync`
+ * /api/[...slug]. A `notification` is one `notifications` row change; a
+ * `thread` is a review thread event the account may read; `resync`
  * asks the tab to refetch after this instance lost its database listener.
  */
 export async function GET(request: Request) {
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
       }
       const unsubscribe = subscribe(user.id, {
         event: (event) => send(`event: notification\ndata: ${JSON.stringify(event)}\n\n`),
+        thread: (event) => send(`event: thread\ndata: ${JSON.stringify(event)}\n\n`),
         resync: () => send('event: resync\ndata: {}\n\n'),
       })
       const heartbeat = setInterval(() => send(': ping\n\n'), HEARTBEAT_MS)

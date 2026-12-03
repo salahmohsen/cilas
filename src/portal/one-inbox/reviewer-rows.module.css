@@ -1,0 +1,156 @@
+/* Owner and reviewer rows, in the Details column, its drawer or sheet, and the dialogs. */
+.root {
+  container: reviewers / inline-size;
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  /* Flush with the headings and the buttons above it: no inline padding. */
+  padding-block: 6px;
+  padding-inline: 0;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+/* The face and the two lines: one button that opens the person's card. */
+.person {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.text {
+  display: grid;
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  color: var(--foreground);
+}
+
+.name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The role and the review status, on the second line. */
+.metaLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.role {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: 8px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--danger) 10%, transparent);
+  font-size: 13px;
+}
+
+.confirmText {
+  display: grid;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.confirmText > strong {
+  font-weight: 500;
+}
+
+.confirmText > span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@container reviewers (width >= 420px) {
+  .confirm {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .confirmText {
+    flex: 1;
+  }
+
+  .confirmActions {
+    flex: none;
+  }
+}
+
+/* The owners and the reviewers, one under the other, in the people dialog. */
+.groups {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.groups > section {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}

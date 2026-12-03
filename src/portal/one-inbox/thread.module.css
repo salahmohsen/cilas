@@ -23,10 +23,6 @@
   flex: 1;
 }
 
-.bar > a {
-  flex: none;
-}
-
 .back {
   display: var(--one-inbox-back, none);
   flex: none;
@@ -40,8 +36,10 @@
   display: var(--one-inbox-step, inline-flex);
 }
 
-.dashboardLabel {
-  display: var(--one-inbox-dashboard-label, none);
+/* Preview and Edit: one control, which never wraps. */
+.openGroup {
+  display: inline-flex;
+  min-inline-size: 0;
 }
 
 .position {
@@ -57,6 +55,7 @@
   gap: var(--space-2);
   min-inline-size: 0;
   padding: var(--space-4) var(--space-4) var(--space-2);
+  border-block-end: 1px solid var(--border);
 }
 
 .itemTitle h2 {
@@ -79,10 +78,25 @@
   font-size: var(--text-xs);
 }
 
+/* The faces of a thread: a box for the pointer and focus that fetch their dialog. */
+.faces {
+  display: inline-flex;
+  min-inline-size: 0;
+}
+
 .type {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* The thread's scroller, and the New messages button over its end. */
+.scrollFrame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
 }
 
 .scroll {
@@ -272,13 +286,6 @@
   font-size: var(--text-xs);
 }
 
-.readLink {
-  justify-self: start;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .excerpt,
 .paragraph {
   margin: 0;
@@ -356,7 +363,8 @@
   color: var(--text-muted);
 }
 
-:global([dir='rtl']) .arrow > svg {
+/* The text's own direction, not the page's: an English title in the Arabic UI still reads old → new. */
+.arrow > svg:dir(rtl) {
   transform: scaleX(-1);
 }
 
@@ -519,6 +527,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sending {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.sendError {
+  margin: 0 0 var(--space-2);
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+
 .ring {
   --ring-left: 100%;
 
@@ -539,15 +559,24 @@
 /* The message box and Send, in one card at the end of the item. */
 /* The card fills the pane, inset by 16px at the sides and the bottom. Events keep their readable width. */
 .composer {
-  padding-block: var(--space-2) var(--space-4);
-  padding-inline: var(--space-4);
+  padding-block: 0 var(--space-3);
+  padding-inline: var(--space-3);
+}
+
+.readOnly {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--surface);
@@ -557,12 +586,39 @@
   border-color: var(--foreground);
 }
 
+/* Note mode: an amber card, so the writer always sees the owner will not read it. */
+.card[data-mode='note'] {
+  border-color: color-mix(in oklab, var(--warning) 30%, var(--border));
+  background: color-mix(in oklab, var(--warning) 8%, var(--surface));
+}
+
+.card[data-mode='note']:focus-within {
+  border-color: color-mix(in oklab, var(--warning) 50%, var(--border));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+}
+
+/* Reply | Internal note, at the start. */
+.modeBar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-2) var(--space-2) 0;
+}
+
 .messageBox {
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: 3em;
+  min-block-size: 2.75em;
   max-block-size: 9em;
-  padding: var(--space-1) var(--space-2) 0;
+  padding: 10px 14px 4px;
   border: 0;
   outline: 0;
   background: none;
@@ -583,6 +639,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .hint {
@@ -606,6 +663,30 @@
   max-inline-size: 47.5rem;
   margin: 0 auto;
   padding: var(--space-4);
+}
+
+.updateFrom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.updateGlyph {
+  display: inline-grid;
+  color: var(--text-muted);
+}
+
+.updateActor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
 }
 
 .plainActions {
@@ -641,15 +722,26 @@
 
 /* One pane, so a phone: every target of the thread is a 44px touch target. */
 @container one-inbox (width < 720px) {
+  .composer {
+    padding-block: 0 var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
   .bar button,
-  .bar > a,
+  .bar a,
   .cardFoot button {
     min-block-size: var(--control-height-md);
     min-inline-size: var(--control-height-md);
   }
 
-  .disclosure,
-  .readLink {
+  /* The group's frame takes no room here, so with 44px segments it is as high as the buttons beside it. */
+  .openGroup > [role='group'] {
+    border-width: 0;
+    outline: 1px solid var(--border);
+    outline-offset: -1px;
+  }
+
+  .disclosure {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-height-md);
@@ -665,7 +757,88 @@
     transform: rotate(90deg);
   }
 
-  :global([dir='rtl']) .covers > .arrow > svg {
+  .covers > .arrow > svg:dir(rtl) {
     transform: none;
+  }
+}
+
+/* The view glides to a new entry and to the New messages button's end, unless the reader asks for no motion. */
+.follow {
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Over the end of the thread while the reader is scrolled up and something new came. */
+.toNewest {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  box-shadow: var(--shadow-raised);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: to-newest-in var(--duration-fast) var(--ease-standard);
+  }
+}
+
+@keyframes to-newest-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}
+
+/* An internal note: an amber card beside the writer's avatar, never shown to an owner. */
+.noteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.noteCard {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  max-inline-size: 560px;
+  padding: 9px 13px 11px;
+  border: 1px solid color-mix(in oklab, var(--warning) 22%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--warning) 8%, var(--surface));
+}
+
+.noteMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-block-end: 4px;
+  font-size: 12px;
+}
+
+.noteMeta > :last-child {
+  margin-inline-start: auto;
+}
+
+.noteTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  color: color-mix(in oklab, var(--warning) 85%, var(--foreground));
+}
+
+.noteBody {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Forced colours drop the tint: the border keeps the card apart. */
+@media (forced-colors: active) {
+  .noteCard {
+    border-color: CanvasText;
   }
 }

@@ -6,7 +6,8 @@ import type {
   PayloadRequest,
 } from 'payload'
 
-import { documentHref, type DocumentTarget } from '@/lib/document-href'
+import { documentLinks, type DocumentTarget } from '@/lib/document-href'
+import { inboxPath } from '@/lib/reviewed-collections'
 import { requireRowLock, rowIdOf } from '@/lib/row-lock'
 import { relId } from '@/lib/relation'
 import { REVIEWED, REVIEW_EVENT_FIELD } from '@/lib/reviewed-collections'
@@ -16,10 +17,18 @@ import {
   canMove,
   notifyOn,
   REVIEW_REQUESTS,
+  SEND_NEW_VERSION,
+  withArticle,
   type ReviewRequest,
   type ReviewState,
 } from '@/lib/review'
-import { syncThreadStatus, writeThreadEvent } from '@/lib/thread-write'
+import { isOpenStatus } from '@/lib/thread-state'
+import {
+  storedThreadStatus,
+  syncThreadStatus,
+  writeDashboardEdit,
+  writeThreadEvent,
+} from '@/lib/thread-write'
 import { actorOf, notify } from '@/lib/notify'
 import type { NotificationKind } from '@/lib/notification-kinds'
 import {
@@ -230,7 +239,7 @@ const nextRequest = ({
 
 /**
  * The review rules (src/lib/review.ts) on every write: owners can submit,
- * withdraw or discard a live copy; only approval publishes. An admin's Publish counts as approval, so
+ * edit a submission, withdraw or discard a live copy; only approval publishes. An admin's Publish counts as approval, so
  * admins publish as before. Server calls with no user (seeds, imports) are
  * trusted like an admin.
  */
@@ -259,15 +268,24 @@ const applyReview =
     }
     if (trusted && data._status === 'published' && to === from && to !== 'approved') to = 'approved'
 
-    // A submission stays frozen for the admin until the owner withdraws it.
-    if (!trusted && from === 'submitted' && to !== 'draft') {
+    // An owner keeps editing a submission while the admins review it: a draft save
+    // makes a version and no event, and "Send new version" is the next change. The
+    // decision applies to the latest version (the review endpoint's stale check
+    // refuses one made on an older copy). A removal request waits unchanged: there
+    // is no text to edit, and a withdrawal is the owner's only move.
+    if (
+      !trusted &&
+      from === 'submitted' &&
+      to !== 'draft' &&
+      originalDoc?.review?.request === 'removal'
+    ) {
       throw new APIError(
-        `This ${noun} waits for review. An admin decides before it changes again.`,
+        `The removal of this ${noun} waits for an admin. Withdraw the request to change it.`,
         403,
       )
     }
-    // Decided, a draft that was never published stays as the admin left it
-    // (WITH_OWNER), as a submitted one does; OWNER_EDITS leaves both to us.
+    // Decided, a draft that was never published stays as the admin left it;
+    // OWNER_EDITS leaves that to us.
     if (
       !trusted &&
       !live &&
@@ -278,7 +296,7 @@ const applyReview =
     }
     if (!canMove(from, to, trusted, live)) {
       throw new APIError(
-        `Only an admin can move a ${from.replace('_', ' ')} ${noun} to ${to.replace('_', ' ')}.`,
+        `Only an admin can move ${withArticle(from.replace('_', ' '))} ${noun} to ${to.replace('_', ' ')}.`,
         403,
       )
     }
@@ -345,13 +363,37 @@ const keepLatestVersion =
     return data
   }
 
+/**
+ * An admin's manual save on a document with an open thread is one
+ * `dashboard-edit` event (src/lib/thread-write.ts). Autosave writes none, nor
+ * does a restored version, an owner's save or a server write with no account.
+ * It runs before the move's own events, and before `keepThreadStatus`, so the
+ * thread is judged open as it stood before this save.
+ */
+const recordDashboardEdit =
+  ({ collection }: ReviewOptions): CollectionAfterChangeHook =>
+  async ({ doc, req }) => {
+    if (!req.user || !isAdminUser(req.user)) return doc
+    if (reviewContext(req).autosave || req.context.isRestoringVersion) return doc
+    if (!isOpenStatus(await storedThreadStatus(req, collection, doc.id))) return doc
+    await writeDashboardEdit(req, {
+      collection,
+      id: doc.id,
+      actor: req.user.id,
+      at: new Date().toISOString(),
+    })
+    return doc
+  }
+
 const recordReviewEvent =
   ({ collection }: ReviewOptions): CollectionAfterChangeHook =>
   async ({ doc, previousDoc, req }) => {
     const from: ReviewState = previousDoc?.review?.status ?? 'draft'
     const to: ReviewState = doc.review?.status ?? 'draft'
     const { sentNote } = reviewContext(req)
-    if (from === to) return doc
+    // "Send new version" on a submission stays at `submitted`: its own move, from an owner.
+    const resend = from === to && to === 'submitted' && req.context[SEND_NEW_VERSION] === true
+    if (from === to && !resend) return doc
 
     const {
       docs: [version],
@@ -403,7 +445,10 @@ const recordReviewEvent =
       version: versionId,
       actor: req.user?.id ?? null,
       at,
+      resend,
     })
+    // A resend moves no status in the document, so the sync hook below skips it.
+    if (resend) await syncThreadStatus(req, collection, doc.id)
     return doc
   }
 
@@ -428,7 +473,8 @@ const publishedTier = (doc: Doc): 'community' | 'public' | null =>
 const NOTES: Partial<
   Record<ReviewState, (noun: string, title: string, outcome?: string) => string>
 > = {
-  submitted: (noun, title) => `A ${noun} waits for review: “${title}”`,
+  submitted: (noun, title) =>
+    `${withArticle(noun).replace(/^a/, 'A')} waits for review: “${title}”`,
   approved: (noun, title, outcome = 'was approved and published') =>
     `Your ${noun} “${title}” ${outcome}`,
   changes_requested: (noun, title) => `Changes were asked for on your ${noun} “${title}”`,
@@ -472,12 +518,8 @@ const notifyReview =
         {
           kind: 'withdrawn',
           description: withdrawnNote(title, removal),
-          link: documentHref({
-            collection,
-            id: doc.id,
-            viewer: 'admin',
-            waiting: false,
-          }),
+          link: inboxPath(collection, doc.id),
+          item: documentLinks(collection, doc.id),
           actor: await actorOf(req.payload, personOf(req.user)),
         },
         req,
@@ -519,7 +561,8 @@ const notifyReview =
       {
         kind: (removed ? 'removed' : state) as NotificationKind,
         description: line,
-        link: documentHref(target),
+        link: inboxPath(collection, doc.id),
+        item: documentLinks(collection, doc.id),
         actor: await actorOf(req.payload, actingPerson),
       },
       req,
@@ -565,6 +608,7 @@ export const reviewHooks = (
     beforeChange: [applyReview(options), keepLatestVersion(options)],
     afterChange: [
       publishOwners(options),
+      recordDashboardEdit(options),
       recordReviewEvent(options),
       keepThreadStatus(options),
       notifyReview(options),

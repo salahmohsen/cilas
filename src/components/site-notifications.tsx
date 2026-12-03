@@ -8,16 +8,15 @@ import {
   NotificationCenter,
   type NotificationItem,
 } from '@/components/arc/notification-center/notification-center'
-import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
 import { NOTIFICATION_GLYPHS } from '@/components/notification-glyphs'
+import { useNotificationToast } from '@/components/notification-toasts'
 import type { Locale } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
-import { localizedLink } from '@/lib/document-href'
+import { resolveNotificationLink } from '@/lib/document-href'
 import { unreadCount } from '@/lib/unread-count'
 import { isNotificationKind, NOTIFICATION_KINDS } from '@/lib/notification-kinds'
 import {
   dismiss,
-  isOwnTab,
   loadNotifications,
   markRead as saveRead,
   noteText,
@@ -52,7 +51,7 @@ const relativeTime = (date: Date) => {
 export function SiteNotifications() {
   const t = useTranslations('Notifications')
   const locale = useLocale() as Locale
-  const { toast } = useToastStack()
+  const notify = useNotificationToast()
   const [items, setItems] = useState<NotificationItem[] | null>(null)
 
   const toItem = useCallback(
@@ -71,7 +70,7 @@ export function SiteNotifications() {
         time: relativeTime(new Date(n.createdAt)),
         read: Boolean(n.read_at),
         tone: kind?.tone,
-        href: n.link ? localizedLink(n.link, locale) : undefined,
+        href: resolveNotificationLink(n, locale) ?? undefined,
       }
     },
     [locale, t],
@@ -102,23 +101,9 @@ export function SiteNotifications() {
         return
       }
       setItems((list) => [item, ...(list ?? []).filter((entry) => entry.id !== id)].slice(0, LIMIT))
-      if (isOwnTab(event)) return
-      toast({
-        type: item.tone ?? 'info',
-        title: item.title,
-        description: item.description,
-        action: item.href
-          ? {
-              label: t('open'),
-              onClick: () => {
-                markRead(item, true)
-                window.location.assign(item.href!)
-              },
-            }
-          : undefined,
-      })
+      notify(event)
     },
-    [load, markRead, t, toItem, toast],
+    [load, notify, toItem],
   )
 
   useNotificationFeed({ load, onEvent })

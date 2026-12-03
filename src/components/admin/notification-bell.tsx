@@ -1,14 +1,16 @@
 'use client'
 
-import { toast, useAuth } from '@payloadcms/ui'
+import { toast, useAuth, useTranslation } from '@payloadcms/ui'
 import { Bell } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
+import { localeOf } from '@/i18n/routing'
+import { resolveNotificationLink } from '@/lib/document-href'
 import {
   countUnread,
-  isOwnTab,
+  isQuietHere,
   loadNotifications,
   markAllRead,
   markRead,
@@ -37,6 +39,7 @@ const ago = (iso: string) => {
  */
 export function NotificationBell() {
   const { user } = useAuth()
+  const { i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const [notes, setNotes] = useState<Note[]>([])
   const [unread, setUnread] = useState(0)
@@ -55,7 +58,7 @@ export function NotificationBell() {
       // "Mark all read" sends one event per row: look once, after the burst.
       clearTimeout(soon.current)
       soon.current = setTimeout(() => void load(), 150)
-      if (event.op !== 'created' || !event.doc || isOwnTab(event)) return
+      if (event.op !== 'created' || !event.doc || isQuietHere(event)) return
       const { label, detail } = noteText(event.doc)
       toast.info(label, { description: detail })
     },
@@ -81,7 +84,8 @@ export function NotificationBell() {
 
   const go = async (note: Note) => {
     if (!note.read_at) await markRead(note.id, true)
-    if (note.link) window.location.assign(note.link)
+    const href = resolveNotificationLink(note, localeOf(i18n.language))
+    if (href) window.location.assign(href)
     else void load()
   }
   const readAll = async () => {

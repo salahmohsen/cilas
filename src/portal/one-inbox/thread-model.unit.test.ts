@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { sendCount } from '@/lib/thread-state'
+
 import { createFixtureSource } from './fixture-source'
 import {
   badgeCount,
   changeEvents,
   flatRows,
   groupRows,
-  lastVersion,
   liveOf,
   movesFor,
   newLineEventId,
@@ -17,6 +18,8 @@ import {
   unreadEvents,
 } from './thread-model'
 import type { Actor, ChangeEvent, InboxRow, StatusOutcome, ThreadEvent } from './types'
+
+const NOW = '2036-03-04T12:00:00.000Z'
 
 const anyText = (row: InboxRow) =>
   row.nature === 'thread' ? `${row.title} ${row.owners}` : row.key
@@ -114,8 +117,8 @@ describe('unread and the New line', () => {
   })
 
   it('numbers only the sends of the owner', () => {
-    expect(lastVersion([sendBy(1), dashboardEdit, sendBy(2), removalAsk])).toBe(2)
-    expect(lastVersion([say(admin)])).toBe(0)
+    expect(sendCount([sendBy(1), dashboardEdit, sendBy(2), removalAsk])).toBe(2)
+    expect(sendCount([say(admin)])).toBe(0)
   })
 })
 
@@ -125,13 +128,15 @@ describe('the fixture inbox', () => {
       locale: 'en',
       side,
       scenario,
-      now: new Date('2036-03-04T12:00:00.000Z'),
+      now: new Date(NOW),
     }).load()
 
   it('counts each open item once for an admin, and no update', async () => {
     const { rows } = await load('admin')
-    const { open, closed } = groupRows(rows, NO_FILTER, anyText)
-    const unreadClosed = closed.filter((row) => row.nature === 'thread' && row.unread > 0)
+    const { open, closed, older } = groupRows(rows, NO_FILTER, anyText, NOW)
+    const unreadClosed = [...closed, ...older].filter(
+      (row) => row.nature === 'thread' && row.unread > 0,
+    )
     expect(badgeCount(rows)).toBe(open.length + unreadClosed.length)
     expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
   })
@@ -190,20 +195,19 @@ describe('the fixture inbox', () => {
   it('has nothing open and nothing unread when it is empty', async () => {
     const { rows } = await load('admin', 'empty')
     expect(badgeCount(rows)).toBe(0)
-    expect(groupRows(rows, NO_FILTER, anyText).open).toEqual([])
-    expect(groupRows(rows, { ...NO_FILTER, view: 'unread' }, anyText).updates).toEqual([])
+    expect(groupRows(rows, NO_FILTER, anyText, NOW).open).toEqual([])
+    expect(groupRows(rows, { ...NO_FILTER, view: 'unread' }, anyText, NOW).updates).toEqual([])
   })
 })
 
 describe('the list under a filter', () => {
-  const load = () =>
-    createFixtureSource({ locale: 'en', now: new Date('2036-03-04T12:00:00.000Z') }).load()
+  const load = () => createFixtureSource({ locale: 'en', now: new Date(NOW) }).load()
   const keys = (rows: InboxRow[]) => rows.map((row) => row.key)
 
   it('finds a row by a word of its title, its owner or its latest event', async () => {
     const { rows } = await load()
     const found = (query: string) =>
-      keys(flatRows(groupRows(rows, { ...NO_FILTER, query }, searchOf)))
+      keys(flatRows(groupRows(rows, { ...NO_FILTER, query }, searchOf, NOW)))
     expect(found('pigeon towers')).toHaveLength(1)
     expect(found('GOESSINGER')).toHaveLength(2)
     expect(found('core course participants')).toEqual([])
@@ -213,7 +217,7 @@ describe('the list under a filter', () => {
   it('shows the tabs: unread rows, and what needs a decision', async () => {
     const { rows, viewer } = await load()
     const rowsOf = (view: 'all' | 'unread' | 'needs') =>
-      flatRows(groupRows(rows, { ...NO_FILTER, view }, searchOf))
+      flatRows(groupRows(rows, { ...NO_FILTER, view }, searchOf, NOW))
     expect(
       rowsOf('unread').every((row) => (row.nature === 'thread' ? row.unread > 0 : row.unread)),
     ).toBe(true)
@@ -221,7 +225,7 @@ describe('the list under a filter', () => {
     expect(needs.length).toBeGreaterThan(0)
     expect(
       needs.every(
-        (row) => row.nature === 'applicants' || (row.nature === 'thread' && row.canDecide),
+        (row) => row.nature === 'applicants' || (row.nature === 'thread' && row.waitsOnViewer),
       ),
     ).toBe(true)
     expect(rowsOf('all').length).toBe(rows.length)
@@ -231,15 +235,41 @@ describe('the list under a filter', () => {
   it('keeps only one type, updates included', async () => {
     const { rows } = await load()
     const of = (type: 'course' | 'update') =>
-      flatRows(groupRows(rows, { ...NO_FILTER, type }, searchOf))
+      flatRows(groupRows(rows, { ...NO_FILTER, type }, searchOf, NOW))
     expect(of('course').every((row) => row.nature === 'thread' && row.type === 'course')).toBe(true)
     expect(of('update').every((row) => row.nature === 'update')).toBe(true)
+  })
+
+  it('keeps "Closed this week" to the last seven days, and the older closed rows after it', async () => {
+    const { rows } = await load()
+    const closed = rows.find(
+      (row) => row.nature === 'thread' && !groupRows([row], NO_FILTER, anyText, row.at).open.length,
+    )!
+    const daysAgo = (days: number) => ({
+      ...closed,
+      key: `${closed.key}:${days}`,
+      at: new Date(Date.parse(NOW) - days * 24 * 60 * 60 * 1000).toISOString(),
+    })
+    const groups = groupRows(
+      [daysAgo(14), daysAgo(6), daysAgo(8), daysAgo(7)],
+      NO_FILTER,
+      anyText,
+      NOW,
+    )
+    expect(keys(groups.closed)).toEqual([`${closed.key}:6`, `${closed.key}:7`])
+    expect(keys(groups.older)).toEqual([`${closed.key}:8`, `${closed.key}:14`])
+    expect(keys(flatRows(groups))).toEqual([
+      `${closed.key}:6`,
+      `${closed.key}:7`,
+      `${closed.key}:8`,
+      `${closed.key}:14`,
+    ])
   })
 
   it('sorts each group by age, or with what needs the viewer first', async () => {
     const { rows } = await load()
     const open = (sort: 'newest' | 'oldest' | 'needs') =>
-      groupRows(rows, { ...NO_FILTER, sort }, searchOf).open
+      groupRows(rows, { ...NO_FILTER, sort }, searchOf, NOW).open
     const newest = open('newest').map((row) => row.at)
     expect(newest).toEqual(newest.toSorted().toReversed())
     expect(open('oldest').map((row) => row.at)).toEqual(newest.toReversed())
@@ -249,19 +279,24 @@ describe('the list under a filter', () => {
 
 describe('decisions and long changes', () => {
   it("offers the moves that the item's capability allows, whoever the viewer is", () => {
-    const decider = { canDecide: true, canSend: false }
-    const owner = { canDecide: false, canSend: true }
+    const changes = { updatedAt: '2036-03-04T12:00:00.000Z', request: 'changes' as const }
+    const decider = { canDecide: true, canWithdraw: false, copy: changes }
+    const owner = { canDecide: false, canWithdraw: true, copy: changes }
     expect(movesFor('discussion', decider)).toEqual(['approve', 'decline'])
-    expect(movesFor('removal', decider)).toEqual(['remove', 'keep'])
+    expect(movesFor('removal', { ...decider, copy: { ...changes, request: 'removal' } })).toEqual([
+      'remove',
+      'keep',
+    ])
     expect(movesFor('sent', owner)).toEqual(['withdraw'])
-    expect(movesFor('sent', { canDecide: false, canSend: false })).toEqual([])
+    expect(movesFor('sent', { ...owner, canWithdraw: false })).toEqual([])
     expect(movesFor('published', decider)).toEqual([])
+    expect(movesFor('discussion', { ...decider, copy: null })).toEqual([])
   })
 
   it('counts a read open item only for a viewer who may decide it', async () => {
     const { threads, viewer } = await createFixtureSource({
       locale: 'en',
-      now: new Date('2036-03-04T12:00:00.000Z'),
+      now: new Date(NOW),
     }).load()
     const thread = Object.values(threads).find(({ type }) => type === 'article')!
     const sent = thread.events.slice(0, 1)
@@ -277,6 +312,35 @@ describe('decisions and long changes', () => {
       )
     expect(badgeCount([rowOf(true)])).toBe(1)
     expect(badgeCount([rowOf(false)])).toBe(0)
+  })
+
+  it('an open item waits on a reviewer until they approve the newest version', async () => {
+    const { threads, viewer } = await createFixtureSource({
+      locale: 'en',
+      now: new Date(NOW),
+    }).load()
+    const thread = Object.values(threads).find(({ type }) => type === 'article')!
+    const sent = [sendBy(1)]
+    const rowOf = (initialApproval: { at: string; version: number } | null, events = sent) =>
+      threadRow(
+        {
+          ...thread,
+          events,
+          lastReadEventId: events.at(-1)!.id,
+          decision: {
+            ...thread.decision,
+            canDecide: false,
+            canInitialApprove: true,
+            initialApproval,
+          },
+        },
+        viewer,
+      )
+    const at = '2036-03-04T10:00:00.000Z'
+    expect(badgeCount([rowOf(null)])).toBe(1)
+    expect(badgeCount([rowOf({ at, version: 1 })])).toBe(0)
+    const resent = [sendBy(1), sendBy(2)]
+    expect(badgeCount([rowOf({ at, version: 1 }, resent)])).toBe(1)
   })
 
   it('opens a short change and closes a long one', () => {

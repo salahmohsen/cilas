@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 
 import { CilasLogo } from '@/components/cilas-logo'
-import { SiteNotifications } from '@/components/site-notifications'
+import { NotificationToasts } from '@/components/notification-toasts'
 import { Link } from '@/i18n/navigation'
 import { LiveRegion } from '@/portal/feedback/announce'
 import { PendingProvider } from '@/portal/pending/pending-provider'
@@ -13,6 +13,7 @@ import { BottomBar } from './bottom-bar'
 import { FoldShell } from './fold-shell'
 import { FoldProvider } from './fold-state'
 import { NavCountsProvider } from './nav-counts'
+import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
 import styles from './shell.module.css'
@@ -45,6 +46,7 @@ export async function PortalShell({
             {t('shell.skip')}
           </a>
           <LiveRegion />
+          <NotificationToasts />
           <FoldShell>
             <Rail
               brand={
@@ -55,14 +57,15 @@ export async function PortalShell({
             >
               <Sidebar items={nav} spaces={spaces} />
               <footer className={styles.footer}>
-                <Suspense fallback={null}>{nextSession}</Suspense>
+                <NextSlot>
+                  <Suspense fallback={null}>{nextSession}</Suspense>
+                </NextSlot>
                 <div className={styles.tools}>
                   <div className={styles.account}>
                     <Suspense fallback={null}>
                       <AccountMenu />
                     </Suspense>
                   </div>
-                  <SiteNotifications />
                 </div>
               </footer>
             </Rail>

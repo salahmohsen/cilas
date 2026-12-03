@@ -8,6 +8,7 @@ import { addDays, cairoDay, cairoInstant, weekdayOf } from '../src/lib/cairo-day
 import { weekStart } from '../src/lib/calendar'
 import { localDigits } from '../src/lib/digits'
 import { relId } from '../src/lib/relation'
+import type { PortalCounts } from '../src/portal/one-inbox/inbox-badge'
 import { login } from '../testing/login.test-utils'
 import { portalNeedsWorld, type PortalNeedsWorld } from '../testing/needs.fixture'
 import { createTracker, uniq } from '../testing/payload.fixture'
@@ -52,9 +53,9 @@ const inContext = (
 ) =>
   inContextAt(browser, { baseURL, viewport: options.viewport, state: states[options.reader] }, run)
 
-const inboxPath = (locale: Locale, query = '') => `/${locale}/tower/inbox${query}`
+const inboxPath = (locale: Locale) => `/${locale}/tower/inbox`
 const portalOf = (locale: Locale) => MESSAGES[locale].Portal
-const translator = (locale: Locale, namespace: 'Portal' | 'Notifications') =>
+const translator = (locale: Locale, namespace: 'Portal') =>
   createTranslator({
     locale,
     messages: MESSAGES[locale],
@@ -82,8 +83,31 @@ const totalOf = async (page: Page) => {
   return Number(text!.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660)))
 }
 
-const shownFor = (total: number, locale: Locale) =>
-  localDigits(total > SHOWN_CAP ? `${SHOWN_CAP}+` : total, locale)
+const expectInboxCount = async (page: Page, locale: Locale) => {
+  const response = await page.request.get('/api/portal/counts')
+  const { inbox, inboxUpdatesUnread } = (await response.json()) as PortalCounts
+  if (!inbox) {
+    const { inbox: label, updatesUnread } = portalOf(locale).nav
+    await expect(inboxLink(page, locale)).toHaveAccessibleName(
+      `${label}${inboxUpdatesUnread ? updatesUnread : ''}`,
+    )
+    return
+  }
+  const t = translator(locale, 'Portal')
+  const words =
+    inbox > SHOWN_CAP
+      ? t('nav.countMany', { cap: localDigits(SHOWN_CAP, locale) })
+      : t('nav.count', { count: inbox, shown: localDigits(inbox, locale) })
+  await expect(inboxLink(page, locale)).toHaveAccessibleName(
+    `${portalOf(locale).nav.inbox}${words}`,
+  )
+  await expect(chipOf(page, locale)).toHaveText(
+    localDigits(inbox > SHOWN_CAP ? `${SHOWN_CAP}+` : inbox, locale),
+  )
+}
+
+const optionOf = (page: Page, collection: string, id: number) =>
+  page.locator(`[role="option"][data-value="review:${collection}:${id}"]`)
 
 test.describe('portal Home and Inbox', () => {
   test.describe.configure({ mode: 'serial', timeout: 300_000 })
@@ -186,20 +210,7 @@ test.describe('portal Home and Inbox', () => {
               await expect(
                 latestSection(page).getByRole('link', { name: portal.home.openInbox }),
               ).toHaveAttribute('href', inboxPath(locale))
-              const total = await totalOf(page)
-              const count =
-                total > SHOWN_CAP
-                  ? translator(locale, 'Portal')('nav.countMany', {
-                      cap: localDigits(SHOWN_CAP, locale),
-                    })
-                  : translator(locale, 'Portal')('nav.count', {
-                      count: total,
-                      shown: localDigits(total, locale),
-                    })
-              await expect(inboxLink(page, locale)).toHaveAccessibleName(
-                `${portal.nav.inbox}${count}`,
-              )
-              await expect(chipOf(page, locale)).toHaveText(shownFor(total, locale))
+              await expectInboxCount(page, locale)
               if (viewport === narrow) {
                 expect(
                   await page.evaluate(() => {
@@ -348,17 +359,15 @@ test.describe('portal Home and Inbox', () => {
       await inContext(browser, { viewport: DESKTOP, reader: 'admin' }, async (page) => {
         await page.goto(inboxPath('en'))
         const waiting = Object.entries(fixture.needs.adminWaiting).flatMap(([collection, ids]) =>
-          ids.map((id) => `/en/tower/review/${collection}/${id}`),
+          ids.map((id) => ({ collection, id })),
         )
         expect(waiting.length).toBeGreaterThan(5)
-        for (const href of waiting)
-          await expect(needsSection(page).locator(`a[href="${href}"]`)).toBeVisible()
-        const total = await totalOf(page)
+        for (const { collection, id } of waiting)
+          await expect(optionOf(page, collection, id)).toHaveCount(1)
         await page.goto(homePath('en'))
-        await expect(needsSection(page).locator('h2 > span')).toHaveText(String(total))
         const review = needsSection(page).locator('a[data-need-kind="review"]')
         await expect(review).toHaveCount(1)
-        await expect(review).toHaveAttribute('href', '/en/tower/review')
+        await expect(review).toHaveAttribute('href', inboxPath('en'))
         await expect(review).toHaveAccessibleName(/^Review [0-9]+ items /)
       })
     })
@@ -461,79 +470,32 @@ test.describe('portal Home and Inbox', () => {
     }
   })
 
-  test.describe('the page', () => {
+  test.describe('the Inbox', () => {
     for (const role of ROLES)
       for (const locale of LOCALES)
         for (const viewport of Object.values(WIDTHS)) {
           const at = `${role} ${locale} ${viewport.width}`
 
-          test(`Inbox shows Needs you, then Latest (${at})`, async ({ browser }) => {
-            await inContext(browser, { viewport, reader: role }, async (page) => {
-              await page.goto(inboxPath(locale))
-              const portal = portalOf(locale)
-              await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.inbox.title)
-              await expect(needsSection(page).locator('h2')).toBeVisible()
-              const headings = await page
-                .locator('main h2')
-                .evaluateAll((hs) => hs.map((h) => h.firstChild?.textContent))
-              expect(headings).toEqual([portal.needs.heading, portal.latest.heading])
-              const hrefs = await needsSection(page)
-                .locator('a')
-                .evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
-              expect(hrefs.length).toBeGreaterThan(0)
-              for (const href of hrefs) expect(href).toMatch(/^(\/admin\/|\/(en|ar)\/tower\/)/)
-              const needs = fixture.needs
-              const own =
-                role === 'admin'
-                  ? [
-                      ...needs.adminWaiting.articles.map((id) => `articles/${id}`),
-                      ...needs.adminWaiting.courses.map((id) => `courses/${id}`),
-                    ]
-                  : role === 'fellow'
-                    ? [`courses/${needs.fellowCourses.changes_requested}`]
-                    : [
-                        `articles/${needs.lists.articles.changes_requested}`,
-                        `articles/${needs.lists.articles.published_edits_returned}`,
-                      ]
-              for (const path of own)
-                expect(
-                  hrefs.some((href) =>
-                    href.includes(role === 'admin' ? `/tower/review/${path}` : `/tower/${path}`),
-                  ),
-                  path,
-                ).toBe(true)
-              await expect(
-                latestSection(page).locator(`a[href="${fixture.link}"]`).first(),
-              ).toBeVisible()
-            })
-          })
-
-          test(`the sidebar Inbox number equals the Needs you count (${at})`, async ({
+          test(`the Inbox lists what the reader may see, with its nav count (${at})`, async ({
             browser,
           }) => {
             await inContext(browser, { viewport, reader: role }, async (page) => {
               await page.goto(inboxPath(locale))
-              const total = await totalOf(page)
-              if (role !== 'admin') expect(total).toBeGreaterThanOrEqual(1)
-              await expect(chipOf(page, locale)).toHaveText(shownFor(total, locale))
-              if (total <= SHOWN_CAP) {
-                const words = translator(locale, 'Portal')('nav.count', {
-                  count: total,
-                  shown: localDigits(total, locale),
-                })
-                await expect(inboxLink(page, locale)).toHaveAccessibleName(
-                  `${portalOf(locale).nav.inbox}${words}`,
-                )
-              }
+              await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+                portalOf(locale).oneInbox.title,
+              )
+              await expect(page.getByRole('option').first()).toBeVisible()
+              if (role === 'admin')
+                for (const [collection, ids] of Object.entries(fixture.needs.adminWaiting))
+                  for (const id of ids) await expect(optionOf(page, collection, id)).toHaveCount(1)
+              await expectInboxCount(page, locale)
             })
           })
 
-          test(`Inbox has no axe violations beyond the shell's known ones (${at})`, async ({
-            browser,
-          }) => {
+          test(`Inbox has no axe violations (${at})`, async ({ browser }) => {
             await inContext(browser, { viewport, reader: role }, async (page) => {
               await page.goto(inboxPath(locale))
-              await expect(chipOf(page, locale)).toBeVisible()
+              await expect(page.getByRole('option').first()).toBeVisible()
               expect(
                 await axeOver(page, known(inboxPath(locale), role, locale, viewport.width)),
               ).toEqual({})
@@ -555,7 +517,7 @@ test.describe('portal Home and Inbox', () => {
       test(`on a phone the bottom bar carries Inbox with its count (${locale})`, async ({
         browser,
       }) => {
-        await inContext(browser, { viewport: PHONE, reader: 'student' }, async (page) => {
+        await inContext(browser, { viewport: PHONE, reader: 'admin' }, async (page) => {
           const path = '**/api/portal/counts'
           let release!: () => void
           const pending = new Promise<void>((resolve) => (release = resolve))
@@ -577,131 +539,6 @@ test.describe('portal Home and Inbox', () => {
         })
       })
     }
-  })
-
-  test.describe('Latest', () => {
-    for (const locale of LOCALES)
-      for (const viewport of [DESKTOP, PHONE]) {
-        test(`Show more loads the other 5 rows and moves focus to the 31st (${locale} ${viewport.width})`, async ({
-          browser,
-        }) => {
-          await inContext(browser, { viewport, reader: 'student' }, async (page) => {
-            await page.goto(inboxPath(locale))
-            await expect(latestRows(page)).toHaveCount(30)
-            await latestSection(page)
-              .getByRole('link', { name: portalOf(locale).latest.showMore })
-              .click()
-            await page.waitForURL(`**/${locale}/tower/inbox?latest=2`)
-            await expect(latestRows(page)).toHaveCount(35)
-            await expect
-              .poll(() =>
-                page.evaluate(() => {
-                  const row = document.activeElement?.closest('li')
-                  return row ? [...row.parentElement!.children].indexOf(row) : -1
-                }),
-              )
-              .toBe(30)
-            await expect(
-              latestSection(page).getByRole('link', { name: portalOf(locale).latest.showMore }),
-            ).toHaveCount(0)
-          })
-        })
-      }
-
-    for (const locale of LOCALES)
-      test(`a Latest row opens its link and marks it read (${locale})`, async ({ browser }) => {
-        await payload.update({
-          collection: 'notifications',
-          where: { recipient: { equals: fixture.world.accounts.fellow.id } },
-          data: { read_at: null },
-          overrideAccess: true,
-        })
-        await inContext(browser, { viewport: DESKTOP, reader: 'fellow' }, async (page) => {
-          const tn = translator(locale, 'Notifications')
-          const unread = tn('triggerUnread', { count: 1, shown: localDigits(1, locale) })
-          const bell = page.getByRole('button', {
-            name: new RegExp(`^${MESSAGES[locale].Notifications.label}`),
-          })
-          await page.goto(inboxPath(locale))
-          await expect(bell).toHaveAccessibleName(
-            `${MESSAGES[locale].Notifications.label}${unread}`,
-          )
-          await latestSection(page).locator(`a[href="${fixture.link}"]`).click()
-          await page.waitForURL(`**${fixture.link}`)
-          const landed = page.getByRole('button', {
-            name: new RegExp(`^${MESSAGES.en.Notifications.label}`),
-          })
-          await expect(landed).toHaveAccessibleName(MESSAGES.en.Notifications.label, {
-            timeout: 5_000,
-          })
-        })
-      })
-
-    test('an unread row names itself unread, a read row does not (en)', async ({ browser }) => {
-      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
-        await page.goto(inboxPath('en'))
-        await expect(latestRows(page).first().getByRole('link')).toHaveAccessibleName(/^Unread,/)
-      })
-    })
-  })
-
-  test.describe('keyboard and zoom', () => {
-    test('a keyboard walk reaches every part of Inbox (en)', async ({ browser }) => {
-      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
-        await page.goto(inboxPath('en'))
-        await expect(chipOf(page, 'en')).toBeVisible()
-        const stops: string[] = []
-        const seen = new Set<string>()
-        for (let i = 0; i < 120; i++) {
-          await page.keyboard.press('Tab')
-          const stop = await page.evaluate(() => {
-            const el = document.activeElement
-            if (!el || el === document.body) return null
-            return {
-              id: `${[...document.querySelectorAll('*')].indexOf(el)}:${el.tagName}:${el.getAttribute('href') ?? ''}`,
-              outline: getComputedStyle(el).outlineStyle,
-              label: el.getAttribute('aria-label') ?? el.textContent ?? '',
-              inNeeds: Boolean(el.closest('[data-needs]')),
-              inLatest: Boolean(el.closest('[data-latest]')),
-              skip: el.getAttribute('href') === '#main',
-              inbox: el.getAttribute('href') === '/en/tower/inbox',
-              more: el.textContent === 'Show more',
-            }
-          })
-          if (!stop) break
-          if (seen.has(stop.id)) break
-          seen.add(stop.id)
-          expect(stop.outline, stop.id).not.toBe('none')
-          const tag = stop.skip
-            ? 'skip'
-            : stop.inbox
-              ? 'inbox'
-              : stop.inNeeds
-                ? 'needs'
-                : stop.more
-                  ? 'more'
-                  : stop.inLatest
-                    ? 'latest'
-                    : null
-          if (tag && stops.at(-1) !== tag) stops.push(tag)
-          if (stop.more) break
-        }
-        expect(stops).toEqual(['skip', 'inbox', 'needs', 'latest', 'more'])
-      })
-    })
-
-    for (const locale of LOCALES)
-      test(`Jump to Latest focuses its heading (${locale})`, async ({ browser }) => {
-        await inContext(browser, { viewport: PHONE, reader: 'student' }, async (page) => {
-          await page.goto(inboxPath(locale))
-          const portal = portalOf(locale)
-          const jump = page.getByRole('link', { name: portal.inbox.jumpToLatest })
-          await jump.focus()
-          await jump.press('Enter')
-          await expect(page).toHaveURL(/#latest$/)
-          await expect(page.getByRole('heading', { name: portal.latest.heading })).toBeFocused()
-        })
-      })
 
     test('Inbox at 200% zoom has no horizontal scroll (en)', async ({ browser }) => {
       const context = await browser.newContext({
@@ -713,10 +550,7 @@ test.describe('portal Home and Inbox', () => {
       try {
         const page = await context.newPage()
         await page.goto(inboxPath('en'))
-        await expect(needsSection(page).locator('h2')).toBeVisible()
-        await expect(latestSection(page).locator('h2')).toBeVisible()
-        await expect(needsSection(page).locator('a').first()).toBeVisible()
-        await expect(latestRows(page).first()).toBeVisible()
+        await expect(page.getByRole('option').first()).toBeVisible()
         const fits = await page.evaluate(
           () => document.scrollingElement!.scrollWidth <= document.scrollingElement!.clientWidth,
         )
@@ -724,6 +558,45 @@ test.describe('portal Home and Inbox', () => {
       } finally {
         await context.close()
       }
+    })
+  })
+
+  test.describe('Latest', () => {
+    for (const locale of LOCALES)
+      test(`a Latest row opens its link and marks it read (${locale})`, async ({ browser }) => {
+        await payload.update({
+          collection: 'notifications',
+          where: { recipient: { equals: fixture.world.accounts.fellow.id } },
+          data: { read_at: null },
+          overrideAccess: true,
+        })
+        await inContext(browser, { viewport: DESKTOP, reader: 'fellow' }, async (page) => {
+          const unread = async () =>
+            (
+              await payload.count({
+                collection: 'notifications',
+                where: {
+                  and: [
+                    { recipient: { equals: fixture.world.accounts.fellow.id } },
+                    { read_at: { exists: false } },
+                  ],
+                },
+                overrideAccess: true,
+              })
+            ).totalDocs
+          await page.goto(homePath(locale))
+          expect(await unread()).toBe(1)
+          await latestSection(page).locator(`a[href="${fixture.link}"]`).click()
+          await page.waitForURL(`**${fixture.link}`)
+          await expect.poll(unread, { timeout: 5_000 }).toBe(0)
+        })
+      })
+
+    test('an unread row names itself unread, a read row does not (en)', async ({ browser }) => {
+      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
+        await page.goto(homePath('en'))
+        await expect(latestRows(page).first().getByRole('link')).toHaveAccessibleName(/^Unread,/)
+      })
     })
   })
 

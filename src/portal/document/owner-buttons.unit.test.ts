@@ -28,8 +28,8 @@ describe('OWNER_BUTTONS', () => {
     expect(MOVE_OF.withdrawChanges).toBe('withdraw')
   })
 
-  it('the owner edits everywhere but while an admin holds the document', () => {
+  it('the owner edits everywhere but while an admin holds a removal request', () => {
     const blocked = STATUS_KEYS.filter((key) => !ownerMayEdit(key))
-    expect(blocked.sort()).toEqual(['published_edits', 'published_removal', 'submitted'])
+    expect(blocked).toEqual(['published_removal'])
   })
 })

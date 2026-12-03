@@ -187,7 +187,7 @@ test.describe('portal shell', () => {
                   page.locator('[data-portal-rail]').getByRole('button', {
                     name: new RegExp(`^${MESSAGES[locale].Notifications.label}(,|،|$)`),
                   }),
-                ).toHaveCount(1)
+                ).toHaveCount(0)
                 await expect(page.locator('[data-portal-live][role="status"]')).toHaveCount(1)
               }
               await page.goto(localePath('/en/tower', locale))
@@ -435,34 +435,22 @@ test.describe('portal shell', () => {
 
     for (const locale of LOCALES)
       for (const viewport of Object.values(WIDTHS)) {
-        const portal = MESSAGES[locale].Portal
         const phone = viewport.width < 700
         const at = `${locale} ${viewport.width}`
         const scopeOf = async (page: Page) =>
           phone ? await openMore(page, locale) : portalNavOf(page, locale)
 
-        test(`an admin sees To review in the admin group with its count (${at})`, async ({
-          browser,
-        }) => {
-          await inContext(browser, { viewport, role: 'admin' }, async (page) => {
-            await page.goto(localePath('/en/tower', locale))
-            const link = (await scopeOf(page)).getByRole('link', {
-              name: navName(portal.nav.review),
-            })
-            await expect(link).toHaveCount(1)
-            await expect(link).toHaveAttribute('data-group', 'admin')
-            await expect(link).toHaveAttribute('href', `/${locale}/tower/review`)
-            await expect(link).toHaveAccessibleName(new RegExp(`^${portal.nav.review}[,\u060C] .+`))
-          })
-        })
-
-        for (const role of ['fellow', 'student'] as const)
-          test(`a ${role} has no To review item (${at})`, async ({ browser }) => {
+        for (const role of ['admin', 'fellow', 'student'] as const)
+          test(`a ${role} has one Inbox item and no To review item (${at})`, async ({
+            browser,
+          }) => {
             await inContext(browser, { viewport, role }, async (page) => {
               await page.goto(localePath('/en/tower', locale))
+              const scope = await scopeOf(page)
+              await expect(scope.locator('a[href$="/tower/review"]')).toHaveCount(0)
               await expect(
-                (await scopeOf(page)).getByRole('link', { name: navName(portal.nav.review) }),
-              ).toHaveCount(0)
+                page.locator(`a[data-portal-item][href$="/tower/inbox"]`),
+              ).not.toHaveCount(0)
             })
           })
       }
@@ -543,11 +531,8 @@ test.describe('portal shell', () => {
         await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
           await page.goto(localePath('/en/tower', locale))
           const footer = page.locator('[data-portal-rail] > footer')
-          const card = footer.locator('[data-sidebar-next]')
+          const card = page.locator('[data-portal-rail] [data-sidebar-next]')
           const messages = MESSAGES[locale]
-          const bell = footer.getByRole('button', {
-            name: new RegExp(`^${messages.Notifications.label}(,|،|$)`),
-          })
           const account = footer.getByRole('button', {
             name: new RegExp(`^${messages.Portal.account.label}`),
           })
@@ -561,20 +546,18 @@ test.describe('portal shell', () => {
               [world.course.path, world.otherCourse.path].map((path) => localePath(path, locale)),
             ).toContain(await card.getAttribute('href'))
           }
-          await expect(bell).toBeVisible()
           await expect(account).toBeVisible()
           const rail = page.locator('[data-portal-rail]')
-          const [railBox, cardBox, accountBox, bellBox] = await Promise.all(
-            [rail, card, account, bell].map((locator) => locator.boundingBox()),
+          const [railBox, cardBox, accountBox] = await Promise.all(
+            [rail, card, account].map((locator) => locator.boundingBox()),
           )
-          expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(bellBox!.y)
-          for (const box of [cardBox!, accountBox!, bellBox!]) {
+          expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(accountBox!.y)
+          for (const box of [cardBox!, accountBox!]) {
             expect(box.x).toBeGreaterThanOrEqual(railBox!.x)
             expect(box.x + box.width).toBeLessThanOrEqual(railBox!.x + railBox!.width)
           }
           await page.locator('[data-portal-fold]').click()
           await expect(card).toBeHidden()
-          await expect(bell).toBeVisible()
           await expect(account).toBeVisible()
         })
       })
@@ -814,7 +797,6 @@ test.describe('portal shell', () => {
             ).toBe(true)
             const fixed = [
               page.locator('[data-portal-rail] header a').first(),
-              bell(page, locale),
               accountButton(page, locale),
             ]
             const boxes = await Promise.all(fixed.map(boxOf))
@@ -1056,75 +1038,72 @@ test.describe('portal shell', () => {
       })
     })
 
-    for (const where of ['portal', 'site'] as const)
-      test(`the bell list scrolls inside its panel (${where}, en)`, async ({ browser }) => {
-        const student = world.accounts.student
-        const made: number[] = []
-        try {
-          for (let i = 0; i < 12; i++) {
-            const doc = await payload.create({
-              collection: 'notifications',
-              data: {
-                recipient: student.id,
-                kind: 'comment',
-                title: `E2E scroll ${i}`,
-                link: '/en',
-              },
-              overrideAccess: true,
-            })
-            made.push(doc.id)
-          }
-          await inShort(browser, 'student', async (page) => {
-            await gotoLive(page, where === 'portal' ? '/en/tower' : '/en')
-            await bell(page, 'en').first().click()
-            const list = page.getByRole('region', {
-              name: MESSAGES.en.Notifications.allNotifications,
-              exact: true,
-            })
-            await expect(list).toBeVisible()
-            const header = page.getByRole('button', {
-              name: MESSAGES.en.Notifications.close,
-              exact: true,
-            })
-            let lastBox = ''
-            await expect
-              .poll(async () => {
-                const now = JSON.stringify(await boxOf(header))
-                const still = now === lastBox
-                lastBox = now
-                return still
-              })
-              .toBe(true)
-            const headerBox = JSON.parse(lastBox)
-            const size = await list.evaluate((el) => [el.scrollHeight, el.clientHeight])
-            expect(size[0]).toBeGreaterThan(size[1]!)
-            await list.hover()
-            await page.mouse.wheel(0, 1000)
-            await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
-            expect(await boxOf(header)).toEqual(headerBox)
-            if (where === 'site') {
-              const { violations } = await new AxeBuilder({ page })
-                .withTags(AXE_TAGS)
-                .include('[role="dialog"]')
-                .analyze()
-              const allowed: Record<string, number> = BASE_BELL_PANEL_RULES
-              expect(
-                Object.fromEntries(
-                  violations
-                    .filter((v) => v.nodes.length > (allowed[v.id] ?? 0))
-                    .map((v) => [v.id, v.nodes.map((node) => node.target.join(' '))]),
-                ),
-              ).toEqual({})
-            }
-          })
-        } finally {
-          await payload.delete({
+    test('the bell list scrolls inside its panel (site, en)', async ({ browser }) => {
+      const student = world.accounts.student
+      const made: number[] = []
+      try {
+        for (let i = 0; i < 12; i++) {
+          const doc = await payload.create({
             collection: 'notifications',
-            where: { id: { in: made } },
+            data: {
+              recipient: student.id,
+              kind: 'comment',
+              title: `E2E scroll ${i}`,
+              link: '/en',
+            },
             overrideAccess: true,
           })
+          made.push(doc.id)
         }
-      })
+        await inShort(browser, 'student', async (page) => {
+          await gotoLive(page, '/en')
+          await bell(page, 'en').first().click()
+          const list = page.getByRole('region', {
+            name: MESSAGES.en.Notifications.allNotifications,
+            exact: true,
+          })
+          await expect(list).toBeVisible()
+          const header = page.getByRole('button', {
+            name: MESSAGES.en.Notifications.close,
+            exact: true,
+          })
+          let lastBox = ''
+          await expect
+            .poll(async () => {
+              const now = JSON.stringify(await boxOf(header))
+              const still = now === lastBox
+              lastBox = now
+              return still
+            })
+            .toBe(true)
+          const headerBox = JSON.parse(lastBox)
+          const size = await list.evaluate((el) => [el.scrollHeight, el.clientHeight])
+          expect(size[0]).toBeGreaterThan(size[1]!)
+          await list.hover()
+          await page.mouse.wheel(0, 1000)
+          await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+          expect(await boxOf(header)).toEqual(headerBox)
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(AXE_TAGS)
+            .include('[role="dialog"]')
+            .analyze()
+          const allowed: Record<string, number> = BASE_BELL_PANEL_RULES
+          expect(
+            Object.fromEntries(
+              violations
+                .filter((v) => v.nodes.length > (allowed[v.id] ?? 0))
+                .map((v) => [v.id, v.nodes.map((node) => node.target.join(' '))]),
+            ),
+          ).toEqual({})
+        })
+      } finally {
+        await payload.delete({
+          collection: 'notifications',
+          where: { id: { in: made } },
+          overrideAccess: true,
+        })
+      }
+    })
   })
 
   test.describe('bottom bar and More sheet (390)', () => {
@@ -1487,7 +1466,7 @@ test.describe('portal shell', () => {
               )
             await expect
               .poll(async () => (await shownIn()).length)
-              .toBeGreaterThan(viewport === PHONE ? 1 : 2)
+              .toBeGreaterThan(viewport === PHONE ? 0 : 2)
             const shown = await shownIn()
             expect(atLeast(shown, 44)).toEqual([])
             await page.keyboard.press('Tab')
@@ -1586,15 +1565,8 @@ test.describe('portal shell', () => {
               await page.goto(localePath('/en/tower', locale))
               const header = page.locator('[data-portal-rail]')
               const box = (await header.boundingBox())!
-              const bell = (await header
-                .getByRole('button', {
-                  name: new RegExp(`^${MESSAGES[locale].Notifications.label}(,|،|$)`),
-                })
-                .boundingBox())!
               expect(box.height).toBeLessThanOrEqual(64)
               expect(box.width).toBeGreaterThan(viewport.width - 40)
-              if (locale === 'en') expect(bell.x + bell.width).toBeGreaterThan(viewport.width - 40)
-              else expect(bell.x).toBeLessThan(40)
             } finally {
               await context.close()
             }
@@ -1722,10 +1694,8 @@ test.describe('portal shell', () => {
               await page.goto(localePath('/en/tower', locale))
               await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
               await expect(
-                page.locator('[data-portal-rail]').getByRole('button', {
-                  name: new RegExp(`^${MESSAGES[locale].Notifications.label}(,|،)`),
-                }),
-              ).toHaveCount(1)
+                portalNavOf(page, locale).locator('[data-nav-count], [data-nav-dot]').first(),
+              ).toBeVisible()
               await expectClean(page, 'dark')
             } finally {
               await context.close()

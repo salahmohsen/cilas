@@ -17,6 +17,7 @@ notify() / REST PATCH / DELETE on `notifications`
                       └─ GET /api/notifications/stream  (SSE, src/app/(frontend)/api/notifications/stream/route.ts)
                            └─ one EventSource per tab (src/lib/realtime/stream-client.ts)
                                 ├─ site bell + Arc toast stack (src/components/site-notifications.tsx)
+                                ├─ portal toasts, no bell (src/components/notification-toasts.tsx)
                                 └─ admin bell + Payload toast (src/components/admin/notification-bell.tsx)
 ```
 

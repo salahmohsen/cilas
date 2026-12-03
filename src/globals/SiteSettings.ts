@@ -125,11 +125,11 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
-          label: 'Spaces rollout',
+          label: 'Pigeon Tower rollout',
           fields: [
             {
               // ADR 0009: spaces ship behind this switch; Off is the launch default.
-              label: 'Spaces',
+              label: 'Pigeon Tower',
               type: 'group',
               fields: [
                 {

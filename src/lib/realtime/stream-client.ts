@@ -1,5 +1,5 @@
 import { backoff } from './backoff'
-import { TAB_HEADER, type ClientNotificationEvent } from './events'
+import { TAB_HEADER, type ClientNotificationEvent, type ClientThreadEvent } from './events'
 
 /**
  * The browser side of the live notifications (docs/realtime-notifications.md):
@@ -8,6 +8,8 @@ import { TAB_HEADER, type ClientNotificationEvent } from './events'
  */
 export type StreamListener = {
   event?: (event: ClientNotificationEvent) => void
+  /** A review thread event the account may read (the One Inbox). */
+  thread?: (event: ClientThreadEvent) => void
   /** The stream came back after a gap: refetch, events may have been missed. */
   sync?: () => void
 }
@@ -51,6 +53,14 @@ const tagWrites = () => {
   }
 }
 
+const parse = <T>(message: Event): T | null => {
+  try {
+    return JSON.parse((message as MessageEvent<string>).data) as T
+  } catch {
+    return null
+  }
+}
+
 const each = (run: (listener: StreamListener) => void) => listeners.forEach(run)
 
 const connect = () => {
@@ -65,13 +75,12 @@ const connect = () => {
   })
   es.addEventListener('resync', () => each((l) => l.sync?.()))
   es.addEventListener('notification', (message) => {
-    let event: ClientNotificationEvent
-    try {
-      event = JSON.parse((message as MessageEvent<string>).data) as ClientNotificationEvent
-    } catch {
-      return
-    }
-    each((l) => l.event?.(event))
+    const event = parse<ClientNotificationEvent>(message)
+    if (event) each((l) => l.event?.(event))
+  })
+  es.addEventListener('thread', (message) => {
+    const event = parse<ClientThreadEvent>(message)
+    if (event) each((l) => l.thread?.(event))
   })
   es.addEventListener('error', () => {
     // While CONNECTING the browser retries by itself. A 502 during a deploy

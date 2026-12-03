@@ -7,8 +7,11 @@ import {
   applicantsHref,
   absoluteLink,
   documentHref,
+  documentLinks,
   localizedLink,
+  resolveNotificationLink,
 } from './document-href'
+import { NOTIFICATION_KIND_NAMES, REVIEW_KINDS } from './notification-kinds'
 
 const collections = ['articles', 'courses', 'publications'] as const
 const viewers = ['owner', 'admin'] as const
@@ -23,7 +26,7 @@ describe('documentHref', () => {
     if (viewer === 'owner' && (collection === 'articles' || collection === 'courses'))
       return `/tower/${collection}/42`
     if (viewer === 'admin' && wait && collection !== 'users')
-      return `/tower/review/${collection}/42`
+      return `/tower/inbox?item=${collection}:42`
     return `/admin/collections/${collection}/42`
   }
 
@@ -33,9 +36,9 @@ describe('documentHref', () => {
     )
   })
 
-  it.each(collections)('sends a waiting admin to To review for %s', (collection) => {
+  it.each(collections)('sends a waiting admin to the Inbox item for %s', (collection) => {
     expect(documentHref({ collection, id: 5, viewer: 'admin', waiting: true })).toBe(
-      `/tower/review/${collection}/5`,
+      `/tower/inbox?item=${collection}:5`,
     )
   })
 
@@ -70,6 +73,102 @@ describe('documentHref', () => {
   })
 })
 
+describe('documentLinks', () => {
+  it.each(collections)(
+    'holds the Inbox item, the old To review page and the old root of a %s',
+    (collection) => {
+      expect(documentLinks(collection, 42)).toEqual(
+        expect.arrayContaining([
+          `/tower/inbox?item=${collection}:42`,
+          `/tower/review/${collection}/42`,
+          `/spaces/review/${collection}/42`,
+          `/admin/collections/${collection}/42`,
+        ]),
+      )
+    },
+  )
+})
+
+describe('resolveNotificationLink', () => {
+  const review = [
+    'submitted',
+    'approved',
+    'changes_requested',
+    'rejected',
+    'removed',
+    'withdrawn',
+    'review_assigned',
+    'initially_approved',
+  ]
+  const other = [
+    'application',
+    'joined',
+    'mention',
+    'comment',
+    'reply',
+    'reaction',
+    'announcement',
+    'event_changed',
+    'moderation',
+    'report',
+  ]
+  const stored = (collection: string) => [
+    `/tower/inbox?item=${collection}:5`,
+    `/spaces/inbox?item=${collection}:5`,
+    `/admin/collections/${collection}/5`,
+    `/tower/${collection}/5`,
+    `/tower/review/${collection}/5`,
+    `/spaces/${collection}/5`,
+    `/spaces/review/${collection}/5`,
+    new URL(`/admin/collections/${collection}/5`, clientEnv.NEXT_PUBLIC_SERVER_URL).href,
+  ]
+
+  it('splits every kind into review and other', () => {
+    expect([...review, ...other].toSorted()).toEqual([...NOTIFICATION_KIND_NAMES].toSorted())
+    expect([...REVIEW_KINDS].toSorted()).toEqual(review.toSorted())
+  })
+
+  it.each(review.flatMap((kind) => collections.map((collection) => [kind, collection] as const)))(
+    'opens the Inbox thread for %s of %s, from every stored link',
+    (kind, collection) => {
+      for (const link of stored(collection))
+        for (const locale of ['en', 'ar'] as const)
+          expect(resolveNotificationLink({ kind, link }, locale)).toBe(
+            `/${locale}/tower/inbox?item=${collection}:5`,
+          )
+    },
+  )
+
+  it.each(other)('keeps the page a %s notification names', (kind) => {
+    const resolve = (link: string) => resolveNotificationLink({ kind, link }, 'ar')
+    expect(resolve('/admin/collections/articles/5')).toBe('/admin/collections/articles/5')
+    expect(resolve('/tower/articles/5')).toBe('/ar/tower/articles/5')
+    expect(resolve('/spaces/community/posts/2?c=1#x')).toBe('/ar/tower/community/posts/2?c=1#x')
+    expect(resolve('/en/tower/course/a')).toBe('/en/tower/course/a')
+  })
+
+  it('keeps a review link that names no reviewed document', () => {
+    const resolve = (link: string) => resolveNotificationLink({ kind: 'approved', link }, 'en')
+    expect(resolve('/admin/collections/users/3')).toBe('/admin/collections/users/3')
+    expect(resolve('/admin/collections/articles/5/versions/3')).toBe(
+      '/admin/collections/articles/5/versions/3',
+    )
+    expect(resolve('/blog/articles/5')).toBe('/blog/articles/5')
+  })
+
+  it.each([
+    null,
+    undefined,
+    '',
+    'https://evil.test/tower/articles/5',
+    '//evil.test/tower/articles/5',
+    '/\\evil.test',
+    'javascript:alert(1)',
+  ])('opens nothing for %s', (link) => {
+    expect(resolveNotificationLink({ kind: 'approved', link }, 'en')).toBeNull()
+  })
+})
+
 describe('adminCreateHref', () => {
   it.each(collections)('gives the create page for %s', (collection) => {
     expect(adminCreateHref(collection)).toBe(`/admin/collections/${collection}/create`)
@@ -88,8 +187,8 @@ describe('applicantsHref', () => {
 
 describe('localizedLink', () => {
   it.each(['en', 'ar'] as const)('prefixes a Spaces path with %s', (locale) => {
-    expect(localizedLink('/tower/review/articles/5', locale)).toBe(
-      `/${locale}/tower/review/articles/5`,
+    expect(localizedLink('/tower/inbox?item=articles:5', locale)).toBe(
+      `/${locale}/tower/inbox?item=articles:5`,
     )
   })
 

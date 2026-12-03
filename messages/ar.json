@@ -931,7 +931,7 @@
         "hint": "يسجّل شخصٌ مدعوّ دخوله لأول مرة. تظهر للمشرفين."
       }
     },
-    "spaceGroup": "المساحات",
+    "spaceGroup": "برج الحمام",
     "spaceHint": "بريد من المساحات التي تنتمي إليها. الجرس وتنبيهات الأجهزة تُضبط أدناه ولا تتغير من هنا.",
     "spaceEmailLabel": "بريد المساحات",
     "spaceEmailHint": "الملخص والإعلانات من كل المساحات. أوقفه لتوقف كل ذلك؛ ويبقى اختيارك للملخص محفوظًا.",
@@ -1054,12 +1054,14 @@
       "moderation": "ملاحظة إشراف",
       "report": "بلاغ جديد",
       "event_changed": "تغيّر موعد فعالية",
-      "joined": "قُبلت دعوة"
+      "joined": "قُبلت دعوة",
+      "review_assigned": "طُلبت مراجعتك",
+      "initially_approved": "موافقة أولية"
     }
   },
   "Spaces": {
-    "metaTitle": "مساحاتي | CILAS",
-    "title": "مساحاتي",
+    "metaTitle": "برج الحمام | CILAS",
+    "title": "برج الحمام",
     "community": "مساحة المجتمع",
     "cohort": "مساحة الدفعة",
     "course": "مساحة المقرر",
@@ -1189,7 +1191,7 @@
     "readOnlyNotice": "هذه المساحة مؤرشفة للقراءة فقط.",
     "placeAnnouncementLabel": "إعلان",
     "filesDrop": "أضف صورًا",
-    "saveError_mode": "المساحات مغلقة الآن.",
+    "saveError_mode": "برج الحمام مغلق الآن.",
     "saveError_not_member": "الأعضاء فقط هم من ينشرون هنا.",
     "saveError_read_only": "هذه المساحة للقراءة فقط.",
     "saveError_posting_level": "مستوى النشر الخاص بك لا يسمح بذلك هنا.",
@@ -1727,7 +1729,7 @@
       "home": "الرئيسية",
       "calendar": "التقويم",
       "openDashboard": "فتح لوحة التحكم",
-      "spaces": "المساحات",
+      "spaces": "برج الحمام",
       "unread": "{count, plural, zero {، لا منشورات غير مقروءة} one {، منشور واحد غير مقروء} two {، منشوران غير مقروءين} few {، {shown} منشورات غير مقروءة} many {، {shown} منشورًا غير مقروء} other {، {shown} منشور غير مقروء}}",
       "unreadMany": "، أكثر من {cap} منشورات غير مقروءة",
       "more": "المزيد",
@@ -1735,9 +1737,9 @@
       "articles": "المقالات",
       "courses": "المقررات",
       "inbox": "الوارد",
-      "review": "للمراجعة",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
-      "countMany": "، أكثر من {cap} مهام"
+      "countMany": "، أكثر من {cap} مهام",
+      "updatesUnread": "، تحديثات غير مقروءة"
     },
     "calendar": {
       "yourCourses": "مقرراتك",
@@ -1922,9 +1924,6 @@
     "latest": {
       "heading": "الأحدث",
       "empty": "لا جديد بعد. تظهر هنا الردود والمراجعات والقرارات.",
-      "showMore": "عرض المزيد",
-      "cap": "تُعرض أحدث {count, number, digits} من الإشعارات فقط.",
-      "moreRows": "{count, plural, zero {لا إشعارات إضافية.} one {إشعار إضافي واحد.} two {إشعاران إضافيان.} few {{count, number, digits} إشعارات إضافية.} many {{count, number, digits} إشعارًا إضافيًا.} other {{count, number, digits} إشعار إضافي.}}",
       "unread": "غير مقروء"
     },
     "home": {
@@ -1977,10 +1976,6 @@
       }
     },
     "inbox": {
-      "title": "الوارد",
-      "metaTitle": "الوارد",
-      "jumpToLatest": "انتقل إلى أحدث الإشعارات",
-      "loading": "جارٍ تحميل الوارد",
       "failed": "تعذّر تحميل هذا القسم.",
       "retry": "أعد المحاولة"
     },
@@ -2014,75 +2009,6 @@
         "undo": "{label}. تراجع."
       }
     },
-    "review": {
-      "title": "للمراجعة",
-      "listLabel": "بانتظار المراجعة",
-      "empty": {
-        "title": "لا شيء بانتظار المراجعة.",
-        "body": "تظهر هنا المواد الجديدة وطلبات الإزالة."
-      },
-      "nothingElse": "لا شيء آخر بانتظار المراجعة.",
-      "queued": "قرارك بانتظار الإرسال. يمكنك التراجع عنه من القائمة.",
-      "back": "للمراجعة",
-      "left": "بقي {n, number, digits}.",
-      "sending": "جارٍ إرسال القرار.",
-      "pane": "لوحة المراجعة",
-      "facts": {
-        "asksFor": "يطلب: {tier}",
-        "translatedFrom": "مترجم عن {language}",
-        "tags": "{n, plural, one {وسم واحد} two {وسمان} few {{n, number, digits} وسوم} many {{n, number, digits} وسمًا} other {{n, number, digits} وسم}}",
-        "sessions": "{n, plural, one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسةً} other {{n, number, digits} جلسة}}",
-        "startsOn": "يبدأ في {date}",
-        "languages": "بـ{languages}",
-        "titleIn": "العنوان بـ{languages}"
-      },
-      "changes": {
-        "title": "ما الذي تغيّر",
-        "none": "لم يتغيّر شيء في الحقول المعروضة هنا.",
-        "pruned": "النسخة السابقة لم تعد محفوظة.",
-        "removed": "محذوف",
-        "added": "مُضاف",
-        "withLocale": "{field} ({language})",
-        "formatting": "تغيّر التنسيق أو الروابط."
-      },
-      "readFull": {
-        "articles": "اقرأ المقال كاملًا",
-        "courses": "افتح المساق كاملًا",
-        "publications": "افتح الإصدار"
-      },
-      "field": {
-        "title": "العنوان",
-        "body": "النص",
-        "description": "الوصف",
-        "epigraph": "الاستهلال",
-        "bibliography": "المراجع",
-        "facilitator_note": "ملاحظة من المدرّسين",
-        "content_warning": "تنبيه بشأن المحتوى"
-      },
-      "actions": {
-        "label": "قرارك",
-        "note": "ملاحظة لصاحب العمل",
-        "noteHint": "مطلوبة عند طلب التعديلات أو الرفض.",
-        "noteHintKeep": "مطلوبة عند الإبقاء على النشر.",
-        "publishAs": "النشر كـ",
-        "cycle": "الدورة",
-        "cyclePlaceholder": "اختر دورة",
-        "tier": "المستوى",
-        "approve": "اعتماد ونشر",
-        "approveFellows": "عند الاعتماد يصبح {names} زملاء.",
-        "changes": "طلب تعديلات",
-        "decline": "رفض",
-        "remove": "إزالة من الموقع",
-        "keep": "إبقاء منشورًا"
-      },
-      "errors": {
-        "note": "اكتب ملاحظة لصاحب العمل.",
-        "cycle": "اختر دورة.",
-        "server": "لم يقبل الخادم هذا القرار.",
-        "serverWhy": "لم يقبل الخادم هذا القرار: {reason}",
-        "registration": "أعدّ التسجيل في هذه الدورة قبل النشر."
-      }
-    },
     "banner": {
       "title": "حالة المراجعة",
       "note": "آخر ملاحظة"
@@ -2098,7 +2024,7 @@
     "document": {
       "edit": "تحرير",
       "viewOnSite": "عرض على الموقع",
-      "backToReview": "إلى المراجعة",
+      "backToInbox": "الوارد",
       "untitled": "بلا عنوان",
       "metaTitle": "{title} — CILAS",
       "showMore": "عرض المزيد",
@@ -2122,7 +2048,10 @@
       "notVisible": "{n, plural, one {عنصر واحد غير ظاهر لك} two {عنصران غير ظاهرين لك} few {# عناصر غير ظاهرة لك} many {# عنصرًا غير ظاهر لك} other {# عنصر غير ظاهر لك}}",
       "moreNotVisible": "{names}، و{n, plural, one {واحد آخر} two {اثنان آخران} few {# آخرين} many {# آخر} other {# آخر}} غير ظاهرين لك",
       "option": {
-        "requested_tier": { "community": "للمجتمع", "public": "للعموم" },
+        "requested_tier": {
+          "community": "للمجتمع",
+          "public": "للعموم"
+        },
         "course_type": {
           "CORE": "مقرر أساسي",
           "THEMATIC": "مقرر موضوعي",
@@ -2130,8 +2059,15 @@
           "WORKSHOP": "ورشة",
           "SHORT": "مقرر قصير"
         },
-        "location": { "OFFLINE": "حضوري", "ONLINE": "عن بُعد", "HYBRID": "مختلط" },
-        "teaching_languages": { "ar": "العربية", "en": "الإنجليزية" },
+        "location": {
+          "OFFLINE": "حضوري",
+          "ONLINE": "عن بُعد",
+          "HYBRID": "مختلط"
+        },
+        "teaching_languages": {
+          "ar": "العربية",
+          "en": "الإنجليزية"
+        },
         "kind": {
           "essay_collection": "مجموعة مقالات",
           "translation_booklet": "كتيّب ترجمة",
@@ -2204,7 +2140,7 @@
       }
     },
     "oneInbox": {
-      "metaTitle": "معاينة الوارد",
+      "metaTitle": "الوارد",
       "age": {
         "now": "الآن",
         "minutes": "{n, number, digits} د",
@@ -2213,9 +2149,7 @@
       },
       "moreOwners": "+{n, number, digits}",
       "title": "الوارد",
-      "preview": "معاينة ببيانات نموذجية. لا يُحفظ شيء. العناوين والنصوص المقتبسة من محتوى سيلاس المنشور. الرسائل والتغييرات وأسماء المشرفين مختلقة.",
       "typeChip": "{type} {n, number, digits}",
-      "previewShort": "معاينة",
       "keys": "المفاتيح",
       "views": {
         "label": "العروض",
@@ -2244,6 +2178,7 @@
       "groups": {
         "open": "مفتوح",
         "closed": "أُغلق هذا الأسبوع",
+        "older": "أُغلق قبل ذلك",
         "updates": "تحديثات"
       },
       "listLabel": "عناصر الوارد",
@@ -2268,7 +2203,6 @@
       "loading": "جارٍ تحميل الوارد",
       "you": "أنت",
       "adminTag": "مشرف",
-      "studentTag": "طالب",
       "unread": "غير مقروء",
       "newCount": "{n, number, digits} جديد",
       "status": {
@@ -2296,7 +2230,10 @@
         "declined": "{self, select, true {<who>أنت</who> رفضته} other {<who>{name}</who> رفضه}}",
         "removed": "{self, select, true {<who>أنت</who> حذفته من الموقع} other {<who>{name}</who> حذفه من الموقع}}",
         "kept": "{self, select, true {<who>أنت</who> أبقيته منشورًا} other {<who>{name}</who> أبقاه منشورًا}}",
-        "withdrawn": "{self, select, true {<who>أنت</who> سحبته} other {<who>{name}</who> سحبه}}"
+        "withdrawn": "{self, select, true {<who>أنت</who> سحبته} other {<who>{name}</who> سحبه}}",
+        "reviewerAssigned": "{self, select, true {<who>أنت</who> طلبت من {reviewer} مراجعته} other {<who>{name}</who> طلب من {reviewer} مراجعته}}",
+        "reviewerUnassigned": "{self, select, true {<who>أنت</who> أزلت {reviewer} من المراجعة} other {<who>{name}</who> أزال {reviewer} من المراجعة}}",
+        "initialApproved": "{self, select, true {<who>أنت</who> وافقت موافقة أولية على النسخة {version, number, digits}} other {<who>{name}</who> وافق موافقة أولية على النسخة {version, number, digits}}}"
       },
       "messagePreview": "<who>{name}</who>: {body}",
       "summary": {
@@ -2309,6 +2246,8 @@
         "cover": "تغيّر الغلاف",
         "sessions": "تغيّرت الجلسات ({n, number, digits})",
         "sessionsNew": "{n, plural, zero {بلا جلسات} one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسة} other {{n, number, digits} جلسة}}",
+        "reading": "تغيّرت قائمة القراءات ({n, number, digits})",
+        "readingNew": "{n, plural, zero {بلا قراءات} one {قراءة واحدة} two {قراءتان} few {{n, number, digits} قراءات} many {{n, number, digits} قراءة} other {{n, number, digits} قراءة}}",
         "fellows": "{n, plural, zero {لا زملاء جدد} one {زميل جديد} two {زميلان جديدان} few {{n, number, digits} زملاء جدد} many {{n, number, digits} زميلًا جديدًا} other {{n, number, digits} زميل جديد}}",
         "people": "تغيّر الأشخاص",
         "order": "تغيّر ترتيب القراءة",
@@ -2328,7 +2267,6 @@
           "ar": "العربية",
           "mixed": "العربية والإنجليزية"
         },
-        "readFull": "اقرأ النص كاملًا",
         "addedStart": "مُضاف:",
         "addedEnd": "نهاية المُضاف.",
         "removedStart": "محذوف:",
@@ -2339,10 +2277,13 @@
         "oldCover": "الغلاف القديم",
         "newCover": "الغلاف الجديد",
         "noCover": "بلا غلاف",
+        "readingHeading": "قائمة القراءات",
         "sessionsHeading": "الجلسات",
         "added": "أُضيف",
         "removed": "حُذف",
         "renamed": "تغيّر الاسم",
+        "edited": "تغيّرت التفاصيل",
+        "reordered": "تغيّر ترتيبه",
         "was": "كان:",
         "fellows": "الزملاء",
         "authors": "المؤلفون",
@@ -2363,58 +2304,62 @@
         }
       },
       "newDivider": "جديد",
+      "newMessages": "رسائل جديدة",
       "composer": {
         "label": "رسالة إلى {name}",
+        "readOnly": "أُغلقت هذه المراجعة. يمكنك قراءة سجلها، لكن لا يمكنك إرسال رسائل جديدة.",
         "admins": "المشرفين",
         "send": "أرسل",
         "placeholder": "اكتب رسالة إلى {name}",
-        "first": "اكتب أول رسالة إلى {name}"
+        "first": "اكتب أول رسالة إلى {name}",
+        "sending": "جارٍ الإرسال",
+        "failed": "لم تُرسل الرسالة. كلماتك ما زالت هنا.",
+        "mode": "نوع الرسالة",
+        "reply": "رد",
+        "note": "ملاحظة داخلية",
+        "notePlaceholder": "اكتب ملاحظة للمشرفين والمراجِعين",
+        "noteLabel": "ملاحظة داخلية للمشرفين والمراجِعين",
+        "addNote": "أضف ملاحظة"
       },
       "item": {
         "back": "ارجع إلى القائمة",
         "position": "{at, number, digits} من {of, number, digits}",
         "previous": "العنصر السابق",
         "next": "العنصر التالي",
-        "openDashboard": "افتح في لوحة التحكم",
+        "edit": "تعديل",
+        "editNewTab": "تعديل (يفتح في علامة تبويب جديدة)",
         "statusButton": "{status}، افتح التفاصيل",
         "hideDetails": "أخفِ التفاصيل",
-        "showDetails": "اعرض التفاصيل"
+        "showDetails": "اعرض التفاصيل",
+        "people": "{count, plural, one {شخص واحد في هذه المحادثة} two {شخصان في هذه المحادثة} few {# أشخاص في هذه المحادثة} many {# شخصًا في هذه المحادثة} other {# شخص في هذه المحادثة}}",
+        "morePeople": "{count, plural, one {اعرض شخصًا آخر} two {اعرض شخصين آخرين} few {اعرض # أشخاص آخرين} many {اعرض # شخصًا آخر} other {اعرض # شخص آخر}}",
+        "peopleTitle": "الأشخاص في هذه المحادثة"
       },
       "details": {
         "title": "التفاصيل",
         "close": "أغلق التفاصيل",
         "decision": "الحالة والقرار",
-        "timeline": "النسخ والتعديلات",
+        "history": "السجل",
+        "noHistory": "لا توجد نسخ أو تعديلات بعد.",
         "version": "النسخة {version, number, digits}",
         "facts": {
           "type": "النوع",
-          "owner": "المالك",
-          "tier": "المستوى",
           "space": "المساحة",
           "started": "البداية"
         },
-        "askedFor": "المطلوب: {tier}",
-        "liveNow": "المنشور الآن: {tier}",
         "newSpace": "تُنشأ مساحة عند الموافقة",
-        "readFull": "اقرأ النص كاملًا",
         "openLive": "افتح الصفحة المنشورة",
         "sheetExpand": "وسّع التفاصيل",
         "sheetCollapse": "صغّر التفاصيل",
         "sheetExpanded": "التفاصيل موسّعة",
         "sheetCollapsed": "التفاصيل مصغّرة",
-        "sheetHeight": "ارتفاع التفاصيل {percent, number, digits} بالمئة"
+        "sheetHeight": "ارتفاع التفاصيل {percent, number, digits} بالمئة",
+        "owners": "{count, plural, one {المالك} two {المالكان} other {المالكون}}"
       },
       "timeline": {
         "today": "اليوم",
         "yesterday": "أمس",
-        "updates": "{n, plural, zero {تغييرات} one {تغيير} two {تغييران} few {تغييرات} many {تغييرًا} other {تغيير}}",
-        "now": "الآن",
-        "justNow": "الآن",
-        "minutesShort": "{n, number, digits} د",
-        "minutes": "{n, plural, zero {الآن} one {قبل دقيقة} two {قبل دقيقتين} few {قبل {n, number, digits} دقائق} many {قبل {n, number, digits} دقيقة} other {قبل {n, number, digits} دقيقة}}",
-        "hoursShort": "{n, number, digits} س",
-        "hours": "{n, plural, zero {الآن} one {قبل ساعة} two {قبل ساعتين} few {قبل {n, number, digits} ساعات} many {قبل {n, number, digits} ساعة} other {قبل {n, number, digits} ساعة}}",
-        "announce": "تغيير جديد: {text}"
+        "earlier": "أقدم"
       },
       "decision": {
         "publishAs": "انشر كـ",
@@ -2432,11 +2377,19 @@
         "sendVersion": "أرسل نسخة جديدة",
         "draftHas": "{n, plural, zero {لا تغييرات في مسودتك منذ النسخة {version, number, digits}.} one {في مسودتك تغيير واحد منذ النسخة {version, number, digits}.} two {في مسودتك تغييران منذ النسخة {version, number, digits}.} few {في مسودتك {n, number, digits} تغييرات منذ النسخة {version, number, digits}.} many {في مسودتك {n, number, digits} تغييرًا منذ النسخة {version, number, digits}.} other {في مسودتك {n, number, digits} تغيير منذ النسخة {version, number, digits}.}}",
         "draftNone": "لا تغييرات منذ النسخة {version, number, digits}. عدّلها في لوحة التحكم أولًا.",
+        "draftUnavailable": "تعذّرت قراءة التغييرات في مسودتك. يمكنك إرسالها مع ذلك.",
         "ownerNote": "المشرفون يرون هذه المحادثة. لا شيء نهائي حتى ينشره مشرف.",
         "publishedHint": "منشور كـ{tier}. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
         "publishedHintNoTier": "منشور. المحادثة تبقى مفتوحة. نسخة جديدة من المالك تفتحه للمراجعة من جديد.",
         "closedHint": "مغلق. المحادثة تبقى مفتوحة.",
-        "preview": "معاينة: لا يُحفظ شيء."
+        "stale": "تغيّر هذا أثناء مراجعتك. راجع النسخة الجديدة ثم قرّر من جديد.",
+        "refused": "لم يُحفظ القرار.",
+        "waitsOwner": "لا شيء ينتظر قرارًا. لم يرسل المالك نسخة جديدة.",
+        "owner": {
+          "refused": "لم يتم ذلك. أعد تحميل الصفحة وحاول مرة أخرى.",
+          "busy": "العنصر مشغول. حاول بعد لحظة.",
+          "decided": "قرّر مشرف في هذا أولًا."
+        }
       },
       "pending": {
         "approveAs": "جارٍ النشر كـ{tier}",
@@ -2453,7 +2406,10 @@
         "open": "افتح",
         "markUnread": "علّمه غير مقروء",
         "markedUnread": "عُلّم غير مقروء.",
-        "read": "مقروء. فتح التحديث يجعله مقروءًا."
+        "read": "مقروء. فتح التحديث يجعله مقروءًا.",
+        "dismiss": "إزالة",
+        "dismissed": "أُزيل التحديث.",
+        "dismissFailed": "لم يُزَل التحديث. أعد المحاولة."
       },
       "applicants": {
         "title": "{n, plural, zero {لا متقدمين ينتظرون قرارًا} one {متقدم واحد ينتظر قرارًا} two {متقدمان ينتظران قرارًا} few {{n, number, digits} متقدمين ينتظرون قرارًا} many {{n, number, digits} متقدمًا ينتظرون قرارًا} other {{n, number, digits} متقدم ينتظرون قرارًا}}",
@@ -2473,7 +2429,93 @@
         "undo": "تراجع عن القرار المنتظر",
         "help": "اعرض المفاتيح",
         "scope": "تعمل المفاتيح حين يكون التركيز في القائمة أو المحادثة، وليس في حقل نص."
-      }
+      },
+      "decided": {
+        "published": "{self, select, true {وافقت ونشرته أنت، {date}} other {وافق ونشره {name}، {date}}}",
+        "declined": "{self, select, true {رفضته أنت، {date}} other {رفضه {name}، {date}}}",
+        "removed": "{self, select, true {حذفته من الموقع أنت، {date}} other {حذفه من الموقع {name}، {date}}}",
+        "kept": "{self, select, true {أبقيته منشورًا أنت، {date}} other {أبقاه منشورًا {name}، {date}}}",
+        "withdrawn": "{self, select, true {سحبته أنت، {date}} other {سحبه {name}، {date}}}"
+      },
+      "noteModal": {
+        "note": "ملاحظة للمالك",
+        "needed": "مطلوبة قبل التأكيد.",
+        "close": "إغلاق",
+        "hint": "اضغط مطوّلاً لمدة {seconds} ثانية للتأكيد. بلوحة المفاتيح، أبقِ مفتاح المسافة أو الإدخال مضغوطًا.",
+        "decline": {
+          "title": "ارفض",
+          "question": "هل تريد فعلاً رفض «{title}»؟",
+          "hold": "اضغط مطوّلاً للرفض",
+          "done": "رُفض"
+        },
+        "keep": {
+          "title": "أبقه منشورًا",
+          "question": "هل تريد فعلاً إبقاء «{title}» منشورًا؟",
+          "hold": "اضغط مطوّلاً لإبقائه منشورًا",
+          "done": "أُبقي"
+        }
+      },
+      "reviewerTag": "مراجِع",
+      "reviewers": {
+        "heading": "المراجعون",
+        "none": "لا مراجعين بعد.",
+        "assign": "تكليف مراجِع",
+        "unassign": "إزالة {name} من المراجعين",
+        "waiting": "في الانتظار",
+        "approved": "وافق",
+        "approvedOlder": "وافق على النسخة {version, number, digits}",
+        "assignTitle": "تكليف مراجِع",
+        "assignDescription": "يقرأ المراجِع مسودة «{title}» ويكتب في محادثتها. القرار للمشرف وحده.",
+        "close": "إغلاق",
+        "searchLabel": "الحساب",
+        "searchPlaceholder": "ابحث بالاسم أو البريد",
+        "searchHint": "الحسابات المفعّلة فقط. حتى 20 نتيجة.",
+        "searching": "جارٍ البحث…",
+        "searchFailed": "لم ينجح البحث. حاول مرة أخرى.",
+        "noMatch": "لا حساب يطابق.",
+        "assignFailed": "لم يُكلَّف بعض المراجعين. حاول مرة أخرى.",
+        "unassignFailed": "لم تتم إزالة المراجِع. حاول مرة أخرى.",
+        "count": "{count, number, digits}",
+        "roles": {
+          "admin": "مشرف",
+          "fellow": "زميل",
+          "member": "عضو",
+          "student": "طالب"
+        },
+        "confirm": {
+          "title": "إزالة {name}؟",
+          "question": "إزالة <bdi>{name}</bdi>؟",
+          "consequence": "يفقد الوصول إلى هذه المحادثة فورًا",
+          "cancel": "إلغاء",
+          "remove": "إزالة"
+        },
+        "removed": "تمت إزالة {name} من المراجعين",
+        "added": "تم تكليف {name} بالمراجعة",
+        "queued": "مراجعون للتكليف",
+        "dequeue": "إزالة {name}",
+        "dequeued": "تمت إزالة {name} من الاختيار",
+        "submit": "{count, plural, =0 {تكليف} one {تكليف مراجِع واحد} two {تكليف مراجِعَين} few {تكليف # مراجعين} many {تكليف # مراجِعًا} other {تكليف # مراجِع}}",
+        "filter": "تصفية المراجعين",
+        "filterClear": "مسح التصفية",
+        "applied": "تسري التغييرات فورًا"
+      },
+      "initial": {
+        "approve": "موافقة أولية",
+        "hint": "أخبر المشرفين أن مراجعتك للنسخة {version, number, digits} انتهت. القرار يبقى للمشرف.",
+        "done": "وافقت عليه موافقة أولية، {date}",
+        "newer": "وافقت على النسخة {approved, number, digits}. النسخة {version, number, digits} جديدة.",
+        "failed": "لم تُحفظ الموافقة. حاول مرة أخرى."
+      },
+      "preview": {
+        "open": "معاينة",
+        "title": "معاينة «{title}»",
+        "frame": "مسودة «{title}» كما يعرضها الموقع",
+        "close": "إغلاق المعاينة",
+        "actions": "فتح هذا العنصر"
+      },
+      "internalNote": "ملاحظة داخلية",
+      "internalPreview": "ملاحظة داخلية، <who>{name}</who>: {body}",
+      "internalPreviewBare": "ملاحظة داخلية: {body}"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { isNotificationKind, type NotificationKind } from '@/lib/notification-kinds'
 import type { ClientNotificationEvent } from '@/lib/realtime/events'
-import { subscribeNotifications } from '@/lib/realtime/stream-client'
+import { subscribeNotifications, tabId } from '@/lib/realtime/stream-client'
 
 import { subscribeOwnWork } from './own-work'
 
@@ -25,6 +25,8 @@ export const REFRESHES_WORK: Record<NotificationKind, boolean> = {
   report: false,
   event_changed: false,
   joined: false,
+  review_assigned: true,
+  initially_approved: true,
 }
 
 /**
@@ -37,8 +39,15 @@ export const refreshes = (event: ClientNotificationEvent): boolean =>
 
 const QUIET_MS = 1_000
 
-/** Coalesces work events and stream reconnects using the existing quiet period. */
-export function subscribeWorkRefresh(refresh: () => void): () => void {
+/**
+ * Coalesces the notification events `wanted` picks, work events and stream reconnects using
+ * the existing quiet period. A review thread event is work too: the Inbox badge counts it.
+ * This tab's own thread events say nothing new: its writes call `workChanged`.
+ */
+const subscribeQuietly = (
+  refresh: () => void,
+  wanted: (event: ClientNotificationEvent) => boolean,
+): (() => void) => {
   let timer: ReturnType<typeof setTimeout> | undefined
   const queue = () => {
     clearTimeout(timer)
@@ -46,7 +55,10 @@ export function subscribeWorkRefresh(refresh: () => void): () => void {
   }
   const unsubscribe = subscribeNotifications({
     event: (event) => {
-      if (refreshes(event)) queue()
+      if (wanted(event)) queue()
+    },
+    thread: (event) => {
+      if (event.origin !== tabId()) queue()
     },
     sync: queue,
   })
@@ -57,3 +69,12 @@ export function subscribeWorkRefresh(refresh: () => void): () => void {
     unsubscribe()
   }
 }
+
+/** For what shows the reader's work. */
+export const subscribeWorkRefresh = (refresh: () => void) => subscribeQuietly(refresh, refreshes)
+
+/**
+ * For the nav counts: also the unread dot of the Inbox, which any new, read or dismissed
+ * notification can change.
+ */
+export const subscribeCountsRefresh = (refresh: () => void) => subscribeQuietly(refresh, () => true)

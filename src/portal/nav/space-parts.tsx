@@ -40,11 +40,15 @@ export function SpaceCover({
   )
 }
 
-/** The red numbered circle of a space. Decorative: the caller names the count in text. */
+/**
+ * The red numbered circle of a space. Decorative: the caller names the count in
+ * text. Only the digits are left to right: the circle takes the page's
+ * direction, so its logical insets and margins put it at the row's end.
+ */
 export function UnreadCircle({ shown }: { shown: string }) {
   return (
-    <span className={styles.count} aria-hidden="true" dir="ltr">
-      {shown}
+    <span className={styles.count} aria-hidden="true">
+      <span dir="ltr">{shown}</span>
     </span>
   )
 }

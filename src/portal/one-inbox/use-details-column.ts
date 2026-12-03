@@ -21,15 +21,19 @@ const write = (shown: boolean) => {
 /**
  * Whether the Details column shows, where there is room for it. The reader's
  * choice stays in this browser. The first render, on the server too, shows it.
+ * `toggled` is true once the reader pressed it: only then does the column move,
+ * so a stored choice applies at once on a visit.
  */
-export function useDetailsColumn(): [shown: boolean, toggle: () => void] {
+export function useDetailsColumn(): [shown: boolean, toggle: () => void, toggled: boolean] {
   const [shown, setShown] = useState(true)
+  const [toggled, setToggled] = useState(false)
   useEffect(() => setShown(read()), [])
   const toggle = useCallback(() => {
+    setToggled(true)
     setShown((was) => {
       write(!was)
       return !was
     })
   }, [])
-  return [shown, toggle]
+  return [shown, toggle, toggled]
 }

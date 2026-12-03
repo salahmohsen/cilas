@@ -35,6 +35,10 @@ export interface ButtonGroupItem {
   onSelect?: () => void
   /** Renders the segment as a link. */
   href?: string
+  /** Where the link opens. A new tab gets `rel="noopener"`. */
+  target?: '_blank'
+  /** A longer accessible name than the visible label, such as "Edit (opens in a new tab)". */
+  name?: string
   disabled?: boolean
 }
 
@@ -457,7 +461,7 @@ export function ButtonGroup({
       'data-quiet': quiet(index),
       'data-collapsible':
         item.icon && !item.iconOnly && item.content === undefined ? '' : undefined,
-      'aria-label': named ? item.label : undefined,
+      'aria-label': item.name ?? (named ? item.label : undefined),
       title: item.iconOnly || (compact && item.icon) ? item.label : undefined,
     }
     const body = (
@@ -467,9 +471,16 @@ export function ButtonGroup({
     )
     if (item.href && !off && !disabled)
       return (
-        <a key={item.id} {...common} href={item.href} onClick={() => select(item)}>
+        <a
+          key={item.id}
+          {...common}
+          href={item.href}
+          target={item.target}
+          rel={item.target ? 'noopener' : undefined}
+          onClick={() => select(item)}
+        >
           {body}
-          {named ? null : <span className={styles.srOnly}>{item.label}</span>}
+          {named || item.name ? null : <span className={styles.srOnly}>{item.label}</span>}
         </a>
       )
     return (
@@ -482,7 +493,7 @@ export function ButtonGroup({
         onClick={off ? undefined : () => select(item)}
       >
         {body}
-        {named ? null : <span className={styles.srOnly}>{item.label}</span>}
+        {named || item.name ? null : <span className={styles.srOnly}>{item.label}</span>}
       </button>
     )
   })

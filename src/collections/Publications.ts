@@ -5,13 +5,16 @@ import {
   adminPublishes,
   canProposePublication,
   isAdminOrOwn,
-  ownList,
+  orAssignedReviewer,
   OWNER_EDITS,
+  ownList,
   ownsViaEditors,
   publishedOrOwn,
+  reviewFiltersForOwners,
   type Role,
   WITH_OWNER,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { reviewEndpoint } from '@/lib/review-endpoint'
 import { reviewHooks } from '@/lib/review-hooks'
 import { creditsField } from '@/fields/credits'
@@ -35,10 +38,17 @@ const OWNER_ROLES: { allow: Role[] } = { allow: ['member', 'non_degree_seeking',
 export const Publications: CollectionConfig = {
   slug: 'publications',
   access: {
-    read: publishedOrOwn(ownsViaEditors),
-    readVersions: isAdminOrOwn(ownsViaEditors, { versions: true }),
+    read: reviewFiltersForOwners(
+      orAssignedReviewer('publications', publishedOrOwn(ownsViaEditors)),
+      ownsViaEditors,
+    ),
+    readVersions: orAssignedReviewer(
+      'publications',
+      isAdminOrOwn(ownsViaEditors, { versions: true }),
+      { versions: true },
+    ),
     create: adminPublishes(canProposePublication),
-    // An owner edits while it is with them; submitted, it waits for the admin.
+    // An owner edits while it is with them and while it is submitted.
     // Published, their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaEditors, { ...OWNER_ROLES, draft: true, while: WITH_OWNER }),
@@ -53,7 +63,7 @@ export const Publications: CollectionConfig = {
   },
   hooks: {
     ...publicationReview,
-    beforeValidate: [addSelfAs('editors')],
+    beforeValidate: [addSelfAs(OWNER_FIELD.publications)],
     beforeChange: [...(publicationReview.beforeChange ?? []), stampLastEditor],
   },
   fields: [
@@ -62,7 +72,7 @@ export const Publications: CollectionConfig = {
       label: 'Review',
       type: 'collapsible',
       admin: { position: 'sidebar' },
-      fields: reviewFields(publicationNoun, { owners: 'editors' }),
+      fields: reviewFields(publicationNoun, { owners: OWNER_FIELD.publications }),
     },
     { name: 'cover_image', type: 'upload', relationTo: 'media', admin: { position: 'sidebar' } },
     { name: 'title', type: 'text', required: true, localized: true },

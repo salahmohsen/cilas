@@ -13,6 +13,7 @@ import { centerOf, mouse } from '../../../testing/pointer.test-utils'
 import { LiveRegion } from '../feedback/announce'
 import { FoldShell } from './fold-shell'
 import { FoldProvider, useFold } from './fold-state'
+import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
 import styles from './shell.module.css'
@@ -42,13 +43,15 @@ function Account() {
   const { restingFolded } = useFold()
   return (
     <footer className={styles.footer}>
+      <NextSlot>
+        <a href="#next" className={styles.nextCard} data-sidebar-next>
+          Next session
+        </a>
+      </NextSlot>
       <div className={styles.tools}>
         <div className={styles.account}>
           <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
         </div>
-        <button type="button" data-bell style={{ inlineSize: 44, blockSize: 44, flex: 'none' }}>
-          Bell
-        </button>
       </div>
     </footer>
   )
@@ -93,7 +96,7 @@ const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
 const ROUNDED = 8
-const CIRCLE = 16
+const CIRCLE = 18
 
 const settled = (width: number) =>
   waitFor(
@@ -183,8 +186,12 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(getComputedStyle(icon()).opacity).toBe('0')
     expect(getComputedStyle(mark().parentElement!).opacity).toBe('1')
     await userEvent.hover(tab())
-    await waitFor(() => expect(getComputedStyle(icon()).opacity).toBe('1'))
-    expect(getComputedStyle(mark().parentElement!).opacity).toBe('0')
+    await waitFor(() =>
+      expect([
+        getComputedStyle(icon()).opacity,
+        getComputedStyle(mark().parentElement!).opacity,
+      ]).toEqual(['1', '0']),
+    )
     expect(tab().contains(document.elementFromPoint(logo.left + 2, logo.top + 12))).toBe(true)
   })
 
@@ -228,6 +235,111 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(toward < 0 ? box.left - side.left : side.right - box.right).toBeCloseTo(8, 0)
   })
 
+  it('keeps the toggle’s icon out of sight wherever the toggle meets the mark on a close', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    let samples = 0
+    await reaches(() => {
+      if (moving() !== 'closing') return true
+      samples++
+      const button = tab().getBoundingClientRect()
+      const logo = mark().getBoundingClientRect()
+      const clear = button.left >= logo.right - 0.5 || button.right <= logo.left + 0.5
+      expect(clear).toBe(true)
+      if (railWidth() < FOLDED + 0.6 * (OPEN - FOLDED))
+        expect(getComputedStyle(icon()).opacity).toBe('0')
+      return false
+    })
+    expect(samples).toBeGreaterThan(3)
+    await settled(FOLDED)
+    expect(getComputedStyle(icon()).opacity).toBe('0')
+    expect(tab().getBoundingClientRect().width).toBe(40)
+  })
+
+  it('brings the icon in with the wordmark on an open, clear of the mark', async () => {
+    renderShell(language, true)
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'opening' && railWidth() > 120)
+    const button = tab().getBoundingClientRect()
+    const logo = mark().getBoundingClientRect()
+    expect(button.left >= logo.right - 0.5 || button.right <= logo.left + 0.5).toBe(true)
+    expect(getComputedStyle(icon()).opacity).toBe(getComputedStyle(wordmark()).opacity)
+    await settled(OPEN)
+    expect(getComputedStyle(icon()).opacity).toBe('1')
+  })
+
+  it('crossfades the mark and the icon without a blur under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language, true)
+    expect(getComputedStyle(icon()).filter).toBe('blur(0px)')
+  })
+
+  const card = () => document.querySelector<HTMLElement>('[data-sidebar-next]')!
+  const sidebar = () => document.querySelector<HTMLElement>(`.${styles.sidebar}`)!
+  const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
+  const listEndsAboveCard = () =>
+    viewport().getBoundingClientRect().bottom <= card().getBoundingClientRect().top
+  const drop = () => new DOMMatrix(getComputedStyle(card()).transform).m42
+  const cardOpacity = () => Number(getComputedStyle(card()).opacity)
+
+  it('slides the Next session card down and fades it as the rail folds, with no resize of the sidebar', async () => {
+    renderShell(language)
+    const height = sidebar().getBoundingClientRect().height
+    expect(listEndsAboveCard()).toBe(true)
+    expect(getComputedStyle(card()).transform).toBe('none')
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'closing' && drop() > 0 && cardOpacity() < 1)
+    expect(sidebar().getBoundingClientRect().height).toBe(height)
+    expect(card().closest('[inert]')).not.toBeNull()
+    await settled(FOLDED)
+    expect(sidebar().getBoundingClientRect().height).toBe(height)
+    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    card().focus()
+    expect(card()).not.toHaveFocus()
+  })
+
+  it('keeps the open card off the scrolling list on a short screen', async () => {
+    await page.viewport(1200, 300)
+    renderShell(language)
+    expect(viewport().clientHeight).toBeGreaterThanOrEqual(2 * 32)
+    expect(listEndsAboveCard()).toBe(true)
+    expect(card().closest('footer')).not.toBeNull()
+    const box = viewport().getBoundingClientRect()
+    const hit = document.elementFromPoint(centerOf(viewport()).x, box.bottom - 2)
+    expect(viewport().contains(hit)).toBe(true)
+  })
+
+  it('brings the card back from where it is on a reversal', async () => {
+    renderShell(language)
+    await userEvent.click(tab())
+    await reaches(() => moving() === 'closing' && cardOpacity() < 0.8)
+    act(() => tab().click())
+    await reaches(() => moving() === 'opening' && cardOpacity() > 0 && drop() > 0)
+    expect(card().closest('[inert]')).toBeNull()
+    await settled(OPEN)
+    expect([getComputedStyle(card()).transform, getComputedStyle(card()).opacity]).toEqual([
+      'none',
+      '1',
+    ])
+  })
+
+  it('moves the card with the dragged edge', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
+    expect(cardOpacity()).toBeCloseTo(1 - 0.5 / 0.75, 1)
+    expect(drop()).toBeCloseTo((card().offsetHeight * 0.5) / 0.75, -1)
+    await mouse.up(end)
+  })
+
+  it('hides the card at once, with no slide, under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language)
+    await userEvent.click(tab())
+    await frame()
+    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    expect(getComputedStyle(card()).transform).toBe('none')
+  })
+
   const middleOf = (element: Element) => {
     const box = element.getBoundingClientRect()
     return box.left + box.width / 2
@@ -263,28 +375,18 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   })
 
   const avatar = () => screen.getByRole('button', { name: /Nour Hassan/ }).firstElementChild!
-  const bell = () => document.querySelector<HTMLElement>('[data-bell]')!
-  const tops = () => [avatar(), bell()].map((element) => element.getBoundingClientRect().top)
-
   it.each([
     ['opens', true, OPEN],
     ['folds', false, FOLDED],
   ])(
-    'moves the avatar and the bell down or up only as the rail %s, never when it comes to rest',
+    'moves the avatar down or up only as the rail %s, never when it comes to rest',
     async (_way, folded, width) => {
       renderShell(language, folded)
       await userEvent.click(tab())
       await frame()
-      const moved = tops()
-      const apart = () => {
-        const a = avatar().getBoundingClientRect()
-        const b = bell().getBoundingClientRect()
-        return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
-      }
-      expect(apart()).toBe(true)
+      const moved = avatar().getBoundingClientRect().top
       await settled(width)
-      expect(tops()).toEqual(moved)
-      expect(apart()).toBe(true)
+      expect(avatar().getBoundingClientRect().top).toBe(moved)
     },
   )
 
@@ -315,18 +417,20 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('brings the words in with the rail, from its start side, on an open', async () => {
     renderShell(language, true)
-    await userEvent.click(tab())
-    await reaches(() => {
+    const end = await dragBy(tab(), -toward * (OPEN - FOLDED) * 0.6, { release: false })
+    await waitFor(() => {
       const style = getComputedStyle(homeLabel())
       const slide = parseFloat(style.translate)
-      return (
-        moving() === 'opening' &&
-        Number(style.opacity) > 0 &&
-        Number(style.opacity) < 1 &&
-        Math.sign(slide) === toward &&
-        Math.abs(slide) <= 4
-      )
+      expect(Number(style.opacity)).toBeGreaterThan(0)
+      expect(Number(style.opacity)).toBeLessThan(1)
+      expect(Math.sign(slide)).toBe(toward)
+      expect(Math.abs(slide)).toBeLessThanOrEqual(4)
     })
+    await mouse.up(end)
+    await userEvent.click(tab())
+    await settled(FOLDED)
+    await userEvent.click(tab())
+    expect(moving()).toBe('opening')
     await settled(OPEN)
     const style = getComputedStyle(homeLabel())
     expect([style.opacity, style.filter]).toEqual(['1', 'none'])
@@ -460,7 +564,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
     expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
-    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 12 / 2) / 2 - ROUNDED) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 16 / 2) / 2 - ROUNDED) / 2, 0)
     await mouse.up(end)
   })
 
@@ -513,9 +617,10 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('a click while the rail still springs back toggles it to its full new width', async () => {
     renderShell(language)
-    await dragBy(tab(), 40 * toward)
+    const rest = centerOf(tab())
+    await dragBy(tab(), 20 * toward)
     expect(moving()).toBe('opening')
-    const point = centerOf(tab())
+    const point = { x: rest.x + 12 * toward, y: rest.y }
     await mouse.down(point)
     await mouse.up(point)
     await settled(FOLDED)

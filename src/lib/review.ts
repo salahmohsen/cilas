@@ -47,6 +47,13 @@ export const canMove = (
   AUTHOR_MOVES[from].includes(to) ||
   (live && (LIVE_AUTHOR_MOVES[from] ?? []).includes(to))
 
+/**
+ * The `req.context` key an owner's "Send new version" sets (`ownerMove`). A
+ * write that stays at `submitted` is a draft save, and it makes no thread
+ * event, unless this key says the owner sent it.
+ */
+export const SEND_NEW_VERSION = 'sendsNewVersion'
+
 /** What an owner asks of a published document. */
 export const REVIEW_REQUESTS = ['changes', 'removal'] as const
 export type ReviewRequest = (typeof REVIEW_REQUESTS)[number]
@@ -58,3 +65,6 @@ export const notifyOn = (from: ReviewState, to: ReviewState): 'admins' | 'author
   if (to === 'approved' || to === 'changes_requested' || to === 'rejected') return 'authors'
   return null
 }
+
+/** `words` after "a" or "an": the kinds and states of a review all go by their first letter. */
+export const withArticle = (words: string) => `${/^[aeiou]/i.test(words) ? 'an' : 'a'} ${words}`

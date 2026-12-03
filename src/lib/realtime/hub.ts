@@ -6,11 +6,15 @@ import { backoff } from './backoff'
 import {
   NOTIFICATION_CHANNEL,
   type ClientNotificationEvent,
+  type ClientThreadEvent,
   type NotificationEvent,
+  type ThreadWire,
 } from './events'
 
 export type Sink = {
   event: (event: ClientNotificationEvent) => void
+  /** A thread event this account may read. */
+  thread: (event: ClientThreadEvent) => void
   /** Events may have been missed (the listener reconnected): refetch. */
   resync: () => void
 }
@@ -36,12 +40,29 @@ const hub: Hub = (scope.__cilasNotificationHub ??= {
 const log = (msg: string, err?: unknown) =>
   err ? console.error(`[notifications] ${msg}`, err) : console.info(`[notifications] ${msg}`)
 
+/**
+ * A thread event goes to the tabs of its recipients only, each told whether
+ * its own account caused it. No account id leaves the server.
+ */
+const deliverThread = ({ stream: _, recipients, actor, ...rest }: ThreadWire) => {
+  for (const recipient of new Set(recipients)) {
+    const sinks = hub.sinks.get(recipient)
+    if (!sinks) continue
+    const event: ClientThreadEvent = { ...rest, self: actor === recipient }
+    for (const sink of sinks) sink.thread(event)
+  }
+}
+
 const deliver = (raw: string | undefined) => {
   if (!raw) return
-  let event: NotificationEvent
+  let event: NotificationEvent | ThreadWire
   try {
-    event = JSON.parse(raw) as NotificationEvent
+    event = JSON.parse(raw) as NotificationEvent | ThreadWire
   } catch {
+    return
+  }
+  if ('stream' in event) {
+    if (event.stream === 'thread' && Array.isArray(event.recipients)) deliverThread(event)
     return
   }
   const sinks = hub.sinks.get(event.recipient)

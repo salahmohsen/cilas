@@ -175,8 +175,8 @@ describe('reviewDiff', () => {
         locale: 'en',
         kind: 'richText',
         hunks: [
-          { removed: ['Two'], added: ['Two changed'] },
-          { removed: [], added: ['Four'] },
+          { at: 1, removed: ['Two'], added: ['Two changed'] },
+          { at: 3, removed: [], added: ['Four'] },
         ],
       },
     ])
@@ -211,7 +211,7 @@ describe('reviewDiff', () => {
       field: 'body',
       locale: null,
       kind: 'richText',
-      hunks: [{ removed: ['a\nb'], added: ['a\nc'] }],
+      hunks: [{ at: 1, removed: ['a\nb'], added: ['a\nc'] }],
     })
   })
 

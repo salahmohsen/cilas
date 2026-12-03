@@ -140,7 +140,7 @@ test.describe('portal spaces', () => {
             })
           })
 
-          test(`a bell row on Home opens the full post page ${at}`, async ({ browser }) => {
+          test(`an update in the Inbox opens the full post page ${at}`, async ({ browser }) => {
             const account = world.accounts[role]
             const text = MESSAGES[locale].Notifications
             await payload.delete({
@@ -150,13 +150,16 @@ test.describe('portal spaces', () => {
             })
             await notifyOf(payload, account, localePath(world.course.postPath, locale))
             await inContext(browser, { viewport, role }, async (page) => {
-              await page.goto(localePath('/en/tower', locale))
-              await page.getByRole('button', { name: new RegExp(`^${text.label}(,|،|$)`) }).click()
-              const panel = page.getByRole('dialog', { name: text.label, exact: true })
-              await panel
-                .getByRole('button', { name: new RegExp(`^${text.kinds.comment}`) })
+              const portal = MESSAGES[locale].Portal
+              await page.goto(localePath('/en/tower/inbox', locale))
+              await page
+                .getByRole('option')
+                .filter({ hasText: new RegExp(text.kinds.comment) })
                 .click()
-              await panel.getByRole('link', { name: text.open }).click()
+              await page
+                .getByRole('region', { name: portal.oneInbox.itemLabel })
+                .getByRole('link', { name: portal.oneInbox.update.open })
+                .click()
               await expect(page).toHaveURL(localePath(world.course.postPath, locale))
               await expect(page.getByRole('dialog')).toHaveCount(0)
               await expect(page.locator('article').first()).toBeVisible()
@@ -168,14 +171,6 @@ test.describe('portal spaces', () => {
   test.describe('spaces off', () => {
     test.beforeAll(async () => {
       await spaces.set('off')
-      for (const role of ROLES) {
-        await payload.delete({
-          collection: 'notifications',
-          where: { recipient: { equals: world.accounts[role].id } },
-          overrideAccess: true,
-        })
-        await notifyOf(payload, world.accounts[role], world.course.postPath)
-      }
     })
 
     test.afterAll(async () => {
@@ -188,6 +183,13 @@ test.describe('portal spaces', () => {
           const at = `(${role}, ${locale} ${viewport.width})`
 
           test(`spaces off: /tower loads with no space ${at}`, async ({ browser }) => {
+            // WARNING: opening the update reads it, and a read-only Inbox lists no row: seed per run.
+            await payload.delete({
+              collection: 'notifications',
+              where: { recipient: { equals: world.accounts[role].id } },
+              overrideAccess: true,
+            })
+            await notifyOf(payload, world.accounts[role], world.course.postPath)
             await inContext(browser, { viewport, role }, async (page) => {
               const response = await page.goto(localePath('/en/tower', locale))
               expect(response!.status()).toBe(200)
@@ -199,14 +201,16 @@ test.describe('portal spaces', () => {
               await expect(page.getByRole('heading', { name: portal.home.spaces })).toHaveCount(0)
               await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
               await expect(page.getByText(MESSAGES[locale].Portal.home.noSpaces)).toHaveCount(0)
-              for (const path of ['/en/tower', '/en/tower/inbox']) {
-                if (path !== '/en/tower') await page.goto(localePath(path, locale))
-                const row = page.locator('main section[data-latest] ol > li')
-                await expect(row).toHaveText(
-                  new RegExp(MESSAGES[locale].Notifications.kinds.comment),
-                )
-                await expect(row.locator('a')).toHaveCount(0)
-              }
+              const kind = new RegExp(MESSAGES[locale].Notifications.kinds.comment)
+              const latest = page.locator('main section[data-latest] ol > li')
+              await expect(latest).toHaveText(kind)
+              await expect(latest.locator('a')).toHaveCount(0)
+              await page.goto(localePath('/en/tower/inbox', locale))
+              const row = page.getByRole('option').filter({ hasText: kind })
+              await row.click()
+              const item = page.getByRole('region', { name: portal.oneInbox.itemLabel })
+              await expect(item.getByRole('heading')).toBeVisible()
+              await expect(item.getByRole('link')).toHaveCount(0)
               await expect(page.locator('a[href*="/tower/course/"]')).toHaveCount(0)
             })
           })

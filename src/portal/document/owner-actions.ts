@@ -12,6 +12,7 @@ const id = z.number().int().positive()
 const collection = z.enum(['articles', 'courses'])
 
 const input = z.discriminatedUnion('move', [
+  z.object({ collection, id, move: z.literal('send') }),
   z.object({ collection, id, move: z.literal('withdraw') }),
   z.object({ collection, id, move: z.literal('requestRemoval') }),
   z.object({ collection, id, move: z.literal('discard') }),

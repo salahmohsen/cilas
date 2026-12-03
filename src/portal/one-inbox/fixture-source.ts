@@ -1,21 +1,23 @@
 /**
  * Typed sample data for the preview. Titles, authors, session titles, reading
  * orders and quoted text come from public CILAS content. The messages, the
- * changes, the dates and the admin names are invented. A later PR replaces this
- * file with a source that reads the database.
+ * changes, the dates and the admin names are invented. The tests read it; the
+ * route reads `payload-source.ts`.
  */
 import type { Locale } from '@/i18n/routing'
+import type { PersonProfile } from '@/lib/space-members'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
-import { reviewKey } from '@/portal/review/review-key'
+import { reviewKey } from '@/lib/reviewed-collections'
 import { PORTAL_PATH } from '@/lib/portal-path'
+import type { ChangePart, ContentLang } from '@/lib/thread-parts'
+import { isOpenStatus, threadStatusOf, type ThreadStatus } from '@/lib/thread-state'
+import { wordMarks } from '@/lib/word-marks'
 
 import { threadRow } from './thread-model'
 import type {
   Actor,
   ApplicantsRow,
   ChangeEvent,
-  ChangePart,
-  ContentLang,
   DecisionOptions,
   InboxData,
   InboxRow,
@@ -24,13 +26,13 @@ import type {
   ItemThread,
   ItemType,
   PublishTier,
+  ReviewerRole,
   Side,
   StatusEvent,
   ThreadEvent,
   UpdateRow,
   Viewer,
 } from './types'
-import { wordMarks } from './word-marks'
 
 export type FixtureScenario = 'normal' | 'empty' | 'error'
 
@@ -46,6 +48,18 @@ const person = (name: string, side: Side = 'owner'): Actor => ({
   id: `${side}:${name}`,
   name,
   side,
+})
+
+/** An owner with the role and card the Payload source reads. */
+const ownedBy = (
+  id: number,
+  name: string,
+  role: ReviewerRole,
+  card: Partial<PersonProfile> = {},
+): ItemOwner => ({
+  name,
+  role,
+  person: { id, name, photo: null, bio: null, links: [], href: null, ...card },
 })
 
 /** An event before it has its id and its time. */
@@ -135,23 +149,40 @@ const fixtureInbox = ({
   const viewer: Viewer = side === 'admin' ? admin : raju
 
   const cycles = [
-    { id: 'spring', title: p('Spring cycle (sample)', 'دورة الربيع (عينة)') },
-    { id: 'autumn', title: p('Autumn cycle (sample)', 'دورة الخريف (عينة)') },
+    { id: '1', title: p('Spring cycle (sample)', 'دورة الربيع (عينة)') },
+    { id: '2', title: p('Autumn cycle (sample)', 'دورة الخريف (عينة)') },
   ]
 
   // The sample admin decides every item; the sample owner sends their own.
-  const decisionFor = (seed: ThreadSeed): DecisionOptions => ({
-    canDecide: side === 'admin',
-    canSend: seed.owners.some(({ name }) => name === viewer.name),
-    tiers: seed.type === 'publication' ? [] : ['community', 'public'],
-    defaultTier:
-      seed.type === 'publication'
-        ? null
-        : (seed.requestedTier ??
-          seed.liveTier ??
-          (seed.type === 'course' ? 'public' : 'community')),
-    cycles: seed.type === 'course' ? cycles : null,
-  })
+  // An open item waits with the admins, as its submitted copy.
+  const decisionFor = (seed: ThreadSeed, status: ThreadStatus): DecisionOptions => {
+    const owns = seed.owners.some(({ name }) => name === viewer.name)
+    const copy = isOpenStatus(status)
+      ? {
+          updatedAt: ago(1),
+          request: status === 'removal' ? ('removal' as const) : ('changes' as const),
+        }
+      : null
+    return {
+      canDecide: side === 'admin',
+      canSend: owns,
+      canWithdraw: owns && seed.type !== 'publication' && copy !== null,
+      copy,
+      defaultCycle: null,
+      tiers: seed.type === 'publication' ? [] : ['community', 'public'],
+      defaultTier:
+        seed.type === 'publication'
+          ? null
+          : (seed.requestedTier ??
+            seed.liveTier ??
+            (seed.type === 'course' ? 'public' : 'community')),
+      cycles: seed.type === 'course' ? cycles : null,
+      canAssignReviewers: side === 'admin' && isOpenStatus(status),
+      canInitialApprove: false,
+      initialApproval: null,
+      canWriteInternalNote: side === 'admin',
+    }
+  }
 
   const threadOf = (seed: ThreadSeed): ItemThread => {
     const collection = COLLECTIONS[seed.type]
@@ -162,33 +193,49 @@ const fixtureInbox = ({
       at: ago(hoursAgo),
     }))
     const readCount = seed.read?.[side] ?? events.length
+    const liveAtStart = Boolean(seed.liveTier ?? seed.live)
+    const liveTierAtStart = seed.liveTier ?? null
+    const decision = decisionFor(seed, threadStatusOf({ events, liveAtStart, liveTierAtStart }))
     return {
       key,
+      documentId: seed.id,
       type: seed.type,
       collection,
       title: seed.title,
       owners: seed.owners,
-      liveAtStart: Boolean(seed.liveTier ?? seed.live),
-      liveTierAtStart: seed.liveTier ?? null,
+      liveAtStart,
+      liveTierAtStart,
       requestedTier: seed.requestedTier ?? null,
       ...(seed.space === undefined ? {} : { space: seed.space }),
       links: {
         dashboard: `/admin/collections/${collection}/${seed.id}`,
-        read: seed.type === 'publication' ? null : `${PORTAL_PATH}/${collection}/${seed.id}`,
+        preview:
+          seed.type === 'publication'
+            ? null
+            : `/api/preview?collection=${collection}&slug=sample-${seed.id}&locale=en`,
         live: null,
       },
+      reviewers: [],
       events,
       lastReadEventId: events[readCount - 1]?.id ?? null,
-      decision: decisionFor(seed),
-      ownerDraft: seed.ownerDraft ?? [],
+      decision,
+      ownerDraft:
+        decision.canSend && seed.type !== 'publication' && decision.copy?.request !== 'removal'
+          ? (seed.ownerDraft ?? [])
+          : null,
     }
   }
+
+  const rajuOwner = ownedBy(1, raju.name, 'member', {
+    bio: p('Writes about walking in the old city.', 'يكتب عن المشي في المدينة القديمة.'),
+    links: [{ kind: 'website', url: 'https://example.org/raju' }],
+  })
 
   const walking = threadOf({
     id: 150,
     type: 'article',
     title: 'Walking through History',
-    owners: [{ name: raju.name }],
+    owners: [rajuOwner],
     requestedTier: 'community',
     events: [
       send(raju, 216, 1, [
@@ -275,7 +322,9 @@ const fixtureInbox = ({
     id: 217,
     type: 'course',
     title: 'Materialities of Empire',
-    owners: [{ name: 'Lies T. Defever' }],
+    owners: [
+      ownedBy(2, 'Lies T. Defever', 'fellow', { photo: '/assets/images/pigeons-tower.jpg' }),
+    ],
     liveTier: 'public',
     space: { name: 'Materialities of Empire' },
     events: [
@@ -319,7 +368,7 @@ const fixtureInbox = ({
     id: 225,
     type: 'course',
     title: 'مختبر الترجمة',
-    owners: [{ name: 'سارة السباعي' }, { name: 'Mostafa Taha' }],
+    owners: [ownedBy(3, 'سارة السباعي', 'fellow'), ownedBy(4, 'Mostafa Taha', 'fellow')],
     space: null,
     events: [
       send(person('سارة السباعي'), 60, 1, [
@@ -360,7 +409,7 @@ const fixtureInbox = ({
     id: 3669,
     type: 'publication',
     title: p('On the Emergence of Pigeon Towers', 'حول نشوء أبراج الحمام'),
-    owners: [{ name: karim.name }],
+    owners: [ownedBy(5, karim.name, 'admin')],
     live: true,
     events: [
       send(karim, 30, 2, [
@@ -395,7 +444,7 @@ const fixtureInbox = ({
     id: 3670,
     type: 'publication',
     title: p('Translation as Education', 'الترجمة بصفتها تعليمًا'),
-    owners: [{ name: hussein.name }],
+    owners: [ownedBy(6, hussein.name, 'member')],
     live: true,
     events: [
       send(hussein, 50, 2, [
@@ -425,7 +474,7 @@ const fixtureInbox = ({
     id: 149,
     type: 'article',
     title: "Dude Where's My Car?",
-    owners: [{ name: raju.name }],
+    owners: [rajuOwner],
     liveTier: 'public',
     events: [
       {
@@ -444,7 +493,7 @@ const fixtureInbox = ({
     id: 147,
     type: 'article',
     title: 'من يملكُ الخيل؟',
-    owners: [{ name: nasser.name }],
+    owners: [ownedBy(7, nasser.name, 'member')],
     liveTier: 'public',
     requestedTier: 'public',
     events: [
@@ -484,7 +533,7 @@ const fixtureInbox = ({
     id: 151,
     type: 'article',
     title: p('I became more attentive to words', 'بقيت منتبه للكلمات'),
-    owners: [{ name: nazih.name }],
+    owners: [ownedBy(8, nazih.name, 'student')],
     liveTier: 'community',
     requestedTier: 'community',
     events: [
@@ -510,7 +559,7 @@ const fixtureInbox = ({
     id: 154,
     type: 'article',
     title: 'First Impressions of CILAS',
-    owners: [{ name: 'Mai Osman', role: 'student' }],
+    owners: [ownedBy(9, 'Mai Osman', 'student')],
     requestedTier: 'community',
     events: [
       send(person('Mai Osman'), 5, 1, [
@@ -534,7 +583,7 @@ const fixtureInbox = ({
       'Illustrations and Reflections on the Core Courses',
       'رسومات وتأملات عن المساقات الأساسية',
     ),
-    owners: [{ name: p('Salma Mostafa', 'سلمى مصطفى') }],
+    owners: [ownedBy(10, p('Salma Mostafa', 'سلمى مصطفى'), 'member')],
     requestedTier: 'community',
     events: [
       send(person('Salma Mostafa'), 30, 1, [
@@ -555,7 +604,7 @@ const fixtureInbox = ({
     id: 141,
     type: 'article',
     title: 'Voltaire and the pigeons',
-    owners: [{ name: karim.name }],
+    owners: [ownedBy(5, karim.name, 'admin')],
     requestedTier: 'community',
     events: [
       send(karim, 120, 1, [
@@ -606,11 +655,13 @@ const fixtureInbox = ({
     body: string,
     href: string,
     unread: boolean,
+    actor?: UpdateRow['actor'],
   ): UpdateRow => ({
     nature: 'update',
     key: `update:${id}`,
     kind,
     text: body,
+    ...(actor ? { actor } : {}),
     at: ago(hours),
     unread,
     href,
@@ -629,6 +680,7 @@ const fixtureInbox = ({
             ),
             `${PORTAL_PATH}/community`,
             true,
+            { name: raju.name },
           ),
           update(
             2,

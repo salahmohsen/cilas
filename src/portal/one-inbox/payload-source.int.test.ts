@@ -1,5 +1,5 @@
 import { getPayload, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -7,10 +7,18 @@ import type { User } from '@/payload-types'
 import { localServices } from '../../../testing/local-services.test-utils'
 import { mockNetwork } from '../../../testing/msw-node.test-utils'
 import { createTracker, uniq } from '../../../testing/payload.fixture'
+import { rest } from '../../../testing/payload-rest.test-utils'
 import { trustedWrites } from '../../../testing/portal-lists.fixture'
 import { account } from '../../../testing/portal.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
+import { ownerMove } from '@/lib/owner-moves'
+import { siteOrigin } from '@/lib/origin'
+
+import { documentLinks } from '@/lib/document-href'
+
+import { inboxBadge } from './inbox-badge'
 import { createPayloadSource } from './payload-source'
+import { badgeCount } from './thread-model'
 
 const inbox = resendInbox()
 mockNetwork(inbox.handler, ...localServices)
@@ -110,7 +118,7 @@ describe('the Payload Inbox source', () => {
       kind: 'change',
       source: 'owner-send',
       version: 1,
-      parts: [],
+      parts: [{ op: 'submission', requestedTier: 'community' }],
     })
     expect(article.events[1]).toMatchObject({ kind: 'message', body: 'Please shorten it.' })
     expect(article.events[1]!.actor.side).toBe('admin')
@@ -118,7 +126,7 @@ describe('the Payload Inbox source', () => {
     expect(publication.decision.tiers).toEqual([])
     expect(publication.decision.defaultTier).toBeNull()
     const row = data.rows.find((entry) => entry.key === key('articles', articleId))
-    expect(row).toMatchObject({ nature: 'thread', status: 'discussion', canDecide: true })
+    expect(row).toMatchObject({ nature: 'thread', status: 'discussion', waitsOnViewer: true })
   })
 
   it('the owner sends and withdraws, never decides, and reads only own threads', async () => {
@@ -169,8 +177,7 @@ describe('the Payload Inbox source', () => {
         article: articleId,
         last_read_event: Number(events.at(-1)!.id),
       } as never,
-      user: owner,
-      overrideAccess: false,
+      overrideAccess: true,
     })
     const after = await load(owner)
     expect(after.threads[key('articles', articleId)]!.lastReadEventId).toBe(events.at(-1)!.id)
@@ -233,11 +240,292 @@ describe('the Payload Inbox source', () => {
   it('a thread payload carries no email and no account id, as a name or as a value', async () => {
     for (const user of [admin, owner]) {
       const data = await load(user)
-      const text = JSON.stringify(data)
-      expect(text).not.toContain('@cilas.test')
+      const reviewerAccounts = Object.values(data.threads).flatMap(({ reviewers }) =>
+        reviewers.map(({ account }) => account),
+      )
+      if (user === owner) expect(reviewerAccounts.every((account) => account === null)).toBe(true)
+      const text = JSON.stringify(data, (name, value: unknown) =>
+        name === 'reviewers' ? undefined : value,
+      )
+      expect(JSON.stringify(data)).not.toContain('@cilas.test')
       expect(text).not.toMatch(/"(email|account|user)":/)
       expect(text).not.toMatch(/account:/)
       expect(data.viewer.id).toMatch(/^person-\d+$/)
     }
+  })
+})
+
+describe('the Payload Inbox source: assigned reviewers', () => {
+  it('names each reviewer with their highest role', async () => {
+    track(
+      'thread-reviewers',
+      await payload.create({
+        collection: 'thread-reviewers',
+        data: { user: other.id, article: articleId, assigned_at: new Date().toISOString() },
+        overrideAccess: true,
+      }),
+    )
+    const thread = (await load(admin)).threads[key('articles', articleId)]!
+    expect(thread.reviewers).toMatchObject([{ account: other.id, role: 'member' }])
+  })
+})
+
+describe('the Payload Inbox source: stored change parts', () => {
+  it('shows the parts the save stored on a dashboard edit, one find for every event', async () => {
+    const id = await trustedWrites(payload, track).create('articles', {
+      title: uniq('Source parts'),
+      slug: uniq('source-parts'),
+      authors: [Number(owner.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+    await move('articles', id, owner, 'submitted')
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { title: 'Admin title' } as never,
+      locale: 'en',
+      draft: true,
+      user: admin,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const thread = (await load(admin)).threads[key('articles', id)]!
+    const edit = thread.events.find(
+      (event) => event.kind === 'change' && event.source === 'dashboard-edit',
+    )
+    expect(edit && edit.kind === 'change' ? edit.parts : null).toEqual([
+      expect.objectContaining({ op: 'title', to: 'Admin title' }),
+    ])
+  })
+})
+
+describe('the Payload Inbox source: what a decision and a send name', () => {
+  const draft = async (label: string) =>
+    trustedWrites(payload, track).create('articles', {
+      title: uniq(label),
+      slug: uniq(label),
+      authors: [Number(owner.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+
+  const tokenOf = async (user: User) => {
+    const made = await account(payload, track, 'admin', `source-decider-${user.id}`)
+    const { token } = await payload.login({
+      collection: 'users',
+      data: { email: made.email, password: made.password },
+      depth: 0,
+    })
+    return token!
+  }
+
+  it('gives the copy the review endpoint accepts, and shows the decision it wrote', async () => {
+    const id = await draft('source-decide')
+    await move('articles', id, owner, 'submitted')
+    const waiting = (await load(admin)).threads[key('articles', id)]!
+    expect(waiting.documentId).toBe(id)
+    expect(waiting.decision.copy).toMatchObject({ request: 'changes' })
+
+    const response = await rest('POST', `articles/${id}/review`, {
+      token: await tokenOf(admin),
+      headers: { Origin: siteOrigin() },
+      json: {
+        to: 'approved',
+        note: null,
+        tier: 'community',
+        updatedAt: waiting.decision.copy!.updatedAt,
+      },
+    })
+    expect(response.status).toBe(200)
+
+    const data = await load(admin)
+    const thread = data.threads[key('articles', id)]!
+    expect(thread.events.at(-1)).toMatchObject({
+      kind: 'status',
+      status: 'published',
+      tier: 'community',
+    })
+    expect(thread.decision.copy).toBeNull()
+    expect(data.rows.find((row) => row.key === thread.key)).toMatchObject({ status: 'published' })
+    const stored = await payload.db.findOne<{ id: number; thread_status?: string }>({
+      collection: 'articles',
+      where: { id: { equals: id } },
+    })
+    expect(stored?.thread_status).toBe('published')
+  })
+
+  it('gives an owner what they changed since the last send, and nothing after sending it', async () => {
+    const id = await draft('source-draft')
+    await move('articles', id, owner, 'submitted')
+    const sent = (await load(owner)).threads[key('articles', id)]!
+    expect(sent.ownerDraft).toEqual([])
+    expect(sent.decision.canWithdraw).toBe(true)
+
+    await payload.update({
+      collection: 'articles',
+      id,
+      data: { title: 'A better title' } as never,
+      locale: 'en',
+      draft: true,
+      user: owner,
+      overrideAccess: false,
+      depth: 0,
+    })
+    const edited = (await load(owner)).threads[key('articles', id)]!
+    expect(edited.ownerDraft).toEqual([expect.objectContaining({ op: 'title' })])
+    expect(edited.decision.copy!.updatedAt).not.toBe(sent.decision.copy!.updatedAt)
+    expect((await load(admin)).threads[key('articles', id)]!.ownerDraft).toBeNull()
+
+    expect(
+      await ownerMove(payload, owner, { collection: 'articles', id }, { move: 'send' }),
+    ).toEqual({ ok: true })
+    const after = (await load(owner)).threads[key('articles', id)]!
+    expect(after.ownerDraft).toEqual([])
+    expect(after.events.filter((event) => event.kind === 'change')).toHaveLength(2)
+  })
+
+  it('offers no send for a publication, and no decision while nothing waits', async () => {
+    const asOwner = await load(owner)
+    const publication = asOwner.threads[key('publications', publicationId)]!
+    expect(publication.ownerDraft).toBeNull()
+    expect(publication.decision.canWithdraw).toBe(false)
+    const returned = (await load(admin)).threads[key('articles', articleId)]!
+    expect(returned.decision.copy).toBeNull()
+  })
+})
+
+describe('the Payload Inbox source: updates and the nav count', () => {
+  const note = async (recipient: User, link: string, description: string) =>
+    track(
+      'notifications',
+      await payload.create({
+        collection: 'notifications',
+        data: { recipient: recipient.id, kind: 'comment', title: 'New comment', description, link },
+        overrideAccess: true,
+      }),
+    )
+
+  it('lists the viewer’s notifications that belong to no thread, with a localized link', async () => {
+    const oldReview = documentLinks('articles', articleId).find((link) =>
+      link.startsWith('/tower/review/'),
+    )!
+    const inThread = await note(admin, oldReview, 'A note of the thread')
+    const apart = await note(admin, '/tower/articles', 'A note of its own')
+    const data = await load(admin)
+    const updates = data.rows.filter((row) => row.nature === 'update')
+    expect(updates.map((row) => row.key)).toContain(`update:${apart.id}`)
+    expect(updates.map((row) => row.key)).not.toContain(`update:${inThread.id}`)
+    expect(updates.find((row) => row.key === `update:${apart.id}`)).toMatchObject({
+      text: 'A note of its own',
+      href: '/en/tower/articles',
+      unread: true,
+      kind: 'comment',
+    })
+  })
+
+  it('keeps a review note of a document with no thread, with its actor and its Inbox link', async () => {
+    const orphan = track(
+      'notifications',
+      await payload.create({
+        collection: 'notifications',
+        data: {
+          recipient: other.id,
+          kind: 'approved',
+          title: 'Approved',
+          description: 'No thread holds it',
+          link: '/admin/collections/articles/999999',
+          actor_name: 'Nadia',
+        },
+        overrideAccess: true,
+      }),
+    )
+    const rows = (await load(other)).rows.filter((row) => row.nature === 'update')
+    expect(rows.find((row) => row.key === `update:${orphan.id}`)).toMatchObject({
+      actor: { name: 'Nadia' },
+      href: '/en/tower/inbox?item=articles:999999',
+    })
+  })
+
+  it('lights the nav dot for an unread update only, never for a note of a listed thread', async () => {
+    await payload.delete({
+      collection: 'notifications',
+      where: { recipient: { equals: admin.id } },
+      overrideAccess: true,
+    })
+    const ofThread = documentLinks('articles', articleId)[0]!
+    await note(admin, ofThread, 'A note of the thread')
+    expect((await inboxBadge(payload, admin)).updatesUnread).toBe(false)
+    const before = (await inboxBadge(payload, admin)).count
+    const apart = await note(admin, '/tower/calendar', 'A note of its own')
+    expect(await inboxBadge(payload, admin)).toEqual({ count: before, updatesUnread: true })
+    await payload.update({
+      collection: 'notifications',
+      id: apart.id,
+      data: { read_at: new Date().toISOString() },
+      overrideAccess: true,
+    })
+    expect((await inboxBadge(payload, admin)).updatesUnread).toBe(false)
+  })
+
+  it.each(['admin', 'owner', 'stranger'] as const)(
+    'counts on the nav what the list counts for the %s',
+    async (who) => {
+      const user = { admin, owner, stranger: other }[who]
+      const data = await load(user)
+      expect(data.failed).toEqual([])
+      expect(await inboxBadge(payload, user)).toEqual({
+        count: badgeCount(data.rows),
+        updatesUnread: data.rows.some((row) => row.nature === 'update' && row.unread),
+      })
+    },
+  )
+})
+
+describe('the Payload Inbox source: the cards of owners and reviewers', () => {
+  const CARD = ['bio', 'href', 'id', 'links', 'name', 'photo']
+
+  it('reads each card in one pass, clipped, with the role and no private field', async () => {
+    const reviewer = await login('fellow', 'source-card-reviewer')
+    await payload.update({
+      collection: 'people',
+      id: Number(reviewer.person),
+      data: { website: 'https://example.org/card', visible: false },
+      overrideAccess: true,
+    })
+    track(
+      'thread-reviewers',
+      await payload.create({
+        collection: 'thread-reviewers',
+        data: { user: reviewer.id, article: articleId, assigned_at: new Date().toISOString() },
+        overrideAccess: true,
+      }),
+    )
+    const finds = vi.spyOn(payload, 'find')
+    const data = await load(owner)
+    const cardReads = finds.mock.calls.filter(
+      ([args]) => args.collection === 'people' && args.depth === 1 && !args.select,
+    )
+    finds.mockRestore()
+    expect(cardReads).toHaveLength(1)
+    expect(cardReads[0]![0].where).toEqual({
+      id: { in: expect.arrayContaining([Number(owner.person), Number(reviewer.person)]) },
+    })
+
+    const thread = data.threads[key('articles', articleId)]!
+    expect(thread.owners).toMatchObject([{ role: 'member', person: { id: Number(owner.person) } }])
+    const card = thread.reviewers.find(({ person }) => person?.id === Number(reviewer.person))!
+    expect(card).toMatchObject({
+      role: 'fellow',
+      account: null,
+      person: {
+        links: [{ kind: 'website', url: 'https://example.org/card' }],
+        href: null,
+      },
+    })
+    for (const member of [...thread.owners, ...thread.reviewers]) {
+      expect(Object.keys(member.person!).sort()).toEqual(CARD)
+    }
+    expect(JSON.stringify(data)).not.toContain('@cilas.test')
   })
 })

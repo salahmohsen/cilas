@@ -2,7 +2,7 @@ import config from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 
 import { currentReader } from '@/lib/reader'
-import { needsCounts } from '@/portal/needs/needs'
+import { portalCounts } from '@/portal/one-inbox/inbox-badge'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +14,7 @@ export async function GET() {
     payload = await getPayload({ config })
     const user = await currentReader()
     if (!user) return new Response('Sign in first.', { status: 401, headers })
-    return Response.json(await needsCounts(payload, user), { headers })
+    return Response.json(await portalCounts(payload, user), { headers })
   } catch (error) {
     if (payload) payload.logger.error({ err: error }, 'portal counts: request failed')
     else console.error('portal counts: request failed', error)

@@ -19,25 +19,44 @@ export const THREAD_STATUSES = [
 ] as const
 export type ThreadStatus = (typeof THREAD_STATUSES)[number]
 
+/** A thread is open while it waits for a decision or a reply. */
+const OPEN_STATUSES: ReadonlySet<ThreadStatus> = new Set(['sent', 'edits', 'discussion', 'removal'])
+
+export const isOpenStatus = (status: ThreadStatus | null | undefined): boolean =>
+  status != null && OPEN_STATUSES.has(status)
+
 export const STATUS_OUTCOMES = ['published', 'declined', 'removed', 'kept', 'withdrawn'] as const
 export type StatusOutcome = (typeof STATUS_OUTCOMES)[number]
 
 export const CHANGE_SOURCES = ['owner-send', 'dashboard-edit', 'removal-request'] as const
 export type ChangeSource = (typeof CHANGE_SOURCES)[number]
 
-export const THREAD_KINDS = ['message', 'change', 'status'] as const
+export const THREAD_KINDS = ['message', 'change', 'status', 'reviewer'] as const
 export type ThreadKind = (typeof THREAD_KINDS)[number]
 
-export const THREAD_SIDES = ['owner', 'admin'] as const
+/** An assigned reviewer reads the draft and the thread, writes and gives an initial approval. */
+export const THREAD_SIDES = ['owner', 'admin', 'reviewer'] as const
 export type ThreadSide = (typeof THREAD_SIDES)[number]
+
+/**
+ * Who reads an event. `internal`: a note between the admins and the assigned
+ * reviewers, never shown to an owner. Only a message is ever internal.
+ */
+export const THREAD_VISIBILITIES = ['public', 'internal'] as const
+export type ThreadVisibility = (typeof THREAD_VISIBILITIES)[number]
+
+/** What a `reviewer` event says. None of them changes the status: only an admin decides. */
+export const REVIEWER_MOVES = ['assigned', 'unassigned', 'initial-approved'] as const
+export type ReviewerMove = (typeof REVIEWER_MOVES)[number]
 
 export type PublishedTier = 'community' | 'public'
 
 /** The facts of an event that decide the status. */
 export type StateEvent =
-  | { kind: 'message' }
+  | { kind: 'message'; visibility?: ThreadVisibility | null }
   | { kind: 'change'; source: ChangeSource }
   | { kind: 'status'; status: StatusOutcome; tier?: PublishedTier | null }
+  | { kind: 'reviewer' }
 
 export type ThreadHistory<Event extends StateEvent = StateEvent> = {
   events: readonly Event[]
@@ -59,7 +78,12 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
       else if (event.source === 'owner-send' && status !== 'discussion')
         status = live ? 'edits' : 'sent'
     } else if (event.kind === 'message') {
+      // An internal note is no talk with the owner: the owner's status must not show it.
+      // A stored null hides the note from owners too; only an event with no field (a fixture) is public.
+      if (event.visibility !== undefined && event.visibility !== 'public') continue
       if (status === 'sent' || status === 'edits') status = 'discussion'
+    } else if (event.kind === 'reviewer') {
+      continue
     } else if (event.status === 'published') {
       live = true
       liveTier = event.tier ?? liveTier
@@ -76,6 +100,15 @@ export const threadState = ({ events, liveAtStart, liveTierAtStart }: ThreadHist
   }
   return { status, live, liveTier }
 }
+
+/**
+ * The number of the owner's newest send, 0 before the first: the version an
+ * initial approval names, and the `vN` the thread shows.
+ */
+export const sendCount = (events: readonly { kind: string; source?: string | null }[]): number =>
+  events.filter(
+    (event) => event.kind === 'change' && (event.source ?? 'owner-send') === 'owner-send',
+  ).length
 
 /** The status a thread caches in `thread_status`. */
 export const threadStatusOf = (history: ThreadHistory): ThreadStatus => threadState(history).status
@@ -113,8 +146,8 @@ export type ThreadWrite =
     }
 
 /**
- * The thread event of a review move: a submit is an owner change with no
- * parts, "changes requested" is the admin's message, any other decision is a
+ * The thread event of a review move: a submit is an owner change (the hook adds
+ * its parts), "changes requested" is the admin's message, any other decision is a
  * status event. Every move to a state is mapped. Only a move to `draft` from
  * `submitted` with a removal request needs the actor: an admin's is the
  * removal, an owner's is the withdrawal of the request.

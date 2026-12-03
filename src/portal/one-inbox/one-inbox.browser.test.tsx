@@ -11,7 +11,7 @@ import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { ChangeParts } from './change-parts'
-import { renderInbox } from './one-inbox.test-utils'
+import { renderInbox, stream } from './one-inbox.test-utils'
 
 afterEach(() => {
   cleanup()
@@ -50,6 +50,8 @@ const option = (name: RegExp) => within(list()).getByRole('option', { name })
 const selected = () => within(list()).getByRole('option', { selected: true })
 const heading = () => screen.getByRole('heading', { level: 2 })
 const WALKING = /Walking through History/
+const TRANSLATION = /Translation as Education/
+const composer = () => screen.getByRole('textbox', { name: /^Message to / })
 const statusButton = () => screen.getByRole('button', { name: /, open details$/ })
 const box = (element: Element) => element.getBoundingClientRect()
 const column = (name: string) => screen.getByRole('region', { name })
@@ -89,7 +91,7 @@ describe('the layout follows the room of the Inbox', () => {
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(screen.getByRole('textbox')).toBeVisible()
+    expect(composer()).toBeVisible()
     const sheet = await openOverlay()
     await waitFor(() => expect(box(sheet).top).toBeGreaterThan(80))
     expect(box(sheet).width).toBe(390)
@@ -138,40 +140,32 @@ describe('the layout follows the room of the Inbox', () => {
 
   it('has one slim row of buttons of the same height above the title on one pane', async () => {
     await show('single')
-    await userEvent.click(option(WALKING))
+    await userEvent.click(option(TRANSLATION))
     await waitFor(() => expect(heading()).toHaveFocus())
     const toolbar = [
       screen.getByRole('button', { name: 'Back to the list' }),
+      screen.getByRole('group', { name: 'Open this item' }),
       statusButton(),
-      screen.getByRole('link', { name: 'Open in dashboard' }),
     ]
-    const heights = toolbar.map((button) => Math.round(box(button).height))
+    const heights = toolbar.map((part) => Math.round(box(part).height))
     expect(new Set(heights).size).toBe(1)
     expect(heights[0]).toBeGreaterThanOrEqual(36)
-    expect(Math.max(...toolbar.map((button) => box(button).bottom))).toBeLessThan(
-      box(heading()).top,
-    )
+    expect(Math.max(...toolbar.map((part) => box(part).bottom))).toBeLessThan(box(heading()).top)
     expect(box(toolbar[0]!).left).toBeLessThan(box(toolbar[1]!).left)
-    expect(box(screen.getByRole('link', { name: 'Open in dashboard' })).width).toBeLessThan(60)
-    const [back, , dashboard] = toolbar
-    expect(getComputedStyle(back!).borderRadius).toBe(getComputedStyle(dashboard!).borderRadius)
+    expect(box(toolbar[1]!).right).toBeLessThanOrEqual(box(toolbar[2]!).left)
+    const [back, edit] = toolbar
+    expect(getComputedStyle(back!).borderRadius).toBe(getComputedStyle(edit!).borderRadius)
   })
 
-  it('writes the dashboard button as a normal Arc button, with its words where there is room', async () => {
+  it('writes Edit as a link to a new tab, with its word where there is room', async () => {
     await show('docked')
-    await userEvent.click(option(WALKING))
-    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
-    const link = screen.getByRole('link', { name: 'Open in dashboard' })
-    const arc = screen.getByRole('button', { name: 'Next item' })
-    const a = getComputedStyle(link)
-    const b = getComputedStyle(arc)
-    expect(a.borderRadius).toBe(b.borderRadius)
-    expect(a.minHeight).toBe(b.minHeight)
-    expect(a.fontSize).toBe(b.fontSize)
-    expect(a.borderTopWidth).toBe('1px')
-    expect(link).toHaveTextContent('Open in dashboard')
+    await userEvent.click(option(TRANSLATION))
+    await waitFor(() => expect(heading()).toHaveTextContent('Translation as Education'))
+    const link = screen.getByRole('link', { name: 'Edit (opens in a new tab)' })
+    expect(link).toHaveTextContent('Edit')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener')
+    expect(box(link).width).toBeGreaterThan(box(link).height)
   })
 })
 
@@ -186,12 +180,14 @@ describe('the Details button', () => {
     const narrow = box(column('Open item')).width
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'false'))
-    expect(details()).not.toBeVisible()
+    await waitFor(() => expect(details()).not.toBeVisible())
+    await waitFor(() => expect(box(details()).width).toBe(0))
+    expect(details()).toHaveAttribute('inert')
     expect(box(column('Open item')).width).toBeGreaterThan(narrow)
     await userEvent.click(toggle())
     await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'true'))
-    expect(details()).toBeVisible()
-    expect(box(column('Open item')).width).toBeCloseTo(narrow, 0)
+    await waitFor(() => expect(details()).toBeVisible())
+    await waitFor(() => expect(box(column('Open item')).width).toBeCloseTo(narrow, 0))
   })
 
   it('at 1440 the I key does the same', async () => {
@@ -399,7 +395,7 @@ describe('the thread', () => {
     await show('docked')
     await userEvent.click(option(/Materialities of Empire/))
     await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
-    const field = screen.getByRole('textbox')
+    const field = composer()
     const card = field.closest('form')!.firstElementChild!
     const send = screen.getByRole('button', { name: 'Send' })
     expect(card).toContainElement(send)
@@ -407,8 +403,8 @@ describe('the thread', () => {
     expect(send).toBeDisabled()
     expect(getComputedStyle(card).borderTopWidth).toBe('1px')
     const column_ = box(column('Open item'))
-    expect(box(card).left - column_.left).toBeCloseTo(16, 0)
-    expect(column_.right - box(card).right).toBeCloseTo(16, 0)
+    expect(box(card).left - column_.left).toBeCloseTo(12, 0)
+    expect(column_.right - box(card).right).toBeCloseTo(12, 0)
     const empty = box(field).height
     await userEvent.type(field, 'one')
     expect(send).toBeEnabled()
@@ -470,8 +466,8 @@ describe('inside the real portal surface', () => {
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
     const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
-    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
-    const field = box(screen.getByRole('textbox'))
+    const card = box(composer().closest('form')!.firstElementChild!)
+    const field = box(composer())
     expect(bar.height).toBeGreaterThan(40)
     expect(card.bottom).toBeLessThanOrEqual(bar.top)
     expect(card.top).toBeGreaterThan(120)
@@ -493,7 +489,7 @@ describe('keyboard', () => {
     expect(list()).toContainElement(document.activeElement as HTMLElement)
   }
 
-  it('Tab goes from the list to the thread, the message box, then Details, past a Send with no words', async () => {
+  it('Tab goes from the list to the thread, Reply | Note, the message box, then Details, past a Send with no words', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -508,12 +504,14 @@ describe('keyboard', () => {
           ? 'details'
           : at.matches('textarea')
             ? 'message box'
-            : at.closest('form')
-              ? 'send'
-              : 'thread'
+            : at.closest('form [role="group"]')
+              ? 'note switch'
+              : at.closest('form')
+                ? 'send'
+                : 'thread'
       if (regions.at(-1) !== region) regions.push(region)
     }
-    expect(regions).toEqual(['thread', 'message box', 'details'])
+    expect(regions).toEqual(['thread', 'note switch', 'message box', 'details'])
   })
 
   it('J and K move in the list, and the list does not take them as typing', async () => {
@@ -546,6 +544,22 @@ describe('keyboard', () => {
     await waitFor(() => expect(second).toHaveFocus())
   })
 
+  it('on one pane, a late write of the address does not open the item again after Esc', async () => {
+    const view = await show('single')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    const written = new URL(window.location.href).searchParams.get('item')!
+    expect(written).not.toBeNull()
+    await userEvent.keyboard('{Escape}')
+    const row = option(WALKING)
+    await waitFor(() => expect(row).toHaveFocus())
+    view.lateAddress(written)
+    await act(async () => {})
+    expect(new URL(window.location.href).searchParams.get('item')).toBeNull()
+    expect(surface().dataset.pane).toBe('list')
+    expect(row).toHaveFocus()
+  })
+
   it('? opens the keys, and Esc closes them and gives focus back', async () => {
     await show('docked')
     await enterList()
@@ -570,6 +584,20 @@ describe('keyboard', () => {
       await userEvent.keyboard('{Escape}')
       await closed(overlay)
       await waitFor(() => expect(statusButton()).toHaveFocus())
+    },
+  )
+
+  it.each(['split', 'single'] as const)(
+    'a History row in the %s overlay closes it onto the event',
+    async (layout) => {
+      await show(layout)
+      await userEvent.click(option(WALKING))
+      await waitFor(() => expect(heading()).toHaveFocus())
+      const dialog = await openOverlay()
+      await userEvent.click(within(dialog).getByRole('tab', { name: 'History' }))
+      await userEvent.click(await within(dialog).findByRole('button', { name: /sent version 2/ }))
+      await closed(overlay)
+      await waitFor(() => expect(document.activeElement).toHaveTextContent('sent version 2'))
     },
   )
 
@@ -648,7 +676,10 @@ describe('reduced motion', () => {
     await show('docked', { undoMs: LONG_UNDO_MS })
     await userEvent.click(option(WALKING))
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }))
-    const ring = () => document.querySelector<HTMLElement>('aside [aria-hidden="true"][style]')!
+    const ring = () =>
+      screen
+        .getByRole('list', { name: 'Conversation' })
+        .querySelector<HTMLElement>('[style*="--ring-duration"]')!
     const arrow = () =>
       screen.getAllByRole('button', { name: /changes:/ })[0]!.querySelector('svg')!
     expect(getComputedStyle(ring()).animationName).not.toBe('none')
@@ -656,6 +687,62 @@ describe('reduced motion', () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     expect(getComputedStyle(ring()).animationName).toBe('none')
     expect(getComputedStyle(arrow()).transitionDuration).toBe('0s')
+  })
+
+  it('scrolls the thread smoothly only for a reader who allows motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    const scroller = () => screen.getByRole('list', { name: 'Conversation' }).parentElement!
+    expect(getComputedStyle(scroller()).scrollBehavior).toBe('smooth')
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    expect(getComputedStyle(scroller()).scrollBehavior).toBe('auto')
+  })
+})
+
+describe('live updates', () => {
+  const live = (id: number) => ({
+    collection: 'articles' as const,
+    document: 150,
+    self: false,
+    event: {
+      id,
+      at: new Date().toISOString(),
+      kind: 'message' as const,
+      side: 'owner' as const,
+      actorName: 'Nadia',
+      body: `Live message ${id}`,
+      whole: true,
+    },
+  })
+  const scroller = () => screen.getByRole('list', { name: 'Conversation' }).parentElement!
+  const fromEnd = () => scroller().scrollHeight - scroller().scrollTop - scroller().clientHeight
+  const scrollTo = async (top: number) => {
+    scroller().scrollTop = top
+    await new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame)))
+  }
+
+  it('follows a new event at the end; scrolled up, it stays and New messages takes the reader down', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await show('docked')
+    await page.viewport(ROOMS.docked.window, 480)
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight))
+    await scrollTo(scroller().scrollHeight)
+
+    await stream.thread(live(7001))
+    await screen.findByText('Live message 7001')
+    await waitFor(() => expect(fromEnd()).toBeLessThanOrEqual(1))
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+
+    await scrollTo(0)
+    await stream.thread(live(7002))
+    await screen.findByText('Live message 7002')
+    const button = await screen.findByRole('button', { name: 'New messages' })
+    expect(scroller().scrollTop).toBe(0)
+    await userEvent.click(button)
+    expect(fromEnd()).toBeLessThanOrEqual(1)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull())
   })
 })
 
@@ -748,15 +835,15 @@ describe('on a phone', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
   })
 
-  it('lets the composer card fill the pane at 1440, inset by 16 px at each side', async () => {
+  it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
     const pane = box(column('Open item'))
-    const card = box(screen.getByRole('textbox').closest('form')!.firstElementChild!)
-    expect(card.left - pane.left).toBeCloseTo(16, 0)
-    expect(pane.right - card.right).toBeCloseTo(16, 0)
-    expect(card.width).toBeCloseTo(pane.width - 32, 0)
+    const card = box(composer().closest('form')!.firstElementChild!)
+    expect(card.left - pane.left).toBeCloseTo(12, 0)
+    expect(pane.right - card.right).toBeCloseTo(12, 0)
+    expect(card.width).toBeCloseTo(pane.width - 24, 0)
   })
 
   it('makes every button of the thread a 44 px touch target', async () => {
@@ -768,7 +855,8 @@ describe('on a phone', () => {
       screen.getByRole('button', { name: 'Previous item' }),
       screen.getByRole('button', { name: 'Next item' }),
       statusButton(),
-      screen.getByRole('link', { name: 'Open in dashboard' }),
+      screen.getByRole('button', { name: 'Preview' }),
+      screen.getByRole('link', { name: 'Edit (opens in a new tab)' }),
       screen.getByRole('button', { name: 'Send' }),
       screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
     ]
@@ -778,9 +866,18 @@ describe('on a phone', () => {
     }
   })
 
+  it('makes every History row in the Details sheet a 44 px touch target', async () => {
+    await show('single')
+    await userEvent.click(option(WALKING))
+    const dialog = await openOverlay()
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'History' }))
+    const rows = await within(dialog).findAllByRole('button', { name: /sent version/ })
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) expect(high(row)).toBeGreaterThanOrEqual(MIN_TOUCH)
+  })
+
   it('shows no key hint beside Send on a phone, and shows it where a keyboard is likely', async () => {
-    const hint = () =>
-      screen.getByRole('textbox').closest('form')!.querySelector<HTMLElement>('[class*="hint"]')!
+    const hint = () => composer().closest('form')!.querySelector<HTMLElement>('[class*="hint"]')!
     await show('single')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -808,7 +905,6 @@ describe('on a phone', () => {
                 to: null,
               },
             ]}
-            readHref={null}
           />
         </div>,
         { locale },
@@ -846,9 +942,9 @@ describe('the undo bar over the page', () => {
       })
       await waitFor(() => expect(layoutOf()).not.toBe(''))
       await userEvent.click(option(WALKING))
-      await waitFor(() => expect(screen.getByRole('textbox')).toBeVisible())
-      const composer = screen.getByRole('textbox').closest('form')!
-      expect(box(composer).bottom, `width ${width}`).toBeLessThanOrEqual(800 - BAR)
+      await waitFor(() => expect(composer()).toBeVisible())
+      const form = composer().closest('form')!
+      expect(box(form).bottom, `width ${width}`).toBeLessThanOrEqual(800 - BAR)
       view.unmount()
     }
   })

@@ -4,22 +4,32 @@
  * `docs/superpowers/plans/2026-12-01-portal-phase-3-one-inbox.md`.
  */
 import type { NotificationKind } from '@/lib/notification-kinds'
-import type { Tier } from '@/lib/review'
+import type { PersonProfile } from '@/lib/space-members'
+import type { ReviewRequest, Tier } from '@/lib/review'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
-import type { StatusOutcome, ThreadStatus } from '@/lib/thread-state'
+import type { ChangePart } from '@/lib/thread-parts'
+import type {
+  ReviewerMove,
+  StatusOutcome,
+  ThreadSide,
+  ThreadStatus,
+  ThreadVisibility,
+} from '@/lib/thread-state'
 
 export type PublishTier = Exclude<Tier, 'owner'>
 
-/** The language of a piece of content, which may differ from the language of the page. */
-export type ContentLang = 'en' | 'ar' | 'mixed'
-
-export type Side = 'owner' | 'admin'
+export type Side = ThreadSide
 
 export type Actor = { id: string; name: string; side: Side }
 
 type EventBase = { id: string; at: string; actor: Actor }
 
-export type MessageEvent = EventBase & { kind: 'message'; body: string }
+export type MessageEvent = EventBase & {
+  kind: 'message'
+  body: string
+  /** `internal`: a note only admins and assigned reviewers read. Left out: public. */
+  visibility?: ThreadVisibility
+}
 
 export type { StatusOutcome }
 
@@ -41,72 +51,30 @@ export type ChangeEvent = EventBase & {
   parts: ChangePart[]
 }
 
-export type ThreadEvent = MessageEvent | StatusEvent | ChangeEvent
-
-/** A run of text in a changed paragraph. */
-export type Segment = { op: 'keep' | 'add' | 'remove'; text: string }
-
-export type CoverRef = { src: string; alt: string }
-
-export type DetailField =
-  | 'subtitle'
-  | 'credit'
-  | 'coverCredit'
-  | 'translator'
-  | 'licence'
-  | 'requestedTier'
-
-export type SessionChange = {
-  change: 'kept' | 'added' | 'removed' | 'renamed'
-  title: string
-  was?: string
+/** A reviewer was assigned or taken off, or gave an initial approval. It changes no status. */
+export type ReviewerEvent = EventBase & {
+  kind: 'reviewer'
+  move: ReviewerMove
+  /** The reviewer the event is about, by name. */
+  reviewer: { name: string }
+  /** The send an initial approval names. */
+  version?: number
 }
 
-/** What one save changed: one variant per operation. */
-export type ChangePart =
-  | {
-      op: 'submission'
-      excerpt?: string
-      lang?: ContentLang
-      words?: number
-      requestedTier?: PublishTier
-    }
-  | {
-      op: 'text'
-      field: 'body' | 'description' | 'intro'
-      /** The paragraph's place, from 1. `of` is the number of paragraphs, when known. */
-      paragraph: number
-      of?: number
-      lang: ContentLang
-      /** A new paragraph: all of it is added. */
-      added?: boolean
-      segments: Segment[]
-    }
-  | { op: 'title'; lang: ContentLang; from: string; to: string }
-  /** Values in words, already written for the reader. */
-  | { op: 'details'; rows: { field: DetailField; from?: string; to?: string }[] }
-  | { op: 'cover'; from: CoverRef | null; to: CoverRef | null }
-  /** `allNew`: a first list of sessions, so no entry is marked as a change. */
-  | { op: 'sessions'; lang?: ContentLang; allNew?: boolean; items: SessionChange[] }
-  | {
-      op: 'people'
-      role: 'fellows' | 'authors' | 'editors'
-      added: string[]
-      removed: string[]
-      kept: string[]
-    }
-  /** The new order. `from` is the old place, or null for an article that is new in the list. */
-  | { op: 'order'; allNew?: boolean; items: { title: string; from: number | null; to: number }[] }
-  | { op: 'removal'; reason: string }
-
-export type ChangeOp = ChangePart['op']
+export type ThreadEvent = MessageEvent | StatusEvent | ChangeEvent | ReviewerEvent
 
 export type ItemType = 'article' | 'course' | 'publication'
 
 /** Derived from the events (`threadState`), never from who wrote last. */
 export type ItemStatus = ThreadStatus
 
-export type ItemOwner = { name: string; role?: 'student' }
+export type ItemOwner = {
+  name: string
+  /** `null`: the person has no account, or no role the Inbox names. */
+  role?: ReviewerRole | null
+  /** What their card shows. `null`: no person profile. */
+  person?: PersonProfile | null
+}
 
 /**
  * What the viewer may do with this item. The source decides it for each item,
@@ -115,18 +83,50 @@ export type ItemOwner = { name: string; role?: 'student' }
 export type DecisionOptions = {
   /** May publish, decline, remove or keep it. */
   canDecide: boolean
-  /** Owns it: may send a new version and withdraw it. */
+  /** Owns it: writes to the admins. */
   canSend: boolean
+  /** May withdraw what waits with the admins. */
+  canWithdraw: boolean
+  /**
+   * The submitted copy that waits, which a decision names and the review endpoint
+   * checks. `null`: nothing waits, so there is nothing to decide or withdraw.
+   */
+  copy: { updatedAt: string; request: ReviewRequest } | null
   /** The tiers the viewer may publish it at. Empty for a publication, which has no tier. */
   tiers: PublishTier[]
   defaultTier: PublishTier | null
   /** Courses only: the cycles an approval can use. */
   cycles: { id: string; title: string }[] | null
+  /** Where the Cycle select starts: the cycle of a live course. */
+  defaultCycle: string | null
+  /** May assign and unassign reviewers. */
+  canAssignReviewers: boolean
+  /** Is an assigned reviewer: may give an initial approval while the item is open. */
+  canInitialApprove: boolean
+  /** The viewer's own initial approval: when, and of which send. */
+  initialApproval: { at: string; version: number } | null
+  /** Reads and writes internal notes: an admin or an assigned reviewer, never an owner as such. */
+  canWriteInternalNote: boolean
+}
+
+/** The highest CILAS role of an account, as a person row names it. */
+export type ReviewerRole = 'admin' | 'fellow' | 'student' | 'member'
+
+/** An assigned reviewer of an item. */
+export type ItemReviewer = ItemOwner & {
+  /** The account an unassign names: only for a viewer who may unassign. */
+  account: number | null
+  assignedAt: string
+  approvedAt: string | null
+  /** The send the reviewer approved. Older than the newest send: the approval is stale. */
+  approvedVersion: number | null
 }
 
 /** One reviewed item: its facts, its thread and what can be decided on it. */
 export type ItemThread = {
   key: string
+  /** The id of the document, which every write names. */
+  documentId: number
   type: ItemType
   collection: ReviewedCollection
   title: string
@@ -138,13 +138,21 @@ export type ItemThread = {
   requestedTier: PublishTier | null
   /** The space it belongs to, by name. `null`: an approval makes one. Left out: none. */
   space?: { name: string } | null
-  links: { dashboard: string; read: string | null; live: string | null }
+  /**
+   * Where it is edited (null for a reader who may not edit it, as a reviewer),
+   * and its draft preview (null for a publication, which has no page).
+   */
+  links: { dashboard: string | null; preview: string | null; live: string | null }
+  reviewers: ItemReviewer[]
   events: ThreadEvent[]
   /** The last event the viewer has read; null when they read none. */
   lastReadEventId: string | null
   decision: DecisionOptions
-  /** What the owner changed and has not sent yet. */
-  ownerDraft: ChangePart[]
+  /**
+   * What the owner changed and has not sent yet. `null`: the viewer cannot send a version.
+   * `unavailable`: the changes could not be read; the owner may still send.
+   */
+  ownerDraft: ChangePart[] | 'unavailable' | null
 }
 
 export type Viewer = Actor
@@ -158,8 +166,8 @@ export type ThreadRow = {
   /** The space it belongs to, by name, when it has one. */
   space?: { name: string }
   status: ItemStatus
-  /** An open item of this kind waits for the viewer's decision. */
-  canDecide: boolean
+  /** An open item waits for the viewer: a decision, or a reviewer's initial approval. */
+  waitsOnViewer: boolean
   /** The time of the newest event. */
   at: string
   unread: number
@@ -182,9 +190,12 @@ export type UpdateRow = {
   key: string
   kind: NotificationKind
   text: string
+  /** Who did it, as the notification recorded them. Absent when it names nobody. */
+  actor?: { name: string; photo?: string }
   at: string
   unread: boolean
-  href: string
+  /** Where it opens, in the viewer's language. `null`: it opens nothing. */
+  href: string | null
 }
 
 export type InboxRow = ThreadRow | ApplicantsRow | UpdateRow

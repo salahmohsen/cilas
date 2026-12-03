@@ -27,7 +27,7 @@ export function LatestCard({ rows }: { rows: StoredNotification[] }) {
       </h2>
       {rows.length ? (
         <>
-          <LatestList page={{ rows, pages: 1, more: null }} focus={false} />
+          <LatestList rows={rows} />
           {openInbox}
         </>
       ) : (

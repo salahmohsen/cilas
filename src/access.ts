@@ -7,11 +7,24 @@ import type {
   FieldBase,
   FieldHook,
   JoinField,
+  PayloadRequest,
   TabAsField,
   Where,
 } from 'payload'
 import { appendVersionToQueryKey } from 'payload'
-import { ownedDocuments, whereOwnedDocument } from '@/lib/document-owners'
+import { OWNER_FIELD, type OwnerField } from '@/lib/reviewed-collections'
+import {
+  assignedDocuments,
+  readsThread,
+  roleIn,
+  seesInternalNotes,
+  threadParticipation,
+  whereParticipant,
+  whereThreadEventReader,
+  type ThreadDocument,
+  type ThreadParticipation,
+} from '@/lib/document-owners'
+import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import type { User } from '@/payload-types'
 
 /* ============================================================== primitives */
@@ -112,7 +125,7 @@ const named = <Rule extends (...args: never[]) => unknown>(
  */
 export type Ownership = (user: User) => Where | false
 
-export const ownsVia = (field: 'fellows' | 'authors' | 'editors' | 'person'): Ownership => {
+export const ownsVia = (field: OwnerField | 'person'): Ownership => {
   const owns: Ownership = (user) => {
     const person = personOf(user)
     return person === null
@@ -121,9 +134,9 @@ export const ownsVia = (field: 'fellows' | 'authors' | 'editors' | 'person'): Ow
   }
   return named(owns, 'ownsVia', [field])
 }
-export const ownsViaFellows = ownsVia('fellows')
-export const ownsViaAuthors = ownsVia('authors')
-export const ownsViaEditors = ownsVia('editors')
+export const ownsViaFellows = ownsVia(OWNER_FIELD.courses)
+export const ownsViaAuthors = ownsVia(OWNER_FIELD.articles)
+export const ownsViaEditors = ownsVia(OWNER_FIELD.publications)
 export const ownsViaPerson = ownsVia('person')
 
 /* =========================================================== access rules */
@@ -192,7 +205,7 @@ export const canProposeCourse = (user: RoleHolder): boolean =>
 /**
  * Review states in which a document is still with its owner: before it is
  * submitted, or once changes are asked for. Submitted, it waits for the
- * admin unchanged, so what is approved is what was submitted.
+ * admin, and an owner can no longer delete it (editing stays open).
  */
 export const WITH_OWNER: Where = { 'review.status': { in: ['draft', 'changes_requested'] } }
 
@@ -215,7 +228,7 @@ export const OWNER_DELETE: Where = {
  * Payload tests this rule on the latest draft version too, and edits that
  * version when it passes, else the published one, dropping the owner's
  * draft. So no review status is refused here: the review hooks refuse an
- * edit to a submitted document, or to a decided one never published.
+ * edit to a decided document never published, or to a pending removal request.
  */
 export const OWNER_EDITS: Where = { _status: { in: ['draft', 'published'] } }
 
@@ -402,8 +415,6 @@ export const adminOnlyField: FieldAccess = ({ req }) => {
 const listsPerson = (owners: unknown, person: number): boolean =>
   Array.isArray(owners) && owners.some((entry) => relId(entry) === person)
 
-type OwnerField = 'authors' | 'fellows' | 'editors'
-
 /**
  * The owner test both field rules share. It reads the owner list on the row
  * Payload passes as `doc`, so it costs no query. A read that selects the field
@@ -420,7 +431,8 @@ const ownerRead =
     const person = personOf(req.user)
     if (person === null) return false
     return doc === undefined
-      ? withoutDocument
+      ? // GraphQL sends no query string the collection rule could check, so it never filters.
+        withoutDocument && req.payloadAPI !== 'GraphQL'
       : listsPerson((doc as Record<string, unknown>)[owners], person)
   }
 
@@ -429,10 +441,46 @@ const ownerRead =
  * else, a signed-out reader included, does not. `owners` is the relationship
  * that lists a document's owners, the same field `ownsVia` builds its Where
  * on. A `where` or `sort` check, which has no row, passes for an account with
- * a linked person: owners filter their lists on `review.status`.
+ * a linked person: owners filter their lists on `review.status`. That check
+ * cannot tell whose documents the filter reaches, so the collection's read
+ * rule does (`reviewFiltersForOwners`).
  */
 export const adminOrOwnerField = (owners: OwnerField): FieldAccess =>
   named(ownerRead(owners, true), 'adminOrOwnerField', [owners])
+
+/**
+ * Whether the request filters, sorts or groups on `review.status` or
+ * `review.request`: in its parsed query or in its URL (REST, count and
+ * distinct included). The step `adminOrOwnerField` cannot take: a field rule
+ * sees no document when Payload checks a path, so it cannot limit a filter to
+ * the caller's own documents.
+ */
+const namesReviewPath = (req: PayloadRequest): boolean => {
+  const asked = `${JSON.stringify(req.query ?? {})} ${req.url ?? ''}`
+  return /review(\.|%2E)(status|request)/i.test(asked)
+}
+
+/**
+ * A read rule that lets a request filter or sort on the review state only over
+ * the caller's own documents. Anyone else who names `review.status` or
+ * `review.request` reads the same empty result for every value, so the filter
+ * is no oracle for the review state of documents they do not own. Admins and
+ * requests that name neither path pass through unchanged. An account with no
+ * linked person owns nothing and is refused.
+ */
+export const reviewFiltersForOwners = (rule: Access, owned: Ownership): Access => {
+  const guarded: Access = async (args) => {
+    const result = await rule(args)
+    const { req } = args
+    if (result === false || !req.user || isAdminUser(req.user) || !namesReviewPath(req)) {
+      return result
+    }
+    const owns = owned(req.user)
+    if (!owns) return false
+    return result === true ? owns : { and: [result, owns] }
+  }
+  return named(guarded, 'reviewFiltersForOwners', [rule, owned])
+}
 
 /**
  * Like `adminOrOwnerField`, but only an admin may filter or sort on the field.
@@ -504,16 +552,100 @@ export const throughRelation = (field: string, access: Access): Access => {
 /* ============================================================ review threads */
 
 /**
- * A review thread (`thread-events`, `thread-reads`): admins read every one,
- * owners read the threads of the documents they own now. "Own" is the
+ * Who may use review threads: admins (`'all'`), else the threads the account
+ * takes part in (`threadParticipation`): the documents its person owns now and
+ * those it is an assigned reviewer of. `null`: signed out. The one definition
+ * behind the thread rules, so a new reader is one change here. "Own" is the
  * latest version's owner list, the copy `readableLatestVersion` reads, so the
- * REST rule and the Inbox source never disagree. When more people may read a
- * thread (course fellows reviewing course-space articles), this is the one
- * rule to change.
+ * REST rule and the Inbox source never disagree.
  */
-export const adminOrDocumentOwners: Access = async ({ req }) => {
-  if (isAdminUser(req.user)) return true
-  const person = personOf(req.user)
-  if (!req.user || person === null) return false
-  return whereOwnedDocument(await ownedDocuments(req.payload, req, person)) ?? false
+export const threadReach = async (
+  req: PayloadRequest,
+): Promise<'all' | ThreadParticipation | null> => {
+  if (!req.user) return null
+  if (isAdminUser(req.user)) return 'all'
+  return threadParticipation(req.payload, req, {
+    account: req.user.id,
+    person: personOf(req.user),
+  })
+}
+
+/** Reading a review thread (`thread-events`, `thread-reviewers`): see `threadReach`. */
+export const adminOrThreadParticipants: Access = async ({ req }) => {
+  const reach = await threadReach(req)
+  if (reach === 'all') return true
+  return reach ? (whereParticipant(reach) ?? false) : false
+}
+
+/**
+ * Reading `thread-events`: as `adminOrThreadParticipants`, but an owner who
+ * does not review the document reads its `public` events only. The rule is
+ * a `Where`, so no read path (REST, the Inbox, its badge, the catch-up) can
+ * return an internal note to an owner.
+ */
+export const threadEventReaders: Access = async ({ req }) => {
+  const reach = await threadReach(req)
+  if (reach === 'all') return true
+  return reach ? (whereThreadEventReader(reach) ?? false) : false
+}
+
+export type ThreadRole = 'admin' | 'owner' | 'reviewer'
+
+/**
+ * The part the account plays in the thread of one document, `null` for none.
+ * An admin is an admin first, an owner who is also assigned an owner: the
+ * side of their messages. `internal`: it reads and writes the thread's
+ * internal notes (`seesInternalNotes`).
+ */
+export const threadPartOf = async (
+  req: PayloadRequest,
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<{ role: ThreadRole; internal: boolean } | null> => {
+  const reach = await threadReach(req)
+  if (!reach) return null
+  const role = reach === 'all' ? 'admin' : roleIn(reach, document)
+  return role ? { role, internal: seesInternalNotes(reach, document) } : null
+}
+
+/**
+ * Whether the account reads the thread of one document: an admin, an owner,
+ * a reviewer, or a reviewer of a closed round (up to its closing event, which
+ * the `thread-events` rule keeps). Reading is all it allows.
+ */
+export const readsThreadOf = async (
+  req: PayloadRequest,
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<boolean> => {
+  const reach = await threadReach(req)
+  return reach === 'all' || (reach !== null && readsThread(reach, document))
+}
+
+/** The part the account plays in the thread of one document: `threadPartOf`'s role. */
+export const threadRoleOf = async (
+  req: PayloadRequest,
+  document: Pick<ThreadDocument, 'collection' | 'id'>,
+): Promise<ThreadRole | null> => (await threadPartOf(req, document))?.role ?? null
+
+/**
+ * A reviewed collection's read rule, plus the documents the account is an
+ * active reviewer of (`thread-reviewers`): that document and, with
+ * `versions`, its versions, drafts included. Read only: no write rule names
+ * it. Only an active row counts: from the request after the thread closes, or
+ * after an unassign, it reads nothing more of the document.
+ */
+export const orAssignedReviewer = (
+  collection: ReviewedCollection,
+  rule: Access,
+  options: { versions?: boolean } = {},
+): Access => {
+  const wrapped: Access = async (args) => {
+    const result = await rule(args)
+    const { req } = args
+    if (result === true || !req.user || isAdminUser(req.user)) return result
+    const ids = (await assignedDocuments(req.payload, req, req.user.id))[collection]
+    if (ids.length === 0) return result
+    const assigned: Where = { [options.versions ? 'parent' : 'id']: { in: ids } }
+    return result === false ? assigned : { or: [result, assigned] }
+  }
+  return named(wrapped, 'orAssignedReviewer', [collection, rule, ...optionsOf(options)])
 }

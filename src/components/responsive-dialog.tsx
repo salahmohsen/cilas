@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/arc/dialog/dialog'
@@ -14,6 +14,7 @@ export function ResponsiveDialog({
   title,
   description,
   closeLabel,
+  sheetLabels,
   className,
   onCloseAutoFocus,
   children,
@@ -25,6 +26,8 @@ export function ResponsiveDialog({
   title: string
   description?: string
   closeLabel?: string
+  /** For the sheet only, in a translated interface: its grabber and heights. */
+  sheetLabels?: ComponentProps<typeof BottomSheet>['labels']
   /** For the dialog only; the sheet has its own width. */
   className?: string
   onCloseAutoFocus?: (event: Event) => void
@@ -38,6 +41,7 @@ export function ResponsiveDialog({
         description={description}
         detents={[0.85]}
         fit
+        labels={sheetLabels}
         onCloseAutoFocus={onCloseAutoFocus}
         onOpenChange={onOpenChange}
         open={open}

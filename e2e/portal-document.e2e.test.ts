@@ -167,7 +167,7 @@ test.describe('portal document pages', () => {
             await page.goto(articlePath(locale, id, `?from=review:articles:${id}`))
             await expect(back(page)).toHaveAttribute(
               'href',
-              `/${locale}/tower/review/articles/${id}`,
+              `/${locale}/tower/inbox?item=articles:${id}`,
             )
             await expect(history(page)).toHaveAttribute('open', '')
             const transform = await back(page)

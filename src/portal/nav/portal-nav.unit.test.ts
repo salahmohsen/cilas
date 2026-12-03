@@ -14,11 +14,8 @@ describe('portalNav', () => {
     [['member'], ['home', 'inbox', 'calendar', 'articles']],
     [['non_degree_seeking'], ['home', 'inbox', 'calendar', 'articles']],
     [['fellow'], ['home', 'inbox', 'calendar', 'articles', 'courses']],
-    [['admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'review', 'openDashboard']],
-    [
-      ['super_admin'],
-      ['home', 'inbox', 'calendar', 'articles', 'courses', 'review', 'openDashboard'],
-    ],
+    [['admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'openDashboard']],
+    [['super_admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'openDashboard']],
   ] as const)('roles %j see %j', (roles, keys) => {
     expect(portalNav({ roles: [...roles] }).map((item) => item.key)).toEqual(keys)
   })
@@ -52,21 +49,11 @@ describe('portalNav', () => {
       expect(item).not.toHaveProperty('count')
   })
 
-  it('an admin gets To review in the admin group before Open dashboard; a fellow and a student do not', () => {
-    const admin = portalNav({ roles: ['admin'] })
-    expect(admin.find((item) => item.key === 'review')).toEqual({
-      key: 'review',
-      labelKey: 'nav.review',
-      group: 'admin',
-      href: '/tower/review',
-      icon: 'review',
-      external: false,
-    })
-    expect(admin.findIndex((item) => item.key === 'review')).toBe(
-      admin.findIndex((item) => item.key === 'openDashboard') - 1,
-    )
-    for (const roles of [['fellow'], ['member']] as const)
-      expect(portalNav({ roles: [...roles] }).map((item) => item.key)).not.toContain('review')
+  it('no account gets a To review item: the Inbox holds the reviews', () => {
+    for (const roles of [['admin'], ['super_admin'], ['fellow'], ['member']] as const)
+      expect(portalNav({ roles: [...roles] }).map((item) => item.href)).not.toContain(
+        '/tower/review',
+      )
   })
 
   it('Open dashboard is a full load to /admin in the admin group', () => {

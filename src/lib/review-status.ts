@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import type { User } from '@/payload-types'
 
 import type { ReviewRequest, ReviewState } from './review'
+import { OWNER_FIELD, type OwnerField } from './reviewed-collections'
 import { REVIEWED_FIELDS, type ReviewedCollection } from './reviewed-fields'
 
 export const STATUS_KEYS = [
@@ -163,9 +164,9 @@ export const KEY_SELECT = {
   _status: true,
   // The review group is read only by admins and the owners of the row
   // (`adminOrOwnerField`), and that rule reads the owner list on the same row.
-  authors: true,
-  fellows: true,
-  editors: true,
+  ...(Object.fromEntries(Object.values(OWNER_FIELD).map((field) => [field, true])) as {
+    [F in OwnerField]: true
+  }),
 } as const
 
 /** `KEY_SELECT` plus each reviewed field: what a field compare also needs. A main row's select. */

@@ -3,7 +3,7 @@ import { isReviewedCollection } from '@/lib/reviewed-collections'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 
 /**
- * The To review row a document page came from, read from its `from` search
+ * The Inbox item a document page came from, read from its `from` search
  * parameter (`review:{collection}:{id}`): only a reviewed collection and a
  * positive integer id, only for an admin. Anything else is null, so the back
  * link is never a free URL.

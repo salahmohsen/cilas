@@ -5,8 +5,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { unreadCount } from '@/lib/unread-count'
 import { subscribeFocusRefresh } from '@/portal/needs/focus-refresh'
-import type { NeedsCounts } from '@/portal/needs/needs'
-import { subscribeWorkRefresh } from '@/portal/needs/work-refresh'
+import type { PortalCounts } from '@/portal/one-inbox/inbox-badge'
+import { subscribeCountsRefresh } from '@/portal/needs/work-refresh'
 
 import type { PortalNavItem } from './portal-nav'
 import styles from './shell.module.css'
@@ -15,17 +15,16 @@ import styles from './shell.module.css'
  * The number each nav item shows, from the reader's counts: the one table. An
  * item with no row has no number. A later item with a count adds one row.
  */
-const COUNT_OF: Partial<Record<PortalNavItem['key'], (counts: NeedsCounts) => number | null>> = {
-  inbox: (counts) => counts.total,
+const COUNT_OF: Partial<Record<PortalNavItem['key'], (counts: PortalCounts) => number | null>> = {
+  inbox: (counts) => counts.inbox,
   articles: (counts) => counts.by.ownArticles ?? null,
   courses: (counts) => counts.by.ownCourses ?? null,
-  review: (counts) => counts.by.reviewQueue ?? null,
 }
 
-const NavCountsContext = createContext<NeedsCounts | null>(null)
+const NavCountsContext = createContext<PortalCounts | null>(null)
 
 export function NavCountsProvider({ children }: { children: ReactNode }) {
-  const [counts, setCounts] = useState<NeedsCounts | null>(null)
+  const [counts, setCounts] = useState<PortalCounts | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,7 +40,7 @@ export function NavCountsProvider({ children }: { children: ReactNode }) {
           signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
           priority: 'low',
         })
-        const next = response.ok ? ((await response.json()) as NeedsCounts) : null
+        const next = response.ok ? ((await response.json()) as PortalCounts) : null
         if (!signal.aborted) setCounts(next)
       } catch {
         if (!signal.aborted) setCounts(null)
@@ -56,7 +55,7 @@ export function NavCountsProvider({ children }: { children: ReactNode }) {
     }
 
     void load()
-    const unsubscribe = subscribeWorkRefresh(() => {
+    const unsubscribe = subscribeCountsRefresh(() => {
       if (loading) pendingWork = true
       else void load()
     })
@@ -90,22 +89,34 @@ const useCountWords = (key: PortalNavItem['key']) => {
     : null
 }
 
+/** The Inbox has no work to number, and an update in it is unread: it shows a dot. */
+const useUpdatesDot = (key: PortalNavItem['key']) => {
+  const counts = useContext(NavCountsContext)
+  return key === 'inbox' && Boolean(counts?.inboxUpdatesUnread) && !counts?.inbox
+}
+
 /**
  * The count text follows the label in the same visually hidden element. This keeps the
- * accessible name "Inbox, 3 tasks"; while empty, the only spoken text is "Inbox".
+ * accessible name "Inbox, 3 tasks", or "Inbox, unread updates" for the dot; while empty,
+ * the only spoken text is "Inbox".
  */
 export function NavCountSpoken({ itemKey }: { itemKey: PortalNavItem['key'] }) {
-  return useCountWords(itemKey)?.spoken ?? null
+  const t = useTranslations('Portal.nav')
+  const words = useCountWords(itemKey)
+  const dot = useUpdatesDot(itemKey)
+  return words?.spoken ?? (dot ? t('updatesUnread') : null)
 }
 
 /** Reserve the chip's space before the fetch, with no additional accessible text. */
 export function NavCountChip({ itemKey }: { itemKey: PortalNavItem['key'] }) {
   const words = useCountWords(itemKey)
+  const dot = useUpdatesDot(itemKey)
   if (!COUNT_OF[itemKey]) return null
   return (
     <span
       className={styles.navCount}
       data-nav-count={words ? '' : undefined}
+      data-nav-dot={dot ? '' : undefined}
       aria-hidden="true"
       dir="ltr"
     >

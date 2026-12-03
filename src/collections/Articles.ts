@@ -10,16 +10,19 @@ import type { CollectionConfig } from 'payload'
 
 import {
   adminPublishes,
-  canAuthor,
   adminWrites,
+  canAuthor,
   isAdminOrOwn,
   isAdminUser,
-  ownList,
+  orAssignedReviewer,
   OWNER_DELETE,
   OWNER_EDITS,
+  ownList,
   ownsViaAuthors,
   readTiers,
+  reviewFiltersForOwners,
 } from '@/access'
+import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 
 import { creditsField } from '@/fields/credits'
@@ -61,14 +64,19 @@ const articleReview = reviewHooks(articleNoun, {
 export const Articles: CollectionConfig = {
   slug: 'articles',
   access: {
-    read: readTiers(ownsViaAuthors, { drafts: true }),
-    readVersions: isAdminOrOwn(ownsViaAuthors, { versions: true }),
+    read: reviewFiltersForOwners(
+      orAssignedReviewer('articles', readTiers(ownsViaAuthors, { drafts: true })),
+      ownsViaAuthors,
+    ),
+    readVersions: orAssignedReviewer('articles', isAdminOrOwn(ownsViaAuthors, { versions: true }), {
+      versions: true,
+    }),
     // Only an admin publishes: authors get Save draft and Submit for review.
     create: adminPublishes(canAuthor),
-    // Authors edit or delete only while the article is with them, not once
-    // submitted. `_status` alone would let them delete a submitted article,
-    // and the review status alone a published one. Published, their edits are
-    // a draft for review beside it.
+    // Authors edit while the article is with them and while it is submitted, and
+    // delete it only before that. `_status` alone would let them delete a
+    // submitted article, and the review status alone a published one. Published,
+    // their edits are a draft for review beside it.
     update: adminPublishes(isAdminOrOwn(ownsViaAuthors, { while: OWNER_EDITS })),
     delete: isAdminOrOwn(ownsViaAuthors, { draft: true, while: OWNER_DELETE }),
   },
@@ -88,7 +96,7 @@ export const Articles: CollectionConfig = {
   hooks: {
     ...articleReview,
     beforeOperation: [...articleReview.beforeOperation, recordRevalidationDraft],
-    beforeValidate: [addSelfAs('authors')],
+    beforeValidate: [addSelfAs(OWNER_FIELD.articles)],
     beforeChange: [...(articleReview.beforeChange ?? []), stampLastEditor],
     afterChange: [...articleReview.afterChange, revalidateAfterChange('articles')],
     afterDelete: [revalidateAfterDelete('articles')],
@@ -103,7 +111,7 @@ export const Articles: CollectionConfig = {
       type: 'collapsible',
       admin: { position: 'sidebar' },
       fields: [
-        ...reviewFields(articleNoun, { owners: 'authors', required: true }),
+        ...reviewFields(articleNoun, { owners: OWNER_FIELD.articles, required: true }),
         {
           name: 'requested_tier',
           type: 'select',

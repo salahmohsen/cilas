@@ -8,14 +8,14 @@ import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import { TriageList, type TriageListHandle } from '@/components/sdk/triage-list'
 
-import type { PendingDecision } from './inbox-state'
+import type { PendingDecision } from './pending-decisions'
 import { InboxRowView, useRowTitle } from './inbox-row'
 import { flatRows, type RowGroups } from './thread-model'
 import type { InboxFeed, InboxRow } from './types'
 import type { EventText } from './use-event-text'
 import styles from './inbox-list.module.css'
 
-const GROUPS = ['open', 'closed', 'updates'] as const
+const GROUPS = ['open', 'closed', 'older', 'updates'] as const
 
 /** The list column: feeds that failed, then the rows in their groups, or why there are none. */
 export function InboxList({

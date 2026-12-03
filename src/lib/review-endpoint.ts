@@ -4,7 +4,7 @@ import { isAdminUser } from '@/access'
 
 import { inTransaction } from './in-transaction'
 import { latestVersionOf } from './latest-version'
-import { requestOrigin, siteOrigin } from './origin'
+import { isOwnOrigin } from './origin'
 import { relId } from './relation'
 import { checkMove, parseCommit, type ReviewCommit } from './review-moves'
 import { REVIEW_EVENT_FIELD } from './reviewed-collections'
@@ -131,12 +131,7 @@ export const reviewEndpoint = (collection: ReviewedCollection): Endpoint => ({
   method: 'post',
   handler: async (req) => {
     if (!isAdminUser(req.user)) return refuse(403, { error: 'Admins only.' })
-    // Payload takes the session cookie from any origin here, so this is the
-    // check that a page of another site did not send the decision.
-    const origin = req.headers.get('origin')
-    if (!origin || (origin !== siteOrigin() && origin !== requestOrigin(req))) {
-      return refuse(403, { error: 'Wrong origin.' })
-    }
+    if (!isOwnOrigin(req)) return refuse(403, { error: 'Wrong origin.' })
     try {
       const id = rowIdOf(req.routeParams?.id)
       // A body that is not JSON is refused like any other bad body.
