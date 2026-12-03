@@ -174,11 +174,18 @@ describe('opening the menu', () => {
     expect(names()).toHaveLength(5)
   })
 
+  const reloaded = (...tue: CalendarItem['blocks']) => {
+    const [week, ...rest] = items
+    return [{ ...week!, version: 'v2', blocks: [...tue, week!.blocks[1]!] }, ...rest]
+  }
+  const tueAt = { id: 'tue', date: '2026-11-17', start_time: '19:00', end_time: '21:00' }
+
   it.each([
     ['a timed block, when the grid scrolls', /^Week 3, Tuesday/, 'scroll'],
+    ['a timed block, when the host changes its time', /^Week 3, Tuesday/, 'retime'],
     ['an all-day block, when the page above grows', /^Archive week, Wednesday/, 'grow'],
   ] as const)('keeps the "⋯" menu beside %s', async (_name, name, change) => {
-    const { container } = show()
+    const shown = show()
     const block = screen.getByRole('button', { name })
     block.focus()
     fireEvent.click(block.querySelector('[data-block-menu]')!)
@@ -192,19 +199,24 @@ describe('opening the menu', () => {
     const before = { block: top(block), menu: top(menu()!) }
 
     if (change === 'scroll') block.closest<HTMLElement>('[data-scroll]')!.scrollTop -= 40
-    else container.style.paddingTop = '40px'
+    else if (change === 'grow') shown.container.style.paddingTop = '40px'
+    else
+      shown.rerender(
+        page({ items: reloaded({ ...tueAt, start_time: '18:00', end_time: '20:00' }) }),
+      )
 
-    expect(top(block) - before.block).toBeCloseTo(40, 0)
-    await waitFor(() => expect(top(menu()!) - before.menu).toBeCloseTo(40, 0))
+    const moved = top(block) - before.block
+    expect(Math.abs(moved)).toBeGreaterThan(20)
+    await waitFor(() => expect(top(menu()!) - before.menu).toBeCloseTo(moved, 0))
   })
 
-  it('closes when the host takes its block away', async () => {
+  it.each([
+    ['takes its block away', []],
+    ['moves its block to another day', [{ ...tueAt, date: '2026-11-20' }]],
+  ])('closes when the host %s', async (_name, blocks) => {
     const shown = show()
     await open()
-    const [week, ...rest] = items
-    shown.rerender(
-      page({ items: [{ ...week!, version: 'v2', blocks: week!.blocks.slice(1) }, ...rest] }),
-    )
+    shown.rerender(page({ items: reloaded(...blocks) }))
     await waitFor(() => expect(menu()).toBeNull())
   })
 
