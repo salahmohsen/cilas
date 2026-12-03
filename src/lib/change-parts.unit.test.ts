@@ -191,3 +191,43 @@ describe('changePartsOf: the one field-to-part table', () => {
     ).toEqual([])
   })
 })
+
+describe('changePartsOf: a course reading list', () => {
+  const reading = (...rows: [string, string | { en?: string; ar?: string }][]) =>
+    rows.map(([id, title]) => ({ id, type: 'reading', title }))
+
+  it('marks each entry by its row: kept, renamed, added, then the gone ones', () => {
+    const base = doc({
+      bibliography: reading(['a', 'Arendt'], ['b', { en: 'Fanon' }], ['c', 'Said']),
+    })
+    const next = doc({
+      bibliography: reading(
+        ['a', 'Arendt'],
+        ['b', { en: 'Fanon, 1961' }],
+        ['d', { ar: 'الجبرتي' }],
+      ),
+    })
+    expect(changePartsOf('courses', base, next, lookup)).toEqual([
+      {
+        op: 'reading',
+        lang: 'mixed',
+        items: [
+          { change: 'kept', title: 'Arendt' },
+          { change: 'renamed', title: 'Fanon, 1961', was: 'Fanon' },
+          { change: 'added', title: 'الجبرتي' },
+          { change: 'removed', title: 'Said' },
+        ],
+      },
+    ])
+  })
+
+  it('a first reading list is all new, and an unchanged one makes no part', () => {
+    const list = doc({ bibliography: reading(['a', 'Arendt']) })
+    expect(changePartsOf('courses', doc({ bibliography: [] }), list, lookup)).toEqual([
+      { op: 'reading', lang: 'en', allNew: true, items: [{ change: 'added', title: 'Arendt' }] },
+    ])
+    expect(
+      changePartsOf('courses', list, doc({ bibliography: reading(['a', 'Arendt']) }), lookup),
+    ).toEqual([])
+  })
+})

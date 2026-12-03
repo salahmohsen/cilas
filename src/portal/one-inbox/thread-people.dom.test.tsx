@@ -113,7 +113,7 @@ describe('the cards of the people of a thread', () => {
     const reviewers = within(dialog).getByRole('region', { name: /^Reviewers/ })
     expect(within(owners).getAllByRole('listitem')).toHaveLength(1)
     expect(within(reviewers).getAllByRole('listitem')).toHaveLength(6)
-    expect(reviewers).toHaveTextContent('Sami · WaitingFellow')
+    expect(reviewers).toHaveTextContent('SamiFellowWaiting')
     await press(within(dialog).getByRole('button', { name: 'Close' }))
     await settle(2000)
     expect(screen.queryByRole('dialog', { name: 'People in this thread' })).toBeNull()

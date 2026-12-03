@@ -32,6 +32,8 @@ export interface ComboboxProps extends Omit<
   placeholder?: string
   emptyMessage?: string
   className?: string
+  /** `false`: the list shows only once the reader types (a search over the network). */
+  openOnEmpty?: boolean
 }
 
 /** Follows the listbox height with a critically damped spring, so filtering never snaps the menu. */
@@ -77,6 +79,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     className,
     disabled,
     onFocus,
+    openOnEmpty = true,
     ...inputProps
   },
   forwardedRef,
@@ -93,6 +96,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(-1)
+  // The list is out while the field is open for typing; with `openOnEmpty` off, only once there are words.
+  const listed = open && (openOnEmpty || query.trim() !== '')
   const selectedValue = controlledValue ?? uncontrolledValue
   const selectedOption = options.find((option) => option.value === selectedValue)
 
@@ -193,7 +198,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     if (disabled) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      if (!open) {
+      if (!listed) {
         openMenu()
         return
       }
@@ -206,7 +211,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       setActiveIndex(enabledIndices[nextPosition]!)
       return
     }
-    if (event.key === 'Enter' && open && activeIndex >= 0) {
+    if (event.key === 'Enter' && listed && activeIndex >= 0) {
       event.preventDefault()
       const option = filteredOptions[activeIndex]
       if (option) choose(option)
@@ -229,7 +234,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       <div
         className={[
           styles.control,
-          open ? styles.open : '',
+          listed ? styles.open : '',
           disabled ? styles.disabled : '',
           className ?? '',
         ]
@@ -248,11 +253,11 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           placeholder={selectedOption?.label ?? placeholder}
           disabled={disabled}
           aria-describedby={hintId}
-          aria-expanded={open}
-          aria-controls={open ? listboxId : undefined}
+          aria-expanded={listed}
+          aria-controls={listed ? listboxId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={
-            open && activeOption ? `${controlId}-option-${activeOption.value}` : undefined
+            listed && activeOption ? `${controlId}-option-${activeOption.value}` : undefined
           }
           onFocus={(event) => {
             onFocus?.(event)
@@ -320,7 +325,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         </span>
       )}
       <AnimatePresence initial={false}>
-        {open && (
+        {listed && (
           <motion.div
             className={styles.popover}
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}

@@ -165,6 +165,12 @@ export const renderInbox = async ({
     reload: (next: InboxData) => view.rerender(tree((current = next))),
     /** A link to `?item=` is followed while the Inbox is open. */
     follow: (next: string) => {
+      window.history.pushState(null, '', `?item=${next}`)
+      search = new URLSearchParams({ item: next })
+      view.rerender(tree(current))
+    },
+    /** Next applies an older address write of the Inbox late: the hook reads `?item=` that the address no longer has. */
+    lateAddress: (next: string) => {
       search = new URLSearchParams({ item: next })
       view.rerender(tree(current))
     },

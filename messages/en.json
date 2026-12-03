@@ -2178,6 +2178,7 @@
       "groups": {
         "open": "Open",
         "closed": "Closed this week",
+        "older": "Closed earlier",
         "updates": "Updates"
       },
       "listLabel": "Inbox items",
@@ -2245,6 +2246,8 @@
         "cover": "Cover changed",
         "sessions": "{n, plural, one {Sessions changed ({n, number, digits})} other {Sessions changed ({n, number, digits})}}",
         "sessionsNew": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
+        "reading": "{n, plural, one {Reading list changed ({n, number, digits})} other {Reading list changed ({n, number, digits})}}",
+        "readingNew": "{n, plural, one {{n, number, digits} reading} other {{n, number, digits} readings}}",
         "fellows": "{n, plural, one {{n, number, digits} new fellow} other {{n, number, digits} new fellows}}",
         "people": "People changed",
         "order": "Reading order changed",
@@ -2274,6 +2277,7 @@
         "oldCover": "Old cover",
         "newCover": "New cover",
         "noCover": "No cover",
+        "readingHeading": "Reading list",
         "sessionsHeading": "Sessions",
         "added": "added",
         "removed": "removed",

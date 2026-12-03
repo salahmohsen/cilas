@@ -22,6 +22,7 @@ export type DetailField =
   | 'licence'
   | 'requestedTier'
 
+/** One entry of a list with names: a course's sessions, or its reading list. */
 export type SessionChange = {
   change: 'kept' | 'added' | 'removed' | 'renamed'
   title: string
@@ -54,6 +55,8 @@ export type ChangePart =
   | { op: 'cover'; from: CoverRef | null; to: CoverRef | null }
   /** `allNew`: a first list of sessions, so no entry is marked as a change. */
   | { op: 'sessions'; lang?: ContentLang; allNew?: boolean; items: SessionChange[] }
+  /** A course's reading list (`bibliography`), by entry. `allNew`: a first list. */
+  | { op: 'reading'; lang?: ContentLang; allNew?: boolean; items: SessionChange[] }
   | {
       op: 'people'
       role: OwnerField

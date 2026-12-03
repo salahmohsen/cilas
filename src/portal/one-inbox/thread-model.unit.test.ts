@@ -19,6 +19,8 @@ import {
 } from './thread-model'
 import type { Actor, ChangeEvent, InboxRow, StatusOutcome, ThreadEvent } from './types'
 
+const NOW = '2036-03-04T12:00:00.000Z'
+
 const anyText = (row: InboxRow) =>
   row.nature === 'thread' ? `${row.title} ${row.owners}` : row.key
 const searchOf = (row: InboxRow) =>
@@ -126,13 +128,15 @@ describe('the fixture inbox', () => {
       locale: 'en',
       side,
       scenario,
-      now: new Date('2036-03-04T12:00:00.000Z'),
+      now: new Date(NOW),
     }).load()
 
   it('counts each open item once for an admin, and no update', async () => {
     const { rows } = await load('admin')
-    const { open, closed } = groupRows(rows, NO_FILTER, anyText)
-    const unreadClosed = closed.filter((row) => row.nature === 'thread' && row.unread > 0)
+    const { open, closed, older } = groupRows(rows, NO_FILTER, anyText, NOW)
+    const unreadClosed = [...closed, ...older].filter(
+      (row) => row.nature === 'thread' && row.unread > 0,
+    )
     expect(badgeCount(rows)).toBe(open.length + unreadClosed.length)
     expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
   })
@@ -191,20 +195,19 @@ describe('the fixture inbox', () => {
   it('has nothing open and nothing unread when it is empty', async () => {
     const { rows } = await load('admin', 'empty')
     expect(badgeCount(rows)).toBe(0)
-    expect(groupRows(rows, NO_FILTER, anyText).open).toEqual([])
-    expect(groupRows(rows, { ...NO_FILTER, view: 'unread' }, anyText).updates).toEqual([])
+    expect(groupRows(rows, NO_FILTER, anyText, NOW).open).toEqual([])
+    expect(groupRows(rows, { ...NO_FILTER, view: 'unread' }, anyText, NOW).updates).toEqual([])
   })
 })
 
 describe('the list under a filter', () => {
-  const load = () =>
-    createFixtureSource({ locale: 'en', now: new Date('2036-03-04T12:00:00.000Z') }).load()
+  const load = () => createFixtureSource({ locale: 'en', now: new Date(NOW) }).load()
   const keys = (rows: InboxRow[]) => rows.map((row) => row.key)
 
   it('finds a row by a word of its title, its owner or its latest event', async () => {
     const { rows } = await load()
     const found = (query: string) =>
-      keys(flatRows(groupRows(rows, { ...NO_FILTER, query }, searchOf)))
+      keys(flatRows(groupRows(rows, { ...NO_FILTER, query }, searchOf, NOW)))
     expect(found('pigeon towers')).toHaveLength(1)
     expect(found('GOESSINGER')).toHaveLength(2)
     expect(found('core course participants')).toEqual([])
@@ -214,7 +217,7 @@ describe('the list under a filter', () => {
   it('shows the tabs: unread rows, and what needs a decision', async () => {
     const { rows, viewer } = await load()
     const rowsOf = (view: 'all' | 'unread' | 'needs') =>
-      flatRows(groupRows(rows, { ...NO_FILTER, view }, searchOf))
+      flatRows(groupRows(rows, { ...NO_FILTER, view }, searchOf, NOW))
     expect(
       rowsOf('unread').every((row) => (row.nature === 'thread' ? row.unread > 0 : row.unread)),
     ).toBe(true)
@@ -232,15 +235,41 @@ describe('the list under a filter', () => {
   it('keeps only one type, updates included', async () => {
     const { rows } = await load()
     const of = (type: 'course' | 'update') =>
-      flatRows(groupRows(rows, { ...NO_FILTER, type }, searchOf))
+      flatRows(groupRows(rows, { ...NO_FILTER, type }, searchOf, NOW))
     expect(of('course').every((row) => row.nature === 'thread' && row.type === 'course')).toBe(true)
     expect(of('update').every((row) => row.nature === 'update')).toBe(true)
+  })
+
+  it('keeps "Closed this week" to the last seven days, and the older closed rows after it', async () => {
+    const { rows } = await load()
+    const closed = rows.find(
+      (row) => row.nature === 'thread' && !groupRows([row], NO_FILTER, anyText, row.at).open.length,
+    )!
+    const daysAgo = (days: number) => ({
+      ...closed,
+      key: `${closed.key}:${days}`,
+      at: new Date(Date.parse(NOW) - days * 24 * 60 * 60 * 1000).toISOString(),
+    })
+    const groups = groupRows(
+      [daysAgo(14), daysAgo(6), daysAgo(8), daysAgo(7)],
+      NO_FILTER,
+      anyText,
+      NOW,
+    )
+    expect(keys(groups.closed)).toEqual([`${closed.key}:6`, `${closed.key}:7`])
+    expect(keys(groups.older)).toEqual([`${closed.key}:8`, `${closed.key}:14`])
+    expect(keys(flatRows(groups))).toEqual([
+      `${closed.key}:6`,
+      `${closed.key}:7`,
+      `${closed.key}:8`,
+      `${closed.key}:14`,
+    ])
   })
 
   it('sorts each group by age, or with what needs the viewer first', async () => {
     const { rows } = await load()
     const open = (sort: 'newest' | 'oldest' | 'needs') =>
-      groupRows(rows, { ...NO_FILTER, sort }, searchOf).open
+      groupRows(rows, { ...NO_FILTER, sort }, searchOf, NOW).open
     const newest = open('newest').map((row) => row.at)
     expect(newest).toEqual(newest.toSorted().toReversed())
     expect(open('oldest').map((row) => row.at)).toEqual(newest.toReversed())
@@ -267,7 +296,7 @@ describe('decisions and long changes', () => {
   it('counts a read open item only for a viewer who may decide it', async () => {
     const { threads, viewer } = await createFixtureSource({
       locale: 'en',
-      now: new Date('2036-03-04T12:00:00.000Z'),
+      now: new Date(NOW),
     }).load()
     const thread = Object.values(threads).find(({ type }) => type === 'article')!
     const sent = thread.events.slice(0, 1)
@@ -288,7 +317,7 @@ describe('decisions and long changes', () => {
   it('an open item waits on a reviewer until they approve the newest version', async () => {
     const { threads, viewer } = await createFixtureSource({
       locale: 'en',
-      now: new Date('2036-03-04T12:00:00.000Z'),
+      now: new Date(NOW),
     }).load()
     const thread = Object.values(threads).find(({ type }) => type === 'article')!
     const sent = [sendBy(1)]

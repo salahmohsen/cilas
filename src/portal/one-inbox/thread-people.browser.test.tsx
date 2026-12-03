@@ -46,6 +46,13 @@ describe.each([
       { timeout: 15_000 },
     )
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(7)
+    for (const heading of within(dialog).getAllByRole('heading', { level: 3 })) {
+      const row = heading.parentElement!.querySelector('li > div')!
+      expect(getComputedStyle(row).paddingInline).toBe('0px')
+      expect(
+        Math.abs(row.getBoundingClientRect().left - heading.getBoundingClientRect().left),
+      ).toBeLessThan(1)
+    }
     await userEvent.keyboard('{Escape}')
     await waitFor(
       () => expect(screen.queryByRole('dialog', { name: 'People in this thread' })).toBeNull(),

@@ -2178,6 +2178,7 @@
       "groups": {
         "open": "مفتوح",
         "closed": "أُغلق هذا الأسبوع",
+        "older": "أُغلق قبل ذلك",
         "updates": "تحديثات"
       },
       "listLabel": "عناصر الوارد",
@@ -2245,6 +2246,8 @@
         "cover": "تغيّر الغلاف",
         "sessions": "تغيّرت الجلسات ({n, number, digits})",
         "sessionsNew": "{n, plural, zero {بلا جلسات} one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسة} other {{n, number, digits} جلسة}}",
+        "reading": "تغيّرت قائمة القراءات ({n, number, digits})",
+        "readingNew": "{n, plural, zero {بلا قراءات} one {قراءة واحدة} two {قراءتان} few {{n, number, digits} قراءات} many {{n, number, digits} قراءة} other {{n, number, digits} قراءة}}",
         "fellows": "{n, plural, zero {لا زملاء جدد} one {زميل جديد} two {زميلان جديدان} few {{n, number, digits} زملاء جدد} many {{n, number, digits} زميلًا جديدًا} other {{n, number, digits} زميل جديد}}",
         "people": "تغيّر الأشخاص",
         "order": "تغيّر ترتيب القراءة",
@@ -2274,6 +2277,7 @@
         "oldCover": "الغلاف القديم",
         "newCover": "الغلاف الجديد",
         "noCover": "بلا غلاف",
+        "readingHeading": "قائمة القراءات",
         "sessionsHeading": "الجلسات",
         "added": "أُضيف",
         "removed": "حُذف",

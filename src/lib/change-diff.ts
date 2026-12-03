@@ -2,7 +2,7 @@ import type { PayloadRequest } from 'payload'
 
 import { localeOf } from '@/i18n/routing'
 
-import { changePartsOf, type PartLookup } from './change-parts'
+import { changePartsOf, entryChanges, textOf, type Entry, type PartLookup } from './change-parts'
 import { relIds } from './relation'
 import { diffBaseId, labelKey, RELATED, type LabelTarget } from './review-diff'
 import type { ReviewedDoc } from './review-status'
@@ -144,10 +144,57 @@ const baseFactsOf = async (req: PayloadRequest, collection: ReviewedCollection, 
   }
 }
 
+type SessionRow = { id: number | string; title?: unknown; position?: number | null }
+
+/** Sessions as entries, in the order they were planned in. */
+const sessionEntries = (rows: SessionRow[]): Entry[] =>
+  rows
+    .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0) || Number(a.id) - Number(b.id))
+    .map((row) => ({ id: String(row.id), title: textOf(row.title) }))
+
+/**
+ * A course's sessions are rows of their own (ADR 0011): a save of one makes no
+ * course copy. So the part compares the sessions now with each session's
+ * newest saved copy at the base's time. A deleted session takes its copies
+ * with it, so it shows as gone only when it was deleted after that time and
+ * its copies are still kept.
+ */
+const sessionsPart = async (
+  req: PayloadRequest,
+  id: number,
+  since: string,
+): Promise<ChangePart[]> => {
+  // The adapter: no access or hook runs, and every locale comes back.
+  const read = { pagination: false, locale: 'all', req } as const
+  const [{ docs: now }, { docs: copies }] = await Promise.all([
+    req.payload.db.find({ collection: 'sessions', where: { course: { equals: id } }, ...read }),
+    req.payload.db.findVersions({
+      collection: 'sessions',
+      where: {
+        and: [{ 'version.course': { equals: id } }, { updatedAt: { less_than_equal: since } }],
+      },
+      sort: '-updatedAt',
+      ...read,
+    }),
+  ])
+  const then = new Map<string, SessionRow>()
+  for (const copy of copies as unknown as { parent: unknown; version: SessionRow }[]) {
+    const parent = String(relIds(copy.parent)[0] ?? '')
+    if (parent && !then.has(parent)) then.set(parent, { ...copy.version, id: parent })
+  }
+  const part = entryChanges(
+    'sessions',
+    sessionEntries([...then.values()]),
+    sessionEntries(now as unknown as SessionRow[]),
+    (place) => `#${place + 1}`,
+  )
+  return part ? [part] : []
+}
+
 /**
  * The parts of `current` against the base: a version, the live row, or nothing
  * (a first send). A copy that was pruned leaves no parts: there is nothing to
- * compare.
+ * compare. A course adds what its sessions changed since the base was saved.
  */
 const partsFrom = async (
   req: PayloadRequest,
@@ -159,7 +206,10 @@ const partsFrom = async (
 ): Promise<ChangePart[]> => {
   if (baseId === null) return partsBetween(req, collection, null, current)
   const base = baseId === 'live' ? main : (await copyById(req, collection, id, baseId))?.doc
-  return base ? partsBetween(req, collection, base, current) : []
+  if (!base) return []
+  const parts = await partsBetween(req, collection, base, current)
+  if (collection !== 'courses' || typeof base.updatedAt !== 'string') return parts
+  return [...parts, ...(await sessionsPart(req, id, base.updatedAt))]
 }
 
 /**

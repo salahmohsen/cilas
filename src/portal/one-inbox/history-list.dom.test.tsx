@@ -89,3 +89,22 @@ describe('the History list', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
+
+describe('the dates of the thread', () => {
+  const textIn = (locale: Locale) =>
+    renderHook(() => useEventText(viewer, NOW), {
+      wrapper: ({ children }) => <IntlProvider locale={locale}>{children}</IntlProvider>,
+    }).result.current
+  const AT = '2026-11-01T09:00:00.000Z'
+
+  it.each([
+    ['ar', /^[^0-9]*$/, /[٠-٩]/],
+    ['en', /^[^٠-٩]*$/, /[0-9]/],
+  ] as const)('in %s use the digits of the language', (locale, none, some) => {
+    const text = textIn(locale)
+    for (const written of [text.day(AT), text.fullTime(AT), text.ago(AT), text.shortAge(AT)]) {
+      expect(written).toMatch(none)
+      expect(written).toMatch(some)
+    }
+  })
+})

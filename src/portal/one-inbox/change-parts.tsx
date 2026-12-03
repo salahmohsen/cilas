@@ -178,10 +178,11 @@ function Cover({ part }: ViewProps<'cover'>) {
 
 const SESSION_MARKS = { added: '+', removed: '−', renamed: '~' } as const
 
-function Sessions({ part }: ViewProps<'sessions'>) {
+/** A list of named entries: a course's sessions, or its reading list. */
+function Entries({ part }: ViewProps<'sessions' | 'reading'>) {
   const t = useTranslations('Portal.oneInbox.change')
   return (
-    <PartSection heading={t('sessionsHeading')}>
+    <PartSection heading={t(part.op === 'sessions' ? 'sessionsHeading' : 'readingHeading')}>
       <ol className={styles.entries} {...(part.lang ? contentProps(part.lang) : {})}>
         {part.items.map((item, index) => {
           const change = part.allNew || item.change === 'kept' ? null : item.change
@@ -295,7 +296,8 @@ const PART_VIEWS: { [Op in ChangeOp]: (props: ViewProps<Op>) => ReactNode } = {
   title: Title,
   details: Details,
   cover: Cover,
-  sessions: Sessions,
+  sessions: (props) => <Entries {...props} />,
+  reading: (props) => <Entries {...props} />,
   people: People,
   order: Order,
   removal: Removal,

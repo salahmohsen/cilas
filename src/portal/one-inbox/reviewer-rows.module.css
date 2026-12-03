@@ -24,7 +24,9 @@
   gap: 10px;
   inline-size: 100%;
   min-inline-size: 0;
-  padding: 6px 8px;
+  /* Flush with the headings and the buttons above it: no inline padding. */
+  padding-block: 6px;
+  padding-inline: 0;
   border-radius: 9px;
   font-size: 13px;
 }
@@ -53,44 +55,29 @@
   color: var(--foreground);
 }
 
-.text > span {
+.name {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The name and its status: a long name is cut, the status always shows. */
-.nameLine {
+/* The role and the review status, on the second line. */
+.metaLine {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   min-inline-size: 0;
-}
-
-.nameLine > bdi {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nameLine > span {
-  flex-shrink: 0;
-  white-space: pre;
 }
 
 .role {
+  min-inline-size: 0;
+  overflow: hidden;
   color: var(--text-muted);
   font-size: 12px;
-}
-
-.waiting {
-  color: var(--text-muted);
-}
-
-.approved {
-  color: var(--success);
-}
-
-.approvedOlder {
-  color: var(--warning);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .confirm {

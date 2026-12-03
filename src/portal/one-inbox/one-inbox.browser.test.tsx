@@ -544,6 +544,22 @@ describe('keyboard', () => {
     await waitFor(() => expect(second).toHaveFocus())
   })
 
+  it('on one pane, a late write of the address does not open the item again after Esc', async () => {
+    const view = await show('single')
+    await enterList()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(heading()).toHaveFocus())
+    const written = new URL(window.location.href).searchParams.get('item')!
+    await userEvent.keyboard('{Escape}')
+    const row = selected()
+    await waitFor(() => expect(row).toHaveFocus())
+    view.lateAddress(written)
+    await act(async () => {})
+    expect(new URL(window.location.href).searchParams.get('item')).toBeNull()
+    expect(surface().dataset.pane).toBe('list')
+    expect(row).toHaveFocus()
+  })
+
   it('? opens the keys, and Esc closes them and gives focus back', async () => {
     await show('docked')
     await enterList()
@@ -848,6 +864,16 @@ describe('on a phone', () => {
       expect(high(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
       expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
     }
+  })
+
+  it('makes every History row in the Details sheet a 44 px touch target', async () => {
+    await show('single')
+    await userEvent.click(option(WALKING))
+    const dialog = await openOverlay()
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'History' }))
+    const rows = await within(dialog).findAllByRole('button', { name: /sent version/ })
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) expect(high(row)).toBeGreaterThanOrEqual(MIN_TOUCH)
   })
 
   it('shows no key hint beside Send on a phone, and shows it where a keyboard is likely', async () => {

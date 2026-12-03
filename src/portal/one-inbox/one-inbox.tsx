@@ -152,13 +152,13 @@ export function OneInbox({
   if (mode === 'docked' && detailsOverlay.open) detailsOverlay.change(false)
 
   const { filter } = state
-  const groups = groupRows(view.rows, filter, searchText)
+  const groups = groupRows(view.rows, filter, searchText, view.now)
   const order = flatRows(groups)
-  const all = groupRows(view.rows, NO_FILTER, searchText)
+  const all = groupRows(view.rows, NO_FILTER, searchText, view.now)
   const counts = Object.fromEntries(
     (['all', 'unread', 'needs'] as const).map((name) => [
       name,
-      flatRows(groupRows(view.rows, { ...NO_FILTER, view: name }, searchText)).length,
+      flatRows(groupRows(view.rows, { ...NO_FILTER, view: name }, searchText, view.now)).length,
     ]),
   ) as Record<InboxView, number>
   const typeCounts = Object.fromEntries(
@@ -172,7 +172,7 @@ export function OneInbox({
     filter.type === null &&
     filter.query.trim() === '' &&
     all.open.length === 0 &&
-    all.closed.length === 0 &&
+    all.closed.length + all.older.length === 0 &&
     !view.rows.some(isUnread)
   // No row matches: the item that was open stays out of sight, so the page does not claim it is shown.
   const row =
@@ -232,6 +232,9 @@ export function OneInbox({
   const linked = view.rows.some((candidate) => candidate.key === named) ? named : null
   useEffect(() => {
     if (!linked || (linked === selected && state.pane === 'item')) return
+    // WARNING: Next applies each `writeAddress` to the search params in a transition that can land
+    // after a newer write (Esc back to the list). Only the address as it stands now opens an item.
+    if (itemKeyOf(new URL(window.location.href).searchParams.get('item')) !== linked) return
     select(linked, true)
     dispatch({ type: 'pane', pane: 'item' })
     // Only the address moves this: what the reader picks writes the address itself.

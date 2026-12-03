@@ -10,7 +10,7 @@ import {
 } from './review-diff'
 import { fingerprint, type ReviewedDoc } from './review-status'
 import type { ReviewedCollection } from './reviewed-fields'
-import type { ChangePart, ContentLang, CoverRef, DetailField } from './thread-parts'
+import type { ChangePart, ContentLang, CoverRef, DetailField, SessionChange } from './thread-parts'
 import type { PublishedTier } from './thread-state'
 import { wordMarks } from './word-marks'
 
@@ -29,7 +29,7 @@ export type PartLookup = {
  */
 const PART_OF_FIELD: Record<
   string,
-  | { part: 'title' | 'text' | 'cover' | 'order' }
+  | { part: 'title' | 'text' | 'cover' | 'order' | 'reading' }
   | { part: 'people'; role: Extract<ChangePart, { op: 'people' }>['role'] }
   | { part: 'details'; field: DetailField }
 > = {
@@ -42,6 +42,7 @@ const PART_OF_FIELD: Record<
   fellows: { part: 'people', role: 'fellows' },
   editors: { part: 'people', role: 'editors' },
   articles: { part: 'order' },
+  bibliography: { part: 'reading' },
   subtitle: { part: 'details', field: 'subtitle' },
   license: { part: 'details', field: 'licence' },
   requested_tier: { part: 'details', field: 'requestedTier' },
@@ -134,6 +135,56 @@ const detailRow = (field: DetailField, change: FieldChange) => {
 
 const idsOf = (doc: ReviewedDoc | null, field: string) => (doc ? relIds(doc[field]) : [])
 
+/** A named entry of a list: its row id and its name. */
+export type Entry = { id: string; title: string }
+
+/** A text that may be stored per locale (`locale: 'all'`): English, else Arabic, else empty. */
+export const textOf = (value: unknown): string => {
+  if (typeof value === 'string') return value.trim()
+  if (value && typeof value === 'object') {
+    const { en, ar } = value as Record<string, unknown>
+    return textOf(en) || textOf(ar)
+  }
+  return ''
+}
+
+/**
+ * A list of named entries before and after, by row id: each entry of `after`
+ * kept, renamed or added, then each one gone. `null`: nothing changed.
+ */
+export const entryChanges = (
+  op: 'sessions' | 'reading',
+  before: readonly Entry[],
+  after: readonly Entry[],
+  untitled: (place: number) => string,
+): Extract<ChangePart, { op: 'sessions' | 'reading' }> | null => {
+  const was = new Map(before.map((entry, place) => [entry.id, entry.title || untitled(place)]))
+  const items = after.map((entry, place): SessionChange => {
+    const title = entry.title || untitled(place)
+    const old = was.get(entry.id)
+    if (old === undefined) return { change: 'added', title }
+    return old === title ? { change: 'kept', title } : { change: 'renamed', title, was: old }
+  })
+  const now = new Set(after.map(({ id }) => id))
+  for (const [id, title] of was) if (!now.has(id)) items.push({ change: 'removed', title })
+  if (items.every(({ change }) => change === 'kept')) return null
+  const text = items.map(({ title }) => title).join(' ')
+  return {
+    op,
+    lang: langOf(null, text),
+    ...(before.length === 0 ? { allNew: true } : {}),
+    items,
+  }
+}
+
+/** The reading list of a course copy, as entries. */
+const readingOf = (doc: ReviewedDoc): Entry[] =>
+  (Array.isArray(doc.bibliography) ? doc.bibliography : []).flatMap((row: unknown, place) => {
+    if (!row || typeof row !== 'object') return []
+    const { id, title } = row as { id?: unknown; title?: unknown }
+    return [{ id: typeof id === 'string' ? id : `#${place}`, title: textOf(title) }]
+  })
+
 /**
  * The parts of one save: what `current` changed against `base`, both read
  * with `locale: 'all'`. A null `base` is a first send, which has the one
@@ -181,7 +232,7 @@ export const changePartsOf = (
     return [{ op: 'people', role: entry.role, added: change.added, removed: change.removed, kept }]
   })
 
-  // A cover and a reading order can change with no name added or removed, so they read the rows.
+  // A cover, a reading order and a reading list can change with no name added or removed, so they read the rows.
   const others: ChangePart[] = []
   for (const [field, entry] of Object.entries(PART_OF_FIELD)) {
     if (fingerprint(base[field]) === fingerprint(current[field])) continue
@@ -192,6 +243,14 @@ export const changePartsOf = (
         from: from === undefined ? null : (lookup.covers.get(from) ?? null),
         to: to === undefined ? null : (lookup.covers.get(to) ?? null),
       })
+    } else if (entry.part === 'reading') {
+      const part = entryChanges(
+        'reading',
+        readingOf(base),
+        readingOf(current),
+        (place) => `#${place + 1}`,
+      )
+      if (part) others.push(part)
     } else if (entry.part === 'order') {
       const [before, after] = [idsOf(base, field), idsOf(current, field)]
       if (before.join() === after.join()) continue

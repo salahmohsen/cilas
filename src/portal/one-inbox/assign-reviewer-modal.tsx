@@ -8,6 +8,7 @@ import { Button } from '@/components/arc/button/button'
 import { Combobox } from '@/components/arc/combobox/combobox'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import { ResponsiveDialog } from '@/components/responsive-dialog'
+import { announce } from '@/portal/feedback/announce'
 
 import { ReviewersHeading } from './reviewer-list'
 import { ReviewerRows } from './reviewer-rows'
@@ -29,8 +30,8 @@ const nameOf = (candidate: Candidate) => candidate.name || candidate.email
 
 /**
  * Manages the reviewers of an item: a dialog, a bottom sheet on a phone. The
- * admin finds active accounts by name or email, queues them and assigns them in
- * one press, and removes the assigned ones below. The search asks the server for
+ * admin types to find active accounts by name or email, queues them and assigns
+ * them in one press, which closes the dialog, and removes the assigned ones below. The search asks the server for
  * at most 20 accounts; whoever reads the thread already is not among them.
  */
 export function AssignReviewerModal({
@@ -62,21 +63,26 @@ export function AssignReviewerModal({
   const [said, setSaid] = useState('')
 
   const { collection, documentId, reviewers } = thread
+  const words = query.trim()
   useEffect(() => {
-    if (!open) return
+    // Type to search: an empty field asks the server nothing and shows no list.
+    if (!open || !words) {
+      setResult({ query: '', state: 'idle', found: [] })
+      return
+    }
     const controller = new AbortController()
     const timer = setTimeout(() => {
       setResult((last) => ({ ...last, state: 'loading' }))
-      search({ collection, documentId }, query.trim(), controller.signal).then(
-        (found) => setResult({ query, state: 'done', found }),
-        () => !controller.signal.aborted && setResult({ query, state: 'failed', found: [] }),
+      search({ collection, documentId }, words, controller.signal).then(
+        (found) => setResult({ query: words, state: 'done', found }),
+        () => !controller.signal.aborted && setResult({ query: words, state: 'failed', found: [] }),
       )
     }, SEARCH_DELAY_MS)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [open, query, search, collection, documentId])
+  }, [open, words, search, collection, documentId])
 
   const taken = new Set([
     ...queued.map(({ id }) => id),
@@ -114,11 +120,17 @@ export function AssignReviewerModal({
     try {
       const refused = new Set(await onAssign(queued.map(({ id }) => id)))
       const added = queued.filter(({ id }) => !refused.has(id))
+      const text = added.map((candidate) => t('added', { name: nameOf(candidate) })).join(' ')
       setQueued((was) => was.filter(({ id }) => refused.has(id)))
-      setSaid(added.map((candidate) => t('added', { name: nameOf(candidate) })).join(' '))
-      setFailed(refused.size > 0)
-      // The button goes off when the queue empties, so focus goes back to the field.
-      if (refused.size === 0) searchInput.current?.focus()
+      // All assigned: the work here is done, and the page's live region says so. A refusal
+      // keeps the dialog open on its chips.
+      if (refused.size === 0) {
+        announce(text)
+        onOpenChange(false)
+        return
+      }
+      setSaid(text)
+      setFailed(true)
     } catch {
       // The queue stays, so the reader can try again.
       setFailed(true)
@@ -158,6 +170,7 @@ export function AssignReviewerModal({
                   : 'noMatch',
             )}
             autoFocus
+            openOnEmpty={false}
             value=""
             // The server already matched these to the query: keep each through the local filter.
             options={found.map((candidate) => ({

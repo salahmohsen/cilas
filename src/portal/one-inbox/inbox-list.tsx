@@ -15,7 +15,7 @@ import type { InboxFeed, InboxRow } from './types'
 import type { EventText } from './use-event-text'
 import styles from './inbox-list.module.css'
 
-const GROUPS = ['open', 'closed', 'updates'] as const
+const GROUPS = ['open', 'closed', 'older', 'updates'] as const
 
 /** The list column: feeds that failed, then the rows in their groups, or why there are none. */
 export function InboxList({

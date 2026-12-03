@@ -77,7 +77,24 @@ const assigns = (writes: Write[]) =>
   writes.filter(({ url }) => url === '/api/thread-reviewers/assign').map(({ body }) => body.userId)
 
 describe('the assign dialog', () => {
-  it('queues picks as chips, drops the last on Backspace, and assigns all in one press', async () => {
+  it('asks the server nothing until the reader types, and shows no list on an empty field', async () => {
+    const { writes } = await open()
+    expect(field()).toHaveFocus()
+    await settle(400)
+    expect(writes.filter(({ url }) => url.startsWith('/api/thread-reviewers/candidates'))).toEqual(
+      [],
+    )
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('listbox', { name: 'Account' })).toBeNull()
+    fireEvent.input(field(), { target: { value: 'Nad' } })
+    await settle(400)
+    expect(
+      writes.filter(({ url }) => url.startsWith('/api/thread-reviewers/candidates')).at(-1)!.url,
+    ).toContain('q=Nad')
+    expect(field()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('queues picks as chips, drops the last on Backspace, assigns all in one press and closes', async () => {
     const { dialog, writes } = await open()
     expect(within(dialog).getByRole('button', { name: 'Assign' })).toBeDisabled()
     await pick('Nada Kamal')
@@ -94,9 +111,8 @@ describe('the assign dialog', () => {
     await pick('Tarek Sami')
     await press(within(dialog).getByRole('button', { name: 'Assign 2 reviewers' }))
     expect(assigns(writes)).toEqual([51, 52])
-    expect(queued()).toBeNull()
-    expect(dialog).toHaveTextContent('Added Nada Kamal as reviewer Added Tarek Sami as reviewer')
-    expect(screen.getByRole('dialog', { name: 'Assign a reviewer' })).toBeInTheDocument()
+    await settle(1000)
+    expect(screen.queryByRole('dialog', { name: 'Assign a reviewer' })).toBeNull()
   })
 
   it('keeps only the accounts that were not assigned, and says so', async () => {
@@ -107,6 +123,8 @@ describe('the assign dialog', () => {
     expect(within(queued()!).getAllByRole('listitem')).toHaveLength(1)
     expect(queued()).toHaveTextContent('Tarek Sami')
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Some reviewers were not assigned.')
+    expect(dialog).toHaveTextContent('Added Nada Kamal as reviewer')
+    expect(screen.getByRole('dialog', { name: 'Assign a reviewer' })).toBeInTheDocument()
   })
 
   it('lists the assigned reviewers, and Escape on a question leaves the dialog open', async () => {

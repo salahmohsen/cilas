@@ -35,6 +35,12 @@ export function useEventText(viewer: Viewer, now: string) {
           : t('summary.sessions', {
               n: part.items.filter((item) => item.change !== 'kept').length,
             })
+      case 'reading':
+        return part.allNew
+          ? t('summary.readingNew', { n: part.items.length })
+          : t('summary.reading', {
+              n: part.items.filter((item) => item.change !== 'kept').length,
+            })
       case 'people':
         return part.role === 'fellows' && part.added.length > 0
           ? t('summary.fellows', { n: part.added.length })
@@ -129,7 +135,7 @@ export function useEventText(viewer: Viewer, now: string) {
   }
 
   const ago = (at: string) =>
-    format.relativeTime(new Date(at), { now: new Date(now), style: 'short' })
+    format.relativeTime(new Date(at), { now: new Date(now), style: 'short', numberingSystem })
 
   /** The age in the fewest letters, such as "20h". */
   const shortAge = (at: string) => {
@@ -141,7 +147,8 @@ export function useEventText(viewer: Viewer, now: string) {
   }
 
   /** The day of a decision. */
-  const day = (at: string) => format.dateTime(new Date(at), { dateStyle: 'medium' })
+  const day = (at: string) =>
+    format.dateTime(new Date(at), { dateStyle: 'medium', numberingSystem })
 
   /** The day and the time of an event, in full. */
   const fullTime = (at: string) =>

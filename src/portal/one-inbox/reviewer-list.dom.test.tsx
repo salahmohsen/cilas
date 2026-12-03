@@ -56,7 +56,7 @@ const three = () => [
 ]
 
 describe('the assigned reviewers in Details', () => {
-  it('writes the name and status on one line, the role below, and the count in the heading', async () => {
+  it('writes the whole name on one line, the role and the status below, and the count in the heading', async () => {
     const newest = sendCount((await articleThread()).events)
     expect(newest).toBeGreaterThan(1)
     await show([
@@ -67,9 +67,9 @@ describe('the assigned reviewers in Details', () => {
     expect(screen.getByRole('heading', { name: 'Reviewers 3' })).toBeInTheDocument()
     const rows = screen.getAllByRole('listitem')
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining('Mona Fathy · WaitingAdmin'),
-      expect.stringContaining('Omar Said · ApprovedFellow'),
-      expect.stringContaining('Hana Adel · Approved v1Student'),
+      expect.stringContaining('Mona FathyAdminWaiting'),
+      expect.stringContaining('Omar SaidFellowApproved'),
+      expect.stringContaining('Hana AdelStudentApproved v1'),
     ])
   })
 
@@ -178,6 +178,6 @@ describe('the assigned reviewers in Details', () => {
       )
     expect(keys(ar.Portal.oneInbox.reviewers)).toEqual(keys(en.Portal.oneInbox.reviewers))
     await show([reviewer('Mona Fathy', 41, null, 'student')], { locale: 'ar' })
-    expect(screen.getByRole('listitem')).toHaveTextContent('Mona Fathy · في الانتظارطالب')
+    expect(screen.getByRole('listitem')).toHaveTextContent('Mona Fathyطالبفي الانتظار')
   })
 })

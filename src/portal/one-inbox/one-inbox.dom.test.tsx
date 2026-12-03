@@ -7,6 +7,7 @@ import buttonStyles from '@/components/arc/button/button.module.css'
 
 import { LiveRegion } from '@/portal/feedback/announce'
 import { tabId } from '@/lib/realtime/stream-client'
+import { isOpenStatus } from '@/lib/thread-state'
 import type { LiveThreadEvent } from '@/lib/realtime/events'
 
 // WARNING: keep this import: it builds the note dialog's chunk before a test waits for the dialog.
@@ -139,6 +140,53 @@ describe('the list', () => {
       1,
     )
   })
+
+  it.each(['en', 'ar'] as const)(
+    'in %s keeps a thread closed 6 days ago under Closed this week, and one closed 8 days ago in the older group',
+    async (locale) => {
+      const day = 24 * 60 * 60 * 1000
+      const ages = [6, 8]
+      let titles: string[] = []
+      await renderInbox({
+        locale,
+        shape: (data) => {
+          const closed = data.rows.filter(
+            (row) => row.nature === 'thread' && !isOpenStatus(row.status),
+          )
+          expect(closed.length).toBeGreaterThanOrEqual(ages.length)
+          const aged = closed.slice(0, ages.length)
+          titles = aged.map((row) => data.threads[row.key]!.title)
+          const threads = { ...data.threads }
+          aged.forEach((row, index) => {
+            const at = new Date(Date.parse(data.now) - ages[index]! * day).toISOString()
+            const thread = threads[row.key]!
+            threads[row.key] = {
+              ...thread,
+              events: thread.events.map((event) => ({ ...event, at })),
+            }
+          })
+          return {
+            ...data,
+            threads,
+            rows: data.rows.filter((row) => !closed.includes(row) || aged.includes(row)),
+          }
+        },
+      })
+      const [recent, older] =
+        locale === 'en'
+          ? ['Closed this week', 'Closed earlier']
+          : ['أُغلق هذا الأسبوع', 'أُغلق قبل ذلك']
+      const groups = within(screen.getByRole('listbox')).getAllByRole('group')
+      const groupOf = (label: string) =>
+        groups.find((group) => group.textContent!.startsWith(label))!
+      const week = groupOf(recent)
+      const earlier = groupOf(older)
+      expect(week).toHaveTextContent(titles[0]!)
+      expect(week).not.toHaveTextContent(titles[1]!)
+      expect(earlier).toHaveTextContent(titles[1]!)
+      expect(earlier).not.toHaveTextContent(titles[0]!)
+    },
+  )
 
   it('puts the owner and type first, then the title, the preview and one status chip', async () => {
     await renderInbox()

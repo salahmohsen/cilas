@@ -114,7 +114,17 @@ export type ListFilter = { view: InboxView; type: RowType | null; query: string;
 
 export const NO_FILTER: ListFilter = { view: 'all', type: null, query: '', sort: 'newest' }
 
-export type RowGroups = { open: InboxRow[]; closed: InboxRow[]; updates: InboxRow[] }
+export type RowGroups = {
+  open: InboxRow[]
+  /** Closed in the last seven days: the newest event is at most a week before `now`. */
+  closed: InboxRow[]
+  /** Closed before that, still found by search and filters. */
+  older: InboxRow[]
+  updates: InboxRow[]
+}
+
+/** How long a closed thread stays under "Closed this week". */
+export const CLOSED_RECENT_MS = 7 * 24 * 60 * 60 * 1000
 
 const byAge = (a: InboxRow, b: InboxRow) => a.at.localeCompare(b.at)
 
@@ -135,13 +145,15 @@ const matches = (text: string, query: string) => {
 }
 
 /**
- * The three groups of the list under a filter, each in the filter's order.
- * `searchText` gives the words of a row that a search can find.
+ * The groups of the list under a filter, each in the filter's order.
+ * `searchText` gives the words of a row that a search can find; `now` splits
+ * the closed threads of this week from the older ones.
  */
 export const groupRows = (
   rows: readonly InboxRow[],
   { view, type, query, sort }: ListFilter,
   searchText: (row: InboxRow) => string,
+  now: string,
 ): RowGroups => {
   const shown = rows
     .filter((row) => type === null || typeOf(row) === type)
@@ -152,14 +164,21 @@ export const groupRows = (
   const isOpen = (row: InboxRow) =>
     row.nature === 'applicants' || (row.nature === 'thread' && isOpenStatus(row.status))
   const isClosed = (row: InboxRow) => row.nature === 'thread' && !isOpenStatus(row.status)
+  const isRecent = (row: InboxRow) => Date.parse(now) - Date.parse(row.at) <= CLOSED_RECENT_MS
   return {
     open: shown.filter(isOpen),
-    closed: shown.filter(isClosed),
+    closed: shown.filter((row) => isClosed(row) && isRecent(row)),
+    older: shown.filter((row) => isClosed(row) && !isRecent(row)),
     updates: shown.filter((row) => row.nature === 'update'),
   }
 }
 
-export const flatRows = ({ open, closed, updates }: RowGroups) => [...open, ...closed, ...updates]
+export const flatRows = ({ open, closed, older, updates }: RowGroups) => [
+  ...open,
+  ...closed,
+  ...older,
+  ...updates,
+]
 
 /** How much room a change part takes; a long change starts closed. */
 const PART_WEIGHT: { [Op in ChangePart['op']]: (part: Extract<ChangePart, { op: Op }>) => number } =
@@ -170,6 +189,7 @@ const PART_WEIGHT: { [Op in ChangePart['op']]: (part: Extract<ChangePart, { op: 
     details: (part) => part.rows.length,
     cover: () => 2,
     sessions: (part) => Math.ceil(part.items.length / 2),
+    reading: (part) => Math.ceil(part.items.length / 2),
     people: () => 1,
     order: (part) => Math.ceil(part.items.length / 2),
     removal: () => 1,

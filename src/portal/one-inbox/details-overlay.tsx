@@ -9,6 +9,7 @@ import { isRtl, localeOf } from '@/i18n/routing'
 
 import { useSheetLabels } from './use-sheet-labels'
 import styles from './details.module.css'
+import history from './history-list.module.css'
 
 /** Details when there is no room for the column: a drawer beside the thread, a sheet on one pane. */
 export function DetailsOverlay({
@@ -36,6 +37,7 @@ export function DetailsOverlay({
         title={t('title')}
         detents={[0.82]}
         closeLabel={t('close')}
+        className={history.touch}
         labels={sheetLabels}
       >
         {children}

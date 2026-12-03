@@ -28,7 +28,7 @@ type Collection = 'articles' | 'courses' | 'publications'
 type Doc = { collection: Collection; id: number }
 
 const READERS: Reader[] = ['admin', 'fellow', 'student']
-const UNDO_MS = 1500
+const UNDO_MS = 5000
 
 let payload: Payload
 let spaces: Awaited<ReturnType<typeof holdSpacesMode>>
@@ -289,7 +289,7 @@ test.describe('portal Inbox: review', () => {
           })
         })
 
-        test(`the build's undo window is 1500 ms (${at})`, async ({ browser }) => {
+        test(`the build's undo window is 5 s (${at})`, async ({ browser }) => {
           const doc = article(4)
           await inContext(browser, 'admin', async (page) => {
             await open(page, doc)

@@ -4,6 +4,7 @@ import { UserMinus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
+import { Badge, type BadgeTone } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
 
 import { PersonRow } from './person-row'
@@ -20,15 +21,21 @@ const stateOf = (reviewer: ItemReviewer, thread: ItemThread) =>
       ? 'approved'
       : 'approvedOlder'
 
-/** The status after a reviewer's name. */
+/** The tone of each review status. */
+const TONES = {
+  approved: 'success',
+  approvedOlder: 'warning',
+  waiting: 'neutral',
+} as const satisfies Record<ReturnType<typeof stateOf>, BadgeTone>
+
+/** Where the reviewer's review stands, beside their role. */
 export function ReviewStatus({ reviewer, thread }: { reviewer: ItemReviewer; thread: ItemThread }) {
   const t = useTranslations('Portal.oneInbox.reviewers')
   const state = stateOf(reviewer, thread)
   return (
-    <span className={styles[state]}>
-      {' · '}
+    <Badge tone={TONES[state]} size="sm">
       {t(state, { version: reviewer.approvedVersion ?? 0 })}
-    </span>
+    </Badge>
   )
 }
 

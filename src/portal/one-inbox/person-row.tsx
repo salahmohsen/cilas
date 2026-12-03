@@ -28,8 +28,8 @@ export const usePersonCard = () => {
 }
 
 /**
- * One owner or reviewer on two lines: the name and, after it, `status`; below,
- * the role. Hover or focus opens their card. `action` sits beside the trigger,
+ * One owner or reviewer on two lines: the whole name; below, the role and
+ * `status`. Hover or focus opens their card. `action` sits beside the trigger,
  * never inside it.
  */
 export function PersonRow({
@@ -48,11 +48,13 @@ export function PersonRow({
         <button type="button" className={styles.person}>
           <Avatar {...faceOf(member)} size="sm" aria-hidden="true" />
           <span className={styles.text}>
-            <span className={styles.nameLine}>
-              <bdi>{member.name}</bdi>
-              {status}
-            </span>
-            {card.role && <span className={styles.role}>{card.role}</span>}
+            <bdi className={styles.name}>{member.name}</bdi>
+            {(card.role || status) && (
+              <span className={styles.metaLine}>
+                {card.role && <span className={styles.role}>{card.role}</span>}
+                {status}
+              </span>
+            )}
           </span>
         </button>
       </PersonHover>

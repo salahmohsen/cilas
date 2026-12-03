@@ -13,7 +13,7 @@ import type { InboxData, ItemThread } from './types'
  */
 const firstState = ({ data, item }: { data: InboxData; item: string | null }) => {
   const linked = data.rows.find((row) => row.key === item)
-  const first = linked ?? flatRows(groupRows(data.rows, NO_FILTER, () => ''))[0]
+  const first = linked ?? flatRows(groupRows(data.rows, NO_FILTER, () => '', data.now))[0]
   if (!first) return initialState
   const picked = inboxReducer(initialState, selectAction(data, first.key, false))
   return linked ? { ...picked, pane: 'item' as const } : picked
