@@ -14,21 +14,6 @@ import { createFixtureSource, type FixtureScenario } from './fixture-source'
 import { OneInbox } from './one-inbox'
 import type { InboxData, ItemReviewer, Side } from './types'
 
-// jsdom has no layout and no IntersectionObserver, which the Arc timeline uses: nothing comes
-// into view. A browser keeps its own.
-globalThis.IntersectionObserver ??= class implements IntersectionObserver {
-  readonly root = null
-  readonly rootMargin = '0px'
-  readonly scrollMargin = '0px'
-  readonly thresholds = [0]
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
-    return []
-  }
-}
-
 // jsdom has no layout and no ResizeObserver, which the Arc menu uses: nothing changes size.
 globalThis.ResizeObserver ??= class implements ResizeObserver {
   observe() {}

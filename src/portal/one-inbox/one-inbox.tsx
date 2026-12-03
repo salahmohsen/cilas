@@ -28,7 +28,7 @@ import { ReviewThread } from './review-thread'
 import { ReviewerList } from './reviewer-list'
 import { ThreadComposer } from './thread-composer'
 import { ThreadDecision, type OwnerProblem } from './thread-decision'
-import { ThreadDetails } from './thread-details'
+import { ThreadDetails, type DetailsTab } from './thread-details'
 import { eventElementId } from './thread-events'
 import {
   flatRows,
@@ -132,6 +132,8 @@ export function OneInbox({
   const detailsOverlay = useOverlay()
   const [columnShown, toggleColumn, columnToggled] = useDetailsColumn()
   const columnId = useId()
+  /** The tab of Details, the same for every item of this visit. */
+  const [detailsTab, setDetailsTab] = useState<DetailsTab>('details')
   const columnVisible = mode === 'docked' && columnShown
   const keys = useOverlay()
   const noteModal = useOverlay()
@@ -265,7 +267,7 @@ export function OneInbox({
     focus.afterClose(target)
   }
 
-  /** Shows an event of the thread, from the timeline in Details. */
+  /** Shows an event of the thread, from the History tab of Details. */
   const jump = (eventId: string) => {
     dispatch({ type: 'expand', eventId, open: true })
     focusInPage(() => {
@@ -509,6 +511,8 @@ export function OneInbox({
           onUnassign={(account) => reviewerMoves.unassign(item, account)}
         />
       }
+      tab={detailsTab}
+      onTab={setDetailsTab}
       onJump={jump}
     />
   )

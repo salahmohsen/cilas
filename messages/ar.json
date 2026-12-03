@@ -2319,7 +2319,8 @@
         "position": "{at, number, digits} من {of, number, digits}",
         "previous": "العنصر السابق",
         "next": "العنصر التالي",
-        "openDashboard": "افتح في لوحة التحكم",
+        "edit": "تعديل",
+        "editNewTab": "تعديل (يفتح في علامة تبويب جديدة)",
         "statusButton": "{status}، افتح التفاصيل",
         "hideDetails": "أخفِ التفاصيل",
         "showDetails": "اعرض التفاصيل",
@@ -2331,7 +2332,8 @@
         "title": "التفاصيل",
         "close": "أغلق التفاصيل",
         "decision": "الحالة والقرار",
-        "timeline": "النسخ والتعديلات",
+        "history": "السجل",
+        "noHistory": "لا توجد نسخ أو تعديلات بعد.",
         "version": "النسخة {version, number, digits}",
         "facts": {
           "type": "النوع",
@@ -2350,14 +2352,7 @@
       "timeline": {
         "today": "اليوم",
         "yesterday": "أمس",
-        "updates": "{n, plural, zero {تغييرات} one {تغيير} two {تغييران} few {تغييرات} many {تغييرًا} other {تغيير}}",
-        "now": "الآن",
-        "justNow": "الآن",
-        "minutesShort": "{n, number, digits} د",
-        "minutes": "{n, plural, zero {الآن} one {قبل دقيقة} two {قبل دقيقتين} few {قبل {n, number, digits} دقائق} many {قبل {n, number, digits} دقيقة} other {قبل {n, number, digits} دقيقة}}",
-        "hoursShort": "{n, number, digits} س",
-        "hours": "{n, plural, zero {الآن} one {قبل ساعة} two {قبل ساعتين} few {قبل {n, number, digits} ساعات} many {قبل {n, number, digits} ساعة} other {قبل {n, number, digits} ساعة}}",
-        "announce": "تغيير جديد: {text}"
+        "earlier": "أقدم"
       },
       "decision": {
         "publishAs": "انشر كـ",
@@ -2509,7 +2504,6 @@
         "title": "معاينة «{title}»",
         "frame": "مسودة «{title}» كما يعرضها الموقع",
         "close": "إغلاق المعاينة",
-        "more": "طرق أخرى للفتح",
         "actions": "فتح هذا العنصر"
       },
       "internalNote": "ملاحظة داخلية",

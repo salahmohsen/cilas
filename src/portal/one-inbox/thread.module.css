@@ -40,11 +40,7 @@
   display: var(--one-inbox-step, inline-flex);
 }
 
-.dashboardLabel {
-  display: var(--one-inbox-dashboard-label, none);
-}
-
-/* Preview and its menu: one control, which never wraps. */
+/* Preview and Edit: one control, which never wraps. */
 .openGroup {
   display: inline-flex;
   min-inline-size: 0;

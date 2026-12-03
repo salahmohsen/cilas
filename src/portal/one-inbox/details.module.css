@@ -1,4 +1,4 @@
-/* Details: the decision, the facts, then versions and edits. In its column, a drawer or a sheet. */
+/* Details: the decision, then the Details and History tabs. In its column, a drawer or a sheet. */
 .details {
   display: flex;
   flex-direction: column;
@@ -128,9 +128,29 @@
   --drawer-size: min(22.5rem, calc(100vw - var(--space-4)));
 }
 
-/* The day headings of the timeline sit on the sidebar itself, in both themes. */
-.details {
-  --timeline-surface: transparent;
+/* The tabs start under a rule, below the decision. */
+.tabs {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--border);
+}
+
+.tabList {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+/* The role outranks the spacing and the muted text that Arc sets on its own panel class. */
+.tabPanel[role='tabpanel'] {
+  --focus-outline-offset: -2px;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* The tab list already separates the first block of a panel. */
+.tabPanel > .section:first-child,
+.tabPanel.section {
+  border-block-start: 0;
 }
 
 .countedHeading {

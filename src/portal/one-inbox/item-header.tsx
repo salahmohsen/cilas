@@ -1,13 +1,11 @@
-import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, Eye, PanelRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronUp, Eye, PanelRight, PenLine } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useRef, type ReactNode, type Ref } from 'react'
 
 import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { Button } from '@/components/arc/button/button'
-import buttonStyles from '@/components/arc/button/button.module.css'
-import { ButtonGroup } from '@/components/arc/button-group/button-group'
+import { ButtonGroup, type ButtonGroupItem } from '@/components/arc/button-group/button-group'
 import { PersonHover } from '@/components/space/person-hover'
-import { openNewTab } from '@/lib/open-new-tab'
 import { preloadable } from '@/lib/preloadable'
 
 import { faceOf, usePersonCard } from './person-row'
@@ -106,70 +104,48 @@ export type ItemOpen = {
 }
 
 /**
- * Preview and the dashboard. With a preview, one split button: Preview, and a
- * menu that opens the dashboard in a new tab. A publication has no page, so
- * it keeps the single dashboard link.
+ * Preview and Edit (the dashboard page, in a new tab) side by side, each only
+ * for a viewer who has it.
  */
 function OpenButtons({ dashboard, preview, onPreview, onPreviewIntent }: ItemOpen) {
   const t = useTranslations('Portal.oneInbox')
+  const items: ButtonGroupItem[] = []
   if (preview) {
-    return (
-      <span
-        className={styles.openGroup}
-        onPointerEnter={onPreviewIntent}
-        onPointerDown={onPreviewIntent}
-        onFocus={onPreviewIntent}
-      >
-        <ButtonGroup
-          label={t('preview.actions')}
-          size="sm"
-          collapseLabels
-          items={[
-            {
-              id: 'preview',
-              label: t('preview.open'),
-              icon: <Eye size={16} aria-hidden="true" />,
-              onSelect: onPreview,
-            },
-          ]}
-          menu={
-            dashboard
-              ? {
-                  label: t('preview.more'),
-                  items: [
-                    {
-                      id: 'dashboard',
-                      label: t('item.openDashboard'),
-                      icon: <ExternalLink size={16} aria-hidden="true" />,
-                      onSelect: () => openNewTab(dashboard),
-                    },
-                  ],
-                }
-              : undefined
-          }
-        />
-      </span>
-    )
+    items.push({
+      id: 'preview',
+      label: t('preview.open'),
+      icon: <Eye size={16} aria-hidden="true" />,
+      onSelect: onPreview,
+    })
   }
-  if (!dashboard) return null
+  if (dashboard) {
+    items.push({
+      id: 'edit',
+      label: t('item.edit'),
+      name: t('item.editNewTab'),
+      icon: <PenLine size={16} aria-hidden="true" />,
+      href: dashboard,
+      target: '_blank',
+    })
+  }
+  if (items.length === 0) return null
+  const intent = preview ? onPreviewIntent : undefined
   return (
-    <a
-      href={dashboard}
-      target="_blank"
-      rel="noopener"
-      aria-label={t('item.openDashboard')}
-      className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
+    <span
+      className={styles.openGroup}
+      onPointerEnter={intent}
+      onPointerDown={intent}
+      onFocus={intent}
     >
-      <ExternalLink size={16} aria-hidden="true" />
-      <span className={styles.dashboardLabel}>{t('item.openDashboard')}</span>
-    </a>
+      <ButtonGroup label={t('preview.actions')} size="sm" collapseLabels items={items} />
+    </span>
   )
 }
 
 /**
  * The header of the open item. One slim row: the way around the list (back,
- * previous, next, the place in it), then the buttons of the item. Then the
- * title, and one line of what the item is, which the caller writes.
+ * previous, next, the place in it), then the buttons of the item, with the
+ * Details button last, beside the panel it opens. Then the title, and one line of what the item is, which the caller writes.
  */
 export function ItemHeader({
   title,
@@ -230,6 +206,7 @@ export function ItemHeader({
         </Button>
         {position && <span className={styles.position}>{t('item.position', position)}</span>}
         <span className={styles.grow} />
+        {open && <OpenButtons {...open} />}
         {details && (
           <Button
             ref={details.ref}
@@ -254,7 +231,6 @@ export function ItemHeader({
             <PanelRight size={16} aria-hidden="true" />
           </Button>
         )}
-        {open && <OpenButtons {...open} />}
       </div>
       <div className={styles.itemTitle}>
         <h2 tabIndex={-1} dir="auto" data-inbox-focus="title">

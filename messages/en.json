@@ -2319,7 +2319,8 @@
         "position": "{at, number, digits} of {of, number, digits}",
         "previous": "Previous item",
         "next": "Next item",
-        "openDashboard": "Open in dashboard",
+        "edit": "Edit",
+        "editNewTab": "Edit (opens in a new tab)",
         "statusButton": "{status}, open details",
         "hideDetails": "Hide details",
         "showDetails": "Show details",
@@ -2331,7 +2332,8 @@
         "title": "Details",
         "close": "Close details",
         "decision": "Status and decision",
-        "timeline": "Versions and edits",
+        "history": "History",
+        "noHistory": "No versions or edits yet.",
         "version": "version {version, number, digits}",
         "facts": {
           "type": "Type",
@@ -2350,14 +2352,7 @@
       "timeline": {
         "today": "Today",
         "yesterday": "Yesterday",
-        "updates": "{n, plural, one {change} other {changes}}",
-        "now": "Now",
-        "justNow": "just now",
-        "minutesShort": "{n, number, digits}m",
-        "minutes": "{n, plural, one {{n, number, digits} minute ago} other {{n, number, digits} minutes ago}}",
-        "hoursShort": "{n, number, digits}h",
-        "hours": "{n, plural, one {{n, number, digits} hour ago} other {{n, number, digits} hours ago}}",
-        "announce": "New change: {text}"
+        "earlier": "Earlier"
       },
       "decision": {
         "publishAs": "Publish as",
@@ -2509,7 +2504,6 @@
         "title": "Preview of “{title}”",
         "frame": "Draft of “{title}” as the site shows it",
         "close": "Close preview",
-        "more": "More ways to open",
         "actions": "Open this item"
       },
       "internalNote": "Internal note",

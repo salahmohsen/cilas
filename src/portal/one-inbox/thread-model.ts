@@ -2,6 +2,7 @@
  * The rules of the thread, all pure. Status, unread, the New line, the rows
  * and the badge are derived from the one ordered list of events.
  */
+import { addDays, cairoDay } from '@/lib/cairo-day'
 import type { ChangePart } from '@/lib/thread-parts'
 import { isOpenStatus, sendCount, threadState, threadStatusOf } from '@/lib/thread-state'
 
@@ -180,9 +181,29 @@ export const startsOpen = ({ parts }: ChangeEvent) =>
   parts.reduce((sum, part) => sum + (PART_WEIGHT[part.op] as (p: ChangePart) => number)(part), 0) <=
   OPEN_WEIGHT
 
-/** The Details timeline holds versions and edits only: no messages, no status events. */
+/** The History tab holds versions and edits only: no messages, no status events. */
 export const changeEvents = (events: readonly ThreadEvent[]): ChangeEvent[] =>
   events.filter((event): event is ChangeEvent => event.kind === 'change')
+
+export type HistoryDay = 'today' | 'yesterday' | 'earlier'
+
+/** The versions and edits, newest first, by the Cairo day they happened. Empty days are left out. */
+export const historyGroups = (
+  events: readonly ThreadEvent[],
+  now: string,
+): { day: HistoryDay; events: ChangeEvent[] }[] => {
+  const today = cairoDay(now)!
+  const yesterday = addDays(today, -1)
+  const dayOf = ({ at }: ChangeEvent): HistoryDay => {
+    const day = cairoDay(at)!
+    if (day === today) return 'today'
+    return day === yesterday ? 'yesterday' : 'earlier'
+  }
+  const newest = changeEvents(events).toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  return (['today', 'yesterday', 'earlier'] as const)
+    .map((day) => ({ day, events: newest.filter((event) => dayOf(event) === day) }))
+    .filter((group) => group.events.length > 0)
+}
 
 export type Move = 'approve' | 'decline' | 'remove' | 'keep' | 'withdraw'
 

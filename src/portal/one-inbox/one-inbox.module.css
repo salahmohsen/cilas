@@ -62,7 +62,6 @@
   --one-inbox-layout: single;
   --one-inbox-back: inline-flex;
   --one-inbox-step: none;
-  --one-inbox-dashboard-label: none;
   --one-inbox-title-size: 15px;
 
   display: grid;
@@ -132,7 +131,6 @@
 @container one-inbox (width >= 1000px) {
   .layout {
     --one-inbox-layout: docked;
-    --one-inbox-dashboard-label: inline;
 
     /* The Details column sizes its own track, which is how it can close smoothly. */
     --details-w: clamp(250px, 22cqi, 320px);

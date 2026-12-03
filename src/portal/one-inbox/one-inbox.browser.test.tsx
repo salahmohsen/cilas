@@ -144,36 +144,28 @@ describe('the layout follows the room of the Inbox', () => {
     await waitFor(() => expect(heading()).toHaveFocus())
     const toolbar = [
       screen.getByRole('button', { name: 'Back to the list' }),
+      screen.getByRole('group', { name: 'Open this item' }),
       statusButton(),
-      screen.getByRole('link', { name: 'Open in dashboard' }),
     ]
-    const heights = toolbar.map((button) => Math.round(box(button).height))
+    const heights = toolbar.map((part) => Math.round(box(part).height))
     expect(new Set(heights).size).toBe(1)
     expect(heights[0]).toBeGreaterThanOrEqual(36)
-    expect(Math.max(...toolbar.map((button) => box(button).bottom))).toBeLessThan(
-      box(heading()).top,
-    )
+    expect(Math.max(...toolbar.map((part) => box(part).bottom))).toBeLessThan(box(heading()).top)
     expect(box(toolbar[0]!).left).toBeLessThan(box(toolbar[1]!).left)
-    expect(box(screen.getByRole('link', { name: 'Open in dashboard' })).width).toBeLessThan(60)
-    const [back, , dashboard] = toolbar
-    expect(getComputedStyle(back!).borderRadius).toBe(getComputedStyle(dashboard!).borderRadius)
+    expect(box(toolbar[1]!).right).toBeLessThanOrEqual(box(toolbar[2]!).left)
+    const [back, edit] = toolbar
+    expect(getComputedStyle(back!).borderRadius).toBe(getComputedStyle(edit!).borderRadius)
   })
 
-  it('writes the dashboard button as a normal Arc button, with its words where there is room', async () => {
+  it('writes Edit as a link to a new tab, with its word where there is room', async () => {
     await show('docked')
     await userEvent.click(option(TRANSLATION))
     await waitFor(() => expect(heading()).toHaveTextContent('Translation as Education'))
-    const link = screen.getByRole('link', { name: 'Open in dashboard' })
-    const arc = screen.getByRole('button', { name: 'Next item' })
-    const a = getComputedStyle(link)
-    const b = getComputedStyle(arc)
-    expect(a.borderRadius).toBe(b.borderRadius)
-    expect(a.minHeight).toBe(b.minHeight)
-    expect(a.fontSize).toBe(b.fontSize)
-    expect(a.borderTopWidth).toBe('1px')
-    expect(link).toHaveTextContent('Open in dashboard')
+    const link = screen.getByRole('link', { name: 'Edit (opens in a new tab)' })
+    expect(link).toHaveTextContent('Edit')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener')
+    expect(box(link).width).toBeGreaterThan(box(link).height)
   })
 })
 
@@ -580,6 +572,20 @@ describe('keyboard', () => {
   )
 
   it.each(['split', 'single'] as const)(
+    'a History row in the %s overlay closes it onto the event',
+    async (layout) => {
+      await show(layout)
+      await userEvent.click(option(WALKING))
+      await waitFor(() => expect(heading()).toHaveFocus())
+      const dialog = await openOverlay()
+      await userEvent.click(within(dialog).getByRole('tab', { name: 'History' }))
+      await userEvent.click(await within(dialog).findByRole('button', { name: /sent version 2/ }))
+      await closed(overlay)
+      await waitFor(() => expect(document.activeElement).toHaveTextContent('sent version 2'))
+    },
+  )
+
+  it.each(['split', 'single'] as const)(
     'a decision in the %s overlay closes it onto the title, and U undoes it',
     async (layout) => {
       await show(layout, { undoMs: LONG_UNDO_MS })
@@ -834,7 +840,7 @@ describe('on a phone', () => {
       screen.getByRole('button', { name: 'Next item' }),
       statusButton(),
       screen.getByRole('button', { name: 'Preview' }),
-      screen.getByRole('button', { name: 'More ways to open' }),
+      screen.getByRole('link', { name: 'Edit (opens in a new tab)' }),
       screen.getByRole('button', { name: 'Send' }),
       screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
     ]

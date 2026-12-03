@@ -49,6 +49,11 @@ const press = async (name: string | RegExp, within_: HTMLElement = document.body
   await settle()
 }
 const heading = () => screen.getByRole('heading', { level: 2 })
+const showTab = async (name: string) => {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
+  await settle()
+}
+const history = () => screen.getByRole('tabpanel', { name: 'History' })
 const box = () => screen.getByRole('textbox', { name: /^Message to / })
 const key = async (k: string, target: Element = document.activeElement!) => {
   fireEvent.keyDown(target, { key: k })
@@ -394,33 +399,68 @@ describe('the thread', () => {
     expect(meta.querySelector('[data-status="discussion"]')).not.toBeNull()
   })
 
-  it('shows versions and edits only in the Details timeline, and jumps to one', async () => {
+  it('shows versions and edits only in the History tab, and jumps to one', async () => {
     await renderInbox()
     await openRow('Walking through History')
-    const timeline = screen.getByRole('region', { name: 'Versions and edits' })
-    const entries = within(timeline).getAllByRole('button')
+    await showTab('History')
+    const entries = within(history()).getAllByRole('button')
     expect(entries).toHaveLength(4)
-    expect(timeline).not.toHaveTextContent('Good point')
-    fireEvent.click(within(timeline).getByRole('button', { name: /sent version 2/ }))
+    expect(history()).not.toHaveTextContent('Good point')
+    for (const entry of entries) expect(entry).not.toHaveAttribute('aria-expanded')
+    fireEvent.click(within(history()).getByRole('button', { name: /sent version 2/ }))
     await settle()
     expect(document.activeElement).toHaveTextContent('sent version 2')
     expect(thread()).toContainElement(document.activeElement as HTMLElement)
   })
 
-  it('opens a draft in a preview, the dashboard in its menu; a publication only in the dashboard', async () => {
+  it('keeps the chosen tab of Details from item to item', async () => {
     await renderInbox()
     await openRow('Walking through History')
-    const open = screen.getByRole('group', { name: 'Open this item' })
-    expect(within(open).getByRole('button', { name: 'Preview' })).toBeInTheDocument()
-    expect(within(open).getByRole('button', { name: 'More ways to open' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Open in dashboard' })).toBeNull()
-
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tabpanel', { name: 'History' })).toBeNull()
+    await showTab('History')
     await openRow('Translation as Education')
-    expect(screen.queryByRole('group', { name: 'Open this item' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Open in dashboard' })).toHaveAttribute(
-      'href',
-      '/admin/collections/publications/3670',
+    expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true')
+    expect(history()).toBeInTheDocument()
+    expect(decision().compareDocumentPosition(screen.getByRole('tablist'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+
+  it('offers Preview and Edit side by side, Preview alone to a reviewer, and Edit alone for a publication', async () => {
+    const view = await renderInbox()
+    const group = () => screen.getByRole('group', { name: 'Open this item' })
+    const edit = () => within(group()).queryByRole('link', { name: 'Edit (opens in a new tab)' })
+    const names = () =>
+      Array.from(group().querySelectorAll<HTMLElement>('[data-key]'), (part) => part.dataset.key)
+    await openRow('Walking through History')
+    expect(names()).toEqual(['preview', 'edit'])
+    expect(within(group()).getByRole('button', { name: 'Preview' })).toBeInTheDocument()
+    expect(edit()).toHaveTextContent('Edit')
+    expect(edit()).toHaveAttribute('target', '_blank')
+    expect(edit()).toHaveAttribute('rel', 'noopener')
+    expect(group().querySelector('[aria-haspopup]')).toBeNull()
+    expect(group().compareDocumentPosition(screen.getByRole('button', { name: /details$/i }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+
+    view.reload({
+      ...view.data,
+      threads: Object.fromEntries(
+        Object.entries(view.data.threads).map(([key, thread]) => [
+          key,
+          { ...thread, links: { ...thread.links, dashboard: null } },
+        ]),
+      ),
+    })
+    await settle()
+    expect(names()).toEqual(['preview'])
+
+    view.reload(view.data)
+    await openRow('Translation as Education')
+    expect(names()).toEqual(['edit'])
+    expect(edit()).toHaveAttribute('href', '/admin/collections/publications/3670')
+    expect(group().querySelector('[aria-haspopup]')).toBeNull()
   })
 
   it('gives an update and the applicants no message box and no decision', async () => {
@@ -927,7 +967,8 @@ describe('in Arabic', () => {
     fireEvent.click(options.getByRole('option', { name: /من يملكُ الخيل؟/ }))
     await settle()
     expect(screen.getByRole('button', { name: 'وافق وانشر' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'النسخ والتعديلات' })).toHaveTextContent('تغيير')
+    await showTab('السجل')
+    expect(screen.getByRole('tabpanel', { name: 'السجل' })).toHaveTextContent(/أرسل/)
   })
 })
 
@@ -1050,7 +1091,7 @@ describe('the Details button where the column has room', () => {
     await press('Hide details')
     expect(column()).toHaveAttribute('inert')
     expect(column()).toHaveAttribute('aria-hidden', 'true')
-    expect(column().firstElementChild).toHaveTextContent('Versions and edits')
+    expect(column().firstElementChild).toHaveTextContent('History')
     expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
     expect(toggle()).toHaveAccessibleName('Show details')
     expect(toggle()).toHaveAttribute('aria-expanded', 'false')
@@ -1079,6 +1120,7 @@ describe('the Details button where the column has room', () => {
     window.localStorage.removeItem('portal.inbox.details-column')
     await renderInbox()
     await openRow('Walking through History')
+    await showTab('History')
     const entry = within(column()).getByRole('button', { name: /sent version 2/ })
     entry.focus()
     await key('i', entry)
@@ -1087,7 +1129,7 @@ describe('the Details button where the column has room', () => {
   })
 })
 
-describe('a press on the timeline', () => {
+describe('a press on a History row', () => {
   const jumpWith = async (reducedMotion: boolean) => {
     await renderInbox({ reducedMotion })
     await openRow('Walking through History')
@@ -1103,8 +1145,8 @@ describe('a press on the timeline', () => {
       get: () => 0,
       set: (top: number) => calls.push({ top }),
     })
-    const timeline = screen.getByRole('region', { name: 'Versions and edits' })
-    fireEvent.click(within(timeline).getByRole('button', { name: /sent version 2/ }))
+    await showTab('History')
+    fireEvent.click(within(history()).getByRole('button', { name: /sent version 2/ }))
     await settle(1000)
     return calls
   }

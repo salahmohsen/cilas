@@ -10,7 +10,7 @@ import type { ChangeEvent, MessageEvent, ReviewerEvent, StatusEvent, Viewer } fr
 import type { EventText } from './use-event-text'
 import styles from './thread.module.css'
 
-/** The element of an event in the thread, which the Details timeline jumps to. */
+/** The element of an event in the thread, which a History row jumps to. */
 export const eventElementId = (eventId: string) => `inbox-event-${eventId}`
 
 /** The tag of a side that is not the owner's: Admin, or Reviewer. Never on the viewer's own entries. */

@@ -1,6 +1,7 @@
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { createElement, type ReactNode } from 'react'
 
+import { numberingSystemOf } from '@/lib/digits'
 import type { ChangePart } from '@/lib/thread-parts'
 import type { Actor, ChangeEvent, ReviewerEvent, StatusEvent, ThreadEvent, Viewer } from './types'
 
@@ -8,6 +9,7 @@ import type { Actor, ChangeEvent, ReviewerEvent, StatusEvent, ThreadEvent, Viewe
 export function useEventText(viewer: Viewer, now: string) {
   const t = useTranslations('Portal.oneInbox')
   const format = useFormatter()
+  const numberingSystem = numberingSystemOf(useLocale())
 
   const isSelf = (actor: Actor) => actor.id === viewer.id
   const name = (actor: Actor) => (isSelf(actor) ? t('you') : actor.name)
@@ -143,7 +145,7 @@ export function useEventText(viewer: Viewer, now: string) {
 
   /** The day and the time of an event, in full. */
   const fullTime = (at: string) =>
-    format.dateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'short' })
+    format.dateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'short', numberingSystem })
 
   return { isSelf, name, summary, sentence, plainSentence, preview, ago, shortAge, day, fullTime }
 }
