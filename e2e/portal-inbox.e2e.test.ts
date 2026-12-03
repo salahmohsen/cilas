@@ -121,6 +121,8 @@ test.describe('portal Inbox: review', () => {
   for (const locale of LOCALES)
     for (const viewport of Object.values(WIDTHS)) {
       const at = `${locale} ${viewport.width}`
+      // WARNING: every language and width shares one run id, so `uniq` alone repeats a slug.
+      const own = (base: string) => uniq(`${base}-${locale}-${viewport.width}`)
       const phone = viewport.width < 700
       const t = translator(locale)
       const setup = () => setups.get(worldKey(locale, viewport))!
@@ -158,7 +160,7 @@ test.describe('portal Inbox: review', () => {
             collection: 'articles',
             id: await create('articles', {
               title,
-              slug: uniq('inbox-live'),
+              slug: own('inbox-live'),
               authors: [Number(world.accounts.student.person)],
               tier: 'owner',
               requested_tier: 'community',
@@ -211,7 +213,7 @@ test.describe('portal Inbox: review', () => {
                 )
                 .toBe(to)
             }
-            await page.goto(`/${locale}/tower/review/${doc.collection}/${doc.id}`)
+            await gotoLive(page, `/${locale}/tower/review/${doc.collection}/${doc.id}`)
             await expect(rowOf(page, doc)).toHaveAttribute('aria-selected', 'true')
             await expect(page.locator('[data-inbox-focus="title"]')).toBeVisible()
           })

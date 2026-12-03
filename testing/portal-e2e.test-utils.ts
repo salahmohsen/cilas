@@ -99,12 +99,17 @@ export const observeWorkStream = (page: Page) =>
   })
 
 /**
- * Opens `path` and returns once that document hears new notifications. A wait for
+ * Opens `path` and returns once that document is settled and hears new notifications. A wait for
  * any stream response is not enough: the page being left can answer it.
+ *
+ * Settled: React keeps a streamed part in a hidden `S:<n>` block until it reveals it,
+ * a moment after `load`. The client can render that part itself first, and until the
+ * block goes, a selector that does not skip hidden nodes finds each thing twice.
  */
 export const gotoLive = async (page: Page, path: string) => {
   await observeWorkStream(page)
   await page.goto(path)
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0)
   await expect(page.locator('html')).toHaveAttribute('data-work-stream-open', 'true')
 }
 
