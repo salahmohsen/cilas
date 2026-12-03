@@ -197,6 +197,18 @@ describe('admin dashboard save: one dashboard-edit event, merged for ten minutes
     expect((await threadOf(id)).map(({ kind }) => kind)).toEqual(['change', 'change'])
   })
 
+  it("compares an admin's first manual save with the copy before their autosave", async () => {
+    const id = await newArticle('change-after-autosave')
+    await send(id, { title: 'Owner title' })
+    await save(id, admin, { title: 'Admin title' }, { draft: true, autosave: true })
+    await save(id, admin, { title: 'Admin title' }, { draft: true })
+    const edits = await changesOf(id, 'dashboard-edit')
+    expect(edits).toHaveLength(1)
+    expect(partsOf(edits[0])).toEqual([
+      { op: 'title', lang: 'en', from: 'Owner title', to: 'Admin title' },
+    ])
+  })
+
   it('writes a new event after ten minutes, and for another admin', async () => {
     const id = await newArticle('change-window')
     await send(id, { title: 'Owner title' })

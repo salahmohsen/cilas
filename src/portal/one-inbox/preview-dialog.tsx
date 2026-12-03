@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog'
 
@@ -30,9 +30,18 @@ export function PreviewDialog({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.preview')
   const end = useEffectEvent(onEnd)
+  const live = useRef(false)
   useEffect(() => {
     if (!open) return
-    return () => end()
+    live.current = true
+    return () => {
+      live.current = false
+      // Strict Mode runs a cleanup and a setup at once on mount: only a cleanup that no setup
+      // follows ends the preview.
+      queueMicrotask(() => {
+        if (!live.current) end()
+      })
+    }
   }, [open])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
