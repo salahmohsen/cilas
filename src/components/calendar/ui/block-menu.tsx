@@ -8,7 +8,7 @@ import {
   MenuSeparator,
   type MenuController,
 } from '@ui-sdk/react/menu'
-import { Fragment } from 'react'
+import { Fragment, useEffect } from 'react'
 
 import type { CalendarMenuLabels } from './calendar-labels'
 import styles from './calendar.module.css'
@@ -16,15 +16,6 @@ import styles from './calendar.module.css'
 export type BlockAction = 'open' | 'move-to' | 'add-next-day' | 'copy-next-week' | 'delete'
 
 export type BlockMenuEntry = { action: BlockAction; disabled?: boolean }
-
-/**
- * The anchor for a menu opened from the "⋯": the box it has now. The "⋯" hides when the menu
- * takes focus, and a menu closes when its anchor element stops rendering.
- */
-export function boxOf(more: Element) {
-  const box = more.getBoundingClientRect()
-  return { getBoundingClientRect: () => box }
-}
 
 type Props = {
   /** Opens the menu from right-click, long press, a key or code. The payload is the block's id. */
@@ -55,6 +46,13 @@ export function BlockMenu({
     'copy-next-week': labels.copyNextWeek,
     delete: labels.deleteBlock,
   }
+
+  // The host can take the block away while its menu is open, and the menu does not see that.
+  useEffect(() => {
+    const blockId = controller.getPayload()
+    if (controller.isOpen() && blockId !== undefined && !entriesOf(blockId).length)
+      controller.close()
+  })
 
   return (
     <Menu
