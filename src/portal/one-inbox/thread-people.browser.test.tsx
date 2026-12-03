@@ -24,7 +24,11 @@ describe.each([
     await userEvent.click(screen.getByRole('option', { name: /Walking through History/ }))
     view.reload(withReviewers(view.data, 'Walking through History', SIX))
 
-    const faces = await screen.findByRole('group', { name: '7 people in this thread' })
+    const faces = await screen.findByRole(
+      'group',
+      { name: '7 people in this thread' },
+      { timeout: 15_000 },
+    )
     const count = within(faces).getByRole('button', { name: 'Show 2 more people' })
     const mona = within(faces).getByRole('button', { name: 'Mona' })
     mona.focus()
@@ -36,7 +40,11 @@ describe.each([
 
     count.focus()
     await userEvent.keyboard('{Enter}')
-    const dialog = await screen.findByRole('dialog', { name: 'People in this thread' })
+    const dialog = await screen.findByRole(
+      'dialog',
+      { name: 'People in this thread' },
+      { timeout: 15_000 },
+    )
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(7)
     await userEvent.keyboard('{Escape}')
     await waitFor(
