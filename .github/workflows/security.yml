@@ -14,35 +14,94 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+# Paths that hold only documentation: the docs folders and top-level Markdown.
+env:
+  DOCS_PATHS: '^(docs|todos)/|^[A-Za-z0-9_.-]+\.md$'
+
 jobs:
-  # Pull requests that only change documentation skip the slow jobs. The gate
-  # fails open: any error, an empty list or 3000+ files means "run everything".
-  # A skipped job reports success, so a docs-only diff can never hide a code
-  # change; commit-quality (formatting of the docs) always runs. Pushes to main
-  # skip this job and always run everything, including the deploy.
+  # Runs that change only documentation skip the slow jobs; commit-quality
+  # (formatting of the docs) always runs. A skipped job reports success, so the
+  # gate fails open: any error, unknown state or 3000+ files means "run
+  # everything". A run is docs-only when one of these holds:
+  # - Pull request: the whole pull request changes docs only.
+  # - Pull request push: the commits since the previous head (`before`) change
+  #   docs only, and `before` passed security, production-smoke and int-e2e.
+  #   This compares the branch, not main: as on every push, main may have moved
+  #   since `before` was tested. The ruleset does not require an up-to-date
+  #   branch (strict_required_status_checks_policy: false), so this adds no gap.
+  # - Push to main: the commits since `before` change docs only, and `before`
+  #   deployed. Otherwise a code commit whose deploy stopped because main
+  #   advanced would never reach production.
+  # A rewritten history (`before` is not an ancestor) always runs everything.
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 3
     permissions:
       contents: read
       pull-requests: read
+      checks: read
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
+      # A failed checkout leaves `before` unknown, which runs everything.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          # Only file names are read, so skip the blobs.
+          filter: blob:none
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          # $1: newline-separated paths. True for 1 to 2999 documentation paths.
+          # No pipe and no negation: under pipefail, an error must not read as true.
+          only_docs() {
+            [ -n "$1" ] &&
+              jq -Rne --arg re "$DOCS_PATHS" \
+                '[inputs] | length > 0 and length < 3000 and all(test($re))' <<< "$1" >/dev/null
+          }
+          # The commits from BEFORE_SHA to HEAD_SHA change documentation only.
+          # --no-renames lists both paths of a move into or out of docs/.
+          range_is_docs() {
+            local files
+            [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+              [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] &&
+              [ "$BEFORE_SHA" != "$HEAD_SHA" ] &&
+              git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null &&
+              git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null &&
+              git merge-base --is-ancestor "$BEFORE_SHA" "$HEAD_SHA" &&
+              files=$(git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA") &&
+              only_docs "$files"
+          }
+          # $@: job names. True when the newest GitHub Actions check run of
+          # each job on BEFORE_SHA completed with success.
+          before_passed() {
+            local runs
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$BEFORE_SHA/check-runs?per_page=100" \
+              --jq '.check_runs[]') &&
+              jq -ne --args '[inputs | select(.app.slug == "github-actions")] as $runs
+                | all($ARGS.positional[]; . as $name
+                    | [$runs[] | select(.name == $name)] | max_by(.id)
+                    | .status == "completed" and .conclusion == "success")' "$@" <<< "$runs" >/dev/null
+          }
+
           docs_only=false
-          if files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
-              --jq '.[] | .filename, (.previous_filename // empty)') \
-            && [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 3000 ]; then
-            # Documentation folders and top-level Markdown files only.
-            if ! printf '%s\n' "$files" | grep -qvE '^(docs|todos)/|^[A-Za-z0-9_.-]+\.md$'; then
+          if [ "$EVENT" = pull_request ]; then
+            if files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+                --jq '.[] | .filename, (.previous_filename // empty)') && only_docs "$files"; then
+              docs_only=true
+            elif [ "$ACTION" = synchronize ] && range_is_docs &&
+              before_passed security production-smoke int-e2e; then
               docs_only=true
             fi
+          elif [ "$EVENT" = push ] && range_is_docs && before_passed deploy-production; then
+            docs_only=true
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "docs_only=$docs_only"
@@ -69,7 +128,7 @@ jobs:
 
   security:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.docs_only != 'true') }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -91,7 +150,7 @@ jobs:
 
   production-smoke:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.docs_only != 'true') }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -306,15 +365,40 @@ jobs:
           if [ "$DOCS_ONLY" = true ]; then allowed='["success","skipped"]'; fi
           jq -e --argjson allowed "$allowed" 'length > 0 and all(. as $r | $allowed | index($r))' <<< "$RESULTS"
 
-  deploy-production:
-    # The checks need `changes`, which is skipped on pushes; without a status
-    # function a skipped ancestor skips this job too. Require each check to
-    # have passed instead.
+  # Deploys when every check passed and this commit is still the tip of main.
+  # On a docs-only push security and production-smoke are skipped, so both jobs
+  # are skipped too. A commit that main has passed skips its deploy: the newer
+  # commit holds it (main is linear) and its own run deploys. A skip, never a
+  # success, so `changes` reads a deploy-production success as a real deploy.
+  deploy-gate:
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.commit-quality.result == 'success' && needs.security.result == 'success'
       && needs.production-smoke.result == 'success' }}
     needs: [commit-quality, security, production-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      tip: ${{ steps.tip.outputs.tip }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          tip=false
+          if [ "$current_head" = "$GITHUB_SHA" ]; then
+            tip=true
+          else
+            echo 'Main has advanced. Its own CI run will deploy it.'
+          fi
+          echo "tip=$tip" >> "$GITHUB_OUTPUT"
+
+  deploy-production:
+    needs: deploy-gate
+    if: needs.deploy-gate.outputs.tip == 'true'
     runs-on: ubuntu-24.04
     # Up to 20 minutes for the queued deployment to appear, then up to 55 for its
     # build, which takes 30-40 minutes on the server.
@@ -336,11 +420,6 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
         run: |
           set -euo pipefail
-          current_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$current_head" != "$GITHUB_SHA" ]; then
-            echo 'Main has advanced. Its own CI run will deploy it.'
-            exit 0
-          fi
           test -n "$DOKPLOY_URL"
           test -n "$DOKPLOY_API_KEY"
           application=3l3uu-SF_vXo3wrIEjqbC
@@ -352,6 +431,14 @@ jobs:
           # Names this attempt, so a re-run never reads an earlier deployment.
           description="Commit: $GITHUB_SHA (run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT)"
           since=$(date -u +%Y-%m-%dT%H:%M:%S)
+          # Check the tip again: main may have moved while this job waited for the
+          # lock, and Dokploy builds the tip, checked or not. Fail, do not skip,
+          # so a success of this job always means a deployment.
+          current_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$current_head" != "$GITHUB_SHA" ]; then
+            echo "::error::Main advanced to $current_head while waiting for the deploy lock. Stopping without deploying $GITHUB_SHA."
+            exit 1
+          fi
           dokploy --output /dev/null \
             --request POST "$DOKPLOY_URL/api/application.deploy" \
             --header 'Content-Type: application/json' \

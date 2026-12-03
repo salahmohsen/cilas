@@ -1,0 +1,78 @@
+# Fellow guide
+
+## Who this guide is for
+
+Fellow. You teach a course, or you are about to propose one.
+
+## Live URLs
+
+- Pigeon Tower home: https://cilas.salahmohsen.com/en/tower
+- Inbox: https://cilas.salahmohsen.com/en/tower/inbox
+- Your courses: https://cilas.salahmohsen.com/en/tower/courses
+- Your Articles: https://cilas.salahmohsen.com/en/tower/articles
+- Pigeon Tower calendar: https://cilas.salahmohsen.com/en/tower/calendar
+- Public calendar: https://cilas.salahmohsen.com/en/calendar
+- Community Space: https://cilas.salahmohsen.com/en/tower/community (opens your community Space, if you have one)
+- A course Space: open it from Your spaces. Its address is `/en/tower/course/<course>`
+- Admin dashboard: https://cilas.salahmohsen.com/admin
+- Applicants for your courses: https://cilas.salahmohsen.com/admin/applicants
+- Arabic Pigeon Tower: https://cilas.salahmohsen.com/ar/tower
+
+## Your menu
+
+Your Pigeon Tower menu has **Home** (Arabic: **الرئيسية**), **Inbox** (Arabic: **الوارد**), **Calendar** (Arabic: **التقويم**), **Articles** (Arabic: **المقالات**) and **Courses** (Arabic: **المقررات**). The numbers beside **Inbox**, **Articles** and **Courses** count what waits for you.
+
+The **Next session** (Arabic: **الجلسة القادمة**) card on **Home** shows your next meeting. When nothing is ahead, it has the button **Open your courses** (Arabic: **افتح مقرراتك**).
+
+## Propose a course
+
+1. Open **Courses**.
+2. Choose **Propose a course** (Arabic: **اقتراح مقرر**). The dashboard opens a new course.
+3. Fill in the **Overview**, then save. You can then add **Sessions**.
+4. Choose **Submit for review**. The dashboard shows this button in English.
+5. Watch your **Inbox** for questions and the decision.
+
+See [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).
+
+## Teach your course
+
+1. Open your course Space from **Your spaces** (Arabic: **مساحاتك**).
+2. Post updates with **New post** (Arabic: **منشور جديد**). Choose **Announcement** (Arabic: **إعلان**) to pin it and notify everyone in the Space.
+3. Use the Space's **Calendar** tab to move or cancel a meeting, then tell people with **Publish to space** (Arabic: **انشر في المساحة**).
+4. Use **Space settings** (Arabic: **إعدادات المساحة**) to set who may post and whether the study buttons show.
+
+## See who applied
+
+1. Open https://cilas.salahmohsen.com/admin/applicants, or choose **Applicants** (Arabic: **المتقدمون**) at the top of the dashboard.
+2. Read the applications for the courses you teach.
+
+You can read them. Only an admin accepts or rejects.
+
+## Review other people's work
+
+An admin can ask you to review an Article, course or Publication. It then appears in your **Inbox**.
+
+1. Open the item and read it. Use **Preview** (Arabic: **معاينة**) for an Article or course.
+2. Write a message or an **Internal note** (Arabic: **ملاحظة داخلية**).
+3. Choose **Initial approve** (Arabic: **موافقة أولية**) when your review is done. An admin still decides.
+
+See [Inbox and Review](../flows/one-inbox-and-review.md).
+
+## Known limits, permissions and common questions
+
+- In the dashboard you see Articles, courses, Publications, Enrollments (your own and those of your courses) and your own page.
+- You can read the Enrollments of courses you teach and write the assessment for people in them. Only an admin creates an Enrollment or changes its status.
+- Your account must be linked to a person to propose a course, write, or see applicants.
+- Only an admin publishes a course, sets its Tier, assigns its Cycle and changes registration settings.
+- After a course is published, your changes wait for review. The site keeps the approved version until an admin approves the change.
+- Your course Space becomes a read-only archive 14 days after the last meeting. As a moderator you can choose **Reopen this archive** (Arabic: **أعد فتح هذا الأرشيف**).
+
+## Screenshot hints (for Afroto)
+
+| Screen                                    | Path                | Role (`as_role`) | Viewport | Highlight          |
+| ----------------------------------------- | ------------------- | ---------------- | -------- | ------------------ |
+| Your courses list                         | `/en/tower/courses` | fellow           | desktop  | "Propose a course" |
+| Pigeon Tower home                         | `/en/tower`         | fellow           | desktop  | "Needs you"        |
+| Applicants for your courses               | `/admin/applicants` | fellow           | desktop  | "Applicants"       |
+| Inbox with an assigned review (needs one) | `/en/tower/inbox`   | fellow           | desktop  | "Initial approve"  |
+| Arabic course list                        | `/ar/tower/courses` | fellow           | desktop  | "اقتراح مقرر"      |
