@@ -240,7 +240,7 @@ describe('applicants: search and filters', () => {
     expect(screen.getByText('Rana Sobhy')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => expect(cards()).toHaveLength(18))
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull())
   })
 })
 

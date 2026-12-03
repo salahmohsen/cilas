@@ -30,7 +30,7 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
-/* Only a viewport that scrolls sideways keeps a sideways swipe; a vertical one passes it on to the scroller around it. */
+/* Portal patch: only a viewport that scrolls sideways keeps a sideways swipe; a vertical one passes it on to the scroller around it. */
 .root[data-orientation='horizontal'] > .viewport {
   overflow-x: auto;
   overflow-y: hidden;
