@@ -17,7 +17,7 @@ import {
   type CalendarAction,
   type DetailsTarget,
 } from './block-details'
-import { BlockMenu, type BlockAction, type BlockMenuEntry } from './block-menu'
+import { BlockMenu, boxOf, type BlockAction, type BlockMenuEntry } from './block-menu'
 import { blockNamer, longDay } from './block-names'
 import {
   allDayBars,
@@ -690,7 +690,7 @@ export function Calendar({
           if (!pressStays(event)) return
           if (block.deleted) return session.restore(block.id)
           const more = (event?.target as Element | null | undefined)?.closest('[data-block-menu]')
-          if (more) return void menu.open({ payload: block.id, anchor: more })
+          if (more) return void menu.open({ payload: block.id, anchor: boxOf(more) })
           const touch = (event as PointerEvent | undefined)?.pointerType === 'touch'
           // A first tap selects, to show the handles; a block with none opens at once.
           if (editable && !block.readOnly && touch && selectedId !== block.id)

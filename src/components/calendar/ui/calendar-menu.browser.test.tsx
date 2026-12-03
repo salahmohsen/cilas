@@ -161,11 +161,13 @@ describe('opening the menu', () => {
     await waitFor(() => expect(menu()!.contains(document.activeElement)).toBe(true))
   })
 
-  it('opens from the "⋯" on a block', async () => {
+  it('opens from the "⋯" on a focused block and stays open when the "⋯" hides', async () => {
     show()
-    const more = tuesday().querySelector<HTMLElement>('[data-block-menu]')!
-    fireEvent.click(more)
-    await waitFor(() => expect(menu()).not.toBeNull())
+    tuesday().focus()
+    fireEvent.click(tuesday().querySelector('[data-block-menu]')!)
+    await waitFor(() => expect(menu()!.contains(document.activeElement)).toBe(true))
+    // WARNING: the popup checks its anchor on later frames. Without this wait the test passes while broken.
+    for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
     expect(names()).toHaveLength(5)
   })
 

@@ -13,6 +13,7 @@ import {
   type EditBlock,
 } from './calendar-model'
 import type { CalendarLabels } from './calendar-labels'
+import { boxOf } from './block-menu'
 import { longDay } from './block-names'
 import { formatClock, formatDay, formatTime, formatTimeRange, isWeekend } from './calendar-time'
 import styles from './calendar.module.css'
@@ -249,7 +250,7 @@ export function WeekGrid({
                 {...pill}
                 onClick={(event: MouseEvent<HTMLElement>) => {
                   const more = (event.target as Element).closest('[data-block-menu]')
-                  if (more) void menu.open({ payload: block.id, anchor: more })
+                  if (more) void menu.open({ payload: block.id, anchor: boxOf(more) })
                   else press(event.currentTarget)
                 }}
               >

@@ -17,6 +17,15 @@ export type BlockAction = 'open' | 'move-to' | 'add-next-day' | 'copy-next-week'
 
 export type BlockMenuEntry = { action: BlockAction; disabled?: boolean }
 
+/**
+ * The anchor for a menu opened from the "⋯": the box it has now. The "⋯" hides when the menu
+ * takes focus, and a menu closes when its anchor element stops rendering.
+ */
+export function boxOf(more: Element) {
+  const box = more.getBoundingClientRect()
+  return { getBoundingClientRect: () => box }
+}
+
 type Props = {
   /** Opens the menu from right-click, long press, a key or code. The payload is the block's id. */
   controller: MenuController<string>
