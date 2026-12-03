@@ -2516,6 +2516,116 @@
       "internalNote": "Internal note",
       "internalPreview": "Internal note, <who>{name}</who>: {body}",
       "internalPreviewBare": "Internal note: {body}"
+    },
+    "applicants": {
+      "metaTitle": "Applicants",
+      "title": "Applicants",
+      "fellowIntro": "Only admins decide. You see who applied to your courses.",
+      "boardLabel": "Applicants board",
+      "lane": {
+        "pending": "Waiting",
+        "accepted": "Accepted",
+        "rejected": "Declined"
+      },
+      "empty": {
+        "pending": "No one is waiting.",
+        "accepted": "No one is accepted yet.",
+        "rejected": "No one is declined.",
+        "search": "No applicant matches."
+      },
+      "search": {
+        "label": "Search applicants",
+        "placeholder": "Name or email",
+        "clear": "Clear"
+      },
+      "view": {
+        "label": "Group by",
+        "status": "Status",
+        "course": "Course"
+      },
+      "filter": {
+        "label": "Filters",
+        "add": "Filter",
+        "course": "Course",
+        "reduction": "Fee reduction",
+        "needs": "Needs reduction",
+        "full": "Full contribution",
+        "cycle": "Cycle",
+        "empty": "No filters applied",
+        "clearAll": "Clear all",
+        "back": "Back to fields",
+        "remove": "Remove {chip}",
+        "added": "Added {chip}",
+        "removed": "Removed {chip}",
+        "changed": "{field} changed to {value}",
+        "cleared": "All filters cleared"
+      },
+      "card": {
+        "move": "Move {name}",
+        "feeReduction": "Fee reduction · {amount}",
+        "courses": "{n, plural, one {{n, number, digits} course} other {{n, number, digits} courses}}",
+        "otherCourses": "Other courses of {name}",
+        "emailSent": "Email sent",
+        "emailFailed": "Email failed",
+        "sendAgain": "Send again",
+        "undo": "Undo"
+      },
+      "move": {
+        "accepted": "Accept",
+        "rejected": "Decline",
+        "pending": "Reopen (Waiting)",
+        "emailSent": "Email already sent"
+      },
+      "line": {
+        "accepted": "Accepting. Email in {n, number, digits} s",
+        "rejected": "Declining. Email in {n, number, digits} s",
+        "paused": "Paused. Email waits.",
+        "saving": "Saving the decision."
+      },
+      "ring": {
+        "accepted": "Undo accepting {name}",
+        "rejected": "Undo declining {name}"
+      },
+      "announce": {
+        "undone": "Undone. {name} is back in Waiting.",
+        "reopened": "Reopened. No email sent.",
+        "reopenFirst": "Reopen it first.",
+        "emailSent": "Email sent"
+      },
+      "board": {
+        "instructions": "Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
+        "lift": "Picked up {name}. {where}, position {position, number, digits} of {total, number, digits}.",
+        "move": "{name}: {where}, position {position, number, digits} of {total, number, digits}.",
+        "drop": "Dropped {name}. {where}, position {position, number, digits} of {total, number, digits}.",
+        "cancel": "Move canceled. {name} is back in {column}.",
+        "refuse": "{name} can't move there. It stays in {column}."
+      },
+      "panel": {
+        "close": "Close",
+        "previous": "Previous applicant",
+        "next": "Next applicant",
+        "position": "{position, number, digits} of {total, number, digits}",
+        "accept": "Accept",
+        "decline": "Decline",
+        "reopen": "Reopen",
+        "otherChoices": "Other choices in this application",
+        "answers": "Application",
+        "expand": "Expand sheet",
+        "collapse": "Collapse sheet",
+        "expanded": "Sheet expanded",
+        "collapsed": "Sheet collapsed",
+        "height": "Sheet at {percent, number, digits} percent height"
+      },
+      "preview": {
+        "label": "Preview controls",
+        "note": "Preview on sample data. Changes stay on this page.",
+        "view": "View as",
+        "admin": "Admin",
+        "fellow": "Fellow",
+        "data": "Sample size",
+        "standard": "Standard",
+        "stress": "Stress"
+      }
     }
   }
 }

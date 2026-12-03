@@ -5,7 +5,10 @@ import type { AbstractIntlMessages } from 'next-intl'
  * and the page gives them to its own provider, so a visitor of another page does
  * not download them. Each entry is the path of a message group.
  */
-const SCOPED_PATHS = [['Portal', 'oneInbox']] as const
+const SCOPED_PATHS = [
+  ['Portal', 'oneInbox'],
+  ['Portal', 'applicants'],
+] as const
 
 const isGroup = (value: unknown): value is AbstractIntlMessages =>
   typeof value === 'object' && value !== null
@@ -31,3 +34,4 @@ export function scopedMessages(
 }
 
 export const INBOX_MESSAGES = SCOPED_PATHS[0]
+export const APPLICANTS_MESSAGES = SCOPED_PATHS[1]

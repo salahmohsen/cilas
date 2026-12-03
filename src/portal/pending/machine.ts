@@ -1,5 +1,5 @@
 export type PendingState = 'pending' | 'paused' | 'committing' | 'sent' | 'failed' | 'undone'
-export type PauseCause = 'focus' | 'tap' | 'overlay'
+export type PauseCause = 'focus' | 'hover' | 'tap' | 'overlay'
 export type PendingRequest = { url: string; body: unknown }
 export type PendingInput = {
   key: string

@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { Alert } from '@/components/arc/alert/alert'
 import { Button } from '@/components/arc/button/button'
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog'
+import { reviewOf } from '@/components/forms/applicant-review'
 import { PayloadForm } from '@/components/forms/payload-form'
 import type { Applicant } from '@/forms/applicants'
 import {
@@ -179,33 +180,7 @@ export function ApplicantDetail({
               ))}
             </ul>
           ) : null}
-          <PayloadForm
-            form={{ id: a.formId, fields: a.fields }}
-            lang={ar ? 'ar' : 'en'}
-            application={
-              a.choices.length
-                ? {
-                    selectable: true,
-                    courses: a.choices.map((c) => ({
-                      id: c.course,
-                      title: c.title,
-                      cover: c.cover,
-                      questions: c.fields ?? [],
-                      contribution: c.contribution,
-                    })),
-                  }
-                : undefined
-            }
-            review={{
-              answers: a.answers,
-              choices: a.choices.map((c) => ({
-                course: c.course,
-                amount: 'amount' in c ? c.amount : null,
-                need_reduction: 'need_reduction' in c ? c.need_reduction : null,
-                answers: c.answers,
-              })),
-            }}
-          />
+          <PayloadForm {...reviewOf(a)} lang={ar ? 'ar' : 'en'} />
         </div>
         {admin && (
           <DecisionDialog

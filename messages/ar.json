@@ -2516,6 +2516,116 @@
       "internalNote": "ملاحظة داخلية",
       "internalPreview": "ملاحظة داخلية، <who>{name}</who>: {body}",
       "internalPreviewBare": "ملاحظة داخلية: {body}"
+    },
+    "applicants": {
+      "metaTitle": "المتقدّمون",
+      "title": "المتقدّمون",
+      "fellowIntro": "القرار للمشرفين وحدهم. تظهر لك طلبات الالتحاق بمقرراتك.",
+      "boardLabel": "لوحة المتقدّمين",
+      "lane": {
+        "pending": "قيد الانتظار",
+        "accepted": "مقبول",
+        "rejected": "مرفوض"
+      },
+      "empty": {
+        "pending": "لا أحد في الانتظار.",
+        "accepted": "لم يُقبل أحد بعد.",
+        "rejected": "لم يُرفض أحد.",
+        "search": "لا يوجد متقدّم مطابق."
+      },
+      "search": {
+        "label": "ابحث في المتقدّمين",
+        "placeholder": "الاسم أو البريد",
+        "clear": "مسح"
+      },
+      "view": {
+        "label": "التجميع حسب",
+        "status": "الحالة",
+        "course": "المقرر"
+      },
+      "filter": {
+        "label": "التصفية",
+        "add": "تصفية",
+        "course": "المقرر",
+        "reduction": "تخفيض المساهمة",
+        "needs": "يحتاج إلى تخفيض",
+        "full": "المساهمة كاملة",
+        "cycle": "الدورة",
+        "empty": "لا توجد تصفية",
+        "clearAll": "مسح الكل",
+        "back": "العودة إلى الحقول",
+        "remove": "إزالة {chip}",
+        "added": "أضيف {chip}",
+        "removed": "أزيل {chip}",
+        "changed": "{field}: {value}",
+        "cleared": "مُسحت التصفيات"
+      },
+      "card": {
+        "move": "نقل {name}",
+        "feeReduction": "مساهمة مخفّضة · {amount}",
+        "courses": "{n, plural, one {مقرر واحد} two {مقرران} few {{n, number, digits} مقررات} many {{n, number, digits} مقررًا} other {{n, number, digits} مقرر}}",
+        "otherCourses": "المقررات الأخرى لدى {name}",
+        "emailSent": "تم إرسال البريد",
+        "emailFailed": "تعذّر إرسال البريد",
+        "sendAgain": "إعادة الإرسال",
+        "undo": "تراجع"
+      },
+      "move": {
+        "accepted": "قبول",
+        "rejected": "رفض",
+        "pending": "إعادة الفتح (قيد الانتظار)",
+        "emailSent": "أُرسل البريد من قبل"
+      },
+      "line": {
+        "accepted": "جارٍ القبول. يُرسل البريد خلال {n, number, digits} ث",
+        "rejected": "جارٍ الرفض. يُرسل البريد خلال {n, number, digits} ث",
+        "paused": "المؤقّت متوقّف. البريد بانتظار الإرسال.",
+        "saving": "جارٍ حفظ القرار."
+      },
+      "ring": {
+        "accepted": "التراجع عن قبول {name}",
+        "rejected": "التراجع عن رفض {name}"
+      },
+      "announce": {
+        "undone": "تم التراجع. عاد {name} إلى قائمة الانتظار.",
+        "reopened": "أُعيد فتح الطلب. لم يُرسل أي بريد.",
+        "reopenFirst": "أعد فتح الطلب أولًا.",
+        "emailSent": "تم إرسال البريد"
+      },
+      "board": {
+        "instructions": "اضغط المسافة لحمل البطاقة. حرّكها بمفاتيح الأسهم، وأفلتها بالمسافة، وألغِ بمفتاح Escape.",
+        "lift": "حُملت بطاقة {name}. {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "move": "{name}: {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "drop": "أُفلتت بطاقة {name}. {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "cancel": "أُلغي النقل. عادت بطاقة {name} إلى {column}.",
+        "refuse": "لا يمكن نقل {name} إلى هناك. تبقى البطاقة في {column}."
+      },
+      "panel": {
+        "close": "إغلاق",
+        "previous": "المتقدّم السابق",
+        "next": "المتقدّم التالي",
+        "position": "{position, number, digits} من {total, number, digits}",
+        "accept": "قبول",
+        "decline": "رفض",
+        "reopen": "إعادة الفتح",
+        "otherChoices": "اختيارات أخرى في هذا الطلب",
+        "answers": "الطلب",
+        "expand": "توسيع اللوحة",
+        "collapse": "طي اللوحة",
+        "expanded": "اللوحة موسّعة",
+        "collapsed": "اللوحة مطوية",
+        "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
+      },
+      "preview": {
+        "label": "أدوات المعاينة",
+        "note": "معاينة على بيانات تجريبية. التغييرات تبقى في هذه الصفحة.",
+        "view": "العرض بصفة",
+        "admin": "مشرف",
+        "fellow": "زميل",
+        "data": "حجم العيّنة",
+        "standard": "عادي",
+        "stress": "مكثّف"
+      }
     }
   }
 }

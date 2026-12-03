@@ -94,6 +94,10 @@ export const env = createEnv({
 
     // The port the production server listens on, for fetching its own pages.
     PORT: z.string().optional(),
+
+    // "1" opens the Applicants board preview (sample data, nothing saved) to admins
+    // at /{locale}/tower/applicants. Any other value, or none, keeps it not found.
+    PORTAL_APPLICANTS_NEXT: z.string().optional(),
   },
 
   // Read by the admin live-preview iframe, which postMessages back to Payload.
