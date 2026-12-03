@@ -690,7 +690,6 @@ export function Calendar({
           if (!pressStays(event)) return
           if (block.deleted) return session.restore(block.id)
           const more = (event?.target as Element | null | undefined)?.closest('[data-block-menu]')
-          // Not the "⋯": it hides once the menu has focus, and that would close the menu.
           if (more)
             return void menu.open({ payload: block.id, anchor: more.closest('[data-span-id]')! })
           const touch = (event as PointerEvent | undefined)?.pointerType === 'touch'
@@ -896,6 +895,7 @@ export function Calendar({
                 session.items.find((item) => item.id === block?.itemId)?.title ?? labels.newItem
               )
             }}
+            dayOf={(blockId) => session.working.find((block) => block.id === blockId)?.track}
             entriesOf={entriesOf}
             onAction={runBlockAction}
             finalFocus={menuFocus}

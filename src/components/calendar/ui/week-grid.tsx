@@ -249,7 +249,6 @@ export function WeekGrid({
                 {...pill}
                 onClick={(event: MouseEvent<HTMLElement>) => {
                   const more = (event.target as Element).closest('[data-block-menu]')
-                  // Not the "⋯": it hides once the menu has focus, and that would close the menu.
                   if (more) void menu.open({ payload: block.id, anchor: event.currentTarget })
                   else press(event.currentTarget)
                 }}
