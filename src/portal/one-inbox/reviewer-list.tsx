@@ -19,8 +19,8 @@ export function ReviewersHeading({ id, count }: { id: string; count: number }): 
 
 /**
  * The assigned reviewers of an item in Details. A viewer who may assign
- * (`canAssignReviewers`) adds and removes them while the thread is open: a
- * closed thread has no reviewers.
+ * (`canAssignReviewers`) adds and removes them while the thread is open. A
+ * closed thread shows the reviewers of its last round, read only.
  */
 export function ReviewerList({
   thread,

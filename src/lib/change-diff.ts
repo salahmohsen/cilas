@@ -2,7 +2,8 @@ import type { PayloadRequest } from 'payload'
 
 import { localeOf } from '@/i18n/routing'
 
-import { changePartsOf, entryChanges, textOf, type Entry, type PartLookup } from './change-parts'
+import { changePartsOf, entryChanges, type Entry, type PartLookup } from './change-parts'
+import { LATEST_VERSION_SORT } from './latest-version'
 import { relIds } from './relation'
 import { diffBaseId, labelKey, RELATED, type LabelTarget } from './review-diff'
 import type { ReviewedDoc } from './review-status'
@@ -150,7 +151,7 @@ type SessionRow = { id: number | string; title?: unknown; position?: number | nu
 const sessionEntries = (rows: SessionRow[]): Entry[] =>
   rows
     .toSorted((a, b) => (a.position ?? 0) - (b.position ?? 0) || Number(a.id) - Number(b.id))
-    .map((row) => ({ id: String(row.id), title: textOf(row.title) }))
+    .map((row) => ({ id: String(row.id), title: row.title }))
 
 /**
  * A course's sessions are rows of their own (ADR 0011): a save of one makes no
@@ -173,7 +174,7 @@ const sessionsPart = async (
       where: {
         and: [{ 'version.course': { equals: id } }, { updatedAt: { less_than_equal: since } }],
       },
-      sort: '-updatedAt',
+      sort: LATEST_VERSION_SORT,
       ...read,
     }),
   ])

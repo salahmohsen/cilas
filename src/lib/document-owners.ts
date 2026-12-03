@@ -236,7 +236,7 @@ export const seesInternalNotes = (
 /**
  * The `thread-events` rows a non-admin account reads: every event of a thread
  * it reviews, only the `public` events of one it owns and does not review, and
- * of a closed round it reviewed every event up to the closing one. An event
+ * of a closed round it reviewed, and does not own now, every event up to the closing one. An event
  * after the closing one, or one changed after it (a later time), stays out.
  * `null`: it takes part in none.
  */
@@ -248,7 +248,10 @@ export const whereThreadEventReader = ({
   const clauses = REVIEWED.flatMap(({ collection, kind }): Where[] => {
     const reviews = [...new Set(assigned[collection])]
     const ownsOnly = owned[collection].filter((id) => !reviews.includes(id))
-    const closed = archived[collection].filter(({ id }) => !reviews.includes(id))
+    // An owner never reads internal notes, so an owner reads no closed round either.
+    const closed = archived[collection].filter(
+      ({ id }) => !reviews.includes(id) && !owned[collection].includes(id),
+    )
     return [
       ...(reviews.length > 0 ? [{ [kind]: { in: reviews } }] : []),
       ...(ownsOnly.length > 0

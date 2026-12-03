@@ -410,6 +410,94 @@ describe('a former reviewer reads the closed round, and nothing after it', () =>
   })
 })
 
+describe('a former reviewer who later owns the document', () => {
+  it('reads no internal note of the round they reviewed', async () => {
+    const owners = (authors: number[]) =>
+      payload.update({
+        collection: 'articles',
+        id,
+        data: { authors },
+        draft: true,
+        overrideAccess: true,
+        depth: 0,
+      })
+    const bodies = async () =>
+      (
+        await payload.find({
+          collection: 'thread-events',
+          where: { article: { equals: id } },
+          pagination: false,
+          ...as(former),
+        })
+      ).docs.map((event) => event.body)
+    expect(await bodies()).toContain('Round one note')
+    const note = (
+      await payload.find({
+        collection: 'thread-events',
+        where: { and: [{ article: { equals: id } }, { body: { equals: 'Round one note' } }] },
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs[0]!.id
+
+    await owners([Number(owner.user.person), Number(former.user.person)])
+    try {
+      expect(await bodies()).toContain('Round one reply')
+      expect(await bodies()).not.toContain('Round one note')
+      expect(await restEventIds(id, former)).not.toContain(note)
+      const thread = await threadIn(former, id)
+      expect(thread!.events.map((event) => Number(event.id))).not.toContain(note)
+      expect((await post('thread-reads/mark', { article: id, event: note }, former)).status).toBe(
+        400,
+      )
+    } finally {
+      await owners([Number(owner.user.person)])
+    }
+  })
+})
+
+describe('a later closed round', () => {
+  it('shows only its own reviewers, closes the thread to removals, and stays when its copy is pruned', async () => {
+    const article = await trustedWrites(payload, track).create('articles', {
+      title: uniq('Two rounds'),
+      slug: uniq('two-rounds'),
+      authors: [Number(owner.user.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+    const status = (value: 'submitted' | 'draft') =>
+      payload.update({
+        collection: 'articles',
+        id: article,
+        data: { review: { status: value } },
+        ...as(owner),
+      })
+    await status('submitted')
+    expect((await assign(article, former)).status).toBe(201)
+    await status('draft')
+    await status('submitted')
+    expect((await assign(article, current)).status).toBe(201)
+    expect((await threadIn(admin, article))!.decision.canAssignReviewers).toBe(true)
+    await status('draft')
+    expect((await threadIn(admin, article))!.decision.canAssignReviewers).toBe(false)
+
+    const theirs = await threadIn(current, article)
+    expect(theirs!.reviewers).toHaveLength(1)
+    expect(theirs!.reviewers).toEqual([
+      expect.objectContaining({ name: (await threadIn(admin, article))!.reviewers[0]!.name }),
+    ])
+    expect((await threadIn(former, article))!.reviewers).toHaveLength(1)
+
+    await payload.db.deleteVersions({
+      collection: 'articles',
+      where: { parent: { equals: article } },
+    })
+    const pruned = await threadIn(current, article)
+    expect(pruned).toBeDefined()
+    expect(pruned!.title).toBe('')
+  })
+})
+
 describe('a former reviewer of a course', () => {
   it('reads no session of the course after the close, and the Inbox still shows the round', async () => {
     const title = uniq('Closed course')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { changePartsOf, type PartLookup } from './change-parts'
+import { changePartsOf, entryChanges, type PartLookup } from './change-parts'
 import type { ReviewedDoc } from './review-status'
 
 const lexical = (...paragraphs: string[]) => ({
@@ -219,6 +219,21 @@ describe('changePartsOf: a course reading list', () => {
         ],
       },
     ])
+  })
+
+  it('an Arabic-only rename of a bilingual row is a rename, shown in Arabic', () => {
+    const row = (ar: string) => doc({ bibliography: reading(['a', { en: 'Fanon', ar }]) })
+    expect(changePartsOf('courses', row('فانون'), row('فرانز فانون'), lookup)).toEqual([
+      {
+        op: 'reading',
+        lang: 'ar',
+        items: [{ change: 'renamed', title: 'فرانز فانون', was: 'فانون' }],
+      },
+    ])
+    const sessions = (ar: string) => [{ id: '1', title: { en: 'Opening', ar } }]
+    expect(
+      entryChanges('sessions', sessions('الافتتاح'), sessions('المقدمة'), String),
+    ).toMatchObject({ items: [{ change: 'renamed', title: 'المقدمة', was: 'الافتتاح' }] })
   })
 
   it('a first reading list is all new, and an unchanged one makes no part', () => {

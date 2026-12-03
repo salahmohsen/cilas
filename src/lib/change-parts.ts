@@ -135,17 +135,32 @@ const detailRow = (field: DetailField, change: FieldChange) => {
 
 const idsOf = (doc: ReviewedDoc | null, field: string) => (doc ? relIds(doc[field]) : [])
 
-/** A named entry of a list: its row id and its name. */
-export type Entry = { id: string; title: string }
+/** A named entry of a list: its row id and its name, a string or one per locale. */
+export type Entry = { id: string; title: unknown }
 
 /** A text that may be stored per locale (`locale: 'all'`): English, else Arabic, else empty. */
-export const textOf = (value: unknown): string => {
+const textOf = (value: unknown): string => {
   if (typeof value === 'string') return value.trim()
   if (value && typeof value === 'object') {
     const { en, ar } = value as Record<string, unknown>
     return textOf(en) || textOf(ar)
   }
   return ''
+}
+
+/** A name in one locale. A name that is not per locale reads the same in each. */
+const textIn = (value: unknown, locale: 'en' | 'ar'): string =>
+  textOf(value && typeof value === 'object' ? (value as Record<string, unknown>)[locale] : value)
+
+/** How a name changed, in the first locale that differs (English first). `null`: in none. */
+const renameOf = (before: unknown, after: unknown): { was: string; title: string } | null => {
+  const locale = (['en', 'ar'] as const).find((at) => textIn(before, at) !== textIn(after, at))
+  return locale
+    ? {
+        was: textIn(before, locale) || textOf(before),
+        title: textIn(after, locale) || textOf(after),
+      }
+    : null
 }
 
 /**
@@ -158,15 +173,23 @@ export const entryChanges = (
   after: readonly Entry[],
   untitled: (place: number) => string,
 ): Extract<ChangePart, { op: 'sessions' | 'reading' }> | null => {
-  const was = new Map(before.map((entry, place) => [entry.id, entry.title || untitled(place)]))
+  const was = new Map(before.map((entry, place) => [entry.id, { ...entry, place }]))
   const items = after.map((entry, place): SessionChange => {
-    const title = entry.title || untitled(place)
+    const title = textOf(entry.title) || untitled(place)
     const old = was.get(entry.id)
-    if (old === undefined) return { change: 'added', title }
-    return old === title ? { change: 'kept', title } : { change: 'renamed', title, was: old }
+    if (!old) return { change: 'added', title }
+    const renamed = renameOf(old.title, entry.title)
+    if (!renamed) return { change: 'kept', title }
+    return {
+      change: 'renamed',
+      title: renamed.title || untitled(place),
+      was: renamed.was || untitled(old.place),
+    }
   })
   const now = new Set(after.map(({ id }) => id))
-  for (const [id, title] of was) if (!now.has(id)) items.push({ change: 'removed', title })
+  for (const [id, { title, place }] of was) {
+    if (!now.has(id)) items.push({ change: 'removed', title: textOf(title) || untitled(place) })
+  }
   if (items.every(({ change }) => change === 'kept')) return null
   const text = items.map(({ title }) => title).join(' ')
   return {
@@ -182,7 +205,7 @@ const readingOf = (doc: ReviewedDoc): Entry[] =>
   (Array.isArray(doc.bibliography) ? doc.bibliography : []).flatMap((row: unknown, place) => {
     if (!row || typeof row !== 'object') return []
     const { id, title } = row as { id?: unknown; title?: unknown }
-    return [{ id: typeof id === 'string' ? id : `#${place}`, title: textOf(title) }]
+    return [{ id: typeof id === 'string' ? id : `#${place}`, title }]
   })
 
 /**

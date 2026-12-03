@@ -177,7 +177,7 @@ const fixtureInbox = ({
             seed.liveTier ??
             (seed.type === 'course' ? 'public' : 'community')),
       cycles: seed.type === 'course' ? cycles : null,
-      canAssignReviewers: side === 'admin',
+      canAssignReviewers: side === 'admin' && isOpenStatus(status),
       canInitialApprove: false,
       initialApproval: null,
       canWriteInternalNote: side === 'admin',

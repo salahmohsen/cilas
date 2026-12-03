@@ -163,7 +163,8 @@ export function AssignReviewerModal({
             placeholder={t('searchPlaceholder')}
             description={t('searchHint')}
             emptyMessage={t(
-              result.state === 'loading'
+              // Until the answer for the typed words arrives, the search is still on.
+              result.state === 'loading' || result.query !== words
                 ? 'searching'
                 : result.state === 'failed'
                   ? 'searchFailed'

@@ -197,7 +197,7 @@ describe('Sidebar', () => {
           const circle = [...first.querySelectorAll('[aria-hidden="true"]')].find(
             (el) => el.textContent === shown,
           )!
-          expect(getComputedStyle(circle).direction).toBe('ltr')
+          expect(getComputedStyle(circle.firstElementChild!).direction).toBe('ltr')
           expect(first).toHaveAccessibleName(new RegExp(`${spoken}$`))
         })
 })

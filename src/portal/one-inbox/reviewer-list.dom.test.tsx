@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { sendCount } from '@/lib/thread-state'
+import { isOpenStatus, sendCount } from '@/lib/thread-state'
 
 import ar from '../../../messages/ar.json'
 import en from '../../../messages/en.json'
@@ -9,6 +9,7 @@ import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { createFixtureSource } from './fixture-source'
 import { reviewer } from './one-inbox.test-utils'
 import { ReviewerList } from './reviewer-list'
+import { statusOf } from './thread-model'
 import type { ItemReviewer, ItemThread } from './types'
 
 const articleThread = async () => {
@@ -169,6 +170,25 @@ describe('the assigned reviewers in Details', () => {
       { locale: 'en' },
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows the reviewers of a closed thread to an admin, with no controls', async () => {
+    const { threads } = await createFixtureSource({
+      locale: 'en',
+      now: new Date('2036-03-04T12:00:00.000Z'),
+    }).load()
+    const closed = Object.values(threads).find((thread) => !isOpenStatus(statusOf(thread)))!
+    renderWithIntl(
+      <ReviewerList
+        thread={{ ...closed, reviewers: [reviewer('Mona Fathy', 41)] }}
+        onAssign={vi.fn()}
+        onAssignIntent={() => {}}
+        onUnassign={vi.fn()}
+      />,
+      { locale: 'en' },
+    )
+    expect(screen.getByText('Mona Fathy')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Remove|Assign)/ })).toBeNull()
   })
 
   it('has every reviewer word in Arabic too', async () => {

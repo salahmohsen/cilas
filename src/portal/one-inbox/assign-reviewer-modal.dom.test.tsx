@@ -1,5 +1,7 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Combobox } from '@/components/arc/combobox/combobox'
 
 import './assign-reviewer-modal'
 import { renderInbox, reviewer, withReviewers, type Write } from './one-inbox.test-utils'
@@ -92,6 +94,25 @@ describe('the assign dialog', () => {
       writes.filter(({ url }) => url.startsWith('/api/thread-reviewers/candidates')).at(-1)!.url,
     ).toContain('q=Nad')
     expect(field()).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('says it is searching, never "no match", until the answer for the typed words arrives', async () => {
+    await open()
+    fireEvent.input(field(), { target: { value: 'Nad' } })
+    await settle()
+    expect(screen.getByRole('listbox', { name: 'Account options' })).toHaveTextContent('Searching…')
+    await settle(400)
+    expect(screen.getByRole('option', { name: /Nada Kamal/ })).toBeInTheDocument()
+    fireEvent.input(field(), { target: { value: 'zzz' } })
+    await settle()
+    expect(screen.getByRole('listbox', { name: 'Account options' })).toHaveTextContent('Searching…')
+  })
+
+  it('leaves Escape to what holds the field while no list shows', () => {
+    render(<Combobox label="Account" options={[]} openOnEmpty={false} autoFocus />)
+    expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(true)
+    fireEvent.input(field(), { target: { value: 'Nad' } })
+    expect(fireEvent.keyDown(field(), { key: 'Escape' })).toBe(false)
   })
 
   it('queues picks as chips, drops the last on Backspace, assigns all in one press and closes', async () => {

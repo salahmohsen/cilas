@@ -371,7 +371,8 @@ const decisionFor = ({
     defaultTier: tiers.length > 0 ? start : null,
     cycles: collection === 'courses' && viewerIsAdmin ? cycles : null,
     defaultCycle: cycle == null ? null : String(cycle),
-    canAssignReviewers: viewerIsAdmin,
+    // A closed thread shows the reviewers of its last round read only.
+    canAssignReviewers: viewerIsAdmin && isOpenStatus(main?.thread_status),
     canInitialApprove: !viewerIsAdmin && role === 'reviewer',
     initialApproval: ownApproval,
     canWriteInternalNote: internal,
@@ -399,13 +400,21 @@ const roundOf = (rows: ReviewerRow[], main: MainRow | undefined): ReviewerRow[] 
 }
 
 /**
- * The reviewers of a closed round as its own events give them, up to the
- * closing event: assigned, not taken off, and their initial approval. A former
- * reviewer reads these and never the rows, which a later round changes.
+ * The reviewers of a closed round as the events up to its closing one give
+ * them: assigned, not taken off, and their initial approval. Each closing
+ * event ends the reviewers of its round (`syncThreadStatus`), so an earlier
+ * round's reviewers are not in a later one. A former reviewer reads these and
+ * never the rows, which a later round changes.
  */
 const reviewersAtClose = (events: readonly EventRow[]): ReviewerRow[] => {
   const rows = new Map<number, ReviewerRow>()
+  let closed: ReviewerRow[] = []
   for (const event of events) {
+    // A status event closes. One with no reviewer to end keeps the round before it, as `roundOf` does.
+    if (event.kind === 'status' && rows.size > 0) {
+      closed = [...rows.values()]
+      rows.clear()
+    }
     const account = relIds(event.reviewer)[0]
     if (event.kind !== 'reviewer' || account === undefined) continue
     const row = rows.get(account)
@@ -416,14 +425,14 @@ const reviewersAtClose = (events: readonly EventRow[]): ReviewerRow[] => {
       rows.set(account, { ...row, approved_at: event.at, approved_version: event.version ?? null })
     }
   }
-  return [...rows.values()]
+  return closed
 }
 
 /**
  * The newest copy of each closed-round document saved at or before its
  * closing event. Payload stamps a copy it rewrites in place with a new
  * `updatedAt`, so a copy from before the close still holds what it held then.
- * None: the document shows no title.
+ * When no such copy is kept, the document shows no title.
  */
 const copiesAtClose = async (
   payload: Payload,
@@ -440,7 +449,7 @@ const copiesAtClose = async (
         and: [{ parent: { equals: id } }, { updatedAt: { less_than_equal: endedAt } }],
       })),
     },
-    sort: '-updatedAt',
+    sort: LATEST_VERSION_SORT,
     select: { parent: true, version: selectOf(collection) } as never,
     depth: 0,
     pagination: false,
@@ -453,7 +462,7 @@ const copiesAtClose = async (
     const parent = Number(relId(row.parent as never))
     if (!picked.has(parent)) picked.set(parent, { ...row.version, id: parent })
   }
-  return [...picked.values()]
+  return rounds.map(({ id }) => picked.get(id) ?? { id, title: '' })
 }
 
 /**

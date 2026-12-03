@@ -217,7 +217,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       if (option) choose(option)
       return
     }
-    if (event.key === 'Escape' && open) {
+    // With no list out, Escape belongs to what holds the field (a dialog).
+    if (event.key === 'Escape' && listed) {
       event.preventDefault()
       setOpen(false)
       setQuery('')
