@@ -124,7 +124,7 @@ Choose **Keys** (Arabic: **المفاتيح**), or press `?`, to see them.
 | I          | Show or hide details       |
 | U          | Undo the waiting decision  |
 
-Shortcuts do not work while you type in a text field.
+While you type in a text box, the letter keys and `?` do not work. **Ctrl+Enter** (**Cmd+Enter** on a Mac) still sends your message from the message box.
 
 ## Known limits, permissions and common questions
 
@@ -132,7 +132,7 @@ Shortcuts do not work while you type in a text field.
 - The Inbox has no way to ask for changes with one button. An admin can do it in the dashboard with **Request changes**, or write a message here.
 - For a Publication, the Inbox has no **Preview**, **Send new version** or **Withdraw**. Send your changes from the dashboard.
 - If you see **This changed while you reviewed it. Check the new version, then decide again.** (Arabic: **تغيّر هذا أثناء مراجعتك. راجع النسخة الجديدة ثم قرّر من جديد.**), read the new version first.
-- If the review is closed, you can read the history but cannot write.
+- If the review is closed, admins and owners can still send messages, and admins can still add internal notes. A message does not open the review again. A reviewer of that review can only read.
 - **All done** (Arabic: **انتهى كل شيء**) means nothing is open or unread.
 
 ## Screenshot hints (for Afroto)

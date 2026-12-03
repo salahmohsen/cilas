@@ -30,7 +30,7 @@ Registration is how you apply. Enrollment is your place in one course.
 ## Apply to the Bridge Programme
 
 1. Open https://cilas.salahmohsen.com/en/study/bridge/apply. The page is called **Apply to the Bridge Programme** (Arabic: **التقديم على برنامج الجسر**).
-2. Fill in the questions and choose **Send**.
+2. Fill in the questions and choose **Send** (Arabic: **إرسال**).
 
 For scholarship questions, write to admissions@ci-las.org.
 

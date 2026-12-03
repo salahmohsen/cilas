@@ -79,11 +79,11 @@ Your email is your sign-in name. To change it, write to us.
 
 ## Screenshot hints (for Afroto)
 
-| Screen                  | Path                | Role (`as_role`) | Viewport | Highlight               |
-| ----------------------- | ------------------- | ---------------- | -------- | ----------------------- |
-| Sign-in page            | `/en/login`         | public           | desktop  | "Forgot your password?" |
-| Forgot password         | `/en/forgot`        | public           | desktop  | "Send the link"         |
-| Your page settings      | `/en/tower/account` | student          | desktop  | "Name in English"       |
-| Notification settings   | `/en/tower/account` | student          | desktop  | "Email digest"          |
-| Account page on a phone | `/en/tower/account` | student          | mobile   | "Enable on this device" |
-| Arabic sign-in          | `/ar/login`         | public           | desktop  | "نسيت كلمة المرور؟"     |
+| Screen                                                        | Path                | Role (`as_role`) | Viewport | Highlight               |
+| ------------------------------------------------------------- | ------------------- | ---------------- | -------- | ----------------------- |
+| Sign-in page                                                  | `/en/login`         | public           | desktop  | "Forgot your password?" |
+| Forgot password                                               | `/en/forgot`        | public           | desktop  | "Send the link"         |
+| Your page settings                                            | `/en/tower/account` | student          | desktop  | "Name in English"       |
+| Notification settings (account linked to a person, Spaces on) | `/en/tower/account` | student          | desktop  | "Email digest"          |
+| Account page on a phone                                       | `/en/tower/account` | student          | mobile   | "Enable on this device" |
+| Arabic sign-in                                                | `/ar/login`         | public           | desktop  | "نسيت كلمة المرور؟"     |

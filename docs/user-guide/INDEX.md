@@ -28,7 +28,7 @@ The site is at https://cilas.salahmohsen.com/en in English and https://cilas.sal
 
 ## Quick addresses
 
-Replace `/en/` with `/ar/` for the Arabic page. Dashboard addresses start with `/admin` and have no language part.
+For the Arabic page, replace `/en` with `/ar` on the home page, and `/en/` with `/ar/` on other pages. Dashboard addresses start with `/admin` and have no language part.
 
 | Page                  | Address                                         | Who can open it                       |
 | --------------------- | ----------------------------------------------- | ------------------------------------- |

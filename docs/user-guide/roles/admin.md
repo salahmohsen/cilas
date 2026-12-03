@@ -23,7 +23,7 @@ Admin. You decide on submitted work and applications, run the site's content and
 2. Choose the **Needs you** (Arabic: **يحتاجك**) view.
 3. Decide on each item, or write back. One row counts all waiting applicants and takes you to the Applicants page.
 
-On **Home** (Arabic: **الرئيسية**), **Needs you** lists the same kind of work, and **Open Inbox** (Arabic: **افتح الوارد**) takes you there. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
+On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work, and **Open Inbox** (Arabic: **افتح الوارد**) takes you there. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
 
 ## The dashboard menu
 

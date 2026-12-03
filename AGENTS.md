@@ -54,7 +54,7 @@ Never commit or push with `LEFTHOOK=0` (or `--no-verify`) unless the user says s
 The guide is for non-technical readers, and the Telegram assistant Afroto answers from it, starting at `INDEX.md`. A PR that changes user-facing routes, roles, permissions, flows or UI labels updates the affected files just before it merges: after code review and code CI pass, as the final commit before the squash merge, so CI does not run the full code and test suite again for guide changes.
 
 - Write ISO 24495-1 plain language, with no code, API, Payload or database words. Use the `CONTEXT.md` terms.
-- Copy each EN and AR label from `messages/en.json` and `messages/ar.json` (some dashboard labels live in the code), as `**Label** (Arabic: **التسمية**)`.
+- Copy each EN and AR label from `messages/en.json` and `messages/ar.json` (some dashboard labels live in the code), as `**Label** (Arabic: **التسمية**)`. English-only dashboard labels stay in English.
 - Keep each guide's screenshot hint table true: path, `as_role`, viewport and the label to highlight.
 
 <!-- BEGIN:nextjs-agent-rules -->
