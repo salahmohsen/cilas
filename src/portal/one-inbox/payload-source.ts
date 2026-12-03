@@ -10,6 +10,7 @@ import { unsentParts } from '@/lib/change-diff'
 import { documentLinks, resolveNotificationLink } from '@/lib/document-href'
 import {
   archivedIn,
+  assignedDocuments,
   isActiveReviewer,
   roleIn,
   seesInternalNotes,
@@ -671,6 +672,9 @@ export const createPayloadSource = ({
           })
           .then(({ docs }) => docs as unknown as ReviewerRow[]),
       ])
+    // A round may close after `participation` was read, and its owner may save a new draft before
+    // the reads above. So what was read as a reviewer shows only if the account still reviews it.
+    const stillAssigned = participation && (await assignedDocuments(payload, req, user.id))
     const reviewerUsers = await reviewerAccounts(payload, req, [
       ...new Set([
         ...reviewerRows.flatMap((row) => relIds(row.user)),
@@ -768,6 +772,8 @@ export const createPayloadSource = ({
         role: reviewerRoleOf({ roles: people.get(id)?.roles ?? [] }),
       }))
       const role = participation ? roleIn(participation, target) : null
+      // Left out of this load. The next one shows the round as it closed.
+      if (role === 'reviewer' && !stillAssigned![target.collection].includes(target.id)) continue
       const owns = role === 'owner'
       const round = closedRoundOf(target)
       const rowsOfThread = round

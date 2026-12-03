@@ -236,6 +236,47 @@ describe('changePartsOf: a course reading list', () => {
     ).toMatchObject({ items: [{ change: 'renamed', title: 'المقدمة', was: 'الافتتاح' }] })
   })
 
+  it('a change of a link, a note or a type alone is an edited entry', () => {
+    const row = (more: object) =>
+      doc({ bibliography: [{ id: 'a', type: 'reading', title: 'Arendt', ...more }] })
+    const base = row({ href: 'https://example.org/a', note: { en: 'ch. 2' } })
+    for (const next of [
+      row({ href: 'https://example.org/b', note: { en: 'ch. 2' } }),
+      row({ href: 'https://example.org/a', note: { en: 'ch. 3' } }),
+      row({ type: 'watch', href: 'https://example.org/a', note: { en: 'ch. 2' } }),
+    ]) {
+      expect(changePartsOf('courses', base, next, lookup)).toEqual([
+        { op: 'reading', lang: 'en', items: [{ change: 'edited', title: 'Arendt' }] },
+      ])
+    }
+  })
+
+  it('a new order alone marks each entry that changed order', () => {
+    const base = doc({ bibliography: reading(['a', 'Arendt'], ['b', 'Said'], ['c', 'Fanon']) })
+    const next = doc({ bibliography: reading(['b', 'Said'], ['a', 'Arendt'], ['c', 'Fanon']) })
+    expect(changePartsOf('courses', base, next, lookup)).toEqual([
+      {
+        op: 'reading',
+        lang: 'en',
+        items: [
+          { change: 'reordered', title: 'Said' },
+          { change: 'reordered', title: 'Arendt' },
+          { change: 'kept', title: 'Fanon' },
+        ],
+      },
+    ])
+  })
+
+  it('a new order of sessions alone is a change too', () => {
+    const [a, b] = [
+      { id: '1', title: 'Opening' },
+      { id: '2', title: 'Maps' },
+    ]
+    expect(entryChanges('sessions', [a, b], [b, a], String)).toMatchObject({
+      items: [{ change: 'reordered' }, { change: 'reordered' }],
+    })
+  })
+
   it('a first reading list is all new, and an unchanged one makes no part', () => {
     const list = doc({ bibliography: reading(['a', 'Arendt']) })
     expect(changePartsOf('courses', doc({ bibliography: [] }), list, lookup)).toEqual([

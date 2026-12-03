@@ -135,8 +135,11 @@ const detailRow = (field: DetailField, change: FieldChange) => {
 
 const idsOf = (doc: ReviewedDoc | null, field: string) => (doc ? relIds(doc[field]) : [])
 
-/** A named entry of a list: its row id and its name, a string or one per locale. */
-export type Entry = { id: string; title: unknown }
+/**
+ * A named entry of a list: its row id, its name (a string or one per locale),
+ * and what else of it the owner can edit.
+ */
+export type Entry = { id: string; title: unknown; details?: unknown }
 
 /** A text that may be stored per locale (`locale: 'all'`): English, else Arabic, else empty. */
 const textOf = (value: unknown): string => {
@@ -165,7 +168,8 @@ const renameOf = (before: unknown, after: unknown): { was: string; title: string
 
 /**
  * A list of named entries before and after, by row id: each entry of `after`
- * kept, renamed or added, then each one gone. `null`: nothing changed.
+ * kept, renamed, edited, reordered or added, then each one gone. `null`: nothing
+ * changed. An entry is reordered when its place among the entries of both lists changed.
  */
 export const entryChanges = (
   op: 'sessions' | 'reading',
@@ -174,19 +178,29 @@ export const entryChanges = (
   untitled: (place: number) => string,
 ): Extract<ChangePart, { op: 'sessions' | 'reading' }> | null => {
   const was = new Map(before.map((entry, place) => [entry.id, { ...entry, place }]))
+  const now = new Set(after.map(({ id }) => id))
+  const stayed = before.filter(({ id }) => now.has(id))
+  const reordered = new Set(
+    after
+      .filter(({ id }) => was.has(id))
+      .flatMap(({ id }, at) => (stayed[at]?.id === id ? [] : id)),
+  )
   const items = after.map((entry, place): SessionChange => {
     const title = textOf(entry.title) || untitled(place)
     const old = was.get(entry.id)
     if (!old) return { change: 'added', title }
     const renamed = renameOf(old.title, entry.title)
-    if (!renamed) return { change: 'kept', title }
+    if (!renamed) {
+      if (fingerprint(old.details) !== fingerprint(entry.details))
+        return { change: 'edited', title }
+      return { change: reordered.has(entry.id) ? 'reordered' : 'kept', title }
+    }
     return {
       change: 'renamed',
       title: renamed.title || untitled(place),
       was: renamed.was || untitled(old.place),
     }
   })
-  const now = new Set(after.map(({ id }) => id))
   for (const [id, { title, place }] of was) {
     if (!now.has(id)) items.push({ change: 'removed', title: textOf(title) || untitled(place) })
   }
@@ -204,8 +218,8 @@ export const entryChanges = (
 const readingOf = (doc: ReviewedDoc): Entry[] =>
   (Array.isArray(doc.bibliography) ? doc.bibliography : []).flatMap((row: unknown, place) => {
     if (!row || typeof row !== 'object') return []
-    const { id, title } = row as { id?: unknown; title?: unknown }
-    return [{ id: typeof id === 'string' ? id : `#${place}`, title }]
+    const { id, title, ...details } = row as { id?: unknown; title?: unknown }
+    return [{ id: typeof id === 'string' ? id : `#${place}`, title, details }]
   })
 
 /**

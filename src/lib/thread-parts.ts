@@ -24,7 +24,8 @@ export type DetailField =
 
 /** One entry of a list with names: a course's sessions, or its reading list. */
 export type SessionChange = {
-  change: 'kept' | 'added' | 'removed' | 'renamed'
+  /** `edited`: same name, something else of the entry changed. `reordered`: only its order did. */
+  change: 'kept' | 'added' | 'removed' | 'renamed' | 'edited' | 'reordered'
   title: string
   was?: string
 }

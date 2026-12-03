@@ -232,6 +232,54 @@ describe('owner send of a course: its sessions and its reading list', () => {
       ],
     })
     expect(kept).toBeGreaterThan(0)
+
+    const resend = async (change: (rows: object[]) => object[]) => {
+      await payload.update({
+        collection: 'courses',
+        id,
+        data: { review: { status: 'changes_requested', review_note: 'Again.' } } as never,
+        user: admin,
+        overrideAccess: false,
+        depth: 0,
+      })
+      const { bibliography, title } = (await payload.findByID({
+        collection: 'courses',
+        id,
+        draft: true,
+        depth: 0,
+        locale: 'en',
+        overrideAccess: true,
+      })) as unknown as { bibliography: object[]; title: string }
+      await sendCourse({ title: `${title}.`, bibliography: change(bibliography) })
+      const sent = (
+        await payload.find({
+          collection: 'thread-events',
+          where: { and: [{ course: { equals: id } }, { source: { equals: 'owner-send' } }] },
+          sort: ['-at', '-id'],
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs[0]
+      return partsOf(sent).find((part) => part.op === 'reading')
+    }
+    const changesOfItems = (part: ChangePart | undefined) =>
+      part?.op === 'reading' ? part.items.map(({ change }) => change) : part
+
+    await resend(([first, second]) => [
+      { ...first, href: 'https://example.org/a', note: 'ch. 2' },
+      second!,
+    ])
+    expect(await resend((rows) => rows)).toBeUndefined()
+    expect(
+      changesOfItems(
+        await resend(([first, second]) => [{ ...first, href: 'https://example.org/b' }, second!]),
+      ),
+    ).toEqual(['edited', 'kept'])
+    expect(changesOfItems(await resend((rows) => rows.toReversed()))).toEqual([
+      'reordered',
+      'reordered',
+    ])
   })
 })
 

@@ -176,7 +176,13 @@ function Cover({ part }: ViewProps<'cover'>) {
   )
 }
 
-const SESSION_MARKS = { added: '+', removed: '−', renamed: '~' } as const
+const SESSION_MARKS = {
+  added: '+',
+  removed: '−',
+  renamed: '~',
+  edited: '~',
+  reordered: '↕',
+} as const
 
 /** A list of named entries: a course's sessions, or its reading list. */
 function Entries({ part }: ViewProps<'sessions' | 'reading'>) {

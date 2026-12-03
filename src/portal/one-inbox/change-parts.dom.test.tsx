@@ -132,6 +132,22 @@ describe('the view of each change', () => {
     expect(within(removed!).getByText('The built environment').closest('del')).not.toBeNull()
   })
 
+  it('a reading list says which entry has new details and which moved', () => {
+    show([
+      {
+        op: 'reading',
+        lang: 'en',
+        items: [
+          { change: 'reordered', title: 'Said' },
+          { change: 'edited', title: 'Arendt' },
+        ],
+      },
+    ])
+    const [moved, edited] = screen.getAllByRole('listitem')
+    expect(moved).toHaveTextContent('moved')
+    expect(edited).toHaveTextContent('details changed')
+  })
+
   it('a first list of sessions marks none of them as a change', () => {
     show([
       {

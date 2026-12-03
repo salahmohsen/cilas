@@ -2282,6 +2282,8 @@
         "added": "added",
         "removed": "removed",
         "renamed": "renamed",
+        "edited": "details changed",
+        "reordered": "moved",
         "was": "was:",
         "fellows": "Fellows",
         "authors": "Authors",

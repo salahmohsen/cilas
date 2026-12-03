@@ -1,6 +1,6 @@
 import { draftMode } from 'next/headers'
 import pg from 'pg'
-import { getPayload, type Payload } from 'payload'
+import { getPayload, type CollectionBeforeOperationHook, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { getArticleForReading } from '@/api/articles.api'
@@ -606,5 +606,42 @@ describe('a new round for the former reviewer', () => {
       return []
     })
     expect(left).toEqual([])
+  })
+})
+
+describe('a round that closes while the Inbox loads', () => {
+  it('shows the former reviewer no draft saved after the close', async () => {
+    const late = uniq('Saved after the close')
+    const article = await trustedWrites(payload, track).create('articles', {
+      title: uniq('Open title'),
+      slug: uniq('closing'),
+      authors: [Number(owner.user.person)],
+      tier: 'owner',
+      review: { status: 'draft' },
+    })
+    const openTitle = (
+      await payload.findByID({ collection: 'articles', id: article, draft: true, depth: 0 })
+    ).title
+    const write = (data: Record<string, unknown>, draft?: boolean) =>
+      payload.update({ collection: 'articles', id: article, data, draft, ...as(owner) })
+    await write({ review: { status: 'submitted' } })
+    expect((await assign(article, former)).status).toBe(201)
+
+    let closed = false
+    const closeBeforeTheDraftRead: CollectionBeforeOperationHook = async ({ args, operation }) => {
+      if (closed || operation !== 'read' || !('draft' in args) || args.draft !== true) return
+      closed = true
+      await write({ review: { status: 'draft' } })
+      await write({ title: late }, true)
+    }
+    const { hooks } = payload.collections.articles.config
+    hooks.beforeOperation.push(closeBeforeTheDraftRead)
+    const during = await threadIn(former, article).finally(() => {
+      hooks.beforeOperation.splice(hooks.beforeOperation.indexOf(closeBeforeTheDraftRead), 1)
+    })
+
+    expect(closed).toBe(true)
+    expect(during).toBeUndefined()
+    expect((await threadIn(former, article))?.title).toBe(openTitle)
   })
 })
