@@ -90,6 +90,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   cleanup()
+  window.history.pushState(null, '', '/')
   document.documentElement.removeAttribute('dir')
   await resetPlatform()
 })
@@ -113,6 +114,25 @@ describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
     const gap = second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom
     expect(gap).toBeCloseTo(10, 0)
     expect(Math.abs(centerX(face()) - middle)).toBeLessThanOrEqual(0.5)
+  })
+
+  it.each([
+    ['at the usual contrast', 'no-preference', 3],
+    ['under more contrast', 'more', 4],
+  ])('keeps the current-page bar off the space cover %s', async (_, contrast, width) => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce', 'prefers-contrast': contrast })
+    window.history.pushState(null, '', SPACES[0]!.href)
+    renderShell(language, true)
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
+    const row = document.querySelector<HTMLElement>(`.${styles.spaces} [aria-current="page"]`)!
+    const bar = getComputedStyle(row, '::before')
+    const rtl = language.dir === 'rtl'
+    expect(parseFloat(bar.borderInlineStartWidth)).toBe(width)
+    const box = row.getBoundingClientRect()
+    const cover = row.querySelector(`.${styles.cover}`)!.getBoundingClientRect()
+    const coverStart = rtl ? box.right - cover.right : cover.left - box.left
+    const barEnd = parseFloat(rtl ? bar.right : bar.left) + width
+    expect(barEnd).toBeLessThanOrEqual(coverStart)
   })
 
   it('marks the unread spaces with a 14px badge on the cover rim', async () => {

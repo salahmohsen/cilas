@@ -13,9 +13,9 @@ import { BottomBar } from './bottom-bar'
 import { FoldShell } from './fold-shell'
 import { FoldProvider } from './fold-state'
 import { NavCountsProvider } from './nav-counts'
+import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
-import { RailBody } from './rail-body'
 import styles from './shell.module.css'
 import { Sidebar } from './sidebar'
 import type { SpaceLink } from './space-links'
@@ -55,10 +55,11 @@ export async function PortalShell({
                 </Link>
               }
             >
-              <RailBody next={<Suspense fallback={null}>{nextSession}</Suspense>}>
-                <Sidebar items={nav} spaces={spaces} />
-              </RailBody>
+              <Sidebar items={nav} spaces={spaces} />
               <footer className={styles.footer}>
+                <NextSlot>
+                  <Suspense fallback={null}>{nextSession}</Suspense>
+                </NextSlot>
                 <div className={styles.tools}>
                   <div className={styles.account}>
                     <Suspense fallback={null}>

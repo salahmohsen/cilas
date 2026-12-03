@@ -65,3 +65,6 @@ export const notifyOn = (from: ReviewState, to: ReviewState): 'admins' | 'author
   if (to === 'approved' || to === 'changes_requested' || to === 'rejected') return 'authors'
   return null
 }
+
+/** `words` after "a" or "an": the kinds and states of a review all go by their first letter. */
+export const withArticle = (words: string) => `${/^[aeiou]/i.test(words) ? 'an' : 'a'} ${words}`

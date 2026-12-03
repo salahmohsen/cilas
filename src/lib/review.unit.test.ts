@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { canMove, notifyOn } from '@/lib/review'
+import { canMove, notifyOn, REVIEW_STATES, withArticle } from '@/lib/review'
+import { REVIEWED } from '@/lib/reviewed-collections'
 
 describe('canMove', () => {
   it('lets an author submit or withdraw', () => {
@@ -46,5 +47,22 @@ describe('notifyOn', () => {
   it('stays quiet when nothing moved or the move needs no one', () => {
     expect(notifyOn('submitted', 'submitted')).toBeNull()
     expect(notifyOn('approved', 'draft')).toBeNull()
+  })
+})
+
+describe('withArticle', () => {
+  it('gives every reviewed kind and state its article', () => {
+    expect(REVIEWED.map(({ kind }) => withArticle(kind))).toEqual([
+      'an article',
+      'a course',
+      'a publication',
+    ])
+    expect(REVIEW_STATES.map((state) => withArticle(state.replace('_', ' ')))).toEqual([
+      'a draft',
+      'a submitted',
+      'a changes requested',
+      'an approved',
+      'a rejected',
+    ])
   })
 })

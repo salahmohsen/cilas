@@ -18,6 +18,7 @@ import {
   notifyOn,
   REVIEW_REQUESTS,
   SEND_NEW_VERSION,
+  withArticle,
   type ReviewRequest,
   type ReviewState,
 } from '@/lib/review'
@@ -295,7 +296,7 @@ const applyReview =
     }
     if (!canMove(from, to, trusted, live)) {
       throw new APIError(
-        `Only an admin can move a ${from.replace('_', ' ')} ${noun} to ${to.replace('_', ' ')}.`,
+        `Only an admin can move ${withArticle(from.replace('_', ' '))} ${noun} to ${to.replace('_', ' ')}.`,
         403,
       )
     }
@@ -472,7 +473,8 @@ const publishedTier = (doc: Doc): 'community' | 'public' | null =>
 const NOTES: Partial<
   Record<ReviewState, (noun: string, title: string, outcome?: string) => string>
 > = {
-  submitted: (noun, title) => `A ${noun} waits for review: “${title}”`,
+  submitted: (noun, title) =>
+    `${withArticle(noun).replace(/^a/, 'A')} waits for review: “${title}”`,
   approved: (noun, title, outcome = 'was approved and published') =>
     `Your ${noun} “${title}” ${outcome}`,
   changes_requested: (noun, title) => `Changes were asked for on your ${noun} “${title}”`,

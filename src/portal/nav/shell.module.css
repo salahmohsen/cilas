@@ -70,11 +70,11 @@
   flex: none;
   box-sizing: border-box;
   inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
-  clip-path: inset(0 var(--row-clip) 0 0 round var(--radius-control));
+  clip-path: inset(0 var(--row-clip) 0 -2px round var(--radius-control));
 }
 
 :global([dir='rtl']) .shell[data-fold-moving] .nav .row {
-  clip-path: inset(0 0 0 var(--row-clip) round var(--radius-control));
+  clip-path: inset(0 -2px 0 var(--row-clip) round var(--radius-control));
 }
 
 /* A cut row still takes its whole width: the list must not scroll sideways to it. */
@@ -229,43 +229,20 @@
   display: none;
 }
 
-/* The sidebar fills the rail between its header and its controls, and the Next session card lies over its end. */
-.railBody {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-block-size: 0;
-  min-inline-size: 0;
-  margin-block-end: 2px;
-}
-
 /*
  * The card goes down behind the account menu as the rail folds, gone at three quarters of the way, and comes
- * back the same way. The slot clips it, with 4px around the card for its focus ring.
+ * back the same way. The slot keeps its height folded too, so the list above never moves. It clips the card,
+ * with 4px around it for its focus ring.
  */
 .nextSlot {
   --next-exit: clamp(0, calc(var(--rail-fold, 0) / 0.75), 1);
-  position: absolute;
-  inset-block-end: -4px;
-  inset-inline: -4px;
-  z-index: 1;
   overflow: clip;
+  margin: -4px -4px calc(var(--space-2) - 4px);
   padding: 4px;
 }
 
 .nextSlot:empty {
   display: none;
-}
-
-/* The ground behind the card: no row shows round its corners. */
-.nextSlot::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(transparent, var(--surface-muted) 4px);
-  content: '';
-  opacity: calc(1 - var(--next-exit));
 }
 
 .shell:has(.sidebar[data-folded]) .nextSlot {
@@ -287,6 +264,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: none;
+  margin-block-start: 2px;
 }
 
 /* A small card over a cover, the session's own or the Bridge default, in both themes. */
@@ -307,6 +285,13 @@
   --cover-ground: oklch(20% 0 0);
   color: white;
   line-height: 1.3;
+}
+
+/* On a short screen the card gives up its picture's height, so the list above keeps at least two rows. */
+@media (max-height: 30rem) {
+  .nextCard {
+    min-block-size: 0;
+  }
 }
 
 .nextCard small {
@@ -655,11 +640,6 @@
   --scroll-pill-inset: 0px;
 }
 
-/* The bar stays above the Next session slot, which reaches into its gutter. */
-.navScroll > [data-axis] {
-  z-index: 2;
-}
-
 .navScroll:focus-within > [data-axis] {
   opacity: 1;
   pointer-events: auto;
@@ -670,23 +650,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  /* The room at the end: the last row scrolls clear of the Next session card. */
-  --next-clear: calc(var(--next-slot-height, 0px) + var(--space-2));
-  padding-block: 0 var(--next-clear);
+  padding-block: 0 var(--space-2);
   padding-inline: var(--rail-pad);
   overscroll-behavior-y: contain;
   --focus-outline-offset: -2px;
   scroll-padding-block: var(--space-2);
   /* Capped at half the scrollport: on a short screen a tall toast stack would leave a focused row no room. */
-  scroll-padding-block-end: clamp(
-    var(--space-2),
-    max(var(--toast-stack-height, 0px), var(--next-clear)),
-    50%
-  );
-}
-
-.sidebar[data-folded] .navViewport {
-  --next-clear: var(--space-2);
+  scroll-padding-block-end: clamp(var(--space-2), var(--toast-stack-height, 0px), 50%);
 }
 
 .list {
@@ -740,19 +710,21 @@
   font-weight: 500;
 }
 
+/* Folded, a space's cover starts 2px into its row, so the bar moves out by what it is wider than that. */
 .row[aria-current='page']::before {
+  --mark-size: 3px;
   position: absolute;
   inset-block: 7px;
-  inset-inline-start: 0;
-  border-inline-start: 3px solid var(--portal-current-mark);
+  inset-inline-start: calc((2px - var(--mark-size)) * clamp(0, var(--rail-fold, 0), 1));
+  border-inline-start: var(--mark-size) solid var(--portal-current-mark);
   border-radius: var(--radius-pill);
   content: '';
 }
 
 @media (prefers-contrast: more) {
   .row[aria-current='page']::before {
+    --mark-size: 4px;
     inset-block: 5px;
-    border-inline-start-width: 4px;
   }
 }
 
@@ -1145,7 +1117,6 @@
   }
 
   .rail .sidebar,
-  .railBody,
   .workspaceSlot,
   .footer,
   .fold,

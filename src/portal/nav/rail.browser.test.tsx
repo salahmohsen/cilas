@@ -13,9 +13,9 @@ import { centerOf, mouse } from '../../../testing/pointer.test-utils'
 import { LiveRegion } from '../feedback/announce'
 import { FoldShell } from './fold-shell'
 import { FoldProvider, useFold } from './fold-state'
+import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
-import { RailBody } from './rail-body'
 import styles from './shell.module.css'
 import { Sidebar } from './sidebar'
 import { spaceRow } from './space-link.test-utils'
@@ -43,6 +43,11 @@ function Account() {
   const { restingFolded } = useFold()
   return (
     <footer className={styles.footer}>
+      <NextSlot>
+        <a href="#next" className={styles.nextCard} data-sidebar-next>
+          Next session
+        </a>
+      </NextSlot>
       <div className={styles.tools}>
         <div className={styles.account}>
           <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
@@ -67,15 +72,7 @@ const renderShell = ({ locale, dir }: Language, folded = false) => {
               </a>
             }
           >
-            <RailBody
-              next={
-                <a href="#next" className={styles.nextCard} data-sidebar-next>
-                  Next session
-                </a>
-              }
-            >
-              <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
-            </RailBody>
+            <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
             <Account />
           </Rail>
           <main className={styles.main}>
@@ -189,8 +186,12 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(getComputedStyle(icon()).opacity).toBe('0')
     expect(getComputedStyle(mark().parentElement!).opacity).toBe('1')
     await userEvent.hover(tab())
-    await waitFor(() => expect(getComputedStyle(icon()).opacity).toBe('1'))
-    expect(getComputedStyle(mark().parentElement!).opacity).toBe('0')
+    await waitFor(() =>
+      expect([
+        getComputedStyle(icon()).opacity,
+        getComputedStyle(mark().parentElement!).opacity,
+      ]).toEqual(['1', '0']),
+    )
     expect(tab().contains(document.elementFromPoint(logo.left + 2, logo.top + 12))).toBe(true)
   })
 
@@ -276,14 +277,15 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   const card = () => document.querySelector<HTMLElement>('[data-sidebar-next]')!
   const sidebar = () => document.querySelector<HTMLElement>(`.${styles.sidebar}`)!
   const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
-  const endRoom = () => parseFloat(getComputedStyle(viewport()).paddingBottom)
+  const listEndsAboveCard = () =>
+    viewport().getBoundingClientRect().bottom <= card().getBoundingClientRect().top
   const drop = () => new DOMMatrix(getComputedStyle(card()).transform).m42
   const cardOpacity = () => Number(getComputedStyle(card()).opacity)
 
   it('slides the Next session card down and fades it as the rail folds, with no resize of the sidebar', async () => {
     renderShell(language)
     const height = sidebar().getBoundingClientRect().height
-    await waitFor(() => expect(endRoom()).toBeCloseTo(card().offsetHeight + 8, 0))
+    expect(listEndsAboveCard()).toBe(true)
     expect(getComputedStyle(card()).transform).toBe('none')
     await userEvent.click(tab())
     await reaches(() => moving() === 'closing' && drop() > 0 && cardOpacity() < 1)
@@ -292,11 +294,18 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await settled(FOLDED)
     expect(sidebar().getBoundingClientRect().height).toBe(height)
     expect(getComputedStyle(card()).visibility).toBe('hidden')
-    expect(endRoom()).toBe(8)
     card().focus()
     expect(card()).not.toHaveFocus()
-    const box = card().getBoundingClientRect()
-    const hit = document.elementFromPoint(centerOf(rail()).x, box.top + box.height / 2)
+  })
+
+  it('keeps the open card off the scrolling list on a short screen', async () => {
+    await page.viewport(1200, 300)
+    renderShell(language)
+    expect(viewport().clientHeight).toBeGreaterThanOrEqual(2 * 32)
+    expect(listEndsAboveCard()).toBe(true)
+    expect(card().closest('footer')).not.toBeNull()
+    const box = viewport().getBoundingClientRect()
+    const hit = document.elementFromPoint(centerOf(viewport()).x, box.bottom - 2)
     expect(viewport().contains(hit)).toBe(true)
   })
 
@@ -408,18 +417,20 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('brings the words in with the rail, from its start side, on an open', async () => {
     renderShell(language, true)
-    await userEvent.click(tab())
-    await reaches(() => {
+    const end = await dragBy(tab(), (-toward * (OPEN - FOLDED)) / 2, { release: false })
+    await waitFor(() => {
       const style = getComputedStyle(homeLabel())
       const slide = parseFloat(style.translate)
-      return (
-        moving() === 'opening' &&
-        Number(style.opacity) > 0 &&
-        Number(style.opacity) < 1 &&
-        Math.sign(slide) === toward &&
-        Math.abs(slide) <= 4
-      )
+      expect(Number(style.opacity)).toBeGreaterThan(0)
+      expect(Number(style.opacity)).toBeLessThan(1)
+      expect(Math.sign(slide)).toBe(toward)
+      expect(Math.abs(slide)).toBeLessThanOrEqual(4)
     })
+    await mouse.up(end)
+    await userEvent.click(tab())
+    await settled(FOLDED)
+    await userEvent.click(tab())
+    expect(moving()).toBe('opening')
     await settled(OPEN)
     const style = getComputedStyle(homeLabel())
     expect([style.opacity, style.filter]).toEqual(['1', 'none'])
@@ -606,9 +617,10 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
 
   it('a click while the rail still springs back toggles it to its full new width', async () => {
     renderShell(language)
-    await dragBy(tab(), 40 * toward)
+    const rest = centerOf(tab())
+    await dragBy(tab(), 20 * toward)
     expect(moving()).toBe('opening')
-    const point = centerOf(tab())
+    const point = { x: rest.x + 12 * toward, y: rest.y }
     await mouse.down(point)
     await mouse.up(point)
     await settled(FOLDED)
