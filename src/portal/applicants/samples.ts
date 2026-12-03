@@ -72,6 +72,11 @@ const BACKGROUNDS = [
   { value: 'other', label: words('Something else', 'غير ذلك') },
 ]
 
+const ATTENDANCE = [
+  { value: 'in-person', label: words('In person', 'حضوريًا') },
+  { value: 'online', label: words('Online', 'عبر الإنترنت') },
+]
+
 const MOTIVATIONS: Words[] = [
   words(
     'I studied architecture and left it because I could not find a place for the questions I cared about. I want to learn with people who read slowly and argue kindly, and to bring my notebooks from Port Said into a shared room.',
@@ -124,6 +129,13 @@ const formFields = (locale: Locale): Applicant['fields'] => [
     name: 'background',
     label: words('What do you do now?', 'ماذا تفعل الآن؟')[locale],
     options: BACKGROUNDS.map(({ value, label }) => ({ value, label: label[locale] })),
+    required: true,
+  },
+  {
+    blockType: 'radio',
+    name: 'attendance',
+    label: words('How will you attend?', 'كيف ستحضر؟')[locale],
+    options: ATTENDANCE.map(({ value, label }) => ({ value, label: label[locale] })),
     required: true,
   },
   {
@@ -251,6 +263,16 @@ const SPRING: Person[] = [
     daysAgo: 11,
     choices: [{ course: unseen }],
   },
+  {
+    id: 114,
+    name: 'Sherine Amin',
+    email: 'sherine.amin@example.com',
+    daysAgo: 12,
+    choices: [
+      { course: unseen, decision: 'accepted', emailFailed: true },
+      { course: masr, decision: 'rejected' },
+    ],
+  },
 ]
 
 const ARCHIVE: Person[] = [
@@ -315,6 +337,7 @@ function applicationOf(person: Person, locale: Locale, now: number): Applicant {
     name: person.name,
     email: person.email,
     background: BACKGROUNDS[person.id % BACKGROUNDS.length]!.value,
+    attendance: ATTENDANCE[person.id % ATTENDANCE.length]!.value,
     motivation: MOTIVATIONS[person.id % MOTIVATIONS.length]![locale],
   }
   const choices = person.choices.map((pick, index): Choice => {

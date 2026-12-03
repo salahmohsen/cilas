@@ -9,6 +9,7 @@ import type { BoardAnnouncement, BoardMove } from '@/components/board/ui/board-m
 import type { ApplicantsData } from '@/forms/applicants'
 import type { ChoiceDecision } from '@/forms/application-status'
 import { isRtl } from '@/i18n/routing'
+import { numberingSystemOf } from '@/lib/digits'
 import { preloadable } from '@/lib/preloadable'
 import { announce } from '@/portal/feedback/announce'
 
@@ -266,6 +267,7 @@ export function ApplicantsBoard({
           ref={board}
           label={t('boardLabel')}
           dir={dir}
+          numberingSystem={numberingSystemOf(locale)}
           columns={columns}
           rows={rows}
           items={items}

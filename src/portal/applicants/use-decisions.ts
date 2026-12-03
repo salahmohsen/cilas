@@ -12,6 +12,7 @@ import type { PauseCause } from '@/portal/pending/machine'
 import { usePending, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
+  emailOf,
   mayMove,
   type ApplicantCard,
   type DecisionBody,
@@ -52,8 +53,9 @@ export function useDecisions(onUndone: (key: string) => void) {
   useEffect(() => {
     for (const [key, item] of store.getSnapshot()) {
       if (item.state === 'sent') {
-        record(key, (item.request.body as DecisionBody).to, 'sent')
-        announce(t('announce.emailSent'))
+        const email = emailOf(item.result)
+        record(key, (item.request.body as DecisionBody).to, email)
+        if (email) announce(t(email === 'failed' ? 'announce.emailFailed' : 'announce.emailSent'))
       } else if (item.state === 'undone') {
         announce(t('announce.undone', { name: item.label }))
         onUndone(key)

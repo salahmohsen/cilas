@@ -152,18 +152,15 @@ export function ApplicantCardView({
           </Own>
         </div>
       ) : (
-        <div className={styles.foot}>
+        <div className={styles.foot} data-card-foot>
           {canDecide && card.email === 'sent' ? (
             <span className={styles.money}>{t('card.emailSent')}</span>
           ) : canDecide && card.email === 'failed' ? (
-            <>
-              <span className={styles.failed}>{t('card.emailFailed')}</span>
-              <Own>
-                <button type="button" className={styles.undo} onClick={onResend}>
-                  {t('card.sendAgain')}
-                </button>
-              </Own>
-            </>
+            <Own className={styles.shrink}>
+              <button type="button" className={`${styles.undo} ${styles.retry}`} onClick={onResend}>
+                <span>{t('card.failedSendAgain')}</span>
+              </button>
+            </Own>
           ) : (
             <Contribution choice={choice} />
           )}

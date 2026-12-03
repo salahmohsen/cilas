@@ -2568,6 +2568,7 @@
         "emailSent": "Email sent",
         "emailFailed": "Email failed",
         "sendAgain": "Send again",
+        "failedSendAgain": "Email failed · Send again",
         "undo": "Undo"
       },
       "move": {
@@ -2590,7 +2591,8 @@
         "undone": "Undone. {name} is back in Waiting.",
         "reopened": "Reopened. No email sent.",
         "reopenFirst": "Reopen it first.",
-        "emailSent": "Email sent"
+        "emailSent": "Email sent",
+        "emailFailed": "Email failed"
       },
       "board": {
         "instructions": "Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",

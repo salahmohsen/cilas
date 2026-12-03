@@ -27,6 +27,12 @@ export const mayMove = (from: ChoiceDecision, to: ChoiceDecision) => movesFrom(f
 
 export type EmailState = 'sent' | 'failed'
 
+/** What the answer to a decision says about the email. Null: none went out, and none failed. */
+export const emailOf = (result: unknown): EmailState | null => {
+  const emailed = (result as { emailed?: boolean | null } | null | undefined)?.emailed
+  return emailed === false ? 'failed' : emailed === null ? null : 'sent'
+}
+
 /** What the reader changed on this page. `order` puts the latest change on top of its lane. */
 export type Outcome = { decision: ChoiceDecision; email: EmailState | null; order: number }
 
@@ -62,7 +68,7 @@ export const needsReduction = (choice: Choice) =>
 export function cardsOf(
   applications: readonly Applicant[],
   outcomes: Readonly<Record<string, Outcome>>,
-  queue: ReadonlyMap<string, Pick<PendingItem, 'state' | 'request'>>,
+  queue: ReadonlyMap<string, Pick<PendingItem, 'state' | 'request' | 'result'>>,
 ): ApplicantCard[] {
   const places = new Map([...queue.keys()].map((key, index) => [key, index + 1]))
   return applications.flatMap((application) =>
@@ -84,7 +90,12 @@ export function cardsOf(
       const { to } = item.request.body as DecisionBody
       // Sent, and not yet written to `outcomes`: the card must not fall back for a frame.
       if (item.state === 'sent')
-        return { ...card, decision: to, email: 'sent' as const, order: Number.MAX_SAFE_INTEGER }
+        return {
+          ...card,
+          decision: to,
+          email: emailOf(item.result),
+          order: Number.MAX_SAFE_INTEGER,
+        }
       return { ...card, pending: { to, state: item.state }, queued: places.get(key)! }
     }),
   )

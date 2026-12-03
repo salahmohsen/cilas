@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The Applicants board on sample data, behind `PORTAL_APPLICANTS_NEXT`. No page links to it. */
 export default async function ApplicantsRoute({ searchParams }: Props) {
   requireApplicantsNextPreview(await currentReader(), env.PORTAL_APPLICANTS_NEXT)
-  const { as, density, application } = await searchParams
+  const { as, density, application, email } = await searchParams
   // A nested provider replaces the root's words, so the words of the pending toasts and of
   // the read-only application form come along.
   const all = await getMessages()
@@ -38,6 +38,7 @@ export default async function ApplicantsRoute({ searchParams }: Props) {
         initialViewer={as === 'fellow' ? 'fellow' : 'admin'}
         initialDensity={density === 'stress' ? 'stress' : 'standard'}
         initialApplication={Number(application) || null}
+        emailFails={email === 'fail'}
       />
     </NextIntlClientProvider>
   )

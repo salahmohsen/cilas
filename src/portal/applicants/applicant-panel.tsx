@@ -153,7 +153,8 @@ function PanelBody({
         </Button>
       </div>
 
-      <section className={styles.decision} aria-label={choice.title}>
+      {/* Not a landmark: the form below has a region with the course's name. */}
+      <div className={styles.decision}>
         <h3 className={styles.courseTitle}>
           <bdi>{choice.title}</bdi>
         </h3>
@@ -193,7 +194,7 @@ function PanelBody({
             </Button>
           </div>
         )}
-      </section>
+      </div>
 
       {canDecide && others.length ? (
         <section className={styles.siblings} aria-label={t('panel.otherChoices')}>

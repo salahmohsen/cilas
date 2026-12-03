@@ -38,6 +38,7 @@ const abdoMasr = cardKey(102, COURSE.masr)
 const youssefUnseen = cardKey(104, COURSE.unseen)
 const omarFailed = cardKey(108, COURSE.masr)
 const faridaAccepted = cardKey(109, COURSE.ecologies)
+const sherineFailed = cardKey(114, COURSE.unseen)
 
 const ABDO = 'عبد الرحمن محمد صلاح الدين المنصوري'
 const SALMA = 'سلمى إبراهيم عبد الحميد الشاذلي'
@@ -59,6 +60,7 @@ async function setup({
   density,
   application,
   undoMs = 30_000,
+  emailFails,
 }: {
   locale?: Locale
   width?: number
@@ -67,6 +69,7 @@ async function setup({
   density?: SampleDensity
   application?: number
   undoMs?: number
+  emailFails?: boolean
 } = {}) {
   await page.viewport(width, height)
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
@@ -81,6 +84,7 @@ async function setup({
             initialDensity={density}
             initialApplication={application}
             undoMs={undoMs}
+            emailFails={emailFails}
           />
         </ToastStackProvider>
       </IntlProvider>
@@ -107,6 +111,7 @@ const focused = () =>
     ?.closest('[data-board-item]')
     ?.getAttribute('data-board-item')
 const live = () => document.querySelector('[data-portal-live]')?.textContent
+const ringed = (key: string) => trigger(key).matches(':focus-visible')
 const overflow = () => document.documentElement.scrollWidth - window.innerWidth
 const dialog = (name: string) => screen.findByRole('dialog', { name: new RegExp(name) }, WAIT)
 const noDialog = (name: string) =>
@@ -157,16 +162,27 @@ describe('applicants: board layout', () => {
       expect(headings()[index]).toHaveTextContent(title)
       expect(headings()[index]!.textContent).not.toContain('/')
     }
-    expect(cards()).toHaveLength(18)
+    expect(cards()).toHaveLength(20)
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('button', { name: /table/i })).toBeNull()
     expect(overflow()).toBeLessThanOrEqual(0)
   })
 
+  it('counts in Arabic-Indic digits, in reading order, on an Arabic page', async () => {
+    await setup({ locale: 'ar' })
+    const count = headings()[0]!.querySelector('[data-size="inherit"]')!
+    expect(count.firstElementChild!.textContent).toBe('١٢')
+    const wheels = [...count.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')]
+    expect(wheels.map((wheel) => wheel.firstElementChild!.textContent)).toEqual(['١', '٢'])
+    expect(wheels[0]!.getBoundingClientRect().left).toBeLessThan(
+      wheels[1]!.getBoundingClientRect().left,
+    )
+  })
+
   it('never puts a control inside a button', async () => {
     await setup()
     const controls = every('[data-board-item] :is(button, [role="button"])')
-    expect(controls.length).toBeGreaterThan(18)
+    expect(controls.length).toBeGreaterThan(20)
     for (const control of controls)
       expect(control.parentElement!.closest('button, [role="button"]')).toBeNull()
     expect(trigger(abdoUnseen)).toHaveAttribute('aria-label', ABDO)
@@ -217,7 +233,7 @@ describe('applicants: search and filters', () => {
     await userEvent.keyboard('nour')
     await waitFor(() => expect(cards()).toHaveLength(2))
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
-    await waitFor(() => expect(cards()).toHaveLength(18))
+    await waitFor(() => expect(cards()).toHaveLength(20))
   })
 
   it('filters by fee reduction and course', async () => {
@@ -228,7 +244,7 @@ describe('applicants: search and filters', () => {
     await waitFor(() => expect(cards()).toHaveLength(2))
     expect(every('[data-course-name]')).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-    await waitFor(() => expect(cards()).toHaveLength(18))
+    await waitFor(() => expect(cards()).toHaveLength(20))
   })
 
   it('opens on the active cycle and looks up the archived one', async () => {
@@ -239,7 +255,7 @@ describe('applicants: search and filters', () => {
     await waitFor(() => expect(cards()).toHaveLength(3))
     expect(screen.getByText('Rana Sobhy')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-    await waitFor(() => expect(cards()).toHaveLength(18))
+    await waitFor(() => expect(cards()).toHaveLength(20))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull())
   })
 })
@@ -330,11 +346,75 @@ describe('applicants: decisions', () => {
   it('sends a failed email again', async () => {
     await setup()
     expect(face(omarFailed)).toHaveTextContent('Email failed')
-    await userEvent.click(within(card(omarFailed)).getByRole('button', { name: 'Send again' }))
+    await userEvent.click(within(card(omarFailed)).getByRole('button', { name: /Send again/ }))
     await waitFor(() => expect(face(omarFailed)).toHaveTextContent('Email sent'))
     expect(face(omarFailed)).not.toHaveTextContent('Email failed')
     await expect.poll(live, WAIT).toBe('Email sent')
     expect(screen.queryByRole('dialog', { name: /Omar Shafik/ })).toBeNull()
+  })
+
+  it('keeps the retry on a card whose email did not go out', async () => {
+    await setup({ undoMs: 600, emailFails: true })
+    await choose(youssefUnseen, 'Youssef Adel', 'Accept')
+    await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email failed')
+    expect(face(youssefUnseen)).not.toHaveTextContent('Email sent')
+    expect(face(youssefUnseen)).not.toHaveAttribute('aria-busy')
+    expect(
+      within(card(youssefUnseen)).getByRole('button', { name: 'Email failed · Send again' }),
+    ).toBeVisible()
+    await expect.poll(live, WAIT).toBe('Email failed')
+  })
+
+  it.each(LOCALES)(
+    'keeps a failed card footer to two items on one line on a phone in %s',
+    async (locale) => {
+      await setup({ locale, width: 390, height: 844 })
+      const words = messagesOf[locale].Portal.applicants.card
+      const foot = face(sherineFailed).querySelector<HTMLElement>('[data-card-foot]')!
+      expect(foot.children).toHaveLength(2)
+      const retry = within(foot).getByRole('button', { name: words.failedSendAgain })
+      const [first, second] = [...foot.children].map((item) => {
+        const box = item.getBoundingClientRect()
+        return box.top + box.height / 2
+      })
+      expect(Math.abs(first! - second!)).toBeLessThan(2)
+      const text = retry.querySelector('span')!
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+      expect(text.getBoundingClientRect().height).toBeLessThan(
+        2 * Number.parseFloat(getComputedStyle(text).fontSize),
+      )
+      expect(foot.scrollWidth).toBeLessThanOrEqual(foot.clientWidth)
+    },
+  )
+
+  it('draws no focus ring on the next card after a menu click', async () => {
+    await setup()
+    await choose(abdoUnseen, ABDO, 'Accept')
+    await expect.poll(focused, WAIT).toBe(abdoMasr)
+    expect(ringed(abdoMasr)).toBe(false)
+  })
+
+  it('draws no focus ring on the next card after a pointer drop', async () => {
+    await setup()
+    await drag(abdoUnseen, 'accepted')
+    await expect.poll(focused, WAIT).toBe(abdoMasr)
+    expect(ringed(abdoMasr)).toBe(false)
+  })
+
+  it('keeps the focus ring on the next card after a keyboard decision', async () => {
+    await setup()
+    within(card(abdoUnseen))
+      .getByRole('button', { name: `Move ${ABDO}` })
+      .focus()
+    await userEvent.keyboard('{Enter}')
+    const menu = await screen.findByRole('menu', { name: `Move ${ABDO}` })
+    await waitFor(
+      () => expect(within(menu).getByRole('menuitem', { name: 'Accept' })).toHaveFocus(),
+      WAIT,
+    )
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(focused, WAIT).toBe(abdoMasr)
+    expect(ringed(abdoMasr)).toBe(true)
   })
 
   it('decides by dragging a waiting card', async () => {
@@ -402,7 +482,8 @@ describe('applicants: panel', () => {
       'aria-disabled',
       'true',
     )
-    expect(first).toHaveTextContent('1 of 18')
+    expect(first).toHaveTextContent('1 of 20')
+    expect(within(first).getAllByRole('region', { name: 'Egypt vs Masr' })).toHaveLength(1)
     expect(first.querySelector('form[data-review]')).not.toBeNull()
     expect(within(first).getByDisplayValue('salma.shazly@example.com')).toBeDisabled()
     await userEvent.click(within(first).getByRole('button', { name: 'Next applicant' }))
@@ -415,6 +496,48 @@ describe('applicants: panel', () => {
     await noDialog(ABDO)
     await expect.poll(focused, WAIT).toBe(abdoUnseen)
     expect(new URL(window.location.href).searchParams.has('application')).toBe(false)
+  })
+
+  it.each([
+    [1440, 900, 'en'],
+    [1440, 900, 'ar'],
+    [390, 844, 'en'],
+    [390, 844, 'ar'],
+  ] as const)(
+    'pins the stepper under the header on a %i by %i screen in %s',
+    async (width, height, locale) => {
+      await setup({ width, height, locale })
+      await openCard(salmaMasr)
+      const panel = await dialog(SALMA)
+      const stepper = panel.querySelector('[data-panel-position]')!.parentElement!
+      let scroller = stepper.parentElement!
+      while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY))
+        scroller = scroller.parentElement!
+      scroller.scrollTop = 300
+      await expect.poll(() => scroller.scrollTop, WAIT).toBeGreaterThan(100)
+      await expect
+        .poll(
+          () =>
+            Math.abs(stepper.getBoundingClientRect().top - scroller.getBoundingClientRect().top),
+          WAIT,
+        )
+        .toBeLessThan(1)
+    },
+  )
+
+  it('keeps the native radios of the read-only form hidden', async () => {
+    await setup()
+    await openCard(salmaMasr)
+    const panel = await dialog(SALMA)
+    const radios = [
+      ...panel.querySelectorAll<HTMLInputElement>('form[data-review] input[type="radio"]'),
+    ]
+    expect(radios).toHaveLength(2)
+    for (const radio of radios) {
+      expect(radio).toBeDisabled()
+      expect(getComputedStyle(radio).opacity).toBe('0')
+    }
+    expect(radios.filter((radio) => radio.checked)).toHaveLength(1)
   })
 
   it('opens the application a shared address names', async () => {
@@ -440,11 +563,11 @@ describe('applicants: Fellow', () => {
   it('reads their own courses, with the money and no way to decide', async () => {
     await setup({ viewer: 'fellow' })
     expect(screen.getByText(messagesOf.en.Portal.applicants.fellowIntro)).toBeVisible()
-    expect(cards()).toHaveLength(13)
+    expect(cards()).toHaveLength(15)
     expect(every(`[data-board-item$=":${COURSE.ecologies}"]`)).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /^Move / })).toBeNull()
     expect(screen.queryByRole('button', { name: /courses$/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Send again/ })).toBeNull()
     expect(every('[data-draggable]')).toHaveLength(0)
     expect(face(abdoUnseen)).toHaveTextContent(`Fee reduction · ${formatAmount(800, 'en')}`)
 
@@ -474,10 +597,10 @@ describe('applicants: Fellow', () => {
   it('switches the reader from the preview bar and keeps the address in step', async () => {
     await setup()
     await userEvent.click(screen.getByRole('button', { name: 'Fellow' }))
-    await waitFor(() => expect(cards()).toHaveLength(13))
+    await waitFor(() => expect(cards()).toHaveLength(15))
     expect(new URL(window.location.href).searchParams.get('as')).toBe('fellow')
     await userEvent.click(screen.getByRole('button', { name: 'Admin' }))
-    await waitFor(() => expect(cards()).toHaveLength(18))
+    await waitFor(() => expect(cards()).toHaveLength(20))
     expect(new URL(window.location.href).searchParams.has('as')).toBe(false)
   })
 })

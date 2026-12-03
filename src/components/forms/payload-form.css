@@ -154,7 +154,7 @@
 }
 
 /* A saved application is read, not edited: keep the answers at full strength although every control is locked. */
-.payload-form[data-review] :is(input, textarea):disabled {
+.payload-form[data-review] :is(input:not([type='radio'], [type='checkbox']), textarea):disabled {
   cursor: default;
   opacity: 1;
   color: var(--foreground);

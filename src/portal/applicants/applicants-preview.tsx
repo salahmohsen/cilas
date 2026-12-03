@@ -14,7 +14,10 @@ import { sampleApplicants, type SampleDensity, type SampleViewer } from './sampl
 import { replaceQuery } from './query'
 
 /** Answers a decision on the page. The preview sends nothing to a server. */
-const answerHere: typeof fetch = async () => Response.json({ ok: true, emailed: true })
+const answerHere =
+  (emailed: boolean): typeof fetch =>
+  async () =>
+    Response.json({ ok: true, emailed })
 
 /** The board on sample data, with a switch for the reader and for the number of cards. */
 export function ApplicantsPreview({
@@ -23,6 +26,7 @@ export function ApplicantsPreview({
   initialDensity = 'standard',
   initialApplication = null,
   undoMs,
+  emailFails = false,
 }: {
   now: string
   initialViewer?: SampleViewer
@@ -30,6 +34,8 @@ export function ApplicantsPreview({
   initialApplication?: number | null
   /** The undo window. The pending provider's own when absent. */
   undoMs?: number
+  /** Every decision's email fails, to look at that state. */
+  emailFails?: boolean
 }): React.JSX.Element {
   const t = useTranslations('Portal.applicants.preview')
   const locale = useLocale() as Locale
@@ -79,7 +85,11 @@ export function ApplicantsPreview({
         />
       </div>
       {/* Another reader or another sample is another page: nothing waits across the switch. */}
-      <PendingProvider key={`${viewer}:${density}`} fetcher={answerHere} undoMs={undoMs}>
+      <PendingProvider
+        key={`${viewer}:${density}`}
+        fetcher={answerHere(!emailFails)}
+        undoMs={undoMs}
+      >
         <ApplicantsBoard
           data={sample.data}
           activeCycle={sample.activeCycle}
