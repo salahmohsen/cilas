@@ -23,7 +23,6 @@ export function Breadcrumb({
   ariaLabel = 'Breadcrumb',
   currentIsHeading = false,
 }: BreadcrumbProps) {
-  const Current = currentIsHeading ? 'h1' : 'span'
   const reduced = useReducedMotion() ?? false
   const still = { duration: 0 }
   const path = items.map((item) => item.label).join('/')
@@ -33,6 +32,8 @@ export function Breadcrumb({
         <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item, index) => {
             const current = index === items.length - 1
+            const heading = current && currentIsHeading
+            const Text = heading ? 'h1' : 'span'
             return (
               <motion.li
                 key={`${item.label}-${index}`}
@@ -77,13 +78,13 @@ export function Breadcrumb({
                     {item.label}
                   </button>
                 ) : (
-                  <Current
+                  <Text
                     aria-current={current ? 'page' : undefined}
                     data-label={item.label}
-                    dir={currentIsHeading ? 'auto' : undefined}
+                    dir={heading ? 'auto' : undefined}
                   >
                     {item.label}
-                  </Current>
+                  </Text>
                 )}
               </motion.li>
             )
