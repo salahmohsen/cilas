@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { commitCourseDecision } from '@/forms/application-decision'
 import { submitWithFiles } from '@/forms/submit-with-files'
 import { openCoursesInCycle } from '@/forms/open-courses'
 import { relId } from '@/lib/relation'
@@ -225,6 +226,20 @@ describe('cycle applications and approval', () => {
     expect(
       (await openCoursesInCycle(payload, cycle, admin)).some((c) => c.id === community.id),
     ).toBe(false)
+  })
+
+  it('refuses a course decision on a request that is not from an admin', async () => {
+    const submission = await submit()
+    for (const user of [undefined, { ...admin, roles: ['fellow' as const] }])
+      await expect(
+        commitCourseDecision(await request(user), submission.id, writing.id, 'accepted'),
+      ).rejects.toMatchObject({ status: 403 })
+    const after = await payload.findByID({
+      collection: 'form-submissions',
+      id: submission.id,
+      depth: 0,
+    })
+    expect(after.choices?.[0]?.decision).toBe('pending')
   })
 
   it('saves normalized choices and enrolls only the accepted course, once', async () => {

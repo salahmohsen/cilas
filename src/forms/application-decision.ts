@@ -517,15 +517,18 @@ const commit = async (
 
 /**
  * The one way a course is decided. Calling it again with the same verdict is
- * safe: it sends nothing. It checks no access, so the caller must have
- * admitted an admin.
+ * safe: it sends nothing. It writes past collection access, so it admits only
+ * an admin's request itself.
  */
-export const commitCourseDecision = (
+export const commitCourseDecision = async (
   req: PayloadRequest,
   id: number,
   course: number,
   verdict: Verdict,
-) => commit(req, id, () => decideCourse(req, id, course, verdict))
+) => {
+  if (!isAdminUser(req.user)) throw new APIError('Admins only.', 403)
+  return commit(req, id, () => decideCourse(req, id, course, verdict))
+}
 
 const param = (req: PayloadRequest, name: string) => {
   const value = Number(req.routeParams?.[name])

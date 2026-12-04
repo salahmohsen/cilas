@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { createRef, useState } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
@@ -169,6 +169,7 @@ describe('Board', () => {
   beforeAll(() => {
     globalThis.__UI_SDK_STRICT__ = true
   })
+  beforeEach(() => page.viewport(1280, 800))
   afterEach(cleanup)
 
   it('renders columns with sticky 32px headers and rolling counts', async () => {

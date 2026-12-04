@@ -83,6 +83,23 @@ describe('pending: store', () => {
     expect(item()?.state).toBe('committing')
   })
 
+  it.each(['card', 'hover'] as const)(
+    'stays paused while %s holds, after focus came and went',
+    (cause) => {
+      const { store, fetcher, item } = setup()
+      store.decide(input)
+      store.pause(input.key, cause)
+      store.pause(input.key, 'focus')
+      store.resume(input.key, 'focus')
+      vi.advanceTimersByTime(10_000)
+      expect(item()?.state).toBe('paused')
+      expect(fetcher).not.toHaveBeenCalled()
+      store.resume(input.key, cause)
+      vi.advanceTimersByTime(5000)
+      expect(fetcher).toHaveBeenCalledOnce()
+    },
+  )
+
   it('commits after the time left before focus', () => {
     const { store, fetcher } = setup()
     store.decide(input)

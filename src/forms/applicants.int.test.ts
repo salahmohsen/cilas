@@ -162,6 +162,7 @@ describe('fellow applicants projection', () => {
       label: 'Why writing?',
       value: 'Legacy own answer',
     })
+    expect(JSON.stringify(result)).not.toContain('Foreign private answer')
   })
   it('gives a fellow the money fields of their own course, the same as an admin', async () => {
     const choiceFor = async (user: TypedUser) =>
@@ -368,6 +369,15 @@ describe('countWaitingApplicants', () => {
       expect((await countWaitingApplicants(payload, teacher)).total).toBe(before)
       expect(calls.filter((call) => call.method === 'count')).toHaveLength(0)
       expect(await ownCounted()).toBe(1)
+      const boardOf = async (user: TypedUser) =>
+        (await applicantsFor(f.payload, applicantViewer(user))).applications.find(
+          (a) => a.id === submission.id,
+        )
+      expect(await boardOf(admin)).toMatchObject({
+        programme: { id: programme.id, decision: 'pending' },
+        choices: [],
+      })
+      expect(await boardOf(teacher)).toBeUndefined()
       await f.payload.update({
         collection: 'form-submissions',
         id: submission.id,

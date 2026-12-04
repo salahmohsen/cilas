@@ -186,7 +186,11 @@ function PanelBody({
             {pending.state === 'failed' ? (
               <Button onClick={onRetry}>{t('card.tryAgain')}</Button>
             ) : null}
-            <Button variant="secondary" onClick={onUndo}>
+            <Button
+              variant="secondary"
+              aria-disabled={pending.state === 'committing' || undefined}
+              onClick={onUndo}
+            >
               {t('card.undo')}
             </Button>
           </div>
