@@ -48,6 +48,13 @@ export function SubmissionDecision() {
   if (status === 'accepted') {
     return <p className="field-description">Accepted. See the result below.</p>
   }
+  if (status === 'rejected') {
+    return (
+      <p className="field-description">
+        Rejected. To accept it, reopen it in <Link href="/admin/applicants">Applicants</Link> first.
+      </p>
+    )
+  }
 
   const slug = (action: string) => `submission-${action}-${id}`
 

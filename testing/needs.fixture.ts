@@ -287,11 +287,7 @@ export const needsWorld = async (payload: Payload, track: Track, world: PortalWo
     }
     await payload.delete({
       collection: 'notifications',
-      where: {
-        link: {
-          in: [false, true].map((programme) => applicantsHref({ application: id, programme })),
-        },
-      },
+      where: { link: { equals: applicantsHref({ application: id }) } },
       overrideAccess: true,
     })
     return id

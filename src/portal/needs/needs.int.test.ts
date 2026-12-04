@@ -2,7 +2,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { GET as getCounts } from '@/app/(frontend)/api/portal/counts/route'
-import { waitingApplicantChoices } from '@/forms/applicants'
+import { countWaitingApplicants, waitingApplicantChoices } from '@/forms/applicants'
 import { LIVE_COPY } from '@/lib/review-status'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -280,7 +280,11 @@ describe('needs', () => {
           { submission: world.applications.course, course: world.fellowCourses.published_removal },
         ]),
       )
-      expect(applicants[0]!.count).toBeGreaterThanOrEqual(waitingFixture.length)
+      expect(applicants[0]!.count).toBeGreaterThanOrEqual(waitingFixture.length + 1)
+      const fellow = await userOf(portal.accounts.fellow)
+      expect((await countWaitingApplicants(payload, fellow)).total).toBe(
+        (await waitingApplicantChoices(payload, fellow)).length,
+      )
     })
 
     it.each(['admin', 'fellow'] as const)(

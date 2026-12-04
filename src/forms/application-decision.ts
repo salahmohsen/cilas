@@ -200,12 +200,18 @@ const programmeTitle = async (req: PayloadRequest, id: number, locale: Locale) =
 const courseTitle = async (req: PayloadRequest, id: number, locale: Locale) =>
   (await courseTitles(req, [id], locale)).get(id) ?? ''
 
-/** Accepts a programme application as a whole: a membership. Course applications are decided per course. */
+/**
+ * Accepts a programme application as a whole: a membership. Course applications
+ * are decided per course. A retry changes nothing; a rejected application is
+ * reopened first.
+ */
 const acceptProgramme = async (req: PayloadRequest, id: number): Promise<Done | null> => {
   const { payload } = req
   const submission = await load(req, id)
   const programme = programmeOf(submission)
   if (submission.status === 'accepted') return null
+  if (submission.status === 'rejected')
+    throw new APIError('Reopen this application before you accept it.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
   const account = await ensureAccount(req, applicant, 'programmes')
   const { docs } = await payload.find({
@@ -246,9 +252,11 @@ const acceptProgramme = async (req: PayloadRequest, id: number): Promise<Done | 
   }
 }
 
-const rejectProgramme = async (req: PayloadRequest, id: number): Promise<Done> => {
+/** Rejects a programme application. A retry changes nothing and sends nothing. */
+const rejectProgramme = async (req: PayloadRequest, id: number): Promise<Done | null> => {
   const submission = await load(req, id)
   const programme = programmeOf(submission)
+  if (submission.status === 'rejected') return null
   if (submission.status !== 'new') throw new APIError('Only a new submission can be rejected.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
   const decided = new Date().toISOString()

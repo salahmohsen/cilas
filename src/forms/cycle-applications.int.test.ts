@@ -69,20 +69,22 @@ const submit = async (data: Partial<FormSubmission> = {}) =>
       depth: 0,
     }),
   )
-const post = async (
+const call = async (path: string, routeParams: Record<string, string>, user: User | null) => {
+  const endpoints = payload.collections['form-submissions'].config.endpoints
+  const endpoint = endpoints && endpoints.find((e) => e.path === path)
+  const req = await createLocalReq({ user: user ?? undefined }, payload)
+  req.routeParams = routeParams
+  if (!endpoint) throw new Error(`Endpoint ${path} missing`)
+  return endpoint.handler(req)
+}
+const post = (
   action: 'accept' | 'reject' | 'reopen' | 'resend',
   id: number,
   course: number,
   user: User | null = admin,
-) => {
-  const endpoints = payload.collections['form-submissions'].config.endpoints
-  const path = `/:id/courses/:course/${action}`
-  const endpoint = endpoints && endpoints.find((e) => e.path === path)
-  const req = await createLocalReq({ user: user ?? undefined }, payload)
-  req.routeParams = { id: String(id), course: String(course) }
-  if (!endpoint) throw new Error(`Endpoint ${path} missing`)
-  return endpoint.handler(req)
-}
+) => call(`/:id/courses/:course/${action}`, { id: String(id), course: String(course) }, user)
+const decideProgramme = (action: 'accept' | 'reject' | 'reopen', id: number) =>
+  call(`/:id/${action}`, { id: String(id) }, admin)
 const accept = (id: number, course: number) => post('accept', id, course)
 const trackApplicant = async (submission: FormSubmission) => {
   const decided = await payload.findByID({
@@ -319,6 +321,58 @@ describe('cycle applications and approval', () => {
       depth: 0,
     })
     expect(after.choices?.map(({ decision }) => decision)).toEqual(['pending', 'pending'])
+  })
+
+  const programmeApplication = async () => {
+    const programme = track(
+      'programmes',
+      await payload.create({
+        collection: 'programmes',
+        data: {
+          title: uniq('Decided programme'),
+          slug: uniq('decided-programme'),
+          kind: 'residency',
+          registration: { method: 'form', form: form.id },
+        },
+      }),
+    )
+    return track(
+      'form-submissions',
+      await payload.create({
+        collection: 'form-submissions',
+        data: {
+          form: form.id,
+          target: { relationTo: 'programmes', value: programme.id },
+          submissionData: identity(uniqEmail('programme-applicant')),
+        },
+        depth: 0,
+      }),
+    )
+  }
+  const unchanged = { ok: true, emailed: null, decided: null }
+
+  it('accepts a programme application once and then refuses to reject or reopen it', async () => {
+    const { id } = await programmeApplication()
+    vi.mocked(payload.sendEmail).mockClear()
+    expect(await (await decideProgramme('accept', id)).json()).toMatchObject({ emailed: true })
+    const { decided } = await trackApplicant({ id } as FormSubmission)
+    track('memberships', relId(decided.result?.membership)!)
+    expect(await (await decideProgramme('accept', id)).json()).toEqual(unchanged)
+    expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    for (const action of ['reject', 'reopen'] as const)
+      expect((await decideProgramme(action, id)).status).toBe(400)
+  })
+
+  it('rejects a programme application once, and accepts it only after a reopen', async () => {
+    const { id } = await programmeApplication()
+    vi.mocked(payload.sendEmail).mockClear()
+    expect(await (await decideProgramme('reject', id)).json()).toMatchObject({ emailed: true })
+    expect(await (await decideProgramme('reject', id)).json()).toEqual(unchanged)
+    expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    expect((await decideProgramme('accept', id)).status).toBe(400)
+    expect((await decideProgramme('reopen', id)).status).toBe(200)
+    const reopened = await payload.findByID({ collection: 'form-submissions', id, depth: 0 })
+    expect(reopened.status).toBe('new')
   })
 
   it('refuses invalid choices through the create hook', async () => {

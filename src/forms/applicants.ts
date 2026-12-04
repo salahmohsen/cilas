@@ -254,16 +254,37 @@ export async function waitingApplicantChoices(
 }
 
 /**
- * Count the viewer's course choices with no decision or a pending decision.
- * A programme application contributes zero. Return only the total for the Inbox and nav.
+ * What waits on a decision for the viewer: their waiting course choices and, for
+ * an admin, the programme applications that are still new. `courses` names the
+ * courses of the waiting choices. Return only totals for Home and the nav.
  */
 export async function countWaitingApplicants(
   payload: Payload,
   user: TypedUser | User | null | undefined,
 ): Promise<{ total: number; courses: number[] }> {
-  const waiting = await waitingApplicantChoices(payload, user)
-  return { total: waiting.length, courses: [...new Set(waiting.map((choice) => choice.course))] }
+  const [waiting, programmes] = await Promise.all([
+    waitingApplicantChoices(payload, user),
+    applicantViewer(user)?.kind === 'admin' ? countWaitingProgrammes(payload) : 0,
+  ])
+  return {
+    total: waiting.length + programmes,
+    courses: [...new Set(waiting.map((choice) => choice.course))],
+  }
 }
+
+const countWaitingProgrammes = async (payload: Payload) =>
+  (
+    await payload.count({
+      collection: 'form-submissions',
+      where: {
+        and: [
+          { 'target.relationTo': { equals: 'programmes' } },
+          { or: [{ status: { equals: 'new' } }, { status: { exists: false } }] },
+        ],
+      },
+      overrideAccess: true,
+    })
+  ).totalDocs
 
 export type ApplicantsData = Awaited<ReturnType<typeof applicantsFor>>
 export type Applicant = ApplicantsData['applications'][number]

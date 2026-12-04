@@ -316,13 +316,16 @@ describe('countWaitingApplicants', () => {
       const { payload, calls } = recordingPayload(f.payload)
       const { total } = await countWaitingApplicants(payload, admin)
       expect(total).toBeGreaterThanOrEqual(2)
-      expect(calls.map((call) => call.args.collection)).toEqual(['form-submissions'])
+      expect(calls.map((call) => call.args.collection)).toEqual([
+        'form-submissions',
+        'form-submissions',
+      ])
     } finally {
       for (const id of submissions) await f.payload.delete({ collection: 'form-submissions', id })
     }
   })
 
-  it('counts 0 for a programme application', async () => {
+  it('counts a new programme application for admins and not for fellows', async () => {
     const programme = await f.payload.create({
       collection: 'programmes',
       data: {
@@ -333,6 +336,7 @@ describe('countWaitingApplicants', () => {
       },
     })
     const before = await waiting(teacher)
+    const adminBefore = await waiting(admin)
     const submission = await f.payload.create({
       collection: 'form-submissions',
       data: {
@@ -346,6 +350,13 @@ describe('countWaitingApplicants', () => {
     })
     try {
       expect(await waiting(teacher)).toBe(before)
+      expect(await waiting(admin)).toBe(adminBefore + 1)
+      await f.payload.update({
+        collection: 'form-submissions',
+        id: submission.id,
+        data: { status: 'rejected' },
+      })
+      expect(await waiting(admin)).toBe(adminBefore)
     } finally {
       await f.payload.delete({ collection: 'form-submissions', id: submission.id })
       await f.payload.delete({ collection: 'programmes', id: programme.id })

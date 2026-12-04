@@ -40,7 +40,7 @@ export const notifyNewApplication: CollectionAfterChangeHook = async ({ doc, ope
       description: applicantName
         ? `${applicantName} applied to “${title}”`
         : `An application to “${title}”`,
-      link: applicantsHref({ application: doc.id, programme: relationTo === 'programmes' }),
+      link: applicantsHref({ application: doc.id }),
     },
   )
 

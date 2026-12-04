@@ -99,6 +99,7 @@ export const countsOf = (sets: WorkSets): NeedsCounts => {
 }
 
 const courseTitles = async (payload: Payload, user: User, ids: number[], locale: Locale) => {
+  if (ids.length === 0) return []
   const { docs } = await payload.find({
     collection: 'courses',
     where: { id: { in: ids } },
