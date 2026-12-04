@@ -229,7 +229,7 @@ describe('cycle applications and approval', () => {
   })
 
   it('refuses a course decision on a request that is not from an admin', async () => {
-    const submission = await submit()
+    const submission = await submit({ submissionData: identity(uniqEmail('refused')) })
     for (const user of [undefined, { ...admin, roles: ['fellow' as const] }])
       await expect(
         commitCourseDecision(await request(user), submission.id, writing.id, 'accepted'),
