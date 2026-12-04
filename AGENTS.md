@@ -7,6 +7,8 @@ The calendar uses ui-sdk (ADR 0011), and so do the generic kanban board (ADR 001
 
 Order of choice for a UI part: the Arc component already in `src/components/arc`, the free Arc registry, a ui-sdk wrapper in `src/components/sdk/` (Arc style: tokens, radii, focus ring, motion, reduced motion), a Radix primitive the repo already uses, then your own code. Never use two primitive families for one job. ui-sdk is a beta with an exact pin: each wrapper has a browser test (keyboard, focus, RTL, reduced motion), and a ui-sdk upgrade is its own PR. See `src/components/sdk/README.md`.
 
+For any UI work, and on every design note from the operator, read and follow `.agents/skills/design-taste/SKILL.md` (the operator's design preferences).
+
 ## Code structure (untangle rules)
 
 Apply these to every change, not only to refactors. Before you write code, ask one question of each piece you touch: **should these pieces change together?** There are three ways to get it wrong.
