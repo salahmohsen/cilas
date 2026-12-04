@@ -257,7 +257,8 @@ const rejectProgramme = async (req: PayloadRequest, id: number): Promise<Done | 
   const submission = await load(req, id)
   const programme = programmeOf(submission)
   if (submission.status === 'rejected') return null
-  if (submission.status !== 'new') throw new APIError('Only a new submission can be rejected.', 400)
+  if (submission.status && submission.status !== 'new')
+    throw new APIError('Only a new submission can be rejected.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
   const decided = new Date().toISOString()
   await req.payload.update({

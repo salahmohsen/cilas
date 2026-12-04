@@ -186,8 +186,9 @@ export const applicantsRow = async (
     return programme == null ? [] : [{ submission: submission.id, programme: Number(programme) }]
   })
   if (waiting.length === 0 && programmes.length === 0) return null
-  const titlesOf = async (collection: 'courses' | 'programmes', ids: number[]) =>
-    (
+  const titlesOf = async (collection: 'courses' | 'programmes', ids: number[]) => {
+    if (ids.length === 0) return []
+    return (
       await payload.find({
         collection,
         where: { id: { in: [...new Set(ids)] } },
@@ -205,6 +206,7 @@ export const applicantsRow = async (
       title: titleOf(doc.title, locale) ?? '',
       count: ids.filter((id) => id === doc.id).length,
     }))
+  }
   const [courseRows, programmeRows, newest] = await Promise.all([
     titlesOf(
       'courses',

@@ -278,14 +278,33 @@ test.describe('portal applicants', () => {
 
   test.afterAll(async () => {
     try {
-      if (!seeded) return
-      await trackMatching(payload, 'users', {
-        and: [{ email: { like: 'applicant-' } }, { email: { like: RUN } }],
-      })
-      await trackMatching(payload, 'enrollments', {
-        course: { in: Object.values(seeded.courses) },
-      })
-      await trackMatching(payload, 'memberships', { programme: { equals: seeded.programme } })
+      if (seeded) {
+        const courseLinks = Object.values(seeded.courses).map(
+          (id) => `/tower/applicants?course=${id}`,
+        )
+        const submissionLinks = [
+          seeded.menu.id,
+          seeded.undo.id,
+          seeded.drag.id,
+          seeded.leave.id,
+          seeded.reopen.id,
+          seeded.refused.id,
+          seeded.several.id,
+          seeded.joins.id,
+          seeded.turned.id,
+          seeded.member.id,
+        ].map((id) => `/tower/applicants?application=${id}`)
+        await trackMatching(payload, 'notifications', {
+          link: { in: [...courseLinks, ...submissionLinks] },
+        })
+        await trackMatching(payload, 'users', {
+          and: [{ email: { like: 'applicant-' } }, { email: { like: RUN } }],
+        })
+        await trackMatching(payload, 'enrollments', {
+          course: { in: Object.values(seeded.courses) },
+        })
+        await trackMatching(payload, 'memberships', { programme: { equals: seeded.programme } })
+      }
       await cleanup(payload)
     } finally {
       await releaseInvitations?.()

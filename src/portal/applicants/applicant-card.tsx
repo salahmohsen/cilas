@@ -79,13 +79,14 @@ export function ApplicantCardView({
     onPress: onPreload,
   })
 
+  const moves = movesFrom(card)
   const items: DropdownItem[] = [
-    ...movesFrom(card).map((to) => ({
+    ...moves.map((to) => ({
       label: t(`move.${to}`),
       onSelect: () => onMove(to),
     })),
     ...(card.decision !== 'pending' && (card.email === null || card.email === 'sent')
-      ? [{ label: t('move.emailSent'), disabled: true, separatorBefore: true }]
+      ? [{ label: t('move.emailSent'), disabled: true, separatorBefore: moves.length > 0 }]
       : []),
   ]
 

@@ -79,7 +79,7 @@ export async function applicantsFor(
   const programmeIds = [
     ...new Set(
       submissions.flatMap((s) =>
-        s.target?.relationTo === 'programmes' ? [Number(relId(s.target.value))] : [],
+        admin && s.target?.relationTo === 'programmes' ? [Number(relId(s.target.value))] : [],
       ),
     ),
   ]
@@ -141,7 +141,9 @@ export async function applicantsFor(
         }
       })
     const programme =
-      s.target?.relationTo === 'programmes' ? programmes.get(Number(relId(s.target.value))) : null
+      admin && s.target?.relationTo === 'programmes'
+        ? programmes.get(Number(relId(s.target.value)))
+        : null
     if (!choices.length && !programme) return []
     const formFields = forms.get(Number(relId(s.form))) ?? []
     const answers = (s.submissionData ?? []).map((a) => {

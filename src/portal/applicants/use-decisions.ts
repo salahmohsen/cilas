@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import type { ChoiceDecision } from '@/forms/application-status'
+import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
 import { announce } from '@/portal/feedback/announce'
 import { workChanged } from '@/portal/needs/own-work'
 import type { PauseCause } from '@/portal/pending/machine'
@@ -58,6 +59,7 @@ async function sendNow(url: string): Promise<{ result: unknown } | null> {
 export function useDecisions(onUndone: (key: string) => void) {
   const t = useTranslations('Portal.applicants')
   const router = useRouter()
+  const { toast } = useToastStack()
   const store = usePendingStore()
   usePending()
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
@@ -151,11 +153,15 @@ export function useDecisions(onUndone: (key: string) => void) {
         const saved = await sendNow(moveUrl(card, 'reopen'))
         if (saved) {
           record(card.key, 'pending', null)
-          announceLast(t('announce.reopened'))
+          const message = t('announce.reopened')
+          toast({ title: message, type: 'info' })
+          announceLast(message)
           workChanged()
         } else {
           forget(card.key)
-          announceLast(t('announce.notSaved'))
+          const message = t('announce.notSaved')
+          toast({ title: message, type: 'error' })
+          announceLast(message)
         }
         router.refresh()
         return !!saved
@@ -164,9 +170,16 @@ export function useDecisions(onUndone: (key: string) => void) {
     resend(card: ApplicantCard) {
       return alone(card.key, async () => {
         const saved = await sendNow(moveUrl(card, 'resend'))
-        const email = saved ? emailOf(saved.result) : 'failed'
-        record(card.key, card.decision, email)
-        announce(t(`announce.${EMAIL_WORDS[email]}`))
+        if (saved) {
+          const email = emailOf(saved.result)
+          record(card.key, card.decision, email)
+          announce(t(`announce.${EMAIL_WORDS[email]}`))
+        } else {
+          forget(card.key)
+          const message = t('announce.emailFailed')
+          toast({ title: message, type: 'error' })
+          announce(message)
+        }
         router.refresh()
         return !!saved
       })
