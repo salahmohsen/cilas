@@ -96,8 +96,8 @@
   grid-area: tile;
   place-content: center;
   align-self: start;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
   border-radius: var(--radius-pill);
 }
 

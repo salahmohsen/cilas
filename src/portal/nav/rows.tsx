@@ -32,7 +32,7 @@ export function NavItemRow({
   const body = (
     <>
       <span className={styles.icon} aria-hidden="true">
-        <Icon size={18} strokeWidth={1.75} />
+        <Icon size={16} strokeWidth={1.75} />
       </span>
       <span className={styles.label} data-clip>
         <span className="sr-only">

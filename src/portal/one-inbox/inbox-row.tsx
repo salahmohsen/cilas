@@ -81,7 +81,7 @@ function ThreadRowLines({
   return (
     <>
       <span className={styles.tile} aria-hidden="true">
-        <Avatar name={owner} size="md" />
+        <Avatar name={owner} size="sm" />
       </span>
       <span className={styles.who}>
         <bdi className={styles.owner}>{owner}</bdi>
@@ -119,7 +119,7 @@ function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text:
   return (
     <>
       <span className={styles.tile} aria-hidden="true">
-        <TypeIcon type={type} size={18} />
+        <TypeIcon type={type} size={16} />
       </span>
       <Title row={row} />
       <Age at={row.at} text={text} />

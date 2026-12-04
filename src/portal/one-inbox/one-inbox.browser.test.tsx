@@ -235,11 +235,11 @@ describe('the list row', () => {
   }
 
   it.each(['en', 'ar'] as const)(
-    'has a 36 px tile at the start and four short lines (%s)',
+    'has a 28 px tile at the start and four short lines (%s)',
     async (locale) => {
       await show('docked', { locale })
       const { entry, tile } = lines(locale === 'en' ? /Materialities of Empire/ : /من يملكُ الخيل/)
-      expect([tile.width, tile.height]).toEqual([36, 36])
+      expect([tile.width, tile.height]).toEqual([28, 28])
       const row = box(entry)
       const fromStart = locale === 'en' ? tile.left - row.left : row.right - tile.right
       expect(fromStart).toBeLessThanOrEqual(16)
@@ -370,7 +370,7 @@ describe('the list header', () => {
 })
 
 describe('the thread', () => {
-  it('writes each entry flat: a 36 px mark, the name with the age at its end, the body in line with the name', async () => {
+  it('writes each entry flat: a 28 px mark, the name with the age at its end, the body in line with the name', async () => {
     await show('docked')
     await userEvent.click(option(/Materialities of Empire/))
     await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
@@ -381,7 +381,7 @@ describe('the thread', () => {
     const name = box(entry.querySelector('b')!)
     const body = box(entry.querySelector('p[dir="auto"]')!)
     const age = box(entry.querySelector('time')!)
-    expect([lead.width, lead.height]).toEqual([36, 36])
+    expect([lead.width, lead.height]).toEqual([28, 28])
     expect(Math.abs(body.left - name.left)).toBeLessThanOrEqual(1)
     expect(body.left).toBeGreaterThan(lead.right)
     expect(age.right).toBeGreaterThan(body.right - 4)

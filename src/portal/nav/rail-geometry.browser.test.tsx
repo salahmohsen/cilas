@@ -104,7 +104,7 @@ describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
     expect(navIcons()).toHaveLength(ITEMS.length)
     for (const icon of navIcons()) {
       expect(Math.abs(centerX(icon) - middle)).toBeLessThanOrEqual(0.5)
-      expect(icon.getBoundingClientRect().width).toBe(18)
+      expect(icon.getBoundingClientRect().width).toBe(16)
     }
     for (const cover of covers()) {
       expect(Math.abs(centerX(cover) - middle)).toBeLessThanOrEqual(0.5)
@@ -186,6 +186,6 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     renderShell(language, false)
     await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(248, 0))
     for (const cover of covers()) expect(cover.getBoundingClientRect().width).toBe(20)
-    for (const icon of navIcons()) expect(icon.getBoundingClientRect().width).toBe(18)
+    for (const icon of navIcons()) expect(icon.getBoundingClientRect().width).toBe(16)
   })
 })
