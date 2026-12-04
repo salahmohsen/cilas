@@ -22,7 +22,7 @@ const note = (over: Partial<StoredNotification> = {}) =>
   }) satisfies StoredNotification
 
 describe('LatestList', () => {
-  it('opens Spaces links in Arabic and keeps admin, localized and absolute links', () => {
+  it('opens Spaces links in Arabic and keeps localized and absolute links', () => {
     const sameOrigin = new URL('/en/tower/z', clientEnv.NEXT_PUBLIC_SERVER_URL).href
     renderWithIntl(
       <LatestList
@@ -38,7 +38,7 @@ describe('LatestList', () => {
     )
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
     expect(hrefs).toEqual([
-      '/admin/applicants?application=4',
+      '/ar/tower/applicants?application=4',
       '/en/tower/x',
       '/ar/tower/y',
       sameOrigin,

@@ -100,6 +100,9 @@ export const resolveNotificationLink = (
   if (collection && REVIEW_KINDS.has(kind)) {
     return localizedLink(inboxPath(collection as ReviewedCollection, Number(id)), locale)
   }
+  // The admin applicants page is gone: a stored link to it opens the portal page.
+  if (url.pathname === '/admin/applicants')
+    return localizedLink(`${PORTAL_PATH}/applicants${url.search}`, locale)
   const path = `${url.pathname}${url.search}${url.hash}`
   const resolved = localizedLink(path.replace(LEGACY_ROOT, PORTAL_PATH), locale)
   return resolved === path ? href : resolved

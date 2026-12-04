@@ -1,59 +1,15 @@
-import { Suspense } from 'react'
 import { Button } from '@payloadcms/ui'
-import type { AdminViewServerProps, FieldServerComponent, Payload } from 'payload'
-import { applicantsFor, applicantViewer, type ApplicantViewer } from '@/forms/applicants'
-import messagesEn from '../../../messages/en.json'
-import messagesAr from '../../../messages/ar.json'
-import { Skeleton } from '@/components/arc/skeleton/skeleton'
-import { ApplicantsIntl } from './applicants-intl'
-import { ApplicantsGrid, ApplicantsError } from './applicants-grid'
-import { applicantsCopy } from './applicants-copy'
-import styles from './applicants.module.css'
-import { adminLanguage, ArcAdminView } from './arc-admin-view'
+import { redirect } from 'next/navigation'
+import type { AdminViewServerProps, FieldServerComponent } from 'payload'
 
-async function Applications({
-  payload,
-  viewer,
-  ar,
-}: {
-  payload: Payload
-  viewer: ApplicantViewer | null
-  ar: boolean
-}) {
-  let data
-  try {
-    data = await applicantsFor(payload, viewer, ar ? 'ar' : 'en')
-  } catch (error) {
-    payload.logger.error({ err: error, msg: 'Could not load applicants' })
-    return <ApplicantsError ar={ar} />
-  }
-  return <ApplicantsGrid data={data} ar={ar} admin={viewer?.kind === 'admin'} />
-}
+import { applicantViewer } from '@/forms/applicants'
 
-export async function ApplicantsView(view: AdminViewServerProps) {
-  const req = view.initPageResult.req
-  const language = adminLanguage(req)
-  const ar = language === 'ar'
-  const t = applicantsCopy(ar)
-  const viewer = applicantViewer(view.user)
-  return (
-    <ArcAdminView view={view} language={language} title={t.title} allowed={viewer !== null}>
-      <Suspense
-        fallback={
-          <div className={styles.grid} aria-busy="true">
-            {[0, 1, 2].map((id) => (
-              <Skeleton key={id} lines={5} label={t.loading} />
-            ))}
-          </div>
-        }
-      >
-        {/* The applications show the public form, which reads its text from next-intl. */}
-        <ApplicantsIntl locale={language} messages={(ar ? messagesAr : messagesEn).Forms}>
-          <Applications payload={req.payload} viewer={viewer} ar={ar} />
-        </ApplicantsIntl>
-      </Suspense>
-    </ArcAdminView>
-  )
+import { portalApplicantsHref } from './applicants-redirect'
+import { adminLanguage } from './arc-admin-view'
+
+/** Applicants are reviewed in the portal. The admin address stays for stored links. */
+export function ApplicantsView(view: AdminViewServerProps): never {
+  redirect(portalApplicantsHref(adminLanguage(view.initPageResult.req), view.searchParams))
 }
 
 export const CourseApplicants: FieldServerComponent = async ({ data, req }) => {
@@ -76,16 +32,18 @@ export const CourseApplicants: FieldServerComponent = async ({ data, req }) => {
     where: { 'choices.course': { equals: course.id } },
     overrideAccess: true,
   })
+  const language = adminLanguage(req)
   return (
     <div className="sidebar-action">
+      {/* An anchor: the portal has its own root layout. */}
       <Button
         buttonStyle="secondary"
-        el="link"
+        el="anchor"
         margin={false}
         size="medium"
-        to={`/admin/applicants?course=${course.id}`}
+        url={portalApplicantsHref(language, { course: String(course.id) })}
       >
-        {applicantsCopy(req.i18n.language === 'ar').title} ({totalDocs})
+        {language === 'ar' ? 'المتقدّمون' : 'Applicants'} ({totalDocs})
       </Button>
     </div>
   )

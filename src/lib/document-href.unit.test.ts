@@ -188,7 +188,9 @@ describe('applicantsHref', () => {
     const resolve = (link: string) => resolveNotificationLink({ kind: 'application', link }, locale)
     for (const target of [{ application: 4 }, { course: 3 }])
       expect(resolve(applicantsHref(target))).toBe(`/${locale}${applicantsHref(target)}`)
-    expect(resolve('/admin/applicants?application=4')).toBe('/admin/applicants?application=4')
+    expect(resolve('/admin/applicants?application=4')).toBe(
+      `/${locale}/tower/applicants?application=4`,
+    )
   })
 })
 
