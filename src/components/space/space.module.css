@@ -2183,6 +2183,10 @@
 
 /* The post date: a link that opens the post in a dialog; the text looks like the plain date until pointed at. */
 .dateLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-control);
