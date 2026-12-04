@@ -76,8 +76,8 @@
   white-space: nowrap;
 }
 
-/* Details as a sheet on a phone (below WIDE in portal/nav/breakpoint.ts), or any touch screen: each row is a 44px touch target. */
-@media (width < 700px) {
+/* Details as a sheet on a phone (below WIDE in portal/nav/breakpoint.ts) or beside any touch input: each row is a 44px touch target. A mouse alone keeps the compact row. */
+@media (width < 700px), (any-pointer: coarse) {
   .touch .row {
     align-items: center;
     min-block-size: var(--touch-target);
