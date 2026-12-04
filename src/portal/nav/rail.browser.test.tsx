@@ -95,7 +95,7 @@ const moving = () => shell().dataset.foldMoving
 const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
-const ROUNDED = 8
+const ROUNDED = 5
 const CIRCLE = 18
 
 const settled = (width: number) =>
@@ -480,6 +480,19 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
     await mouse.up(end)
     await settled(OPEN)
+  })
+
+  it('keeps a drag that crosses the narrow width, and settles when it is let go', async () => {
+    renderShell(language)
+    const end = await dragBy(tab(), 60 * toward, { release: false })
+    await page.viewport(800, 700)
+    await frame()
+    await frame()
+    expect(moving()).toBe('drag')
+    expect(railWidth()).toBeCloseTo(OPEN - 60, 0)
+    await mouse.up(end)
+    await settled(OPEN)
+    expect(expanded()).toBe('true')
   })
 
   it('resists past its widest', async () => {

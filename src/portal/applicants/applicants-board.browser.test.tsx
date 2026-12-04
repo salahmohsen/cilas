@@ -364,6 +364,17 @@ describe('applicants: search and filters', () => {
     expect(screen.getByRole('searchbox', { name: 'Search applicants' })).toHaveValue('')
   })
 
+  it('keeps a picked active cycle beside a linked application, through a reload', async () => {
+    window.history.replaceState(null, '', '?application=201')
+    await setup()
+    await pick(/Cycle/, /Fall 2025/)
+    await pick(/Cycle/, /Spring 2026/)
+    expect(new URL(window.location.href).searchParams.get('cycle')).not.toBeNull()
+    cleanup()
+    await setup({ link: { application: 201 } })
+    await waitFor(() => expect(cards()).toHaveLength(20))
+  })
+
   it('names a card with no name by its email', async () => {
     const { refresh } = await setup()
     refresh((data) => {

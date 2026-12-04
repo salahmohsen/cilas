@@ -18,6 +18,9 @@ const FELLOW = 2
 let comments: DiscussionComment[] = []
 let sent: { method: string; path: string; body: unknown }[] = []
 let refuse = false
+let unreadable = false
+let held = new Map<string, Promise<void>>()
+let namesakes = false
 
 const comment = (id: number, author: number, body: string) =>
   ({
@@ -36,18 +39,25 @@ const thread = () =>
     people: [
       { id: ADMIN, name: 'Mona Admin', photo: null, fallbackSeed: 'a', mentionable: true },
       { id: FELLOW, name: 'Farid Fellow', photo: null, fallbackSeed: 'f', mentionable: true },
+      ...(namesakes
+        ? [{ id: 3, name: 'Farid Fellow', photo: null, fallbackSeed: 'g', mentionable: true }]
+        : []),
     ],
     comments,
   }) satisfies Discussion
 
 mockNetwork(
-  http.get('/api/applicant-comments/thread', () => HttpResponse.json(thread())),
+  http.get('/api/applicant-comments/thread', () =>
+    unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread()),
+  ),
   http.post('/api/applicant-comments', async ({ request }) => {
     const body = (await request.json()) as { body: string; mentions: number[] }
     sent.push({ method: 'POST', path: new URL(request.url).pathname, body })
     if (refuse) return new HttpResponse(null, { status: 403 })
-    comments = [...comments, { ...comment(20, ADMIN, body.body), mentions: body.mentions }]
-    return HttpResponse.json({ doc: { id: 20 } }, { status: 201 })
+    await held.get(body.body)
+    const id = 20 + comments.length
+    comments = [...comments, { ...comment(id, ADMIN, body.body), mentions: body.mentions }]
+    return HttpResponse.json({ doc: { id } }, { status: 201 })
   }),
 )
 
@@ -55,6 +65,9 @@ afterEach(() => {
   comments = []
   sent = []
   refuse = false
+  unreadable = false
+  held = new Map()
+  namesakes = false
   document.documentElement.removeAttribute('dir')
 })
 
@@ -105,6 +118,70 @@ describe('applicant discussion', () => {
     await userEvent.keyboard('Not for you{Control>}{Enter}{/Control}')
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
     await waitFor(() => expect(screen.queryByText('Not for you')).toBeNull())
+  })
+
+  const write = async (field: HTMLElement, body: string) => {
+    await userEvent.click(field)
+    await userEvent.keyboard(`${body}{Control>}{Enter}{/Control}`)
+  }
+
+  const holdBack = (body: string) => {
+    let release!: () => void
+    held.set(body, new Promise<void>((resolve) => (release = resolve)))
+    return () => release()
+  }
+
+  it('mentions nobody for a typed name that two people have', async () => {
+    namesakes = true
+    const { field } = await setup()
+    await write(field, '@Farid Fellow{Escape} hello')
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toMatchObject({ mentions: [] })
+  })
+
+  it('offers Reply only on a saved comment', async () => {
+    comments = [comment(1, FELLOW, 'Saved')]
+    const release = holdBack('Not yet saved')
+    const { words, field } = await setup()
+    await screen.findByText('Saved')
+    await write(field, 'Not yet saved')
+    expect(await screen.findByText('Not yet saved')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(1)
+    release()
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(2),
+    )
+  })
+
+  it('offers Retry when the read after a write fails, and recovers', async () => {
+    const { words, field } = await setup()
+    unreadable = true
+    await write(field, 'Kept')
+    const retry = await screen.findByRole('button', { name: words.retry })
+    expect(screen.getByRole('alert')).toHaveTextContent(words.loadFailed)
+    unreadable = false
+    await userEvent.click(retry)
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    await waitFor(() => expect(screen.getByText('Kept')).toBeVisible())
+  })
+
+  it('keeps a comment on screen while a later write is still on its way', async () => {
+    const first = holdBack('First')
+    const second = holdBack('Second')
+    const { field } = await setup()
+    await write(field, 'First')
+    await write(field, 'Second')
+    await waitFor(() => expect(sent).toHaveLength(2))
+    first()
+    await waitFor(() => expect(comments).toHaveLength(1))
+    await expect(
+      waitFor(() => expect(screen.queryByText('Second')).toBeNull(), { timeout: 500 }),
+    ).rejects.toThrow()
+    expect(screen.getByText('Second')).toBeVisible()
+    second()
+    await waitFor(() => expect(comments).toHaveLength(2))
+    await waitFor(() => expect(screen.getByText('First')).toBeVisible())
+    await waitFor(() => expect(screen.getByText('Second')).toBeVisible())
   })
 
   it('reads right to left in Arabic and fits a phone', async () => {
