@@ -2560,7 +2560,8 @@
         "added": "Added {chip}",
         "removed": "Removed {chip}",
         "changed": "{field} changed to {value}",
-        "cleared": "All filters cleared"
+        "cleared": "All filters cleared",
+        "courseOrProgramme": "Course or programme"
       },
       "card": {
         "move": "Move {name}",
@@ -2571,7 +2572,11 @@
         "emailFailed": "Email failed",
         "sendAgain": "Send again",
         "failedSendAgain": "Email failed · Send again",
-        "undo": "Undo"
+        "undo": "Undo",
+        "decided": "Decided",
+        "conflict": "Another admin decided first.",
+        "programme": "Programme",
+        "tryAgain": "Try again"
       },
       "move": {
         "accepted": "Accept",
@@ -2583,7 +2588,8 @@
         "accepted": "Accepting. Email in {n, number, digits} s",
         "rejected": "Declining. Email in {n, number, digits} s",
         "paused": "Paused. Email waits.",
-        "saving": "Saving the decision."
+        "saving": "Saving the decision.",
+        "failed": "Not saved. Try again."
       },
       "ring": {
         "accepted": "Accepting {name}",
@@ -2594,7 +2600,10 @@
         "reopened": "Reopened. No email sent.",
         "reopenFirst": "Reopen it first.",
         "emailSent": "Email sent",
-        "emailFailed": "Email failed"
+        "emailFailed": "Email failed",
+        "decided": "Decided",
+        "notSaved": "Not saved. Try again.",
+        "membership": "Accepted programme applications have a membership. Remove it in Memberships."
       },
       "board": {
         "instructions": "Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
@@ -2619,16 +2628,6 @@
         "expanded": "Sheet expanded",
         "collapsed": "Sheet collapsed",
         "height": "Sheet at {percent, number, digits} percent height"
-      },
-      "preview": {
-        "label": "Preview controls",
-        "note": "Preview on sample data. Changes stay on this page.",
-        "view": "View as",
-        "admin": "Admin",
-        "fellow": "Fellow",
-        "data": "Sample size",
-        "standard": "Standard",
-        "stress": "Stress"
       }
     }
   }

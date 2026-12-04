@@ -1,27 +1,8 @@
-.preview,
 .applicants {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-inline-size: 0;
-}
-
-.previewBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-inline-size: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-control);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.previewBar > p {
-  flex: 1 1 12rem;
-  margin: 0;
 }
 
 .header > h1 {

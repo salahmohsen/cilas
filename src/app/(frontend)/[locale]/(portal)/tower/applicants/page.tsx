@@ -1,29 +1,49 @@
+import config from '@payload-config'
 import type { Metadata } from 'next'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
+import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
 
-import { env } from '@/env'
+import { activeCycleOf, applicantsFor, applicantViewer } from '@/forms/applicants'
+import { localeOf } from '@/i18n/routing'
 import { APPLICANTS_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
-import { ApplicantsPreview } from '@/portal/applicants/applicants-preview'
-import { requireApplicantsNextPreview } from '@/portal/applicants/preview-gate'
+import { ApplicantsBoard } from '@/portal/applicants/applicants-board'
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+type Props = {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+/** An admin, or a Fellow. The layout has already sent a signed-out reader to log in. */
+async function viewerOrNotFound() {
+  const viewer = applicantViewer(await currentReader())
+  if (!viewer) notFound()
+  return viewer
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   // The gate does not depend on the order in which Next runs the page and its metadata.
-  requireApplicantsNextPreview(await currentReader(), env.PORTAL_APPLICANTS_NEXT)
+  await viewerOrNotFound()
   const t = await getTranslations('Portal.applicants')
   return { title: t('metaTitle'), robots: { index: false } }
 }
 
-/** The Applicants board on sample data, behind `PORTAL_APPLICANTS_NEXT`. No page links to it. */
-export default async function ApplicantsRoute({ searchParams }: Props) {
-  requireApplicantsNextPreview(await currentReader(), env.PORTAL_APPLICANTS_NEXT)
-  const { as, density, application, email } = await searchParams
-  // A nested provider replaces the root's words, so the words of the pending toasts and of
+const idOf = (value: string | string[] | undefined) => Number(value) || null
+
+/** The applications the reader reviews, as a board. */
+export default async function ApplicantsRoute({ params, searchParams }: Props) {
+  const viewer = await viewerOrNotFound()
+  const [{ locale }, query, payload, all] = await Promise.all([
+    params,
+    searchParams,
+    getPayload({ config }),
+    getMessages(),
+  ])
+  const data = await applicantsFor(payload, viewer, localeOf(locale))
+  // A nested provider replaces the root's words, so the words of the pending ring and of
   // the read-only application form come along.
-  const all = await getMessages()
   const messages = {
     Portal: {
       ...(scopedMessages(all, APPLICANTS_MESSAGES).Portal as object),
@@ -33,12 +53,16 @@ export default async function ApplicantsRoute({ searchParams }: Props) {
   }
   return (
     <NextIntlClientProvider messages={messages}>
-      <ApplicantsPreview
+      <ApplicantsBoard
+        data={data}
+        activeCycle={await activeCycleOf(payload, data.applications)}
+        admin={viewer.kind === 'admin'}
         now={new Date().toISOString()}
-        initialViewer={as === 'fellow' ? 'fellow' : 'admin'}
-        initialDensity={density === 'stress' ? 'stress' : 'standard'}
-        initialApplication={Number(application) || null}
-        emailFails={email === 'fail'}
+        initial={{
+          application: idOf(query.application),
+          course: idOf(query.course),
+          programme: idOf(query.programme),
+        }}
       />
     </NextIntlClientProvider>
   )

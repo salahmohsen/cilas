@@ -17,8 +17,8 @@ import { ApplicantCardView } from './applicant-card'
 import styles from './applicants.module.css'
 import { ApplicantsToolbar, type GroupBy } from './applicants-toolbar'
 import {
-  cardKey,
   cardsOf,
+  holdsMembership,
   inCycle,
   inLaneOrder,
   laneOf,
@@ -26,8 +26,11 @@ import {
   matches,
   mayMove,
   nextAfter,
+  openingOf,
   type ApplicantCard,
+  type DeepLink,
   type Filters,
+  type Subject,
 } from './model'
 import { replaceQuery } from './query'
 import type { Attention } from './use-card-attention'
@@ -51,24 +54,28 @@ const no = () => false
 
 export type ApplicantsBoardProps = {
   data: ApplicantsData
-  activeCycle: number
+  /** The cycle the board opens on. Null when no application names one. */
+  activeCycle: number | null
   /** An admin decides. A Fellow reads. */
-  canDecide: boolean
+  admin: boolean
   now: string
-  /** The application a shared address opens. */
-  initialApplication?: number | null
+  /** What a shared address names. */
+  initial?: DeepLink
 }
 
+const NO_LINK: DeepLink = { application: null, course: null, programme: null }
+const NOTHING_DONE = { outcomes: {}, conflicts: new Set<string>(), queue: new Map() }
+
 /**
- * Applications as a kanban board: one card per course choice in the lanes Waiting,
- * Accepted and Declined, with a panel for the whole application.
+ * Applications as a kanban board: one card per course choice or programme application in
+ * the lanes Waiting, Accepted and Declined, with a panel for the whole application.
  */
 export function ApplicantsBoard({
   data,
   activeCycle,
-  canDecide,
+  admin,
   now,
-  initialApplication = null,
+  initial = NO_LINK,
 }: ApplicantsBoardProps): React.JSX.Element {
   const t = useTranslations('Portal.applicants')
   const locale = useLocale()
@@ -78,19 +85,19 @@ export function ApplicantsBoard({
   const board = useRef<BoardHandle>(null)
   const focus = useReturnFocus(board)
   const decisions = useDecisions(focus.restore)
-  const { outcomes, queue } = decisions
+  const { outcomes, conflicts, queue } = decisions
 
-  const linked = data.applications.find((a) => a.id === initialApplication)?.choices[0]
+  const [opening] = useState(() =>
+    openingOf(cardsOf(data.applications, { admin, ...NOTHING_DONE }), initial, activeCycle),
+  )
   const [filters, setFilters] = useState<Filters>(() => ({
     query: '',
-    course: null,
+    subject: opening.subject,
     reduction: null,
-    cycle: linked?.cycle?.id ?? activeCycle,
+    cycle: opening.cycle,
   }))
   const [group, setGroup] = useState<GroupBy>('status')
-  const [openKey, setOpenKey] = useState(() =>
-    linked && initialApplication ? cardKey(initialApplication, linked.course) : null,
-  )
+  const [openKey, setOpenKey] = useState(opening.open)
   // The panel keeps its content while it leaves.
   const [lastKey, setLastKey] = useState(openKey)
   if (openKey && openKey !== lastKey) setLastKey(openKey)
@@ -100,8 +107,8 @@ export function ApplicantsBoard({
   })
 
   const cards = useMemo(
-    () => cardsOf(data.applications, outcomes, queue),
-    [data.applications, outcomes, queue],
+    () => cardsOf(data.applications, { admin, outcomes, conflicts, queue }),
+    [data.applications, admin, outcomes, conflicts, queue],
   )
   const byKey = useMemo(() => new Map(cards.map((card) => [card.key, card])), [cards])
   const siblingsOf = (card: ApplicantCard) =>
@@ -117,47 +124,59 @@ export function ApplicantsBoard({
       .sort((a, b) => Number(b.id === activeCycle) - Number(a.id === activeCycle) || b.id - a.id)
   }, [data.applications, activeCycle])
 
-  const courses = useMemo(
-    () =>
-      data.courses.flatMap((course) => {
-        const count = cards.filter(
-          (card) => inCycle(card, filters.cycle) && card.choice.course === course.id,
-        ).length
-        return count ? [{ id: course.id, title: course.title, count }] : []
-      }),
-    [cards, data.courses, filters.cycle],
-  )
+  // The courses in the server's order, then the programmes.
+  const subjects = useMemo(() => {
+    const found = new Map<string, Subject & { count: number }>()
+    for (const card of cards)
+      if (inCycle(card, filters.cycle, activeCycle))
+        found.set(card.subject.key, {
+          ...card.subject,
+          count: (found.get(card.subject.key)?.count ?? 0) + 1,
+        })
+    const place = ({ kind, id }: Subject) =>
+      kind === 'course' ? data.courses.findIndex((c) => c.id === id) : data.courses.length
+    return [...found.values()].sort((a, b) => place(a) - place(b))
+  }, [cards, data.courses, filters.cycle, activeCycle])
 
-  const shown = useMemo(() => cards.filter((card) => matches(card, filters)), [cards, filters])
+  const shown = useMemo(
+    () => cards.filter((card) => matches(card, filters, activeCycle)),
+    [cards, filters, activeCycle],
+  )
   const lanes = useMemo(
     () =>
       group === 'course'
-        ? courses.filter((course) => shown.some((card) => card.choice.course === course.id))
+        ? subjects.filter((subject) => shown.some((card) => card.subject.key === subject.key))
         : [],
-    [courses, group, shown],
+    [subjects, group, shown],
   )
   const rows = useMemo(
     () =>
       lanes.length
-        ? lanes.map((course) => ({ id: String(course.id), title: course.title }))
+        ? lanes.map((subject) => ({
+            id: subject.key,
+            title:
+              subject.kind === 'programme'
+                ? `${subject.title} · ${t('card.programme')}`
+                : subject.title,
+          }))
         : undefined,
-    [lanes],
+    [lanes, t],
   )
   // In reading order, so the panel's stepper walks the cards the way the board shows them.
   const items = useMemo(
     () =>
-      (lanes.length ? lanes : [null]).flatMap((course) =>
+      (lanes.length ? lanes : [null]).flatMap((subject) =>
         LANES.flatMap((lane) =>
           inLaneOrder(
             shown.filter(
               (card) =>
-                laneOf(card, wide) === lane && (!course || card.choice.course === course.id),
+                laneOf(card, wide) === lane && (!subject || card.subject.key === subject.key),
             ),
             wide,
           ).map((card) => ({
             id: card.key,
             column: lane,
-            row: course ? String(course.id) : undefined,
+            row: subject?.key,
             label: card.application.name,
             card,
           })),
@@ -189,21 +208,33 @@ export function ApplicantsBoard({
     replaceQuery({ application: null })
   }
 
+  const filterBy = (next: Filters) => {
+    setFilters(next)
+    if (next.subject === filters.subject) return
+    const [kind, id] = next.subject?.split(':') ?? []
+    replaceQuery({
+      course: kind === 'course' ? id! : null,
+      programme: kind === 'programme' ? id! : null,
+    })
+  }
+
   const menuDecided = useRef(false)
   /** The one way a card is decided: from its menu, a drop or the panel. */
   const decide = (card: ApplicantCard, to: ChoiceDecision, via: 'menu' | 'drop' | 'panel') => {
+    if (to === 'pending') {
+      menuDecided.current = false
+      // The panel stays on a reopened card. From the board, that card keeps focus.
+      void decisions.reopen(card).then((saved) => {
+        if (saved && via !== 'panel') focus.restore(card.key)
+      })
+      return
+    }
     const left = items.filter((item) => item.column === card.decision).map((item) => item.card)
     const next = nextAfter(left, card.key)
     if (!decisions.decide(card, to)) return
     menuDecided.current = via === 'menu'
-    if (to === 'pending') {
-      // The panel stays on a reopened card. From the board, that card keeps focus.
-      if (via === 'panel') return
-      focus.remember({ item: card.key, column: to })
-    } else {
-      focus.remember({ item: next, column: card.decision })
-      if (via === 'panel') close()
-    }
+    focus.remember({ item: next, column: card.decision })
+    if (via === 'panel') close()
     focus.applySoon()
   }
 
@@ -223,10 +254,7 @@ export function ApplicantsBoard({
     if (from.column === to.column && from.row === to.row) return true
     const card = byKey.get(item)
     return (
-      !!card &&
-      !card.pending &&
-      from.row === to.row &&
-      mayMove(card.decision, to.column as ChoiceDecision)
+      !!card && !card.pending && from.row === to.row && mayMove(card, to.column as ChoiceDecision)
     )
   }
 
@@ -243,19 +271,19 @@ export function ApplicantsBoard({
 
   const panelCard = openKey ? byKey.get(openKey) : lastKey ? byKey.get(lastKey) : undefined
   const position = panelCard ? items.findIndex((item) => item.id === panelCard.key) : -1
-  const filtered = !!filters.query || !!filters.reduction || filters.course !== null
+  const filtered = !!filters.query || !!filters.reduction || filters.subject !== null
 
   return (
     <section className={styles.applicants} dir={dir} aria-labelledby="applicants-title">
       <header className={styles.header}>
         <h1 id="applicants-title">{t('title')}</h1>
-        {canDecide ? null : <p>{t('fellowIntro')}</p>}
+        {admin ? null : <p>{t('fellowIntro')}</p>}
       </header>
 
       <ApplicantsToolbar
         filters={filters}
-        onFilters={setFilters}
-        courses={courses}
+        onFilters={filterBy}
+        subjects={subjects}
         cycles={cycles}
         activeCycle={activeCycle}
         group={group}
@@ -271,12 +299,13 @@ export function ApplicantsBoard({
           columns={columns}
           rows={rows}
           items={items}
-          dragDisabled={!canDecide}
+          dragDisabled={!admin}
           canMove={canMove}
           onRefuse={({ item, from, to }) => {
             const card = byKey.get(item)
-            if (!card || card.pending || card.decision === 'pending' || from.row !== to.row) return
-            if (to.column !== 'pending' && to.column !== card.decision)
+            if (!card || card.pending || from.row !== to.row || to.column === card.decision) return
+            if (holdsMembership(card)) announceLast(t('announce.membership'))
+            else if (card.decision !== 'pending' && to.column !== 'pending')
               announceLast(t('announce.reopenFirst'))
           }}
           onMove={({ item, to }) => {
@@ -307,17 +336,18 @@ export function ApplicantsBoard({
             <ApplicantCardView
               card={card}
               others={siblingsOf(card)}
-              canDecide={canDecide}
-              showCourse={group === 'status' && filters.course === null}
+              admin={admin}
+              showSubject={group === 'status' && filters.subject === null}
               now={now}
               sibling={
-                canDecide &&
+                admin &&
                 attendedCards.some(
                   (other) => other.application.id === card.application.id && other.key !== card.key,
                 )
               }
               onMove={(to) => decide(card, to, 'menu')}
-              onResend={() => decisions.resend(card)}
+              onResend={() => void decisions.resend(card)}
+              onRetry={() => decisions.retry(card.key)}
               onUndo={() => decisions.undo(card.key)}
               onAttend={(cause, on) => attend(card.key, cause, on)}
               onMenuOpen={() => {
@@ -341,7 +371,7 @@ export function ApplicantsBoard({
           wide={wide}
           card={panelCard}
           others={siblingsOf(panelCard)}
-          canDecide={canDecide}
+          admin={admin}
           position={position}
           total={items.length}
           onStep={(by) => {
@@ -355,7 +385,8 @@ export function ApplicantsBoard({
             close()
           }}
           onDecide={(to) => decide(panelCard, to, 'panel')}
-          onResend={() => decisions.resend(panelCard)}
+          onResend={() => void decisions.resend(panelCard)}
+          onRetry={() => decisions.retry(panelCard.key)}
           onUndo={() => decisions.undo(panelCard.key)}
           onCloseAutoFocus={(event) => {
             // The panel has no trigger of its own: focus goes back to the board.

@@ -1,7 +1,3 @@
-/**
- * Sample applications for the preview, in the shape `applicantsFor` returns, so the board
- * needs no change when it reads real data. Every person here is invented.
- */
 import type { Applicant, ApplicantsData } from '@/forms/applicants'
 import type { ChoiceDecision } from '@/forms/application-status'
 import type { Locale } from '@/i18n/routing'
@@ -16,14 +12,13 @@ export const FALL_2025 = 2025
 
 export const COURSE = { unseen: 1, masr: 2, ecologies: 3, poetics: 4 } as const
 
-/** The preview Fellow teaches these two, and not Urban Ecologies. */
 export const FELLOW_COURSES: readonly number[] = [COURSE.unseen, COURSE.masr]
 
 const FORM = 1
 const FULL = 2000
 
 type Words = Record<Locale, string>
-const words = (en: string, ar: string): Words => ({ en, ar })
+const words = (en: string, ar: string) => ({ en, ar }) satisfies Words
 
 const CYCLES = {
   [SPRING_2026]: words('Spring 2026', 'ربيع ٢٠٢٦'),
@@ -116,40 +111,40 @@ const CONTRIBUTION = (locale: Locale) => ({
   )[locale],
 })
 
-const formFields = (locale: Locale): Applicant['fields'] => [
-  { blockType: 'text', name: 'name', label: words('Name', 'الاسم')[locale], required: true },
-  {
-    blockType: 'email',
-    name: 'email',
-    label: words('Email', 'البريد الإلكتروني')[locale],
-    required: true,
-  },
-  {
-    blockType: 'select',
-    name: 'background',
-    label: words('What do you do now?', 'ماذا تفعل الآن؟')[locale],
-    options: BACKGROUNDS.map(({ value, label }) => ({ value, label: label[locale] })),
-    required: true,
-  },
-  {
-    blockType: 'radio',
-    name: 'attendance',
-    label: words('How will you attend?', 'كيف ستحضر؟')[locale],
-    options: ATTENDANCE.map(({ value, label }) => ({ value, label: label[locale] })),
-    required: true,
-  },
-  {
-    blockType: 'textarea',
-    name: 'motivation',
-    label: words('Why CILAS, and why now?', 'لماذا CILAS، ولماذا الآن؟')[locale],
-    required: true,
-  },
-]
+const formFields = (locale: Locale) =>
+  [
+    { blockType: 'text', name: 'name', label: words('Name', 'الاسم')[locale], required: true },
+    {
+      blockType: 'email',
+      name: 'email',
+      label: words('Email', 'البريد الإلكتروني')[locale],
+      required: true,
+    },
+    {
+      blockType: 'select',
+      name: 'background',
+      label: words('What do you do now?', 'ماذا تفعل الآن؟')[locale],
+      options: BACKGROUNDS.map(({ value, label }) => ({ value, label: label[locale] })),
+      required: true,
+    },
+    {
+      blockType: 'radio',
+      name: 'attendance',
+      label: words('How will you attend?', 'كيف ستحضر؟')[locale],
+      options: ATTENDANCE.map(({ value, label }) => ({ value, label: label[locale] })),
+      required: true,
+    },
+    {
+      blockType: 'textarea',
+      name: 'motivation',
+      label: words('Why CILAS, and why now?', 'لماذا CILAS، ولماذا الآن؟')[locale],
+      required: true,
+    },
+  ] satisfies Applicant['fields']
 
 type Chosen = {
   course: number
   decision?: ChoiceDecision
-  /** A lower contribution the applicant asked for. */
   reduced?: number
   emailFailed?: boolean
 }
@@ -312,8 +307,7 @@ const STRESS_NAMES = [
 const STRESS_DECISIONS: ChoiceDecision[] = ['pending', 'pending', 'pending', 'accepted', 'rejected']
 const STRESS_COURSES = [unseen, masr, ecologies]
 
-/** Forty course choices, the same ones on every run: long names, both scripts, all lanes. */
-const stressPeople = (): Person[] =>
+const stressPeople = () =>
   Array.from({ length: 40 }, (_, index) => ({
     id: 1000 + index,
     name: STRESS_NAMES[index % STRESS_NAMES.length]!,
@@ -326,11 +320,11 @@ const stressPeople = (): Person[] =>
         ...(index % 4 === 0 ? { reduced: 800 } : {}),
       },
     ],
-  }))
+  })) satisfies Person[]
 
 const DAY = 86_400_000
 
-function applicationOf(person: Person, locale: Locale, now: number): Applicant {
+function applicationOf(person: Person, locale: Locale, now: number) {
   const submitted = new Date(now - person.daysAgo * DAY).toISOString()
   const fields = formFields(locale)
   const values: Record<string, string> = {
@@ -340,7 +334,7 @@ function applicationOf(person: Person, locale: Locale, now: number): Applicant {
     attendance: ATTENDANCE[person.id % ATTENDANCE.length]!.value,
     motivation: MOTIVATIONS[person.id % MOTIVATIONS.length]![locale],
   }
-  const choices = person.choices.map((pick, index): Choice => {
+  const choices = person.choices.map((pick, index) => {
     const course = COURSES[pick.course]!
     const label = course.question[locale]
     const decision = pick.decision ?? 'pending'
@@ -359,7 +353,7 @@ function applicationOf(person: Person, locale: Locale, now: number): Applicant {
       contribution: CONTRIBUTION(locale),
       amount: pick.reduced ?? FULL,
       need_reduction: pick.reduced !== undefined,
-    }
+    } satisfies Choice
   })
   const waiting = choices.some((choice) => choice.decision === 'pending')
   return {
@@ -389,37 +383,71 @@ function applicationOf(person: Person, locale: Locale, now: number): Applicant {
         : [],
     ),
     choices,
-  }
+  } satisfies Applicant
 }
 
-/** What a Fellow is given: their own courses' choices, with the money fields (D12). */
-const taughtBy = (applications: Applicant[], courses: readonly number[]): Applicant[] =>
+const taughtBy = (applications: Applicant[], courses: readonly number[]) =>
   applications.flatMap((application) => {
     const choices = application.choices.filter((choice) => courses.includes(choice.course))
     return choices.length ? [{ ...application, choices }] : []
   })
 
-export type ApplicantsSample = {
-  data: ApplicantsData
-  /** The cycle the board opens on. The others are there to look things up. */
-  activeCycle: number
+export const PROGRAMME = { bridge: 1 } as const
+
+const PROGRAMME_TITLE = words('Bridge Programme', 'برنامج الجسر')
+
+const PROGRAMME_PEOPLE = [
+  { id: 301, name: 'Tamer Bahgat', daysAgo: 1, decision: 'pending', emailFailed: false },
+  { id: 302, name: 'Salwa Ramzy', daysAgo: 2, decision: 'rejected', emailFailed: false },
+  { id: 303, name: 'Adham Lotfy', daysAgo: 3, decision: 'accepted', emailFailed: false },
+  { id: 304, name: 'Nadine Sami', daysAgo: 4, decision: 'accepted', emailFailed: true },
+] as const
+
+const programmeApplicationOf = (
+  person: (typeof PROGRAMME_PEOPLE)[number],
+  locale: Locale,
+  now: number,
+) => {
+  const email = `${person.name.split(' ')[0]!.toLowerCase()}@example.com`
+  const base = applicationOf({ ...person, email, choices: [] }, locale, now)
+  const decided = person.decision === 'pending' ? null : base.submitted
+  return {
+    ...base,
+    status: person.decision === 'pending' ? 'new' : person.decision,
+    decided,
+    target: 'programmes',
+    programme: {
+      id: PROGRAMME.bridge,
+      title: PROGRAMME_TITLE[locale],
+      cover: undefined,
+      decision: person.decision,
+      decided,
+      emailFailed: person.emailFailed,
+    },
+  } satisfies Applicant
 }
 
 export function sampleApplicants({
   locale,
-  viewer,
-  density,
+  viewer = 'admin',
+  density = 'standard',
+  programmes = false,
   now,
 }: {
   locale: Locale
-  viewer: SampleViewer
-  density: SampleDensity
+  viewer?: SampleViewer
+  density?: SampleDensity
+  programmes?: boolean
   now: string
-}): ApplicantsSample {
+}) {
   const at = Date.parse(now)
   const people = [...(density === 'stress' ? stressPeople() : SPRING), ...ARCHIVE]
   const all = people.map((person) => applicationOf(person, locale, at))
-  const applications = viewer === 'fellow' ? taughtBy(all, FELLOW_COURSES) : all
+  const own = viewer === 'fellow' ? taughtBy(all, FELLOW_COURSES) : all
+  const applications: Applicant[] =
+    programmes && viewer === 'admin'
+      ? [...own, ...PROGRAMME_PEOPLE.map((person) => programmeApplicationOf(person, locale, at))]
+      : own
   const courses = Object.keys(COURSES)
     .map(Number)
     .filter((id) => viewer === 'admin' || FELLOW_COURSES.includes(id))
@@ -428,5 +456,8 @@ export function sampleApplicants({
       title: COURSES[id]!.title[locale],
       count: applications.filter((a) => a.choices.some((c) => c.course === id)).length,
     }))
-  return { data: { courses, applications }, activeCycle: SPRING_2026 }
+  return {
+    data: { courses, applications } satisfies ApplicantsData,
+    activeCycle: SPRING_2026,
+  }
 }

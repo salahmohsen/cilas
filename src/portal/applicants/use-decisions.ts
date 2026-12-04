@@ -1,23 +1,29 @@
 /**
- * The one path of a decision (`decide(key, to)`), on the pending provider. A verdict
- * waits out the undo window there; Reopen is written at once. What landed or was taken
- * back is announced here, and then leaves the queue so the card can be decided again.
+ * The one path of a decision, on the shell's pending provider. A verdict waits out the
+ * undo window there; Reopen and Send again go to the server at once. What landed, was
+ * refused or was taken back is announced here, and then leaves the queue so the card
+ * can be decided again.
  */
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import type { ChoiceDecision } from '@/forms/application-status'
 import { announce } from '@/portal/feedback/announce'
+import { workChanged } from '@/portal/needs/own-work'
 import type { PauseCause } from '@/portal/pending/machine'
 import { usePending, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
   emailOf,
+  isCardKey,
   mayMove,
+  moveUrl,
+  verdictOf,
   type ApplicantCard,
-  type DecisionBody,
   type EmailState,
   type Outcome,
+  type Verdict,
 } from './model'
 import type { Attention } from './use-card-attention'
 
@@ -27,37 +33,81 @@ const PAUSE_CAUSE = { hover: 'hover', focus: 'card' } as const satisfies Record<
   PauseCause
 >
 
-/** The preview's address for a decision. Its provider answers it on the page. */
-const DECIDE_URL = '/preview/applicants/decide'
+/** What a screen reader hears for each state of the email. */
+const EMAIL_WORDS = {
+  sent: 'emailSent',
+  failed: 'emailFailed',
+  decided: 'decided',
+} as const satisfies Record<EmailState, string>
 
 /** A frame later, so it replaces what the board says about the same drop. */
 export const announceLast = (message: string) => {
   requestAnimationFrame(() => announce(message))
 }
 
+/** A move with no undo window. Null when the server did not save it. */
+async function sendNow(url: string): Promise<{ result: unknown } | null> {
+  try {
+    const response = await fetch(url, { method: 'POST', credentials: 'same-origin' })
+    return response.ok ? { result: await response.json() } : null
+  } catch {
+    return null
+  }
+}
+
 export function useDecisions(onUndone: (key: string) => void) {
   const t = useTranslations('Portal.applicants')
+  const router = useRouter()
   const store = usePendingStore()
   usePending()
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
+  const [conflicts, setConflicts] = useState<ReadonlySet<string>>(new Set())
   const changes = useRef(0)
+  const sending = useRef(new Set<string>())
   const queue = store.getSnapshot()
 
   const record = (key: string, decision: ChoiceDecision, email: EmailState | null) => {
     const order = ++changes.current
     setOutcomes((was) => ({ ...was, [key]: { decision, email, order } }))
   }
+  const setConflict = (key: string, on: boolean) => {
+    setConflicts((was) => {
+      if (was.has(key) === on) return was
+      const next = new Set(was)
+      if (on) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  }
+  /** What the server says now beats what the reader did here before. */
+  const forget = (key: string) => {
+    setOutcomes(({ [key]: _gone, ...others }) => others)
+  }
 
   // One word for each state of each item: the effect below runs when it changes.
-  const states = [...queue].map(([key, item]) => `${key}=${item.state}`).join(' ')
+  const states = [...queue]
+    .filter(([key]) => isCardKey(key))
+    .map(([key, item]) => `${key}=${item.state}`)
+    .join(' ')
   useEffect(() => {
     for (const [key, item] of store.getSnapshot()) {
+      if (!isCardKey(key)) continue
       if (item.state === 'sent') {
         const email = emailOf(item.result)
-        record(key, (item.request.body as DecisionBody).to, email)
-        if (email) announce(t(email === 'failed' ? 'announce.emailFailed' : 'announce.emailSent'))
+        record(key, verdictOf(item.request.url), email)
+        announce(t(`announce.${EMAIL_WORDS[email]}`))
+        // The pending provider has already told the nav counts.
+        router.refresh()
       } else if (item.state === 'undone') {
-        announce(t('announce.undone', { name: item.label }))
+        // A status means the server refused it. An undo by the reader has none.
+        if (item.status === undefined) {
+          announce(t('announce.undone', { name: item.label }))
+        } else {
+          forget(key)
+          setConflict(key, true)
+          announce(t('card.conflict'))
+          router.refresh()
+        }
         onUndone(key)
       } else continue
       // After the provider has read this state for its toast.
@@ -67,29 +117,62 @@ export function useDecisions(onUndone: (key: string) => void) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [states])
 
+  /** One request at a time for a card, so a second press sends nothing. */
+  const alone = async (key: string, run: () => Promise<boolean>) => {
+    if (sending.current.has(key)) return false
+    sending.current.add(key)
+    try {
+      return await run()
+    } finally {
+      sending.current.delete(key)
+    }
+  }
+
   return {
     outcomes,
+    conflicts,
     queue,
     /** False when the move is not legal or the card already waits. */
-    decide(card: ApplicantCard, to: ChoiceDecision): boolean {
-      if (card.pending || !mayMove(card.decision, to)) return false
-      if (to === 'pending') {
-        record(card.key, to, null)
-        announceLast(t('announce.reopened'))
-        return true
-      }
+    decide(card: ApplicantCard, to: Verdict): boolean {
+      if (card.pending || !mayMove(card, to)) return false
+      setConflict(card.key, false)
       return store.decide({
         key: card.key,
         label: card.application.name,
         toastLine: (n) => t(`line.${to}`, { n }),
-        request: { url: DECIDE_URL, body: { to } satisfies DecisionBody },
+        request: { url: moveUrl(card, to === 'accepted' ? 'accept' : 'reject'), body: {} },
+      })
+    },
+    /** True once the server has put the card back in Waiting. */
+    reopen(card: ApplicantCard): Promise<boolean> {
+      if (card.pending || !mayMove(card, 'pending')) return Promise.resolve(false)
+      return alone(card.key, async () => {
+        setConflict(card.key, false)
+        const saved = await sendNow(moveUrl(card, 'reopen'))
+        if (saved) {
+          record(card.key, 'pending', null)
+          announceLast(t('announce.reopened'))
+          workChanged()
+        } else {
+          forget(card.key)
+          announceLast(t('announce.notSaved'))
+        }
+        router.refresh()
+        return !!saved
       })
     },
     resend(card: ApplicantCard) {
-      record(card.key, card.decision, 'sent')
-      announce(t('announce.emailSent'))
+      return alone(card.key, async () => {
+        const saved = await sendNow(moveUrl(card, 'resend'))
+        const email = saved ? emailOf(saved.result) : 'failed'
+        record(card.key, card.decision, email)
+        announce(t(`announce.${EMAIL_WORDS[email]}`))
+        router.refresh()
+        return !!saved
+      })
     },
     undo: (key: string) => store.undo(key),
+    retry: (key: string) => store.retry(key),
     /** A countdown stands still while the pointer or focus is on its card. */
     hold(key: string, cause: Attention, on: boolean) {
       if (on) store.pause(key, PAUSE_CAUSE[cause])

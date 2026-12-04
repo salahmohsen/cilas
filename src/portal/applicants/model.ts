@@ -1,6 +1,7 @@
 /**
- * The rules of the applicants board, with no React: one card per course choice, the
- * lanes, the legal moves (spec, Applicants board), the filters and where focus goes.
+ * The rules of the applicants board, with no React: one card per course choice and per
+ * programme application, the lanes, the legal moves (spec, Applicants board), the
+ * filters, the decision addresses and where focus goes.
  */
 import type { Applicant } from '@/forms/applicants'
 import type { ChoiceDecision } from '@/forms/application-status'
@@ -22,15 +23,34 @@ const LEGAL_MOVES = {
   rejected: ['pending'],
 } as const satisfies Record<ChoiceDecision, readonly ChoiceDecision[]>
 
-export const movesFrom = (from: ChoiceDecision): readonly ChoiceDecision[] => LEGAL_MOVES[from]
-export const mayMove = (from: ChoiceDecision, to: ChoiceDecision) => movesFrom(from).includes(to)
+/** What a card is about: one course of an application, or a programme application as a whole. */
+export type Subject = {
+  /** `course:12` or `programme:3`: a course and a programme may share an id. */
+  key: string
+  kind: 'course' | 'programme'
+  id: number
+  title: string
+}
 
-export type EmailState = 'sent' | 'failed'
+export const subjectKey = (kind: Subject['kind'], id: number) => `${kind}:${id}`
 
-/** What the answer to a decision says about the email. Null: none went out, and none failed. */
-export const emailOf = (result: unknown): EmailState | null => {
+type Movable = { subject: Pick<Subject, 'kind'>; decision: ChoiceDecision }
+
+/** An accepted programme application has a membership, so it does not reopen here. */
+export const holdsMembership = ({ subject, decision }: Movable) =>
+  subject.kind === 'programme' && decision === 'accepted'
+
+export const movesFrom = (card: Movable): readonly ChoiceDecision[] =>
+  holdsMembership(card) ? [] : LEGAL_MOVES[card.decision]
+export const mayMove = (card: Movable, to: ChoiceDecision) => movesFrom(card).includes(to)
+
+/** `decided`: the server saved the decision and says nothing about an email. */
+export type EmailState = 'sent' | 'failed' | 'decided'
+
+/** What the answer to a decision or a resend says about the email. */
+export const emailOf = (result: unknown): EmailState => {
   const emailed = (result as { emailed?: boolean | null } | null | undefined)?.emailed
-  return emailed === false ? 'failed' : emailed === null ? null : 'sent'
+  return emailed === true ? 'sent' : emailed === false ? 'failed' : 'decided'
 }
 
 /** What the reader changed on this page. `order` puts the latest change on top of its lane. */
@@ -42,9 +62,13 @@ export type Waiting = { to: Verdict; state: 'pending' | 'paused' | 'committing' 
 export type ApplicantCard = {
   key: string
   application: Applicant
-  choice: Choice
+  subject: Subject
+  /** The course choice, with its cycle and money. Null for a programme application. */
+  choice: Choice | null
   decision: ChoiceDecision
   email: EmailState | null
+  /** Another admin decided this first, so the reader's decision was not saved. */
+  conflict: boolean
   pending: Waiting | null
   /** Zero until the reader changes the card. A higher number is a later change. */
   order: number
@@ -52,42 +76,111 @@ export type ApplicantCard = {
   queued: number
 }
 
-/** The request a pending decision holds: all the store needs to say where the card goes. */
-export type DecisionBody = { to: Verdict }
+/** Every key of a card starts so: the pending store holds other pages' items too. */
+const KEY_PREFIX = 'applicant:'
+export const isCardKey = (key: string) => key.startsWith(KEY_PREFIX)
+export const cardKey = (application: number, course: number | 'programme') =>
+  `${KEY_PREFIX}${application}:${course}`
 
-export const cardKey = (application: number, course: number) => `applicant:${application}:${course}`
+export type ServerMove = 'accept' | 'reject' | 'reopen' | 'resend'
+
+/** The endpoint of one move on a card: the course's, or the whole programme application's. */
+export const moveUrl = ({ application, subject }: ApplicantCard, move: ServerMove) =>
+  `/api/form-submissions/${application.id}${
+    subject.kind === 'course' ? `/courses/${subject.id}` : ''
+  }/${move}`
+
+/** The verdict a pending decision holds, read from its address: the body is empty. */
+export const verdictOf = (url: string): Verdict =>
+  url.endsWith('/accept') ? 'accepted' : 'rejected'
 
 export const amountOf = (choice: Choice) => ('amount' in choice ? (choice.amount ?? null) : null)
 export const needsReduction = (choice: Choice) =>
   'need_reduction' in choice && choice.need_reduction === true
 
+type Source = Pick<
+  ApplicantCard,
+  'key' | 'application' | 'subject' | 'choice' | 'decision' | 'email'
+>
+
+const sourcesOf = (application: Applicant, admin: boolean): Source[] => {
+  const courses = application.choices.map((choice): Source => ({
+    key: cardKey(application.id, choice.course),
+    application,
+    subject: {
+      key: subjectKey('course', choice.course),
+      kind: 'course',
+      id: choice.course,
+      title: choice.title,
+    },
+    choice,
+    decision: choice.decision,
+    email: choice.emailFailed ? 'failed' : null,
+  }))
+  const { programme } = application
+  // Only an admin reads programme applications.
+  if (!admin || !programme) return courses
+  return [
+    ...courses,
+    {
+      key: cardKey(application.id, 'programme'),
+      application,
+      subject: {
+        key: subjectKey('programme', programme.id),
+        kind: 'programme',
+        id: programme.id,
+        title: programme.title,
+      },
+      choice: null,
+      decision: programme.decision,
+      email: programme.emailFailed ? 'failed' : null,
+    },
+  ]
+}
+
+/** What the reader changed laid over what the server said. */
+const emailAfter = (source: Source, outcome: Outcome): EmailState | null =>
+  // The server may know of a failed email that the answer to a retry did not.
+  outcome.email === 'decided' && source.decision === outcome.decision && source.email === 'failed'
+    ? 'failed'
+    : outcome.email
+
 /**
- * Every course choice as a card. The data is what the server said, `outcomes` is what
- * the reader changed since, and `queue` is what still waits in the pending store.
+ * Every course choice and programme application as a card. The data is what the server
+ * said, `outcomes` is what the reader changed since, `conflicts` are the cards another
+ * admin decided first, and `queue` is what still waits in the pending store.
  */
 export function cardsOf(
   applications: readonly Applicant[],
-  outcomes: Readonly<Record<string, Outcome>>,
-  queue: ReadonlyMap<string, Pick<PendingItem, 'state' | 'request' | 'result'>>,
+  {
+    admin,
+    outcomes,
+    conflicts,
+    queue,
+  }: {
+    admin: boolean
+    outcomes: Readonly<Record<string, Outcome>>
+    conflicts: ReadonlySet<string>
+    queue: ReadonlyMap<string, Pick<PendingItem, 'state' | 'request' | 'result'>>
+  },
 ): ApplicantCard[] {
-  const places = new Map([...queue.keys()].map((key, index) => [key, index + 1]))
+  const places = new Map([...queue.keys()].filter(isCardKey).map((key, index) => [key, index + 1]))
   return applications.flatMap((application) =>
-    application.choices.map((choice) => {
-      const key = cardKey(application.id, choice.course)
+    sourcesOf(application, admin).map((source) => {
+      const { key } = source
       const outcome = outcomes[key]
       const card: ApplicantCard = {
-        key,
-        application,
-        choice,
-        decision: outcome?.decision ?? choice.decision,
-        email: outcome ? outcome.email : choice.emailFailed ? 'failed' : null,
+        ...source,
+        decision: outcome?.decision ?? source.decision,
+        email: outcome ? emailAfter(source, outcome) : source.email,
+        conflict: conflicts.has(key),
         pending: null,
         order: outcome?.order ?? 0,
         queued: 0,
       }
       const item = queue.get(key)
       if (!item || item.state === 'undone') return card
-      const { to } = item.request.body as DecisionBody
+      const to = verdictOf(item.request.url)
       // Sent, and not yet written to `outcomes`: the card must not fall back for a frame.
       if (item.state === 'sent')
         return {
@@ -121,24 +214,71 @@ export type ReductionFilter = 'needs' | 'full'
 
 export type Filters = {
   query: string
-  course: number | null
+  /** A `Subject.key`: one course or one programme. */
+  subject: string | null
   reduction: ReductionFilter | null
-  cycle: number
+  /** Null when no application names a cycle. */
+  cycle: number | null
 }
 
-export const inCycle = (card: ApplicantCard, cycle: number) => card.choice.cycle?.id === cycle
+/**
+ * A card with a cycle shows under that cycle. A card with none, such as a programme
+ * application, shows on the view the board opens on.
+ */
+export const inCycle = (card: ApplicantCard, cycle: number | null, activeCycle: number | null) => {
+  const own = card.choice?.cycle?.id
+  return own === undefined ? cycle === activeCycle : own === cycle
+}
 
-export function matches(card: ApplicantCard, { query, course, reduction, cycle }: Filters) {
+export function matches(
+  card: ApplicantCard,
+  { query, subject, reduction, cycle }: Filters,
+  activeCycle: number | null,
+) {
   const wanted = query.trim().toLocaleLowerCase()
   return (
-    inCycle(card, cycle) &&
-    (course === null || card.choice.course === course) &&
-    (reduction === null || needsReduction(card.choice) === (reduction === 'needs')) &&
+    inCycle(card, cycle, activeCycle) &&
+    (subject === null || card.subject.key === subject) &&
+    (reduction === null ||
+      (card.choice !== null && needsReduction(card.choice) === (reduction === 'needs'))) &&
     (!wanted ||
       [card.application.name, card.application.email].some((value) =>
         value.toLocaleLowerCase().includes(wanted),
       ))
   )
+}
+
+/** The ids a shared address may name. */
+export type DeepLink = {
+  application: number | null
+  course: number | null
+  programme: number | null
+}
+
+/**
+ * Where the board opens for a shared address: the card its panel shows, and the filter
+ * and cycle that keep that card in sight. An id that matches no card changes nothing.
+ */
+export function openingOf(
+  cards: readonly ApplicantCard[],
+  { application, course, programme }: DeepLink,
+  activeCycle: number | null,
+) {
+  const wanted =
+    course !== null
+      ? subjectKey('course', course)
+      : programme !== null
+        ? subjectKey('programme', programme)
+        : null
+  const named = cards.filter((card) => card.subject.key === wanted)
+  const subject = named.length ? wanted : null
+  const linked = cards.filter((card) => card.application.id === application)
+  const open = linked.find((card) => card.subject.key === subject) ?? linked[0] ?? null
+  return {
+    open: open?.key ?? null,
+    subject: open && open.subject.key !== subject ? null : subject,
+    cycle: (open ?? named[0])?.choice?.cycle?.id ?? activeCycle,
+  }
 }
 
 /**

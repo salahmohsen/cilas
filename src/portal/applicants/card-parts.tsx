@@ -24,6 +24,16 @@ export function StatusBadge({ decision }: { decision: ChoiceDecision }): React.J
   )
 }
 
+/** Marks a card that is about a programme and not one of its courses. */
+export function ProgrammeBadge(): React.JSX.Element {
+  const t = useTranslations('Portal.applicants.card')
+  return (
+    <Badge tone="neutral" size="sm">
+      {t('programme')}
+    </Badge>
+  )
+}
+
 /** What the applicant will contribute. Admins and Fellows both see it (spec D12). */
 export function Contribution({ choice }: { choice: Choice }): React.JSX.Element | null {
   const t = useTranslations('Portal.applicants.card')
@@ -48,7 +58,6 @@ export function PendingText({
   waiting: Waiting
 }): React.JSX.Element {
   const t = useTranslations('Portal.applicants.line')
-  const tPending = useTranslations('Portal.pending')
   const seconds = useSecondsLeft(itemKey, waiting.state)
   return (
     <span className={styles.line} data-pending-line>
@@ -57,7 +66,7 @@ export function PendingText({
         : waiting.state === 'paused'
           ? t('paused')
           : waiting.state === 'failed'
-            ? tPending('notSaved')
+            ? t('failed')
             : t('saving')}
     </span>
   )

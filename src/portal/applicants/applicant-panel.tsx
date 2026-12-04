@@ -11,17 +11,17 @@ import type { ChoiceDecision } from '@/forms/application-status'
 import { isRtl } from '@/i18n/routing'
 
 import styles from './applicants.module.css'
-import { Contribution, PendingText, StatusBadge } from './card-parts'
-import type { ApplicantCard } from './model'
+import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
+import { holdsMembership, movesFrom, type ApplicantCard } from './model'
 
 export type ApplicantPanelProps = {
   open: boolean
   /** A side drawer on a wide screen, a bottom sheet on a phone. */
   wide: boolean
-  /** The course choice the panel is about. */
+  /** The course choice or programme application the panel is about. */
   card: ApplicantCard
   others: readonly ApplicantCard[]
-  canDecide: boolean
+  admin: boolean
   /** Where the card is in the filtered queue, from zero. -1 when a filter now hides it. */
   position: number
   total: number
@@ -30,6 +30,7 @@ export type ApplicantPanelProps = {
   onClose: () => void
   onDecide: (to: ChoiceDecision) => void
   onResend: () => void
+  onRetry: () => void
   onUndo: () => void
   onCloseAutoFocus: (event: Event) => void
 }
@@ -98,19 +99,21 @@ type BodyProps = Omit<ApplicantPanelProps, 'open' | 'wide' | 'onClose' | 'onClos
 function PanelBody({
   card,
   others,
-  canDecide,
+  admin,
   position,
   total,
   onStep,
   onSwitch,
   onDecide,
   onResend,
+  onRetry,
   onUndo,
 }: BodyProps) {
   const t = useTranslations('Portal.applicants')
   const locale = useLocale()
   const rtl = isRtl(locale)
-  const { application, choice, pending } = card
+  const { application, subject, choice, pending } = card
+  const canReopen = movesFrom(card).includes('pending')
   const first = position <= 0
   const last = position === -1 || position >= total - 1
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight]
@@ -156,21 +159,33 @@ function PanelBody({
       {/* Not a landmark: the form below has a region with the course's name. */}
       <div className={styles.decision}>
         <h3 className={styles.courseTitle}>
-          <bdi>{choice.title}</bdi>
+          <bdi>{subject.title}</bdi>
         </h3>
         <p className={styles.facts}>
-          {choice.cycle ? <span className={styles.money}>{choice.cycle.title}</span> : null}
+          {choice?.cycle ? <span className={styles.money}>{choice.cycle.title}</span> : null}
+          {subject.kind === 'programme' ? <ProgrammeBadge /> : null}
           <StatusBadge decision={card.decision} />
-          <Contribution choice={choice} />
-          {canDecide && card.email ? (
+          {choice ? <Contribution choice={choice} /> : null}
+          {admin && card.conflict ? (
+            <span className={styles.failed}>{t('card.conflict')}</span>
+          ) : admin && card.email ? (
             <span className={card.email === 'failed' ? styles.failed : styles.money}>
-              {t(card.email === 'failed' ? 'card.emailFailed' : 'card.emailSent')}
+              {t(
+                card.email === 'failed'
+                  ? 'card.emailFailed'
+                  : card.email === 'sent'
+                    ? 'card.emailSent'
+                    : 'card.decided',
+              )}
             </span>
           ) : null}
         </p>
-        {!canDecide ? null : pending ? (
+        {!admin ? null : pending ? (
           <div className={styles.actions}>
             <PendingText itemKey={card.key} waiting={pending} />
+            {pending.state === 'failed' ? (
+              <Button onClick={onRetry}>{t('card.tryAgain')}</Button>
+            ) : null}
             <Button variant="secondary" onClick={onUndo}>
               {t('card.undo')}
             </Button>
@@ -189,21 +204,26 @@ function PanelBody({
                 {t('card.sendAgain')}
               </Button>
             ) : null}
-            <Button variant="secondary" onClick={() => onDecide('pending')}>
-              {t('panel.reopen')}
-            </Button>
+            {canReopen ? (
+              <Button variant="secondary" onClick={() => onDecide('pending')}>
+                {t('panel.reopen')}
+              </Button>
+            ) : null}
+            {holdsMembership(card) ? (
+              <p className={styles.money}>{t('announce.membership')}</p>
+            ) : null}
           </div>
         )}
       </div>
 
-      {canDecide && others.length ? (
+      {admin && others.length ? (
         <section className={styles.siblings} aria-label={t('panel.otherChoices')}>
           <h4 className={styles.money}>{t('panel.otherChoices')}</h4>
           <ul>
             {others.map((other) => (
               <li key={other.key}>
                 <button type="button" onClick={() => onSwitch(other.key)}>
-                  <bdi>{other.choice.title}</bdi>
+                  <bdi>{other.subject.title}</bdi>
                   <StatusBadge decision={other.decision} />
                 </button>
               </li>

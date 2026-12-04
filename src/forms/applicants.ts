@@ -272,19 +272,49 @@ export async function countWaitingApplicants(
   }
 }
 
+/** The programme applications that wait on a decision. Only an admin decides them. */
+export const WAITING_PROGRAMMES: Where = {
+  and: [
+    { 'target.relationTo': { equals: 'programmes' } },
+    { or: [{ status: { equals: 'new' } }, { status: { exists: false } }] },
+  ],
+}
+
 const countWaitingProgrammes = async (payload: Payload) =>
   (
     await payload.count({
       collection: 'form-submissions',
-      where: {
-        and: [
-          { 'target.relationTo': { equals: 'programmes' } },
-          { or: [{ status: { equals: 'new' } }, { status: { exists: false } }] },
-        ],
-      },
+      where: WAITING_PROGRAMMES,
       overrideAccess: true,
     })
   ).totalDocs
+
+/**
+ * The cycle the board opens on: the latest one, by the calendar, that an application
+ * names. Null when none does.
+ */
+export async function activeCycleOf(
+  payload: Payload,
+  applications: ApplicantsData['applications'],
+): Promise<number | null> {
+  const named = [
+    ...new Set(applications.flatMap((a) => a.choices.flatMap((c) => c.cycle?.id ?? []))),
+  ]
+  if (!named.length) return null
+  const { docs } = await payload.find({
+    collection: 'cycles',
+    where: { id: { in: named } },
+    select: { season: true, start_year: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  // Within a year: winter is January, then spring, summer and fall.
+  const order = ['winter', 'spring', 'summer', 'fall']
+  const when = (cycle: (typeof docs)[number]) =>
+    cycle.start_year * order.length + order.indexOf(cycle.season)
+  return docs.toSorted((a, b) => when(b) - when(a))[0]?.id ?? null
+}
 
 export type ApplicantsData = Awaited<ReturnType<typeof applicantsFor>>
 export type Applicant = ApplicantsData['applications'][number]

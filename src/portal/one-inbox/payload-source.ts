@@ -4,7 +4,7 @@ import type { Payload, PayloadRequest, Where } from 'payload'
 import { createLocalReq } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
-import { waitingApplicantChoices } from '@/forms/applicants'
+import { WAITING_PROGRAMMES, waitingApplicantChoices } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
 import { documentLinks, localizedLink, resolveNotificationLink } from '@/lib/document-href'
@@ -160,7 +160,7 @@ export const docOf = (row: EventRow) => {
 /** The most updates the list holds: the newest notifications of the viewer. */
 const UPDATES = 30
 
-/** The people who wait for a decision on a course, as one row. An admin decides them on the applicants page. */
+/** The people who wait for a decision on a course or a programme, as one row. An admin decides them on the applicants page. */
 export const applicantsRow = async (
   payload: Payload,
   req: PayloadRequest,
@@ -168,26 +168,55 @@ export const applicantsRow = async (
   locale: Locale,
 ): Promise<ApplicantsRow | null> => {
   if (!isAdminUser(user)) return null
-  const waiting = await waitingApplicantChoices(payload, user)
-  if (waiting.length === 0) return null
-  const courses = [...new Set(waiting.map(({ course }) => course))]
-  const [titles, newest] = await Promise.all([
+  const [waiting, applied] = await Promise.all([
+    waitingApplicantChoices(payload, user),
     payload.find({
-      collection: 'courses',
-      where: { id: { in: courses } },
-      sort: 'id',
+      collection: 'form-submissions',
+      where: WAITING_PROGRAMMES,
+      select: { target: true },
       depth: 0,
       pagination: false,
-      draft: true,
-      select: { title: true },
-      locale,
-      fallbackLocale: otherLocale(locale),
       overrideAccess: true,
       req,
     }),
+  ])
+  const programmes = applied.docs.flatMap((submission) => {
+    const programme =
+      submission.target?.relationTo === 'programmes' ? relId(submission.target.value) : null
+    return programme == null ? [] : [{ submission: submission.id, programme: Number(programme) }]
+  })
+  if (waiting.length === 0 && programmes.length === 0) return null
+  const titlesOf = async (collection: 'courses' | 'programmes', ids: number[]) =>
+    (
+      await payload.find({
+        collection,
+        where: { id: { in: [...new Set(ids)] } },
+        sort: 'id',
+        depth: 0,
+        pagination: false,
+        draft: true,
+        select: { title: true },
+        locale,
+        fallbackLocale: otherLocale(locale),
+        overrideAccess: true,
+        req,
+      })
+    ).docs.map((doc) => ({
+      title: titleOf(doc.title, locale) ?? '',
+      count: ids.filter((id) => id === doc.id).length,
+    }))
+  const [courseRows, programmeRows, newest] = await Promise.all([
+    titlesOf(
+      'courses',
+      waiting.map(({ course }) => course),
+    ),
+    titlesOf(
+      'programmes',
+      programmes.map(({ programme }) => programme),
+    ),
     payload.find({
       collection: 'form-submissions',
-      where: { id: { in: waiting.map(({ submission }) => submission) } },
+      where: { id: { in: [...waiting, ...programmes].map(({ submission }) => submission) } },
       sort: '-createdAt',
       limit: 1,
       depth: 0,
@@ -199,10 +228,7 @@ export const applicantsRow = async (
   return {
     nature: 'applicants',
     key: 'applicants',
-    courses: titles.docs.map((course) => ({
-      title: titleOf(course.title, locale) ?? '',
-      count: waiting.filter((choice) => choice.course === course.id).length,
-    })),
+    courses: [...courseRows, ...programmeRows],
     at: newest.docs[0]?.createdAt ?? new Date().toISOString(),
     unread: true,
     href: localizedLink(`${PORTAL_PATH}/applicants`, locale),

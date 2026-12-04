@@ -174,10 +174,11 @@ export type ThreadRow = {
   last: ThreadEvent
 }
 
-/** People who wait for a decision on a course. The decision stays on the applicants page. */
+/** People who wait for a decision. The decision stays on the applicants page. */
 export type ApplicantsRow = {
   nature: 'applicants'
   key: string
+  /** The courses and programmes they wait for. */
   courses: { title: string; count: number }[]
   at: string
   unread: boolean

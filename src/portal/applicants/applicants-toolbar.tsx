@@ -12,7 +12,7 @@ import SegmentedControl from '@/components/arc/segmented-control/segmented-contr
 import { isModalOpen } from '@/portal/pending/modal-open'
 
 import styles from './applicants.module.css'
-import type { Filters, ReductionFilter } from './model'
+import type { Filters, ReductionFilter, Subject } from './model'
 
 export type GroupBy = 'status' | 'course'
 
@@ -41,7 +41,7 @@ function useSlashFocus(field: React.RefObject<HTMLInputElement | null>) {
 export function ApplicantsToolbar({
   filters,
   onFilters,
-  courses,
+  subjects,
   cycles,
   activeCycle,
   group,
@@ -49,10 +49,10 @@ export function ApplicantsToolbar({
 }: {
   filters: Filters
   onFilters: (next: Filters) => void
-  /** The courses of the chosen cycle, with how many choices each has. */
-  courses: readonly (Named & { count: number })[]
+  /** The courses and programmes in view, with how many cards each has. */
+  subjects: readonly (Subject & { count: number })[]
   cycles: readonly Named[]
-  activeCycle: number
+  activeCycle: number | null
   group: GroupBy
   onGroup: (next: GroupBy) => void
 }): React.JSX.Element {
@@ -64,11 +64,19 @@ export function ApplicantsToolbar({
   const fields: FilterField[] = [
     {
       id: 'course',
-      label: t('filter.course'),
-      options: courses.map((course) => ({
-        value: String(course.id),
-        label: course.title,
-        hint: format.number(course.count, 'digits'),
+      label: t(
+        subjects.some((subject) => subject.kind === 'programme')
+          ? 'filter.courseOrProgramme'
+          : 'filter.course',
+      ),
+      options: subjects.map((subject) => ({
+        value: subject.key,
+        // The chips are matched by their words, so a programme says that it is one.
+        label:
+          subject.kind === 'programme'
+            ? `${subject.title} · ${t('card.programme')}`
+            : subject.title,
+        hint: format.number(subject.count, 'digits'),
       })),
     },
     {
@@ -79,14 +87,19 @@ export function ApplicantsToolbar({
         { value: 'full', label: t('filter.full') },
       ],
     },
-    {
-      id: 'cycle',
-      label: t('filter.cycle'),
-      options: cycles.map((cycle) => ({ value: String(cycle.id), label: cycle.title })),
-    },
+    // Applications for programmes alone name no cycle.
+    ...(cycles.length
+      ? [
+          {
+            id: 'cycle',
+            label: t('filter.cycle'),
+            options: cycles.map((cycle) => ({ value: String(cycle.id), label: cycle.title })),
+          },
+        ]
+      : []),
   ]
   const chosen: Record<string, string | null> = {
-    course: filters.course === null ? null : String(filters.course),
+    course: filters.subject,
     reduction: filters.reduction,
     // The active cycle is where the board opens, so it shows no chip to remove.
     cycle: filters.cycle === activeCycle ? null : String(filters.cycle),
@@ -100,11 +113,11 @@ export function ApplicantsToolbar({
   })
 
   const apply = (id: string, value: string | null) => {
-    if (id === 'course') onFilters({ ...filters, course: value === null ? null : Number(value) })
+    if (id === 'course') onFilters({ ...filters, subject: value })
     if (id === 'reduction') onFilters({ ...filters, reduction: value as ReductionFilter | null })
     // A course belongs to one cycle, so a new cycle drops the course filter.
     if (id === 'cycle')
-      onFilters({ ...filters, course: null, cycle: value === null ? activeCycle : Number(value) })
+      onFilters({ ...filters, subject: null, cycle: value === null ? activeCycle : Number(value) })
   }
 
   return (
@@ -139,7 +152,7 @@ export function ApplicantsToolbar({
           filters={chips}
           onRemove={(id) => apply(id, null)}
           onClearAll={() =>
-            onFilters({ ...filters, course: null, reduction: null, cycle: activeCycle })
+            onFilters({ ...filters, subject: null, reduction: null, cycle: activeCycle })
           }
           text={{
             empty: t('filter.empty'),

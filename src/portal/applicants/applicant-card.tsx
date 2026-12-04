@@ -10,7 +10,7 @@ import { numberingSystemOf } from '@/lib/digits'
 import { PendingRing } from '@/portal/pending/pending-ring'
 
 import styles from './applicants.module.css'
-import { Contribution, PendingText, StatusBadge } from './card-parts'
+import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
 import { movesFrom, type ApplicantCard } from './model'
 import { useCardAttention, type Attention } from './use-card-attention'
 
@@ -21,15 +21,17 @@ function Own({ children, className }: { children: ReactNode; className?: string 
 
 export type ApplicantCardProps = {
   card: ApplicantCard
-  /** The same application's other choices. */
+  /** The same application's other cards. */
   others: readonly ApplicantCard[]
-  canDecide: boolean
-  showCourse: boolean
+  admin: boolean
+  /** Name the course or programme. False where the lane or the filter already does. */
+  showSubject: boolean
   now: string
   /** Another card of the same applicant has the reader's attention. */
   sibling: boolean
   onMove: (to: ChoiceDecision) => void
   onResend: () => void
+  onRetry: () => void
   onUndo: () => void
   onAttend: (cause: Attention, on: boolean) => void
   onMenuOpen: () => void
@@ -38,19 +40,20 @@ export type ApplicantCardProps = {
 }
 
 /**
- * One course choice, in three rows: who, which course and when, then at most two
- * quiet facts. While a decision waits, the third row is its countdown and Undo
+ * One course choice or programme application, in three rows: who, what and when, then
+ * at most two quiet facts. While a decision waits, the third row is its countdown and Undo
  * takes the place of the menu.
  */
 export function ApplicantCardView({
   card,
   others,
-  canDecide,
-  showCourse,
+  admin,
+  showSubject,
   now,
   sibling,
   onMove,
   onResend,
+  onRetry,
   onUndo,
   onAttend,
   onMenuOpen,
@@ -62,7 +65,7 @@ export function ApplicantCardView({
   const locale = useLocale()
   const dir = isRtl(locale) ? 'rtl' : 'ltr'
   const root = useRef<HTMLDivElement>(null)
-  const { application, choice, pending } = card
+  const { application, subject, choice, pending } = card
   const name = application.name
 
   useCardAttention(root, {
@@ -77,11 +80,11 @@ export function ApplicantCardView({
   })
 
   const items: DropdownItem[] = [
-    ...movesFrom(card.decision).map((to) => ({
+    ...movesFrom(card).map((to) => ({
       label: t(`move.${to}`),
       onSelect: () => onMove(to),
     })),
-    ...(card.decision !== 'pending' && card.email !== 'failed'
+    ...(card.decision !== 'pending' && (card.email === null || card.email === 'sent')
       ? [{ label: t('move.emailSent'), disabled: true, separatorBefore: true }]
       : []),
   ]
@@ -98,7 +101,7 @@ export function ApplicantCardView({
         <span className={styles.name} dir="auto">
           <bdi>{name}</bdi>
         </span>
-        {!canDecide ? null : pending ? (
+        {!admin ? null : pending ? (
           <Own className={styles.end}>
             <button
               type="button"
@@ -109,7 +112,7 @@ export function ApplicantCardView({
               {t('card.undo')}
             </button>
           </Own>
-        ) : (
+        ) : items.length ? (
           <Own className={styles.end}>
             <DropdownMenu
               label={t('card.move', { name })}
@@ -126,14 +129,20 @@ export function ApplicantCardView({
               }
             />
           </Own>
-        )}
+        ) : null}
       </div>
       <p className={styles.meta}>
-        {showCourse ? (
+        {showSubject ? (
           <>
             <span className={styles.course} data-course-name>
-              <bdi>{choice.title}</bdi>
+              <bdi>{subject.title}</bdi>
             </span>
+            <span aria-hidden> · </span>
+          </>
+        ) : null}
+        {subject.kind === 'programme' ? (
+          <>
+            <ProgrammeBadge />
             <span aria-hidden> · </span>
           </>
         ) : null}
@@ -148,23 +157,33 @@ export function ApplicantCardView({
         <div className={styles.foot}>
           <PendingText itemKey={card.key} waiting={pending} />
           <Own className={styles.end}>
-            <PendingRing itemKey={card.key} label={t(`ring.${pending.to}`, { name })} />
+            {pending.state === 'failed' ? (
+              <button type="button" className={styles.undo} onClick={onRetry}>
+                {t('card.tryAgain')}
+              </button>
+            ) : (
+              <PendingRing itemKey={card.key} label={t(`ring.${pending.to}`, { name })} />
+            )}
           </Own>
         </div>
       ) : (
         <div className={styles.foot} data-card-foot>
-          {canDecide && card.email === 'sent' ? (
-            <span className={styles.money}>{t('card.emailSent')}</span>
-          ) : canDecide && card.email === 'failed' ? (
+          {admin && card.conflict ? (
+            <span className={styles.failed}>{t('card.conflict')}</span>
+          ) : admin && (card.email === 'sent' || card.email === 'decided') ? (
+            <span className={styles.money}>
+              {t(card.email === 'sent' ? 'card.emailSent' : 'card.decided')}
+            </span>
+          ) : admin && card.email === 'failed' ? (
             <Own className={styles.shrink}>
               <button type="button" className={`${styles.undo} ${styles.retry}`} onClick={onResend}>
                 <span>{t('card.failedSendAgain')}</span>
               </button>
             </Own>
-          ) : (
+          ) : choice ? (
             <Contribution choice={choice} />
-          )}
-          {canDecide && others.length ? (
+          ) : null}
+          {admin && others.length ? (
             <Own className={styles.end}>
               <HoverCard
                 className="arc-scope"
@@ -174,7 +193,7 @@ export function ApplicantCardView({
                     <ul>
                       {others.map((other) => (
                         <li key={other.key}>
-                          <bdi>{other.choice.title}</bdi>
+                          <bdi>{other.subject.title}</bdi>
                           <StatusBadge decision={other.decision} />
                         </li>
                       ))}

@@ -71,7 +71,7 @@ export function UpdatePane({
   )
 }
 
-/** Who waits for each course. The decision stays on the applicants page. */
+/** Who waits for each course and programme. The decision stays on the applicants page. */
 export function ApplicantsPane({
   row,
   title,
