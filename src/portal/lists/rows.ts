@@ -370,7 +370,8 @@ const NOTHING: ListResult = { groups: [], total: 0 }
 
 /**
  * The list of one reader, or nothing when the account may open no list of
- * this collection (`listKindOf`). Every read is gated. The ownership `where`
+ * this collection (`listKindOf`). Every read is gated, but for the waiting
+ * applicants, which `waitingApplicantChoices` scopes to the reader. The ownership `where`
  * is in the base `where` of an owner list; a version read adds none, because
  * version access keeps an owner to the versions that name them. The work set
  * is rebuilt on every call: it is bounded by the rows the reader may read.

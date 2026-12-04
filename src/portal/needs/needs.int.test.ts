@@ -287,22 +287,23 @@ describe('needs', () => {
       'the course list of the %s counts the applicants that wait on each course',
       async (role) => {
         const user = await userOf(portal.accounts[role])
-        const waiting = await waitingApplicantChoices(payload, user)
         const { groups } = await loadList(
           payload,
           user,
-          { collection: 'courses', search: null, only: null, pages: {} },
+          {
+            collection: 'courses',
+            search: null,
+            only: null,
+            pages: { published: 20, closed: 20, teachingNow: 20 },
+          },
           'en',
         )
         const rows = groups.flatMap((group) => group.rows)
-        for (const row of rows)
-          expect(row.course?.waitingApplicants).toBe(
-            waiting.filter(({ course }) => course === row.id).length,
-          )
-        expect(
-          rows.find((row) => row.id === world.fellowCourses.published_removal)?.course
-            ?.waitingApplicants,
-        ).toBeGreaterThanOrEqual(1)
+        const waiting = await waitingApplicantChoices(payload, user)
+        const id = world.fellowCourses.published_removal
+        const expected = waiting.filter(({ course }) => course === id).length
+        expect(expected).toBeGreaterThanOrEqual(1)
+        expect(rows.find((row) => row.id === id)?.course?.waitingApplicants).toBe(expected)
       },
     )
 

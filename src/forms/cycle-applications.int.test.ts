@@ -308,17 +308,7 @@ describe('cycle applications and approval', () => {
   })
 
   it('refuses every course decision endpoint to a non-admin and changes nothing', async () => {
-    const fellow = track(
-      'users',
-      await payload.create({
-        collection: 'users',
-        data: {
-          email: uniqEmail('cycle-fellow'),
-          password: 'Test-password-123!',
-          roles: ['fellow'],
-        },
-      }),
-    )
+    const fellow: User = { ...admin, roles: ['fellow'] }
     const submission = await submit({ submissionData: identity(uniqEmail('forbidden')) })
     for (const action of ['accept', 'reject', 'reopen', 'resend'] as const)
       for (const user of [fellow, null])
