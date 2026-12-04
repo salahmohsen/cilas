@@ -79,12 +79,12 @@
 /* Details as a sheet, on one pane, or any touch screen: each row is a 44px touch target. */
 .touch .row {
   align-items: center;
-  min-block-size: var(--control-height-md);
+  min-block-size: var(--touch-target);
 }
 
 @media (pointer: coarse) {
   .row {
     align-items: center;
-    min-block-size: var(--control-height-md);
+    min-block-size: var(--touch-target);
   }
 }

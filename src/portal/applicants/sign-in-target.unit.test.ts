@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { applicantsTarget } from './sign-in-target'
+import { applicantsTarget, queryOf } from './sign-in-target'
 
 const target = (path: string, query: string) => applicantsTarget(path, new URLSearchParams(query))
 
@@ -17,6 +17,13 @@ describe('the sign-in target of the applicants board', () => {
   it('drops a value of the wrong shape', () => {
     expect(target('/ar/tower/applicants', 'application=4abc&choice=https://evil.example')).toBe(
       '/ar/tower/applicants',
+    )
+  })
+
+  it('takes the first value of a repeated name from a page query', () => {
+    const query = queryOf({ application: ['12', '13'], choice: 'course:7', utm: undefined })
+    expect(applicantsTarget('/en/tower/applicants', query)).toBe(
+      '/en/tower/applicants?application=12&choice=course%3A7',
     )
   })
 

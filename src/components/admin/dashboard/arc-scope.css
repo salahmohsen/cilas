@@ -100,6 +100,8 @@
   --control-height-sm: 2rem;
   --control-height-md: 2.5rem;
   --control-height-lg: 2.75rem;
+
+  --touch-target: 2.75rem;
   --font-display: var(--font-geist, 'Geist Variable'), sans-serif;
   --font-body: var(--font-inter, 'Inter Variable'), sans-serif;
 
@@ -166,6 +168,13 @@
   --duration-standard: 240ms;
   --duration-considered: 480ms;
   --duration-spring: 580ms;
+}
+@media (pointer: coarse) {
+  .arc-scope {
+    --control-height-sm: 2.75rem;
+    --control-height-md: 2.75rem;
+    --control-height-lg: 2.75rem;
+  }
 }
 [data-theme='dark'] .arc-scope {
   color-scheme: dark;

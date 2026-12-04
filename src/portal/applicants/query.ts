@@ -27,8 +27,12 @@ export function filtersFromQuery(params: URLSearchParams, cycles: readonly numbe
   }
 }
 
-/** Writes every filter. The cycle the board opens on is not written. */
+/**
+ * Writes every filter. The active cycle is written only beside a linked application, which
+ * would otherwise open the board on its own cycle.
+ */
 export function replaceFilters(filters: Filters, activeCycle: number | null) {
+  const linked = new URL(window.location.href).searchParams.has('application')
   const [kind, id] = filters.subject?.split(':') ?? []
   replaceQuery({
     course: kind === 'course' ? id! : null,
@@ -36,7 +40,9 @@ export function replaceFilters(filters: Filters, activeCycle: number | null) {
     [PARAM.query]: filters.query || null,
     [PARAM.reduction]: filters.reduction,
     [PARAM.cycle]:
-      filters.cycle === null || filters.cycle === activeCycle ? null : String(filters.cycle),
+      filters.cycle === null || (filters.cycle === activeCycle && !linked)
+        ? null
+        : String(filters.cycle),
   })
 }
 

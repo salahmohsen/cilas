@@ -119,7 +119,9 @@ export function FoldProvider({
   }
   useEffect(() => () => progress.stop(), [progress])
   // The window crossed the narrow width: the rail takes its new end at once, with no spring.
+  // A drag keeps the rail, and its release springs to an end of the new width.
   const settle = useEffectEvent(() => {
+    if (moving === 'drag') return
     progress.jump(folded ? 1 : 0)
     setMoving(null)
   })

@@ -18,6 +18,14 @@ const ALLOWED = {
 
 const BOARD = new RegExp(`^/(en|ar)${PORTAL_PATH}/applicants/?$`)
 
+/** A page's `searchParams` as an address reads them: `get` returns the first of a repeated name. */
+export const queryOf = (query: Record<string, string | string[] | undefined>) =>
+  new URLSearchParams(
+    Object.entries(query).flatMap(([name, value]) =>
+      [value ?? []].flat().map((one) => [name, one]),
+    ),
+  )
+
 /** The target for an address of the board, or null for any other path. */
 export const applicantsTarget = (pathname: string, query: URLSearchParams): string | null => {
   const locale = BOARD.exec(pathname)?.[1]

@@ -107,8 +107,8 @@ export function ApplicantsBoard({
     query: saved.query,
     subject: opening.subject,
     reduction: saved.reduction,
-    // A linked card keeps its own cycle in sight.
-    cycle: opening.open || opening.subject ? opening.cycle : (saved.cycle ?? opening.cycle),
+    // The address may name a cycle. Without one, a linked card keeps its own cycle in sight.
+    cycle: saved.cycle ?? opening.cycle,
   }))
   const [group, setGroup] = useState<GroupBy>(saved.group)
   const [openKey, setOpenKey] = useState<string | null>(opening.open)

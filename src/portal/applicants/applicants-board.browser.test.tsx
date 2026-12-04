@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -48,7 +48,9 @@ mockNetwork(
 
 const saved = (emailed: boolean | null) => () => Response.json({ ok: true, emailed })
 
-const decisions = (reply: () => Response) => {
+type Reply = () => Response | Promise<Response>
+
+const decisions = (reply: Reply) => {
   const sent: { url: string; body: string }[] = []
   const fetcher: typeof fetch = async (url, init) => {
     sent.push({ url: String(url), body: String(init?.body) })
@@ -108,7 +110,7 @@ async function setup({
   programmes?: boolean
   link?: Partial<DeepLink>
   undoMs?: number
-  reply?: () => Response
+  reply?: Reply
 } = {}) {
   await page.viewport(width, height)
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
@@ -490,6 +492,25 @@ describe('applicants: decisions', () => {
     await waitFor(() => expect(face(youssefUnseen)).not.toHaveAttribute('aria-busy'), WAIT)
     expect(keysIn('pending')).toContain(youssefUnseen)
     expect(server.sent).toHaveLength(2)
+  })
+
+  it('sends the decision all the same when Undo is pressed as it is on its way', async () => {
+    let answer!: (response: Response) => void
+    const held = new Promise<Response>((resolve) => {
+      answer = resolve
+    })
+    const { server } = await setup({ undoMs: 600, reply: () => held })
+    await choose(youssefUnseen, 'Youssef Adel', 'Accept')
+    await waitFor(() => expect(server.sent).toHaveLength(1), WAIT)
+    await openCard(youssefUnseen)
+    const panel = await dialog('Youssef Adel')
+    const undo = within(panel).getByRole('button', { name: 'Undo' })
+    expect(undo).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(undo)
+    answer(Response.json({ ok: true, emailed: true }))
+    await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email sent')
+    expect(keysIn('accepted')).toContain(youssefUnseen)
+    expect(server.sent).toHaveLength(1)
   })
 
   it('keeps a waiting card in its lane on a phone until the window closes', async () => {

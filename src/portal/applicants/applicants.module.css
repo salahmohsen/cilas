@@ -129,9 +129,13 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    /* Room for a focus ring inside the scroller. */
-    padding: 4px;
-    margin: -4px;
+    /* Room for a focus ring inside the scroller. It reaches into the page's gutter and never past it. */
+    --ring-room: min(4px, var(--portal-gutter, 0px));
+
+    padding-block: 4px;
+    padding-inline: var(--ring-room);
+    margin-block: -4px;
+    margin-inline: calc(-1 * var(--ring-room));
   }
 }
 

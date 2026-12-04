@@ -244,6 +244,8 @@ export interface CommentThreadProps {
   listHeader?: ReactNode
   /** Shows the composer and Reply. False leaves the thread to read and react to. Defaults to true. */
   canReply?: boolean
+  /** Which comments offer Reply, such as only saved ones. Defaults to all. */
+  canReplyTo?: (comment: ThreadComment) => boolean
   /** Who may edit or delete a comment. Defaults to its author. */
   canEdit?: (comment: ThreadComment) => boolean
   canDelete?: (comment: ThreadComment) => boolean
@@ -912,6 +914,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     showHeader = true,
     listHeader,
     canReply = true,
+    canReplyTo,
     canEdit,
     canDelete,
     renderName,
@@ -1354,7 +1357,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                     <SmilePlus size={15} strokeWidth={1.75} aria-hidden="true" />
                                   </button>
                                 )}
-                                {canReply && (
+                                {canReply && (canReplyTo?.(comment) ?? true) && (
                                   <button
                                     type="button"
                                     className={styles.action}

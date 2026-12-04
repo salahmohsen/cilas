@@ -730,8 +730,8 @@
   .bar button,
   .bar a,
   .cardFoot button {
-    min-block-size: var(--control-height-md);
-    min-inline-size: var(--control-height-md);
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
   }
 
   /* The group's frame takes no room here, so with 44px segments it is as high as the buttons beside it. */
@@ -744,7 +744,7 @@
   .disclosure {
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--control-height-md);
+    min-block-size: var(--touch-target);
   }
 
   /* The two covers stack, so the arrow between them points down in both directions. */

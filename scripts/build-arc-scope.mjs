@@ -51,7 +51,8 @@ const scoped = (rule, indent = '') => {
     const inner = topLevelRules(rule.body).map(scopeContrast).filter(Boolean)
     return inner.length ? `${indent}${selector} {\n${inner.join('\n')}\n${indent}}` : null
   }
-  if (selector.startsWith('@supports')) {
+  // A scoped token would hide the root's coarse value, so the finger heights are scoped too.
+  if (selector.startsWith('@supports') || selector === '@media (pointer: coarse)') {
     const inner = topLevelRules(rule.body)
       .map((child) => scoped(child, indent + '  '))
       .filter(Boolean)

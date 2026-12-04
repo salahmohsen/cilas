@@ -11,7 +11,7 @@ import { APPLICANTS_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { currentReader } from '@/lib/reader'
 import { ApplicantsBoard } from '@/portal/applicants/applicants-board'
-import { applicantsTarget } from '@/portal/applicants/sign-in-target'
+import { applicantsTarget, queryOf } from '@/portal/applicants/sign-in-target'
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -26,12 +26,7 @@ async function viewerOrNotFound({ params, searchParams }: Props) {
   const [{ locale }, query, user] = await Promise.all([params, searchParams, currentReader()])
   if (!user) {
     const path = `/${locale}${PORTAL_PATH}/applicants`
-    const asked = new URLSearchParams(
-      Object.entries(query).flatMap(([name, value]) =>
-        typeof value === 'string' ? [[name, value]] : [],
-      ),
-    )
-    const next = applicantsTarget(path, asked) ?? path
+    const next = applicantsTarget(path, queryOf(query)) ?? path
     redirect(`/${locale}/login?next=${encodeURIComponent(next)}`)
   }
   const viewer = applicantViewer(user)
@@ -46,7 +41,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: t('metaTitle'), robots: { index: false } }
 }
 
-const idOf = (value: string | string[] | undefined) => Number(value) || null
+const idOf = (value: string | null) => Number(value) || null
 
 /** The applications the reader reviews, as a board. */
 export default async function ApplicantsRoute(props: Props) {
@@ -59,6 +54,7 @@ export default async function ApplicantsRoute(props: Props) {
     getMessages(),
   ])
   const data = await applicantsFor(payload, viewer, localeOf(locale))
+  const asked = queryOf(query)
   // A nested provider replaces the root's words, so the words of the pending ring and of
   // the read-only application form come along.
   const messages = {
@@ -76,10 +72,10 @@ export default async function ApplicantsRoute(props: Props) {
         admin={viewer.kind === 'admin'}
         now={new Date().toISOString()}
         initial={{
-          application: idOf(query.application),
-          course: idOf(query.course),
-          programme: idOf(query.programme),
-          choice: typeof query.choice === 'string' ? query.choice : null,
+          application: idOf(asked.get('application')),
+          course: idOf(asked.get('course')),
+          programme: idOf(asked.get('programme')),
+          choice: asked.get('choice'),
         }}
       />
     </NextIntlClientProvider>

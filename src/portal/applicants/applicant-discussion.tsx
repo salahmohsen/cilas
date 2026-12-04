@@ -48,6 +48,8 @@ export function ApplicantDiscussion({
   const [draft, setDraft] = useState<ThreadComment[] | null>(null)
   // Only the newest read may land: an older one would drop what was just written.
   const latest = useRef(0)
+  // While a write is on its way, a read does not have it yet: the draft stays.
+  const writing = useRef(0)
 
   const load = useCallback(async () => {
     const read = ++latest.current
@@ -56,7 +58,7 @@ export function ApplicantDiscussion({
     if (read !== latest.current) return
     if (found) {
       setData({ ...found, at: new Date() })
-      setDraft(null)
+      if (writing.current === 0) setDraft(null)
       setFailed((was) => (was === 'load' ? null : was))
     } else setFailed('load')
   }, [application, locale])
@@ -65,22 +67,26 @@ export function ApplicantDiscussion({
     void load()
   }, [load])
 
+  const retry = (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => {
+        setFailed(null)
+        void load()
+      }}
+    >
+      {t('retry')}
+    </Button>
+  )
+
   if (!data)
     return (
       <section className={styles.discussion} aria-label={t('title')}>
         {failed ? (
           <div className={styles.failed}>
             <p role="alert">{t('loadFailed')}</p>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setFailed(null)
-                void load()
-              }}
-            >
-              {t('retry')}
-            </Button>
+            {retry}
           </div>
         ) : (
           <Skeleton loading label={t('loading')} lines={3} />
@@ -116,9 +122,16 @@ export function ApplicantDiscussion({
       }))
 
   /** The ids of the people the text names. A typed name counts when one person has it. */
-  const mentionsIn = (body: string, picked: CommentAuthor[]) => [
-    ...new Set(matchMentions(body, picked, mentionable).map(({ person }) => Number(person.id))),
-  ]
+  const mentionsIn = (body: string, picked: CommentAuthor[]) => {
+    const named = matchMentions(body, picked, mentionable)
+      .map(({ person }) => person)
+      .filter(
+        (person) =>
+          picked.some(({ id }) => id === person.id) ||
+          mentionable.filter(({ name }) => name === person.name).length === 1,
+      )
+    return [...new Set(named.map((person) => Number(person.id)))]
+  }
 
   const write = (event: CommentThreadEvent) => {
     switch (event.type) {
@@ -160,6 +173,7 @@ export function ApplicantDiscussion({
         comments={draft ?? threadOf(null)}
         currentUser={me}
         people={mentionable}
+        canReplyTo={saved}
         canEdit={mine}
         canDelete={mine}
         placeholder={t('placeholder')}
@@ -167,7 +181,11 @@ export function ApplicantDiscussion({
         onCommentsChange={(next, event) => {
           setFailed(null)
           setDraft(next)
-          void write(event)?.then((res) => {
+          const sending = write(event)
+          if (!sending) return
+          writing.current += 1
+          void sending.then((res) => {
+            writing.current -= 1
             if (!res) setFailed('save')
             return load()
           })
@@ -194,10 +212,15 @@ export function ApplicantDiscussion({
           mentions: t('mentions'),
         }}
       />
-      {failed ? (
+      {failed === 'save' ? (
         <p className={styles.error} role="alert">
-          {t(failed === 'save' ? 'saveFailed' : 'loadFailed')}
+          {t('saveFailed')}
         </p>
+      ) : failed === 'load' ? (
+        <div className={styles.failed}>
+          <p role="alert">{t('loadFailed')}</p>
+          {retry}
+        </div>
       ) : null}
     </section>
   )
