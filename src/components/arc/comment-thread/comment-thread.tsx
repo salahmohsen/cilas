@@ -779,6 +779,7 @@ function Composer({
             aria-expanded={open}
             aria-controls={`${uid}-people`}
             aria-haspopup="listbox"
+            data-own-escape={open || onCancel ? '' : undefined}
             aria-activedescendant={open ? `${uid}-person-${active}` : undefined}
             onChange={(event) => {
               setText(event.target.value)
@@ -1235,6 +1236,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   duration: reduced ? 0 : motionTokens.duration.fast,
                                   ease: enter,
                                 }}
+                                data-own-escape=""
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()
@@ -1269,6 +1271,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 aria-label={t.reactions}
                                 className={styles.actions}
                                 data-open=""
+                                data-own-escape=""
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()

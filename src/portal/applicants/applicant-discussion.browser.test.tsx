@@ -1,10 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
 
+import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
+import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import type { Locale } from '@/i18n/routing'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
@@ -191,5 +193,53 @@ describe('applicant discussion', () => {
       'rtl',
     )
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  })
+
+  const overlays = {
+    drawer: (onOpenChange: (open: boolean) => void) => (
+      <Drawer open onOpenChange={onOpenChange}>
+        <DrawerContent title="Applicant">
+          <ApplicantDiscussion application={101} choice="course:2" />
+        </DrawerContent>
+      </Drawer>
+    ),
+    sheet: (onOpenChange: (open: boolean) => void) => (
+      <BottomSheet open onOpenChange={onOpenChange} title="Applicant">
+        <ApplicantDiscussion application={101} choice="course:2" />
+      </BottomSheet>
+    ),
+  }
+
+  describe.each(['drawer', 'sheet'] as const)('inside the %s', (kind) => {
+    const open = async () => {
+      await page.viewport(390, 844)
+      const onOpenChange = vi.fn()
+      render(<IntlProvider locale="en">{overlays[kind](onOpenChange)}</IntlProvider>)
+      const words = messagesOf.en.Portal.applicants.comments
+      return { words, onOpenChange, field: await screen.findByPlaceholderText(words.placeholder) }
+    }
+
+    it('closes only the mention list on Escape, and keeps the draft', async () => {
+      const { field, onOpenChange } = await open()
+      await userEvent.click(field)
+      await userEvent.keyboard('Hello @Far')
+      await screen.findByRole('option', { name: /Farid Fellow/ })
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(field).toHaveValue('Hello @Far')
+      await userEvent.keyboard('{Escape}')
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    it('cancels only the reply on Escape', async () => {
+      comments = [comment(1, FELLOW, 'Saved')]
+      const { words, onOpenChange } = await open()
+      await userEvent.click(await screen.findByRole('button', { name: words.reply }))
+      const cancel = await screen.findByRole('button', { name: words.cancelReply })
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(cancel).not.toBeInTheDocument())
+      expect(onOpenChange).not.toHaveBeenCalled()
+    })
   })
 })

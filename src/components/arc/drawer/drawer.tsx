@@ -8,6 +8,7 @@ import type { PanInfo, Transition } from 'motion/react'
 import { X } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import { ToastLayer, fromToast } from '../toast-stack/toast-stack'
+import { fromOwnEscape } from '../lib/own-escape'
 import { ScrollArea } from '../scroll-area/scroll-area'
 import styles from './drawer.module.css'
 
@@ -186,7 +187,7 @@ export function DrawerContent({
 
   const escape: DrawerContentProps['onEscapeKeyDown'] = (event) => {
     onEscapeKeyDown?.(event)
-    if (fromToast(event)) event.preventDefault()
+    if (fromToast(event) || fromOwnEscape(event)) event.preventDefault()
   }
 
   const inner = (

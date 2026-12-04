@@ -22,6 +22,7 @@ import {
 import { X } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import { ToastLayer, fromToast } from '../toast-stack/toast-stack'
+import { fromOwnEscape } from '../lib/own-escape'
 import { ScrollArea } from '../scroll-area/scroll-area'
 import styles from './bottom-sheet.module.css'
 
@@ -631,7 +632,7 @@ function Sheet({
         onCloseAutoFocus={onCloseAutoFocus}
         // Esc on a toast closes only the toast.
         onEscapeKeyDown={(event) => {
-          if (fromToast(event)) event.preventDefault()
+          if (fromToast(event) || fromOwnEscape(event)) event.preventDefault()
         }}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
