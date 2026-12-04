@@ -129,7 +129,11 @@ async function setup({
     </BrowserNavigation>
   )
   const { rerender } = render(board(sample.data))
-  const refresh = () => rerender(board(structuredClone(sample.data)))
+  const refresh = (change: (data: typeof sample.data) => void = () => {}) => {
+    const data = structuredClone(sample.data)
+    change(data)
+    rerender(board(data))
+  }
   return { server, browser, refresh }
 }
 
@@ -379,11 +383,19 @@ describe('applicants: decisions', () => {
     await expect.poll(live, WAIT).toBe('Decided')
   })
 
-  it('follows the server when a refresh no longer agrees with a decision made here', async () => {
+  it('keeps a decision through a refresh, until the server verdict changes away from it', async () => {
     const { refresh } = await setup({ undoMs: 600 })
     await choose(youssefUnseen, 'Youssef Adel', 'Accept')
     await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email sent')
+    refresh()
     expect(keysIn('accepted')).toContain(youssefUnseen)
+    refresh((data) => {
+      data.applications
+        .find(({ id }) => id === 104)!
+        .choices.find(({ course }) => course === COURSE.unseen)!.decision = 'accepted'
+    })
+    expect(keysIn('accepted')).toContain(youssefUnseen)
+    expect(face(youssefUnseen)).toHaveTextContent('Email sent')
     refresh()
     await expect.poll(() => keysIn('pending'), WAIT).toContain(youssefUnseen)
   })
@@ -607,7 +619,7 @@ describe('applicants: panel', () => {
     await setup()
     await openCard(salmaMasr)
     const panel = await dialog(SALMA)
-    const others = within(panel).getByRole('region', { name: 'Other choices' })
+    const others = within(panel).getByRole('region', { name: /Other choices/ })
     await userEvent.click(within(others).getByRole('button', { name: /Unseen/ }))
     const query = () => new URL(window.location.href).searchParams
     await expect.poll(() => query().get('choice'), WAIT).toBe(`course:${COURSE.unseen}`)

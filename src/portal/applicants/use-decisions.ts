@@ -17,11 +17,11 @@ import type { PauseCause } from '@/portal/pending/machine'
 import { usePending, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
-  agreedOutcomes,
   emailOf,
   isCardKey,
   mayMove,
   moveUrl,
+  standingOutcomes,
   verdictOf,
   type ApplicantCard,
   type EmailState,
@@ -69,7 +69,7 @@ export function useDecisions(applications: readonly Applicant[], onUndone: (key:
   const [read, setRead] = useState(applications)
   if (read !== applications) {
     setRead(applications)
-    setOutcomes((was) => agreedOutcomes(was, applications))
+    setOutcomes((was) => standingOutcomes(was, read, applications))
   }
   const changes = useRef(0)
   const sending = useRef(new Set<string>())

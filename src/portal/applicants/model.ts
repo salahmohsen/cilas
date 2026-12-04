@@ -138,21 +138,29 @@ const sourcesOf = (application: Applicant, admin: boolean): Source[] => {
   ]
 }
 
-/**
- * The reader's changes that fresh server data agrees with. A different verdict there is
- * later than the reader's, such as another admin's reopen, so it wins.
- */
-export function agreedOutcomes(
-  outcomes: Readonly<Record<string, Outcome>>,
-  applications: readonly Applicant[],
-): Record<string, Outcome> {
-  const server = new Map(
+const decisionsIn = (applications: readonly Applicant[]) =>
+  new Map(
     applications
       .flatMap((application) => sourcesOf(application, true))
       .map(({ key, decision }) => [key, decision]),
   )
+
+/**
+ * The reader's changes that still stand after a refresh. A server verdict that changed to
+ * something else is later than the reader's, such as another admin's reopen, so it wins. An
+ * unchanged one may be data read before the reader's change was saved.
+ */
+export function standingOutcomes(
+  outcomes: Readonly<Record<string, Outcome>>,
+  before: readonly Applicant[],
+  after: readonly Applicant[],
+): Record<string, Outcome> {
+  const was = decisionsIn(before)
+  const now = decisionsIn(after)
   return Object.fromEntries(
-    Object.entries(outcomes).filter(([key, outcome]) => server.get(key) === outcome.decision),
+    Object.entries(outcomes).filter(
+      ([key, outcome]) => now.get(key) === was.get(key) || now.get(key) === outcome.decision,
+    ),
   )
 }
 
