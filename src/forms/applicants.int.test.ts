@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { applicantsFor, applicantViewer, countWaitingApplicants } from '@/forms/applicants'
 import { applicationFixture, removeApplicationFixture } from '../../testing/application.fixture'
 import { recordingPayload } from '../../testing/needs.fixture'
-import { handleEndpoints, type TypedUser } from 'payload'
+import { handleEndpoints, type TypedUser, type Where } from 'payload'
 
 let f: Awaited<ReturnType<typeof applicationFixture>>
 let fellow: TypedUser
@@ -336,7 +336,6 @@ describe('countWaitingApplicants', () => {
       },
     })
     const before = await waiting(teacher)
-    const adminBefore = await waiting(admin)
     const submission = await f.payload.create({
       collection: 'form-submissions',
       data: {
@@ -348,15 +347,28 @@ describe('countWaitingApplicants', () => {
         ],
       },
     })
+    const ownCounted = async () => {
+      const { payload, calls } = recordingPayload(f.payload)
+      await countWaitingApplicants(payload, admin)
+      const { where } = calls.find((call) => call.method === 'count')!.args as { where: Where }
+      return (
+        await f.payload.count({
+          collection: 'form-submissions',
+          where: { and: [where, { id: { equals: submission.id } }] },
+        })
+      ).totalDocs
+    }
     try {
-      expect(await waiting(teacher)).toBe(before)
-      expect(await waiting(admin)).toBe(adminBefore + 1)
+      const { payload, calls } = recordingPayload(f.payload)
+      expect((await countWaitingApplicants(payload, teacher)).total).toBe(before)
+      expect(calls.filter((call) => call.method === 'count')).toHaveLength(0)
+      expect(await ownCounted()).toBe(1)
       await f.payload.update({
         collection: 'form-submissions',
         id: submission.id,
         data: { status: 'rejected' },
       })
-      expect(await waiting(admin)).toBe(adminBefore)
+      expect(await ownCounted()).toBe(0)
     } finally {
       await f.payload.delete({ collection: 'form-submissions', id: submission.id })
       await f.payload.delete({ collection: 'programmes', id: programme.id })
