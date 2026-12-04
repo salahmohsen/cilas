@@ -15,12 +15,12 @@ Fellow. You teach a course, or you are about to propose one.
 - Community Space: https://cilas.salahmohsen.com/en/tower/community (opens your community Space, if you have one)
 - A course Space: open it from Your spaces. Its address is `/en/tower/course/<course>`
 - Admin dashboard: https://cilas.salahmohsen.com/admin
-- Applicants for your courses: https://cilas.salahmohsen.com/admin/applicants
+- Applicants for your courses: https://cilas.salahmohsen.com/en/tower/applicants and https://cilas.salahmohsen.com/ar/tower/applicants
 - Arabic Pigeon Tower: https://cilas.salahmohsen.com/ar/tower
 
 ## Your menu
 
-Your Pigeon Tower menu has **Home** (Arabic: **الرئيسية**), **Inbox** (Arabic: **الوارد**), **Calendar** (Arabic: **التقويم**), **Articles** (Arabic: **المقالات**) and **Courses** (Arabic: **المقررات**). The numbers beside **Inbox**, **Articles** and **Courses** count what waits for you.
+Your Pigeon Tower menu has **Home** (Arabic: **الرئيسية**), **Inbox** (Arabic: **الوارد**), **Calendar** (Arabic: **التقويم**), **Articles** (Arabic: **المقالات**), **Courses** (Arabic: **المقررات**) and **Applicants** (Arabic: **المتقدّمون**). The numbers beside **Inbox**, **Articles** and **Courses** count what waits for you.
 
 The **Next session** (Arabic: **الجلسة القادمة**) card on **Home** shows your next meeting. When nothing is ahead, it has the button **Open your courses** (Arabic: **افتح مقرراتك**).
 
@@ -43,10 +43,10 @@ See [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).
 
 ## See who applied
 
-1. Open https://cilas.salahmohsen.com/admin/applicants, or choose **Applicants** (Arabic: **المتقدمون**) at the top of the dashboard.
-2. Read the applications for the courses you teach.
+1. Choose **Applicants** (Arabic: **المتقدّمون**) in the menu, or open https://cilas.salahmohsen.com/en/tower/applicants.
+2. Choose a card to read the whole application.
 
-You can read them. Only an admin accepts or rejects.
+You see only the courses you teach, including what each person will contribute and whether they asked to pay less. You can read, but only an admin accepts or declines. In **Courses**, a course with waiting applicants also has a link that counts them and opens their list. See [Read applications](../flows/registration-and-enrollments.md#read-applications-fellows).
 
 ## Review other people's work
 
@@ -69,10 +69,12 @@ See [Inbox and Review](../flows/one-inbox-and-review.md).
 
 ## Screenshot hints (for Afroto)
 
-| Screen                                    | Path                | Role (`as_role`) | Viewport | Highlight          |
-| ----------------------------------------- | ------------------- | ---------------- | -------- | ------------------ |
-| Your courses list                         | `/en/tower/courses` | fellow           | desktop  | "Propose a course" |
-| Pigeon Tower home                         | `/en/tower`         | fellow           | desktop  | "Needs you"        |
-| Applicants for your courses               | `/admin/applicants` | fellow           | desktop  | "Applicants"       |
-| Inbox with an assigned review (needs one) | `/en/tower/inbox`   | fellow           | desktop  | "Initial approve"  |
-| Arabic course list                        | `/ar/tower/courses` | fellow           | desktop  | "اقتراح مقرر"      |
+| Screen                                    | Path                   | Role (`as_role`) | Viewport | Highlight                                                  |
+| ----------------------------------------- | ---------------------- | ---------------- | -------- | ---------------------------------------------------------- |
+| Your courses list                         | `/en/tower/courses`    | fellow           | desktop  | "Propose a course"                                         |
+| Pigeon Tower home                         | `/en/tower`            | fellow           | desktop  | "Needs you"                                                |
+| Applicants for your courses               | `/en/tower/applicants` | fellow           | desktop  | "Only admins decide. You see who applied to your courses." |
+| Applicants on a phone                     | `/en/tower/applicants` | fellow           | mobile   | "Waiting"                                                  |
+| Arabic Applicants page                    | `/ar/tower/applicants` | fellow           | desktop  | "المتقدّمون"                                                |
+| Inbox with an assigned review (needs one) | `/en/tower/inbox`      | fellow           | desktop  | "Initial approve"                                          |
+| Arabic course list                        | `/ar/tower/courses`    | fellow           | desktop  | "اقتراح مقرر"                                              |

@@ -8,7 +8,7 @@ Admin. You decide on submitted work and applications, run the site's content and
 
 - Admin dashboard: https://cilas.salahmohsen.com/admin
 - Reviews waiting: https://cilas.salahmohsen.com/admin/reviews
-- Applicants: https://cilas.salahmohsen.com/admin/applicants
+- Applicants: https://cilas.salahmohsen.com/en/tower/applicants and https://cilas.salahmohsen.com/ar/tower/applicants
 - Invite someone: https://cilas.salahmohsen.com/admin/invite
 - Newsletter subscribers: https://cilas.salahmohsen.com/admin/subscribers
 - Pigeon Tower home: https://cilas.salahmohsen.com/en/tower
@@ -22,6 +22,7 @@ Admin. You decide on submitted work and applications, run the site's content and
 1. Open **Inbox** (Arabic: **الوارد**).
 2. Choose the **Needs you** (Arabic: **يحتاجك**) view.
 3. Decide on each item, or write back. One row counts all waiting applicants and takes you to the Applicants page.
+4. To decide on applicants, choose **Applicants** (Arabic: **المتقدّمون**) in the menu. The number beside it counts the course choices and programme applications that wait for a decision.
 
 On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work, and **Open Inbox** (Arabic: **افتح الوارد**) takes you there. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
 
@@ -40,19 +41,19 @@ The dashboard menu is in these parts:
 | Site           | Media, redirects, site settings, email settings, registration defaults |
 | AI             | Settings for AI assistants and study prompts                           |
 
-At the top of the dashboard you also find **Applicants** (Arabic: **المتقدمون**), **Reviews**, **Newsletter subscribers** and the notification bell. **Reviews** and **Newsletter subscribers** show in English here.
+At the top of the dashboard you also find **Applicants** (Arabic: **المتقدمون**), which opens the Applicants page in Pigeon Tower, **Reviews**, **Newsletter subscribers** and the notification bell. **Reviews** and **Newsletter subscribers** show in English here.
 
 ## Where each job is done
 
-| Job                                   | Where                                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| Approve, decline or answer about work | Inbox. See [Inbox and Review](../flows/one-inbox-and-review.md).           |
-| Ask the author for changes            | The dashboard. Open the item, write a note and choose **Request changes**. |
-| Accept or reject applications         | [Registration and Enrollments](../flows/registration-and-enrollments.md).  |
-| Add Sessions, set a Cycle             | [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).         |
-| Add an Event                          | [Calendar and Events](../flows/calendar-and-events.md).                    |
-| Look after Spaces                     | [Pigeon Tower and Spaces](../flows/pigeon-tower-and-spaces.md).            |
-| Invite, newsletter, site settings     | [Dashboard and site settings](../flows/dashboard-and-site-settings.md).    |
+| Job                                   | Where                                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Approve, decline or answer about work | Inbox. See [Inbox and Review](../flows/one-inbox-and-review.md).                                   |
+| Ask the author for changes            | The dashboard. Open the item, write a note and choose **Request changes**.                         |
+| Accept or decline applications        | The Applicants page. See [Registration and Enrollments](../flows/registration-and-enrollments.md). |
+| Add Sessions, set a Cycle             | [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).                                 |
+| Add an Event                          | [Calendar and Events](../flows/calendar-and-events.md).                                            |
+| Look after Spaces                     | [Pigeon Tower and Spaces](../flows/pigeon-tower-and-spaces.md).                                    |
+| Invite, newsletter, site settings     | [Dashboard and site settings](../flows/dashboard-and-site-settings.md).                            |
 
 ## Ask someone to review an item
 
@@ -63,7 +64,7 @@ At the top of the dashboard you also find **Applicants** (Arabic: **المتقد
 
 ## Known limits, permissions and common questions
 
-- Only admins publish work, set the Tier, assign reviewers, accept or reject applications, create Enrollments and create Events.
+- Only admins publish work, set the Tier, assign reviewers, accept or decline applications, create Enrollments and create Events.
 - Only super admins see Governance.
 - A decision in the Inbox waits 5 seconds before it is final. Choose **Undo** (Arabic: **تراجع**) in that time.
 - The Inbox has no button for asking for changes. Use the dashboard, or write a message to the owner.
@@ -71,10 +72,13 @@ At the top of the dashboard you also find **Applicants** (Arabic: **المتقد
 
 ## Screenshot hints (for Afroto)
 
-| Screen                | Path              | Role (`as_role`) | Viewport | Highlight                   |
-| --------------------- | ----------------- | ---------------- | -------- | --------------------------- |
-| Inbox, needs-you view | `/en/tower/inbox` | admin            | desktop  | "Needs you"                 |
-| Dashboard home        | `/admin`          | admin            | desktop  | "Applicants" in the top bar |
-| Reviews waiting       | `/admin/reviews`  | admin            | desktop  | "Waiting for review"        |
-| Pigeon Tower home     | `/en/tower`       | admin            | desktop  | "Open dashboard"            |
-| Arabic Inbox          | `/ar/tower/inbox` | admin            | desktop  | "يحتاجك"                    |
+| Screen                     | Path                   | Role (`as_role`) | Viewport | Highlight                   |
+| -------------------------- | ---------------------- | ---------------- | -------- | --------------------------- |
+| Inbox, needs-you view      | `/en/tower/inbox`      | admin            | desktop  | "Needs you"                 |
+| Dashboard home             | `/admin`               | admin            | desktop  | "Applicants" in the top bar |
+| Reviews waiting            | `/admin/reviews`       | admin            | desktop  | "Waiting for review"        |
+| Applicants page            | `/en/tower/applicants` | admin            | desktop  | "Waiting"                   |
+| Applicants page on a phone | `/en/tower/applicants` | admin            | mobile   | "Waiting"                   |
+| Arabic Applicants page     | `/ar/tower/applicants` | admin            | desktop  | "قيد الانتظار"               |
+| Pigeon Tower home          | `/en/tower`            | admin            | desktop  | "Open dashboard"            |
+| Arabic Inbox               | `/ar/tower/inbox`      | admin            | desktop  | "يحتاجك"                    |
