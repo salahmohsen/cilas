@@ -11,6 +11,7 @@ import { APPLICANTS_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { currentReader } from '@/lib/reader'
 import { ApplicantsBoard } from '@/portal/applicants/applicants-board'
+import { applicantsTarget } from '@/portal/applicants/sign-in-target'
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -21,19 +22,26 @@ type Props = {
  * An admin, or a Fellow. A signed-out reader logs in first: the layout's own check does
  * not run again on a navigation inside the portal.
  */
-async function viewerOrNotFound(params: Props['params']) {
-  const [{ locale }, user] = await Promise.all([params, currentReader()])
+async function viewerOrNotFound({ params, searchParams }: Props) {
+  const [{ locale }, query, user] = await Promise.all([params, searchParams, currentReader()])
   if (!user) {
-    redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${PORTAL_PATH}/applicants`)}`)
+    const path = `/${locale}${PORTAL_PATH}/applicants`
+    const asked = new URLSearchParams(
+      Object.entries(query).flatMap(([name, value]) =>
+        typeof value === 'string' ? [[name, value]] : [],
+      ),
+    )
+    const next = applicantsTarget(path, asked) ?? path
+    redirect(`/${locale}/login?next=${encodeURIComponent(next)}`)
   }
   const viewer = applicantViewer(user)
   if (!viewer) notFound()
   return viewer
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
   // The gate does not depend on the order in which Next runs the page and its metadata.
-  await viewerOrNotFound(params)
+  await viewerOrNotFound(props)
   const t = await getTranslations('Portal.applicants')
   return { title: t('metaTitle'), robots: { index: false } }
 }
@@ -41,8 +49,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const idOf = (value: string | string[] | undefined) => Number(value) || null
 
 /** The applications the reader reviews, as a board. */
-export default async function ApplicantsRoute({ params, searchParams }: Props) {
-  const viewer = await viewerOrNotFound(params)
+export default async function ApplicantsRoute(props: Props) {
+  const { params, searchParams } = props
+  const viewer = await viewerOrNotFound(props)
   const [{ locale }, query, payload, all] = await Promise.all([
     params,
     searchParams,

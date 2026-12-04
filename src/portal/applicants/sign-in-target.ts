@@ -1,0 +1,32 @@
+/**
+ * Where a signed-out reader of the applicants board goes after signing in: the board, with
+ * the parameters a shared address may hold and nothing else. The proxy, the page and the
+ * portal layout share it. Pure, so the proxy can import it.
+ */
+import { PORTAL_PATH } from '@/lib/portal-path'
+
+/** The request header the proxy sets: a layout cannot read its address. */
+export const SIGN_IN_TARGET_HEADER = 'x-cilas-sign-in-target'
+
+const ID = /^\d+$/
+const ALLOWED = {
+  application: ID,
+  course: ID,
+  programme: ID,
+  choice: /^(course|programme):\d+$/,
+}
+
+const BOARD = new RegExp(`^/(en|ar)${PORTAL_PATH}/applicants/?$`)
+
+/** The target for an address of the board, or null for any other path. */
+export const applicantsTarget = (pathname: string, query: URLSearchParams): string | null => {
+  const locale = BOARD.exec(pathname)?.[1]
+  if (!locale) return null
+  const kept = new URLSearchParams()
+  for (const [name, allowed] of Object.entries(ALLOWED)) {
+    const value = query.get(name)
+    if (value && allowed.test(value)) kept.set(name, value)
+  }
+  const path = `/${locale}${PORTAL_PATH}/applicants`
+  return kept.size ? `${path}?${kept}` : path
+}

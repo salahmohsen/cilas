@@ -7,6 +7,7 @@ import { clientEnv } from './env.client'
 import { routing } from './i18n/routing'
 import { relayRequest } from './lib/analytics/hosts'
 import { PEOPLE_LIST_SEGMENTS } from './lib/people-pages'
+import { applicantsTarget, SIGN_IN_TARGET_HEADER } from './portal/applicants/sign-in-target'
 
 const intl = createMiddleware(routing)
 const intlForLocalizedPath = createMiddleware({ ...routing, localeCookie: false })
@@ -120,6 +121,11 @@ export default function proxy(request: NextRequest) {
     url.pathname = `/${page[1]}/signed-in${page[2]}`
     return NextResponse.rewrite(url)
   }
+  // The portal layout's sign-in redirect needs the address it was asked for. Only this
+  // proxy may name it, so a header from the browser is dropped.
+  request.headers.delete(SIGN_IN_TARGET_HEADER)
+  const target = applicantsTarget(pathname, request.nextUrl.searchParams)
+  if (target) request.headers.set(SIGN_IN_TARGET_HEADER, target)
   return hasLocale(routing.locales, pathname.split('/')[1])
     ? intlForLocalizedPath(request)
     : intl(request)
