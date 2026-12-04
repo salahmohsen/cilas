@@ -1586,7 +1586,7 @@
  * card only.
  */
 .event {
-  --event-radius: calc(var(--radius-surface) - var(--space-4));
+  --event-radius: var(--radius-inner);
   --event-photo: 66.667cqi;
   position: relative;
   isolation: isolate;

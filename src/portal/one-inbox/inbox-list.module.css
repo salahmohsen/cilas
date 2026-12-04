@@ -9,7 +9,6 @@
  */
 .listHeader {
   --control-height-md: var(--control-height-sm);
-  --radius-control: 14px;
   display: flex;
   flex-direction: column;
   gap: 0;

@@ -19,6 +19,7 @@ import { relIds } from '@/lib/relation'
 import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { PortalPageHeader } from '@/portal/lists/page-header'
 import { BackToInbox } from '@/portal/document/back-to-inbox'
+import headerStyles from '@/portal/lists/page-header.module.css'
 import { DocumentBody } from '@/portal/review/document-body'
 import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
 import { ReviewBanner } from '@/portal/review/review-banner'
@@ -126,9 +127,12 @@ export async function DocumentPage({
               />
             )}
             {live && slug && (
-              <a href={detailPath(collection, slug, locale)} className={linkButton}>
+              <a
+                href={detailPath(collection, slug, locale)}
+                className={`${linkButton} ${headerStyles.action}`}
+              >
                 <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
-                {t('viewOnSite')}
+                <span className={headerStyles.actionLabel}>{t('viewOnSite')}</span>
               </a>
             )}
           </>

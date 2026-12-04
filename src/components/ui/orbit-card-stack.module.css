@@ -13,6 +13,6 @@
 
 .portrait {
   aspect-ratio: 1.36;
-  border-radius: calc(var(--radius-panel) - var(--space-4));
+  border-radius: var(--radius-inner);
   background: var(--surface-muted, var(--muted));
 }

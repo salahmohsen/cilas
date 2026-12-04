@@ -328,7 +328,7 @@ describe('the list header', () => {
       b!.borderTopColor,
       b!.borderTopLeftRadius,
     ])
-    expect(b!.borderTopLeftRadius).toBe('14px')
+    expect(b!.borderTopLeftRadius).toBe('8px')
     expect(b!.fontWeight).toBe('400')
     expect(tabs.top).toBeGreaterThan(search!.bottom)
     expect(Math.abs(tabs.left - listBox.left - 16)).toBeLessThanOrEqual(1)
