@@ -48,4 +48,4 @@ Decisions:
 
 - A programme application is a card of its own on the same lanes. An accepted one does not reopen, because it has a membership.
 - A card with no cycle shows on the view the board opens on, which is the latest cycle by the calendar that an application names.
-- `WAITING_PROGRAMMES` in `src/forms/applicants.ts` is the one rule for a waiting programme application.
+- A programme application waits while it is new or has no status. `src/forms/applicants.ts` holds this rule twice, side by side: `WAITING_PROGRAMMES` is the query for the counts, and `programmeDecision` puts the card in the Waiting lane. Change them together.

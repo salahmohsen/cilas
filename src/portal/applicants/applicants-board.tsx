@@ -84,7 +84,7 @@ export function ApplicantsBoard({
   const mounted = useSyncExternalStore(noSubscription, yes, no)
   const board = useRef<BoardHandle>(null)
   const focus = useReturnFocus(board)
-  const decisions = useDecisions(focus.restore)
+  const decisions = useDecisions(data.applications, focus.restore)
   const { outcomes, conflicts, queue } = decisions
 
   const [opening] = useState(() =>
@@ -201,11 +201,11 @@ export function ApplicantsBoard({
     const card = byKey.get(key)
     if (!card) return
     setOpenKey(key)
-    replaceQuery({ application: String(card.application.id) })
+    replaceQuery({ application: String(card.application.id), choice: card.subject.key })
   }
   const close = () => {
     setOpenKey(null)
-    replaceQuery({ application: null })
+    replaceQuery({ application: null, choice: null })
   }
 
   const filterBy = (next: Filters) => {

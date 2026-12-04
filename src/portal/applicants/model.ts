@@ -138,6 +138,24 @@ const sourcesOf = (application: Applicant, admin: boolean): Source[] => {
   ]
 }
 
+/**
+ * The reader's changes that fresh server data agrees with. A different verdict there is
+ * later than the reader's, such as another admin's reopen, so it wins.
+ */
+export function agreedOutcomes(
+  outcomes: Readonly<Record<string, Outcome>>,
+  applications: readonly Applicant[],
+): Record<string, Outcome> {
+  const server = new Map(
+    applications
+      .flatMap((application) => sourcesOf(application, true))
+      .map(({ key, decision }) => [key, decision]),
+  )
+  return Object.fromEntries(
+    Object.entries(outcomes).filter(([key, outcome]) => server.get(key) === outcome.decision),
+  )
+}
+
 /** What the reader changed laid over what the server said. */
 const emailAfter = (source: Source, outcome: Outcome): EmailState | null =>
   // The server may know of a failed email that the answer to a retry did not.
@@ -253,6 +271,8 @@ export type DeepLink = {
   application: number | null
   course: number | null
   programme: number | null
+  /** The `Subject.key` of the open card, when the application has several. */
+  choice?: string | null
 }
 
 /**
@@ -261,7 +281,7 @@ export type DeepLink = {
  */
 export function openingOf(
   cards: readonly ApplicantCard[],
-  { application, course, programme }: DeepLink,
+  { application, course, programme, choice }: DeepLink,
   activeCycle: number | null,
 ) {
   const wanted =
@@ -273,7 +293,11 @@ export function openingOf(
   const named = cards.filter((card) => card.subject.key === wanted)
   const subject = named.length ? wanted : null
   const linked = cards.filter((card) => card.application.id === application)
-  const open = linked.find((card) => card.subject.key === subject) ?? linked[0] ?? null
+  const open =
+    linked.find((card) => card.subject.key === choice) ??
+    linked.find((card) => card.subject.key === subject) ??
+    linked[0] ??
+    null
   return {
     open: open?.key ?? null,
     subject: open && open.subject.key !== subject ? null : subject,

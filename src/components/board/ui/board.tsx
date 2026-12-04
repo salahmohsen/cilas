@@ -227,6 +227,7 @@ export function Board<Item extends BoardItem>({
                 className={styles.column}
                 viewportClassName={styles.columnViewport}
                 viewportTabIndex={-1}
+                scrollLabel={column.title}
                 fade={24}
               >
                 {list(column)}

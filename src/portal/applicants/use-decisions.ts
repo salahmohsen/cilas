@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
+import type { Applicant } from '@/forms/applicants'
 import type { ChoiceDecision } from '@/forms/application-status'
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
 import { announce } from '@/portal/feedback/announce'
@@ -16,6 +17,7 @@ import type { PauseCause } from '@/portal/pending/machine'
 import { usePending, usePendingStore } from '@/portal/pending/pending-provider'
 
 import {
+  agreedOutcomes,
   emailOf,
   isCardKey,
   mayMove,
@@ -56,7 +58,7 @@ async function sendNow(url: string): Promise<{ result: unknown } | null> {
   }
 }
 
-export function useDecisions(onUndone: (key: string) => void) {
+export function useDecisions(applications: readonly Applicant[], onUndone: (key: string) => void) {
   const t = useTranslations('Portal.applicants')
   const router = useRouter()
   const { toast } = useToastStack()
@@ -64,6 +66,11 @@ export function useDecisions(onUndone: (key: string) => void) {
   usePending()
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [conflicts, setConflicts] = useState<ReadonlySet<string>>(new Set())
+  const [read, setRead] = useState(applications)
+  if (read !== applications) {
+    setRead(applications)
+    setOutcomes((was) => agreedOutcomes(was, applications))
+  }
   const changes = useRef(0)
   const sending = useRef(new Set<string>())
   const queue = store.getSnapshot()

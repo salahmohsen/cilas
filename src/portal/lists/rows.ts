@@ -170,7 +170,7 @@ const detailsOf = async (ctx: Ctx, ids: number[]) => {
           ...gate(ctx),
         })
       : null,
-    isCourses ? waitingApplicantChoices(ctx.payload, ctx.user) : [],
+    isCourses ? waitingApplicantChoices(ctx.payload, ctx.user, ids) : [],
   ])
   const waitingOf = new Map<number, number>()
   for (const { course } of waiting) waitingOf.set(course, (waitingOf.get(course) ?? 0) + 1)

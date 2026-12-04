@@ -68,6 +68,7 @@ function Host({
   withCheck,
   announceToLog = true,
   handle,
+  columnEmpty,
 }: {
   initial?: BoardItem[]
   columns?: typeof COLUMNS
@@ -80,6 +81,7 @@ function Host({
   withCheck?: boolean
   announceToLog?: boolean
   handle?: React.Ref<BoardHandle>
+  columnEmpty?: React.ComponentProps<typeof Board>['columnEmpty']
 }) {
   const [items, setItems] = useState(initial)
   const [log, setLog] = useState<string[]>([])
@@ -88,6 +90,7 @@ function Host({
     <div dir={dir} style={{ blockSize: 600, display: 'flex', flexDirection: 'column' }}>
       <Board
         ref={handle}
+        columnEmpty={columnEmpty}
         label="Tasks"
         columns={columns}
         rows={rows}
@@ -175,6 +178,13 @@ describe('Board', () => {
     expect(heading.getBoundingClientRect().height).toBe(32)
     expect(heading).toHaveTextContent('2')
     expect(getComputedStyle(root()).containerType).toBe('inline-size')
+  })
+
+  it('gives an empty column with overflowing text a tab stop named after the column', async () => {
+    render(<Host columnEmpty={() => <p style={{ minBlockSize: 900 }}>Nothing here</p>} />)
+    await expect
+      .element(page.getByRole('region', { name: 'Done' }))
+      .toHaveAttribute('tabindex', '0')
   })
 
   it('lifts with Space, moves across columns with the arrows and drops with Space', async () => {

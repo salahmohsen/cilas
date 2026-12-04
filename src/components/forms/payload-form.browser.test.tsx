@@ -343,6 +343,33 @@ describe('the payload form', () => {
     expect(screen.queryByRole('checkbox', { name: 'Writing' })).toBeNull()
   })
 
+  it.each([
+    [[{ amount: 100, default: true }, { amount: 900 }]],
+    [[{ amount: 100, default: true }]],
+  ])('shows no contribution for a saved choice that has none', (options) => {
+    renderWithIntl(
+      <PayloadForm
+        confirmation={null}
+        form={formOf([])}
+        application={{
+          selectable: true,
+          courses: [
+            {
+              id: 11,
+              title: 'Writing',
+              questions: [{ blockType: 'text', name: 'reason', label: 'Why this course?' }],
+              contribution: { options },
+            },
+          ],
+        }}
+        review={{ answers: [], choices: [{ course: 11, answers: [] }] }}
+      />,
+    )
+    expect(screen.getByRole('textbox', { name: /Why this course/ })).toBeDisabled()
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(screen.queryByText(/EGP/)).toBeNull()
+  })
+
   it('shows an actionable server error and keeps the answers for correction', async () => {
     const refused = answerSubmissions(() =>
       HttpResponse.json(

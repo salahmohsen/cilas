@@ -177,7 +177,7 @@ export async function applicantsFor(
               id: programme.id,
               title: programme.title,
               cover: mediaImage(typeof programme.cover === 'object' ? programme.cover : null),
-              decision: (s.status === 'new' || !s.status ? 'pending' : s.status) as ChoiceDecision,
+              decision: programmeDecision(s.status),
               decided: s.decided_at ?? null,
               emailFailed: s.email_failed === true,
             }
@@ -203,17 +203,18 @@ export type WaitingChoice = { submission: number; course: number }
 
 /**
  * The choices that wait on a decision, in the courses the viewer reviews: an admin every
- * course, a fellow the courses they teach. The count is the length of this list, so a
- * test can read the same rule for its own rows.
+ * course, a fellow the courses they teach. `among` narrows the read to those course ids.
+ * The count is the length of this list, so a test can read the same rule for its own rows.
  */
 export async function waitingApplicantChoices(
   payload: Payload,
   user: TypedUser | User | null | undefined,
+  among?: number[],
 ): Promise<WaitingChoice[]> {
   const viewer = applicantViewer(user)
   if (!viewer) return []
   // A choice's foreign key already limits admins to courses that exist. Only fellows need an ID list.
-  let courseIds: Set<number> | null = null
+  let courseIds = among ? new Set(among) : null
   if (viewer.kind === 'fellow') {
     const { docs: courses } = await payload.find({
       collection: 'courses',
@@ -223,9 +224,10 @@ export async function waitingApplicantChoices(
       pagination: false,
       overrideAccess: true,
     })
-    courseIds = new Set(courses.map((course) => course.id))
-    if (courseIds.size === 0) return []
+    const taught = courses.map((course) => course.id)
+    courseIds = new Set(among ? taught.filter((id) => among.includes(id)) : taught)
   }
+  if (courseIds?.size === 0) return []
   const { docs } = await payload.find({
     collection: 'form-submissions',
     where: {
@@ -273,6 +275,10 @@ export async function countWaitingApplicants(
     courses: [...new Set(waiting.map((choice) => choice.course))],
   }
 }
+
+/** A programme application waits while it is new. `WAITING_PROGRAMMES` is the same rule as a query. */
+const programmeDecision = (status: string | null | undefined) =>
+  (!status || status === 'new' ? 'pending' : status) as ChoiceDecision
 
 /** The programme applications that wait on a decision. Only an admin decides them. */
 export const WAITING_PROGRAMMES: Where = {

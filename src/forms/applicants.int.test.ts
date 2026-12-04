@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { applicantsFor, applicantViewer, countWaitingApplicants } from '@/forms/applicants'
+import {
+  applicantsFor,
+  applicantViewer,
+  countWaitingApplicants,
+  waitingApplicantChoices,
+} from '@/forms/applicants'
 import { applicationFixture, removeApplicationFixture } from '../../testing/application.fixture'
 import { recordingPayload } from '../../testing/needs.fixture'
 import { handleEndpoints, type TypedUser, type Where } from 'payload'
@@ -372,6 +377,20 @@ describe('countWaitingApplicants', () => {
     } finally {
       await f.payload.delete({ collection: 'form-submissions', id: submission.id })
       await f.payload.delete({ collection: 'programmes', id: programme.id })
+    }
+  })
+
+  it('reads only the waiting choices of the courses it is asked about', async () => {
+    const among = [f.courses[1].id]
+    const submission = await applyTo([
+      { course: f.courses[0].id, decision: 'pending' },
+      { course: f.courses[1].id, decision: 'pending' },
+    ])
+    for (const user of [admin, teacher]) {
+      const waits = await waitingApplicantChoices(f.payload, user, among)
+      expect(waits).toContainEqual({ submission, course: f.courses[1].id })
+      expect(waits.every((choice) => choice.course === f.courses[1].id)).toBe(true)
+      expect(await waitingApplicantChoices(f.payload, user, [])).toEqual([])
     }
   })
 

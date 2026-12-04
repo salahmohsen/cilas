@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -110,14 +110,14 @@ async function setup({
   const sample = sampleApplicants({ locale, viewer, density, programmes, now: NOW })
   const server = decisions(reply)
   const browser = createBrowserRouter()
-  render(
+  const board = (data: typeof sample.data) => (
     <BrowserNavigation browser={browser}>
       <IntlProvider locale={locale}>
         <ToastStackProvider>
           <LiveRegion />
           <PendingProvider fetcher={server.fetcher} undoMs={undoMs}>
             <ApplicantsBoard
-              data={sample.data}
+              data={data}
               activeCycle={sample.activeCycle}
               admin={viewer !== 'fellow'}
               now={NOW}
@@ -126,9 +126,11 @@ async function setup({
           </PendingProvider>
         </ToastStackProvider>
       </IntlProvider>
-    </BrowserNavigation>,
+    </BrowserNavigation>
   )
-  return { server, browser }
+  const { rerender } = render(board(sample.data))
+  const refresh = () => rerender(board(structuredClone(sample.data)))
+  return { server, browser, refresh }
 }
 
 const every = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
@@ -377,6 +379,15 @@ describe('applicants: decisions', () => {
     await expect.poll(live, WAIT).toBe('Decided')
   })
 
+  it('follows the server when a refresh no longer agrees with a decision made here', async () => {
+    const { refresh } = await setup({ undoMs: 600 })
+    await choose(youssefUnseen, 'Youssef Adel', 'Accept')
+    await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email sent')
+    expect(keysIn('accepted')).toContain(youssefUnseen)
+    refresh()
+    await expect.poll(() => keysIn('pending'), WAIT).toContain(youssefUnseen)
+  })
+
   it('says another admin decided first when the server refuses', async () => {
     const { browser } = await setup({
       undoMs: 600,
@@ -590,6 +601,21 @@ describe('applicants: panel', () => {
     await noDialog(ABDO)
     await expect.poll(focused, WAIT).toBe(abdoUnseen)
     expect(new URL(window.location.href).searchParams.has('application')).toBe(false)
+  })
+
+  it('keeps the choice the panel switched to in the address, and opens it again', async () => {
+    await setup()
+    await openCard(salmaMasr)
+    const panel = await dialog(SALMA)
+    const others = within(panel).getByRole('region', { name: 'Other choices' })
+    await userEvent.click(within(others).getByRole('button', { name: /Unseen/ }))
+    const query = () => new URL(window.location.href).searchParams
+    await expect.poll(() => query().get('choice'), WAIT).toBe(`course:${COURSE.unseen}`)
+    expect(query().has('course')).toBe(false)
+    cleanup()
+    await setup({ link: { application: 101, choice: `course:${COURSE.unseen}` } })
+    const again = await dialog(SALMA)
+    expect(again.querySelector('h3')).toHaveTextContent(/Unseen/)
   })
 
   it.each([
