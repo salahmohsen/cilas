@@ -525,10 +525,14 @@ a.hero::after {
   gap: 2px;
 }
 
-/* On a narrow phone the strip takes part of the card's padding. Without it, the longest Arabic day name does not fit inside the pressed day's wider border at 320px. */
+/* On a narrow phone the strip takes part of the card's padding and the pressed day's border is thinner. Without both, the longest Arabic day name does not fit inside that border at 320px. */
 @container (width < 400px) {
   .weekDays {
-    margin-inline: calc(-1 * var(--space-2));
+    margin-inline: calc(-1 * var(--space-3));
+  }
+
+  .weekDays[data-look='tiles'] > button[aria-pressed='true'] {
+    --toggle-border: 2px;
   }
 }
 
