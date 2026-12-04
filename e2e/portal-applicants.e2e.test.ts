@@ -517,14 +517,16 @@ test.describe('portal applicants', () => {
     try {
       const page = await context.newPage()
       await page.goto(`${target}&utm_source=mail`)
-      await page.waitForURL(`**/en/login?next=${encodeURIComponent(target)}`)
+      await page.waitForURL(
+        (url) => url.pathname === '/en/login' && url.searchParams.get('next') === target,
+      )
       const { email, password } = world.accounts.admin
       await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
       await page.getByLabel('Password', { exact: true }).fill(password)
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-      await page.waitForURL(`**${target}`)
+      await page.waitForURL((url) => url.pathname + url.search === target)
       const panel = page.getByRole('dialog', { name: several.name })
-      await expect(panel.locator('h3')).toContainText(uniq('Applicants second'))
+      await expect(panel.locator('h3').first()).toContainText(uniq('Applicants second'))
     } finally {
       await context.close()
     }
