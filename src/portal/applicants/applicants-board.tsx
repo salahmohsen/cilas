@@ -222,7 +222,9 @@ export function ApplicantsBoard({
   /** The one way a card is decided: from its menu, a drop or the panel. */
   const decide = (card: ApplicantCard, to: ChoiceDecision, via: 'menu' | 'drop' | 'panel') => {
     if (to === 'pending') {
-      menuDecided.current = false
+      // A menu that closes returns focus to the card; `restore` covers a card that moved after.
+      menuDecided.current = via === 'menu'
+      if (via === 'menu') focus.remember({ item: card.key, column: card.decision })
       // The panel stays on a reopened card. From the board, that card keeps focus.
       void decisions.reopen(card).then((saved) => {
         if (saved && via !== 'panel') focus.restore(card.key)

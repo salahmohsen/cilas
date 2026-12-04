@@ -9,6 +9,7 @@ import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import type { Locale } from '@/i18n/routing'
 import { formatAmount } from '@/lib/pricing'
 import { LiveRegion } from '@/portal/feedback/announce'
+import { PendingProvider } from '@/portal/pending/pending-provider'
 
 import {
   BrowserNavigation,
@@ -17,14 +18,39 @@ import {
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork, nextImages } from '../../../testing/msw-browser.test-utils'
 import { centerOf, mouse } from '../../../testing/pointer.test-utils'
-import { ApplicantsPreview } from './applicants-preview'
-import { cardKey } from './model'
-import { COURSE, type SampleDensity, type SampleViewer } from './samples'
+import { ApplicantsBoard } from './applicants-board'
+import { cardKey, type DeepLink } from './model'
+import {
+  COURSE,
+  PROGRAMME,
+  sampleApplicants,
+  type SampleDensity,
+  type SampleViewer,
+} from './samples.test-utils'
+
+const moved: string[] = []
+const moveNow = ({ request }: { request: Request }) => {
+  moved.push(new URL(request.url).pathname)
+  return HttpResponse.json({ ok: true, emailed: true })
+}
 
 mockNetwork(
   http.get('/api/users/me', () => HttpResponse.json({ user: null })),
+  http.post('/api/form-submissions/:id/courses/:course/:move', moveNow),
+  http.post('/api/form-submissions/:id/:move', moveNow),
   nextImages(),
 )
+
+const saved = (emailed: boolean | null) => () => Response.json({ ok: true, emailed })
+
+const decisions = (reply: () => Response) => {
+  const sent: { url: string; body: string }[] = []
+  const fetcher: typeof fetch = async (url, init) => {
+    sent.push({ url: String(url), body: String(init?.body) })
+    return reply()
+  }
+  return { sent, fetcher }
+}
 
 const NOW = '2026-04-01T12:00:00.000Z'
 const WAIT = { timeout: 10_000 }
@@ -40,12 +66,18 @@ const omarFailed = cardKey(108, COURSE.masr)
 const faridaAccepted = cardKey(109, COURSE.ecologies)
 const sherineFailed = cardKey(114, COURSE.unseen)
 
+const tamerWaiting = cardKey(301, 'programme')
+const salwaDeclined = cardKey(302, 'programme')
+const adhamAccepted = cardKey(303, 'programme')
+const nadineFailed = cardKey(304, 'programme')
+
 const ABDO = 'عبد الرحمن محمد صلاح الدين المنصوري'
 const SALMA = 'سلمى إبراهيم عبد الحميد الشاذلي'
 
 let href = ''
 beforeEach(() => {
   href = window.location.href
+  moved.length = 0
 })
 afterEach(() => {
   window.history.replaceState(null, '', href)
@@ -58,38 +90,45 @@ async function setup({
   height = 900,
   viewer,
   density,
-  application,
+  programmes,
+  link,
   undoMs = 30_000,
-  emailFails,
+  reply = saved(true),
 }: {
   locale?: Locale
   width?: number
   height?: number
   viewer?: SampleViewer
   density?: SampleDensity
-  application?: number
+  programmes?: boolean
+  link?: Partial<DeepLink>
   undoMs?: number
-  emailFails?: boolean
+  reply?: () => Response
 } = {}) {
   await page.viewport(width, height)
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+  const sample = sampleApplicants({ locale, viewer, density, programmes, now: NOW })
+  const server = decisions(reply)
+  const browser = createBrowserRouter()
   render(
-    <BrowserNavigation browser={createBrowserRouter()}>
+    <BrowserNavigation browser={browser}>
       <IntlProvider locale={locale}>
         <ToastStackProvider>
           <LiveRegion />
-          <ApplicantsPreview
-            now={NOW}
-            initialViewer={viewer}
-            initialDensity={density}
-            initialApplication={application}
-            undoMs={undoMs}
-            emailFails={emailFails}
-          />
+          <PendingProvider fetcher={server.fetcher} undoMs={undoMs}>
+            <ApplicantsBoard
+              data={sample.data}
+              activeCycle={sample.activeCycle}
+              admin={viewer !== 'fellow'}
+              now={NOW}
+              initial={{ application: null, course: null, programme: null, ...link }}
+            />
+          </PendingProvider>
         </ToastStackProvider>
       </IntlProvider>
     </BrowserNavigation>,
   )
+  return { server, browser }
 }
 
 const every = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
@@ -317,13 +356,63 @@ describe('applicants: decisions', () => {
   })
 
   it('sends the email when the window closes', async () => {
-    await setup({ undoMs: 600 })
+    const { server, browser } = await setup({ undoMs: 600 })
     await choose(youssefUnseen, 'Youssef Adel', 'Accept')
     await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email sent')
     expect(face(youssefUnseen).querySelector('[data-contribution]')).toBeNull()
     expect(face(youssefUnseen)).not.toHaveAttribute('aria-busy')
     expect(keysIn('accepted')).toContain(youssefUnseen)
     await expect.poll(live, WAIT).toBe('Email sent')
+    expect(server.sent).toEqual([
+      { url: `/api/form-submissions/104/courses/${COURSE.unseen}/accept`, body: '{}' },
+    ])
+    expect(browser.refreshes).toBeGreaterThan(0)
+  })
+
+  it('says Decided when the server saved it and sent nothing', async () => {
+    await setup({ undoMs: 600, reply: saved(null) })
+    await choose(youssefUnseen, 'Youssef Adel', 'Decline')
+    await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Decided')
+    expect(face(youssefUnseen)).not.toHaveTextContent('Email sent')
+    await expect.poll(live, WAIT).toBe('Decided')
+  })
+
+  it('says another admin decided first when the server refuses', async () => {
+    const { browser } = await setup({
+      undoMs: 600,
+      reply: () => Response.json({ error: 'This course already has a decision.' }, { status: 400 }),
+    })
+    await choose(youssefUnseen, 'Youssef Adel', 'Accept')
+    await expect.poll(live, WAIT).toBe('Another admin decided first.')
+    expect(keysIn('pending')).toContain(youssefUnseen)
+    expect(face(youssefUnseen)).toHaveTextContent('Another admin decided first.')
+    expect(browser.refreshes).toBeGreaterThan(0)
+  })
+
+  it('keeps an unsaved decision, tries it again and lets it go', async () => {
+    const again = Promise.withResolvers<void>()
+    let tries = 0
+    const { server } = await setup({
+      undoMs: 600,
+      reply: () => {
+        tries += 1
+        if (tries === 2) again.resolve()
+        throw new TypeError('offline')
+      },
+    })
+    await choose(youssefUnseen, 'Youssef Adel', 'Accept')
+    await expect
+      .poll(() => face(youssefUnseen).textContent, WAIT)
+      .toContain('Not saved. Try again.')
+    await userEvent.click(within(card(youssefUnseen)).getByRole('button', { name: 'Try again' }))
+    await again.promise
+    await expect
+      .poll(() => face(youssefUnseen).textContent, WAIT)
+      .toContain('Not saved. Try again.')
+    await userEvent.click(within(card(youssefUnseen)).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(face(youssefUnseen)).not.toHaveAttribute('aria-busy'), WAIT)
+    expect(keysIn('pending')).toContain(youssefUnseen)
+    expect(server.sent).toHaveLength(2)
   })
 
   it('keeps a waiting card in its lane on a phone until the window closes', async () => {
@@ -341,6 +430,7 @@ describe('applicants: decisions', () => {
     expect(face(faridaAccepted)).not.toHaveAttribute('aria-busy')
     await expect.poll(live, WAIT).toBe('Reopened. No email sent.')
     await expect.poll(focused, WAIT).toBe(faridaAccepted)
+    expect(moved).toEqual([`/api/form-submissions/109/courses/${COURSE.ecologies}/reopen`])
   })
 
   it('sends a failed email again', async () => {
@@ -351,10 +441,11 @@ describe('applicants: decisions', () => {
     expect(face(omarFailed)).not.toHaveTextContent('Email failed')
     await expect.poll(live, WAIT).toBe('Email sent')
     expect(screen.queryByRole('dialog', { name: /Omar Shafik/ })).toBeNull()
+    expect(moved).toEqual([`/api/form-submissions/108/courses/${COURSE.masr}/resend`])
   })
 
   it('keeps the retry on a card whose email did not go out', async () => {
-    await setup({ undoMs: 600, emailFails: true })
+    await setup({ undoMs: 600, reply: saved(false) })
     await choose(youssefUnseen, 'Youssef Adel', 'Accept')
     await expect.poll(() => face(youssefUnseen).textContent, WAIT).toContain('Email failed')
     expect(face(youssefUnseen)).not.toHaveTextContent('Email sent')
@@ -541,7 +632,7 @@ describe('applicants: panel', () => {
   })
 
   it('opens the application a shared address names', async () => {
-    await setup({ application: 102 })
+    await setup({ link: { application: 102 } })
     expect(await dialog(ABDO)).toBeVisible()
   })
 
@@ -593,14 +684,116 @@ describe('applicants: Fellow', () => {
     expect(panel).toHaveTextContent(formatAmount(800, 'en'))
     expect(panel).not.toHaveTextContent('Other choices in this application')
   })
+})
 
-  it('switches the reader from the preview bar and keeps the address in step', async () => {
-    await setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Fellow' }))
-    await waitFor(() => expect(cards()).toHaveLength(15))
-    expect(new URL(window.location.href).searchParams.get('as')).toBe('fellow')
-    await userEvent.click(screen.getByRole('button', { name: 'Admin' }))
-    await waitFor(() => expect(cards()).toHaveLength(20))
-    expect(new URL(window.location.href).searchParams.has('as')).toBe(false)
+describe('applicants: programme applications', () => {
+  it('shows them in the same lanes, with a badge and no money', async () => {
+    await setup({ programmes: true })
+    expect(cards()).toHaveLength(24)
+    expect(keysIn('pending')).toContain(tamerWaiting)
+    expect(keysIn('rejected')).toContain(salwaDeclined)
+    expect(keysIn('accepted')).toContain(adhamAccepted)
+    expect(face(tamerWaiting)).toHaveTextContent('Bridge Programme')
+    expect(within(face(tamerWaiting)).getByText('Programme')).toBeVisible()
+    expect(face(tamerWaiting).querySelector('[data-contribution]')).toBeNull()
+  })
+
+  it.each([
+    ['Accept', 'accept'],
+    ['Decline', 'reject'],
+  ])('sends %s for the whole application', async (item, move) => {
+    const { server } = await setup({ programmes: true, undoMs: 600 })
+    await choose(tamerWaiting, 'Tamer Bahgat', item)
+    await expect.poll(() => face(tamerWaiting).textContent, WAIT).toContain('Email sent')
+    expect(server.sent).toEqual([{ url: `/api/form-submissions/301/${move}`, body: '{}' }])
+  })
+
+  it('reopens a declined one at once', async () => {
+    await setup({ programmes: true })
+    await choose(salwaDeclined, 'Salwa Ramzy', 'Reopen (Waiting)')
+    await waitFor(() => expect(keysIn('pending')).toContain(salwaDeclined), WAIT)
+    expect(moved).toEqual(['/api/form-submissions/302/reopen'])
+  })
+
+  it('does not reopen an accepted one, from the menu, a drag or the panel', async () => {
+    await setup({ programmes: true })
+    const menu = await openMenu(adhamAccepted, 'Adham Lotfy')
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Email already sent'])
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    expect(within(card(nadineFailed)).queryByRole('button', { name: /^Move / })).toBeNull()
+
+    await drag(adhamAccepted, 'pending')
+    await expect
+      .poll(live, WAIT)
+      .toBe('Accepted programme applications have a membership. Remove it in Memberships.')
+    expect(keysIn('accepted')).toContain(adhamAccepted)
+
+    await openCard(adhamAccepted)
+    const panel = await dialog('Adham Lotfy')
+    expect(within(panel).queryByRole('button', { name: 'Reopen' })).toBeNull()
+    expect(moved).toEqual([])
+  })
+
+  it('sends a failed programme email again', async () => {
+    await setup({ programmes: true })
+    await userEvent.click(within(card(nadineFailed)).getByRole('button', { name: /Send again/ }))
+    await waitFor(() => expect(face(nadineFailed)).toHaveTextContent('Email sent'))
+    expect(moved).toEqual(['/api/form-submissions/304/resend'])
+  })
+
+  it('shows the application read-only, with no courses', async () => {
+    await setup({ programmes: true })
+    await openCard(tamerWaiting)
+    const panel = await dialog('Tamer Bahgat')
+    expect(panel.querySelector('form[data-review]')).not.toBeNull()
+    expect(within(panel).getByDisplayValue('tamer@example.com')).toBeDisabled()
+    expect(panel.querySelector('.apply-course-card')).toBeNull()
+  })
+
+  it('filters and groups by programme, apart from a course with the same id', async () => {
+    expect(PROGRAMME.bridge).toBe(COURSE.unseen)
+    await setup({ programmes: true })
+    await pick(/Course or programme/, /Bridge Programme/)
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(new URL(window.location.href).searchParams.get('programme')).toBe('1')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    await waitFor(() => expect(cards()).toHaveLength(24))
+    await userEvent.click(screen.getByRole('button', { name: 'Course', pressed: false }))
+    await waitFor(() => expect(every('[data-board-row]:not([data-board-column])')).toHaveLength(4))
+    expect(every('[data-board-row]:not([data-board-column])')[3]).toHaveTextContent(
+      'Bridge Programme · Programme',
+    )
+  })
+
+  it('leaves them out of an archived cycle', async () => {
+    await setup({ programmes: true })
+    await pick(/Cycle/, /Fall 2025/)
+    await waitFor(() => expect(cards()).toHaveLength(3))
+  })
+})
+
+describe('applicants: shared addresses', () => {
+  it('narrows to a course', async () => {
+    await setup({ programmes: true, link: { course: COURSE.masr } })
+    const all = cards().map((el) => el.getAttribute('data-board-item')!)
+    expect(all.length).toBeGreaterThan(0)
+    for (const key of all) expect(key.endsWith(`:${COURSE.masr}`)).toBe(true)
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeVisible()
+  })
+
+  it('narrows to a programme', async () => {
+    await setup({ programmes: true, link: { programme: PROGRAMME.bridge } })
+    expect(cards()).toHaveLength(4)
+  })
+
+  it('opens an application of an archived cycle', async () => {
+    await setup({ link: { application: 201 } })
+    expect(await dialog('Rana Sobhy')).toBeVisible()
+    expect(cards()).toHaveLength(3)
   })
 })
