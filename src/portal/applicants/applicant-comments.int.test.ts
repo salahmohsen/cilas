@@ -47,7 +47,11 @@ const apply = async (courses: number[]) =>
           { field: 'email', value: 'discussed@cilas.test' },
           { field: 'shared', value: 'Shared reply' },
         ],
-        choices: courses.map((course) => ({ course, amount: 350, answers: [] })),
+        choices: courses.map((course) => ({
+          course,
+          amount: 350,
+          answers: [{ name: 'reason', value: 'To discuss' }],
+        })),
       },
     })
   ).id
