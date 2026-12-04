@@ -377,7 +377,7 @@ test.describe('portal Home and Inbox', () => {
         await page.goto(homePath('en'))
         await expect(needsSection(page).getByRole('link').first()).toHaveAttribute(
           'href',
-          /^\/(admin\/|en\/tower\/(articles|courses)\/\d+$)/,
+          /^\/en\/tower\/(applicants|(articles|courses)\/\d+)$/,
         )
         const post = latestSection(page).locator(`a[href="${fixture.link}"]`)
         const navigation = page.waitForRequest(

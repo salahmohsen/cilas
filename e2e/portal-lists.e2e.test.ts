@@ -225,7 +225,7 @@ test.describe('portal lists', () => {
           })
         })
 
-        test(`a course row has no applicant link and no Participants link (${at})`, async ({
+        test(`a course row with no applicant waiting has one link and no Participants link (${at})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
