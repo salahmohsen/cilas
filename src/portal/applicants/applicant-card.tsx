@@ -182,7 +182,7 @@ export function ApplicantCardView({
         <bdi>{name}</bdi>
       </span>
       {showSubject ? (
-        <p className={styles.course} data-course-name>
+        <p className={styles.course} dir="auto" data-course-name>
           <bdi>{subject.title}</bdi>
         </p>
       ) : null}

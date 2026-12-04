@@ -460,10 +460,12 @@
 
 .pill {
   gap: var(--space-1);
-  min-block-size: 20px;
+  min-block-size: 24px;
+  margin-block: -2px;
   padding-inline: 6px var(--space-2);
   border-radius: var(--radius-inner);
   background: var(--portal-chip, var(--surface-muted));
+  color: var(--text-secondary);
   font-size: var(--text-2xs);
   font-weight: 500;
   white-space: nowrap;
