@@ -689,6 +689,9 @@ describe('applicants: panel', () => {
       await userEvent.click(within(panel).getByRole('button', { name: 'Copy link' }))
       return new URL(await navigator.clipboard.readText())
     }
+    const header = panel.querySelector('[data-panel-position]')!.parentElement!
+    expect(getComputedStyle(header).position).toBe('sticky')
+    expect(header).toContainElement(within(panel).getByRole('button', { name: 'Copy link' }))
     const first = await copied()
     expect(first.pathname).toBe('/en/tower/applicants')
     expect([...first.searchParams]).toEqual([

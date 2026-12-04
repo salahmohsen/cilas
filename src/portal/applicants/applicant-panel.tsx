@@ -13,7 +13,6 @@ import { isRtl } from '@/i18n/routing'
 import { applicantsHref } from '@/lib/document-href'
 
 import { ApplicantDiscussion } from './applicant-discussion'
-import discussionStyles from './applicant-discussion.module.css'
 import styles from './applicants.module.css'
 import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
 import { holdsMembership, movesFrom, type ApplicantCard } from './model'
@@ -163,23 +162,21 @@ function PanelBody({
         >
           <Forward size={16} strokeWidth={1.75} aria-hidden />
         </Button>
+        {/* Keyed by the address, so "Link copied" never stays on another card's link. */}
+        <CopyButton
+          key={link}
+          value={link}
+          label={t('share.copy')}
+          copiedLabel={t('share.copied')}
+          failedLabel={t('share.failed')}
+        />
       </div>
 
       {/* Not a landmark: the form below has a region with the course's name. */}
       <div className={styles.decision}>
-        <div className={discussionStyles.titleRow}>
-          <h3 className={styles.courseTitle}>
-            <bdi>{subject.title}</bdi>
-          </h3>
-          {/* Keyed by the address, so "Link copied" never stays on another card's link. */}
-          <CopyButton
-            key={link}
-            value={link}
-            label={t('share.copy')}
-            copiedLabel={t('share.copied')}
-            failedLabel={t('share.failed')}
-          />
-        </div>
+        <h3 className={styles.courseTitle}>
+          <bdi>{subject.title}</bdi>
+        </h3>
         <p className={styles.facts}>
           {choice?.cycle ? <span className={styles.money}>{choice.cycle.title}</span> : null}
           {subject.kind === 'programme' ? <ProgrammeBadge /> : null}

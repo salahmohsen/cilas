@@ -440,6 +440,12 @@
   background: var(--surface-raised);
 }
 
+/* The sticky header: previous, the place in the queue, next, then Copy link at the end. */
+.stepper > [data-panel-position] {
+  flex: 1;
+  text-align: center;
+}
+
 /* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
 .stepper > button[aria-disabled='true'],
 .stepper > button[aria-disabled='true']:is(:hover, :active) {
