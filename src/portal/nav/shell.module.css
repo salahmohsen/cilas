@@ -1117,29 +1117,29 @@
     display: flex;
   }
 
-  /* On a page with its own header, the brand shares that header's first row. */
-  .shell:has([data-portal-page-header]) {
+  /* On a page with its own header, the brand shares that header's first row. One Inbox hides its header while an item is open (data-pane), and the brand keeps its own bar there. */
+  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) {
     --portal-brand-room: 3rem;
     position: relative;
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .shell:has([data-portal-page-header]) .railSlot {
+  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .railSlot {
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
     pointer-events: none;
   }
 
-  .shell:has([data-portal-page-header]) .railSlot a {
+  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .railSlot a {
     pointer-events: auto;
   }
 
-  .shell:has([data-portal-page-header]) .rail {
+  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .rail {
     padding-block: var(--space-2);
   }
 
-  .shell:has([data-portal-page-header]) .main {
+  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .main {
     border-block-start: 0;
     border-start-start-radius: 0;
     border-start-end-radius: 0;
