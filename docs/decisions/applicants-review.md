@@ -33,3 +33,19 @@ Regions: Arc filter toolbar, expandable card grid, shared form questions, reject
 - Focused unit tests: 10 passed across applicant interactions and server data projection. Network calls and Payload are mocked; no database was contacted.
 - Existing integration assertions were updated for the richer display data without removing the financial-access checks. Integration tests were not run because this worktree has no configured local database.
 - No migrations, deployment, push or PR.
+
+## The portal board replaces the admin page
+
+Applicants are reviewed at `/{locale}/tower/applicants`. `/admin/applicants` redirects there, and the admin page's components are gone. The sections above describe that page as it was.
+
+Problems:
+
+- Two review screens held two copies of the decision rules.
+- A programme application could only be decided in the admin.
+- The Inbox applicants row left out programme applications, so it disagreed with Home and the nav.
+
+Decisions:
+
+- A programme application is a card of its own on the same lanes. An accepted one does not reopen, because it has a membership.
+- A card with no cycle shows on the view the board opens on, which is the latest cycle by the calendar that an application names.
+- `WAITING_PROGRAMMES` in `src/forms/applicants.ts` is the one rule for a waiting programme application.
