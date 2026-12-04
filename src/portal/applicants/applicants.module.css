@@ -319,6 +319,11 @@
   min-inline-size: 0;
 }
 
+/* In a narrow column the courses chip goes to a second line, so no status is cut. */
+.foot {
+  flex-wrap: wrap;
+}
+
 .head {
   min-block-size: 20px;
 }

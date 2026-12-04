@@ -179,11 +179,11 @@ export function ApplicantCardView({
         </span>
       </div>
       <span className={styles.name} dir="auto">
-        <bdi>{name}</bdi>
+        {name}
       </span>
       {showSubject ? (
         <p className={styles.course} dir="auto" data-course-name>
-          <bdi>{subject.title}</bdi>
+          {subject.title}
         </p>
       ) : null}
       {pending ? (

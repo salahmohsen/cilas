@@ -623,4 +623,15 @@ describe('board: widths', () => {
       expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1)
     },
   )
+  it('keeps 264px columns when a sidebar narrows the board of a wide window', async () => {
+    await page.viewport(900, 800)
+    render(
+      <div style={{ inlineSize: 536 }}>
+        <Host />
+      </div>,
+    )
+    const headings = [...document.querySelectorAll<HTMLElement>('h2[data-board-column]')]
+    expect(headings[0]!.getBoundingClientRect().width).toBeCloseTo(264, 0)
+    expect(getComputedStyle(headings[0]!.parentElement!).scrollSnapType).toBe('none')
+  })
 })

@@ -1,5 +1,5 @@
 .board {
-  container: kanban-board / inline-size;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
@@ -200,8 +200,8 @@
   border: 0;
 }
 
-/* One column with snap. The page reads the same 613px for its panel. */
-@container kanban-board (max-width: 613px) {
+/* A phone window has one column with snap. It reads the window, not the board: a board that a sidebar narrows keeps its columns. The page reads the same 613px for its panel. */
+@media (width <= 613px) {
   .scroller {
     --board-gap: var(--space-2);
     --board-column-size: calc(100cqi - var(--board-inset, var(--space-4)) - 36px);

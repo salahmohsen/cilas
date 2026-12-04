@@ -625,6 +625,27 @@ describe('applicants: decisions', () => {
     },
   )
 
+  it.each(LOCALES)(
+    'shows a failed email’s retry whole in a narrow column in %s',
+    async (locale) => {
+      await setup({ locale, width: 700 })
+      const words = messagesOf[locale].Portal.applicants.card
+      const foot = face(sherineFailed).querySelector<HTMLElement>('[data-card-foot]')!
+      const retry = within(foot).getByRole('button', { name: words.failedSendAgain })
+      const text = retry.querySelector('span')!
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+      expect(foot.scrollWidth).toBeLessThanOrEqual(foot.clientWidth)
+    },
+  )
+
+  it('cuts an Arabic name at its own end on an English page', async () => {
+    await setup()
+    const name = [...face(abdoUnseen).querySelectorAll<HTMLElement>('[dir="auto"]')].find(
+      (element) => element.textContent === ABDO,
+    )!
+    expect(getComputedStyle(name).direction).toBe('rtl')
+  })
+
   it('draws no focus ring on the next card after a menu click', async () => {
     await setup()
     await choose(abdoUnseen, ABDO, 'Accept')
