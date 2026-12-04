@@ -28,7 +28,7 @@
   padding-block: 6px;
   padding-inline: 0;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* The face and the two lines: one button that opens the person's card. */
@@ -75,7 +75,7 @@
   min-inline-size: 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -89,7 +89,7 @@
   padding: 8px;
   border-radius: 9px;
   background: color-mix(in oklab, var(--danger) 10%, transparent);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .confirmText {
@@ -105,7 +105,7 @@
 
 .confirmText > span {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .confirmActions {

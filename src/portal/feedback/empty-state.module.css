@@ -10,7 +10,7 @@
 
 .title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1.35;
   text-wrap: balance;
@@ -18,7 +18,7 @@
 
 .body {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text-secondary);
   text-wrap: pretty;
@@ -30,7 +30,7 @@
 
 .next {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--text-muted);
   text-wrap: pretty;

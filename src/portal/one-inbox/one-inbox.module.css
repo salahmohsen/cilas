@@ -13,8 +13,6 @@
   min-block-size: 0;
   overflow: hidden;
   color: var(--foreground);
-  /* Arc's inbox sizes: 13px text, 12px beside it, 11px for meta. This page reads the small step as 13. */
-  --text-sm: 0.8125rem;
 }
 
 /* Arc's page header: one 52px row, the types at its start and the buttons at its end. */

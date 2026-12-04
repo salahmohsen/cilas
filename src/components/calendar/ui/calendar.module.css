@@ -1177,7 +1177,7 @@
   background: none;
   color: var(--foreground);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: 1;
   text-align: start;
   cursor: pointer;

@@ -1,0 +1,8 @@
+/* The tower's sizes on the public calendar: an 18px page title and 32px selects, 44px under a finger. */
+.page {
+  --control-height-md: var(--control-height-sm);
+}
+
+.page h1 {
+  font-size: var(--text-lg);
+}

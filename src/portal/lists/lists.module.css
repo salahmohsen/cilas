@@ -19,7 +19,7 @@
 
 .h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1.2;
   text-wrap: balance;
@@ -28,7 +28,7 @@
 .subtitle {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -47,7 +47,7 @@
 .groupHeading {
   margin: 0 0 var(--space-2);
   color: var(--foreground);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   line-height: 1.35;
@@ -104,7 +104,7 @@
   align-items: center;
   min-block-size: 24px;
   color: var(--foreground);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 500;
   text-decoration: none;
 }
@@ -129,7 +129,7 @@
 .meta,
 .next {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -177,7 +177,7 @@
 
 .notice p {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -209,7 +209,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.2;
   text-decoration: none;
   transition:
@@ -251,7 +251,7 @@
 .cap {
   margin: var(--space-3) 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   text-wrap: pretty;
 }

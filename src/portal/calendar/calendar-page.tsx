@@ -14,6 +14,8 @@ import type { User } from '@/payload-types'
 import { calendarMeetings } from './calendar-meetings'
 import { MINE, OTHER, portalItems } from './portal-items'
 
+import styles from './calendar-page.module.css'
+
 type Props = {
   user: User
   locale: string
@@ -61,7 +63,7 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
   }
 
   return (
-    <div className="py-6 sm:px-4 sm:py-8">
+    <div className={`${styles.page} py-6 sm:px-4 sm:py-8`}>
       <ConnectedScheduleActions>
         <PublicCalendar
           path={`${PORTAL_PATH}/calendar`}

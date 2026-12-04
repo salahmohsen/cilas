@@ -17,7 +17,7 @@
 .noteText {
   display: block;
   margin: var(--space-2) 0 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -43,7 +43,7 @@
 .noteLabel {
   display: block;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -59,7 +59,7 @@
   gap: var(--space-2);
   min-block-size: 44px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
@@ -88,7 +88,7 @@
 .empty {
   margin: 0 0 var(--space-3);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .moves {
@@ -109,14 +109,14 @@
 
 .when {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .what,
 .moveNote {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -165,12 +165,12 @@
   color: var(--foreground);
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .rowsTitle {
   margin: 0 0 var(--space-3);
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1.35;
 }
@@ -195,13 +195,13 @@
 
 .term {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 .value {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;

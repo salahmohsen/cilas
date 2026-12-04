@@ -176,6 +176,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-size: var(--text-sm);
   }
 
   /* Selected text in the page's own ink and paper, swapped: black on white
@@ -595,7 +596,7 @@ h1.article-title {
   align-content: start;
 }
 .course-side-heading {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -619,7 +620,7 @@ h1.article-title {
   grid-template-columns: 1.25rem 1fr;
   column-gap: 0.75rem;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .course-status::before {
@@ -796,7 +797,7 @@ h1.article-title {
   min-width: 0;
   padding: 0.5rem var(--poster-pad);
   font-family: var(--font-text);
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1001,7 +1002,7 @@ h1.article-title {
 .bridge-highlights li {
   border-inline-start: 2px solid var(--border-strong, var(--border));
   padding-inline-start: 0.875rem;
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -1040,7 +1041,7 @@ h1.article-title {
   border-radius: 999px;
   padding-inline: 1rem;
   box-shadow: 0 0 0 1px var(--border);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   transition-property: background-color, scale;
   transition-duration: 150ms;
 }
@@ -1053,7 +1054,7 @@ h1.article-title {
 
 /* Applying: the page's head, and forms built in the admin. */
 .apply-back {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   text-underline-offset: 4px;
 }
@@ -1082,7 +1083,7 @@ h1.article-title {
   display: grid;
   gap: 0.75rem;
   max-width: 62ch;
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   line-height: 1.65;
   color: var(--text-secondary);
   text-wrap: pretty;
@@ -1113,7 +1114,7 @@ h1.article-title {
   opacity: 0;
 }
 .payload-form-status {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 /* Sent: a mark, a plain heading, the form's own message at reading size, and the way back. */
@@ -1147,7 +1148,7 @@ h1.article-title {
   text-wrap: balance;
 }
 .payload-form-sent .article-prose {
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.65;
   color: var(--text-secondary);
 }
@@ -1189,7 +1190,7 @@ h1.article-title {
   display: block;
   margin-top: 0.125rem;
   padding-inline-start: 2rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 /* Narrow screens: a bar along the bottom, clear of the phone's home bar. */
@@ -1230,7 +1231,7 @@ h1.article-title {
   border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   transition-property: scale, opacity;
   transition-duration: 150ms;
@@ -1310,7 +1311,7 @@ h1.article-title {
   padding: 0 1rem 1.25rem calc(1rem + 1rem + 1.25rem);
 }
 .course-session-body .article-prose {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 @media (max-width: 40rem) {
   .course-session-body {
@@ -1553,7 +1554,7 @@ h1.article-title {
   align-items: center;
   justify-content: center;
   border-inline-end: 1px solid var(--poster-ink);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1577,7 +1578,7 @@ h1.article-title {
   color: color-mix(in oklab, var(--poster-ink) 72%, transparent);
 }
 .collection-card-here {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .collection-card-strip {
@@ -1683,7 +1684,7 @@ h1.article-title {
 }
 .course-row-number {
   padding-top: 0.45rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -1968,7 +1969,7 @@ h1.article-title {
 }
 .study-since {
   margin-top: 0.75rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--poster-ink);
@@ -2023,7 +2024,7 @@ h1.article-title {
   align-items: center;
   padding: calc(var(--poster-pad) * 0.6) var(--poster-pad);
   border-inline-start: 1px solid var(--poster-ink);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--poster-ink);
@@ -2137,7 +2138,7 @@ h1.article-title {
   background: var(--poster-color);
   color: var(--poster-ink);
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -2301,7 +2302,7 @@ details:not([open]) > summary.side-card-label {
 .side-card-role {
   display: block;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 /* A full-bleed cell, such as a map: no inset, a rule under it. */
 .side-card-media {
@@ -2402,7 +2403,7 @@ details:not([open]) > summary.side-card-label {
 }
 .side-card-buttons .side-card-button {
   gap: 0.375rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   text-align: center;
   text-decoration: none;
 }
@@ -2473,7 +2474,7 @@ details:not([open]) > summary.side-card-label {
 }
 .side-card-facts dt {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .side-card-facts dd {
   margin: 0;
@@ -2719,7 +2720,7 @@ article.article-reader .article-prose {
   font-variant-numeric: tabular-nums;
 }
 .home-number-label {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 
@@ -2816,7 +2817,7 @@ article.article-reader .article-prose {
   border-radius: 999px;
   padding-inline: 1.25rem;
   box-shadow: inset 0 0 0 1px var(--border);
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   font-weight: 500;
   transition-property: background-color, color, scale;
   transition-duration: 150ms;
@@ -2885,7 +2886,7 @@ article.article-reader .article-prose {
   text-wrap: pretty;
 }
 .home-more {
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: underline;
@@ -2941,7 +2942,7 @@ article.article-reader .article-prose {
   align-content: start;
 }
 .home-open-meta {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .home-open-title {
@@ -2973,7 +2974,7 @@ article.article-reader .article-prose {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -2992,7 +2993,7 @@ article.article-reader .article-prose {
 }
 .home-open-deadline-label,
 .home-open-deadline-date {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
@@ -3542,7 +3543,7 @@ h3 {
 /* Under the hero's main action while nothing is open: why, and where to
    hear when it opens. */
 .home-hero-note {
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--muted-foreground);
 }

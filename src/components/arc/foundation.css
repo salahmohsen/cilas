@@ -97,14 +97,17 @@
   --radius-surface: 2.125rem;
   --radius-inner: 0.375rem;
   --radius-pill: 9999px;
-  --control-height-sm: 2.25rem;
-  --control-height-md: 2.75rem;
-  --control-height-lg: 3.125rem;
+  /* 32px controls, a 40px main action and 40px segmented track. A coarse pointer raises all three to 44px, at the end of this block. */
+  --control-height-sm: 2rem;
+  --control-height-md: 2.5rem;
+  --control-height-lg: 2.75rem;
   --font-display: var(--font-geist, 'Geist Variable'), sans-serif;
   --font-body: var(--font-inter, 'Inter Variable'), sans-serif;
+  /* 11px chips, 12px meta, 13px body and controls, 15px emphasis, 18px titles. */
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
@@ -165,6 +168,43 @@
   --duration-considered: 480ms;
   --duration-spring: 580ms;
 }
+/* Arabic reads one pixel larger at every step. Control heights and spacing stay, so both languages share one layout. */
+:root:lang(ar) {
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.8125rem;
+  --text-3xl: 2.3125rem;
+  --text-4xl: 3.3125rem;
+  --text-5xl: 4.5625rem;
+}
+
+/* A finger gets 44px controls. Fields take 16px text, because iOS Safari zooms the page when a smaller field takes focus.
+   A larger field names its own size in --field-font-size. */
+@media (pointer: coarse) {
+  :root {
+    --control-height-sm: 2.75rem;
+    --control-height-md: 2.75rem;
+    --control-height-lg: 2.75rem;
+  }
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='button'],
+    [type='submit'],
+    [type='reset']
+  ),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: max(1rem, var(--field-font-size, 1rem)) !important;
+  }
+}
+
 /* Tracking is a Latin refinement. WebKit applies it to Arabic too, where it pulls at the joins. */
 [lang='ar'] {
   --tracking-display: 0em;

@@ -8,8 +8,7 @@
  * corner and the quiet border. The Arc parts take their sizes from these tokens.
  */
 .listHeader {
-  --control-height-md: 32px;
-  --control-height-sm: 32px;
+  --control-height-md: var(--control-height-sm);
   --radius-control: 14px;
   display: flex;
   flex-direction: column;
@@ -34,17 +33,6 @@
   min-inline-size: 0;
 }
 
-.searchWrap input {
-  font-size: 14px;
-}
-
-/* iOS Safari zooms the page when a field under 16px takes focus. */
-@media (pointer: coarse) {
-  .searchWrap input {
-    font-size: 16px;
-  }
-}
-
 /* The tabs fill the row in equal shares, the words centred. */
 .tabs {
   inline-size: auto;
@@ -62,7 +50,7 @@
 
 .count {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 

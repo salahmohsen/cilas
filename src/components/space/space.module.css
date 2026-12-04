@@ -3060,7 +3060,7 @@ button.rsvpCell {
   place-items: center;
   min-inline-size: 32px;
   block-size: 32px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   text-shadow: none;
 }
@@ -3129,7 +3129,7 @@ button.rsvpCell {
   background: transparent;
   color: var(--foreground);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-base);
   text-align: start;
   text-decoration: none;
   cursor: pointer;

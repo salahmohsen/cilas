@@ -149,7 +149,7 @@ describe('the layout follows the room of the Inbox', () => {
     ]
     const heights = toolbar.map((part) => Math.round(box(part).height))
     expect(new Set(heights).size).toBe(1)
-    expect(heights[0]).toBeGreaterThanOrEqual(36)
+    expect(heights[0]).toBeGreaterThanOrEqual(32)
     expect(Math.max(...toolbar.map((part) => box(part).bottom))).toBeLessThan(box(heading()).top)
     expect(box(toolbar[0]!).left).toBeLessThan(box(toolbar[1]!).left)
     expect(box(toolbar[1]!).right).toBeLessThanOrEqual(box(toolbar[2]!).left)

@@ -813,7 +813,7 @@
   align-items: baseline;
   gap: 4px 8px;
   margin-block-end: 4px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .noteMeta > :last-child {
