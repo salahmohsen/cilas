@@ -453,12 +453,12 @@ test.describe('portal lists', () => {
                       ? 'footer'
                       : el.closest('[data-portal-rail]')
                         ? 'header'
-                        : el.closest('main header')
+                        : el.closest('[data-portal-page-header] > div:first-child')
                           ? 'primary'
-                          : el.closest('main nav')
-                            ? 'chips'
-                            : el.closest('[role="search"]')
-                              ? 'search'
+                          : el.closest('[role="search"]')
+                            ? 'search'
+                            : el.closest('main nav')
+                              ? 'chips'
                               : el.closest('section[data-list-group] li')
                                 ? 'row'
                                 : el.closest('section[data-list-group]')
@@ -630,7 +630,7 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a group heading is 18px, in tabular figures (en)', async ({ browser }) => {
+    test('a group heading is 13px, in tabular figures (en, taste T-026)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en'))
         const heading = await sectionOf(page, 'needsYou')
@@ -643,7 +643,7 @@ test.describe('portal lists', () => {
               weight: style.fontWeight,
             }
           })
-        expect(heading).toEqual({ size: '18px', figures: 'tabular-nums', weight: '500' })
+        expect(heading).toEqual({ size: '13px', figures: 'tabular-nums', weight: '500' })
       })
     })
 
