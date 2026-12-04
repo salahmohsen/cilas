@@ -233,12 +233,12 @@ describe('the list', () => {
     expect(waiting).toHaveTextContent('in 5 s')
   })
 
-  it('has no sample-data words, with the title at the start and no count line', async () => {
+  it('has no sample-data words, with the title in the path and its count beside it (taste T-025)', async () => {
     await renderInbox()
     await openRow('Walking through History')
     expect(document.body).not.toHaveTextContent(/Nothing is saved/)
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).not.toHaveClass('sr-only')
-    expect(screen.queryByText(/\d+ open · \d+ unread/)).toBeNull()
+    expect(screen.getByText(/^\d+ open · \d+ unread$/)).toBeInTheDocument()
   })
 
   it('has a header of type chips with their counts, which filter the list and clear again', async () => {

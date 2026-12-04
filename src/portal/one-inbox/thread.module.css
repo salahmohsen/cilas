@@ -720,31 +720,36 @@
   }
 }
 
-/* One pane, so a phone: every target of the thread is a 44px touch target. */
+/* A finger needs 44px: on a phone (below WIDE in portal/nav/breakpoint.ts) or any touch screen. A mouse keeps the compact scale. */
+@media (width < 700px), (pointer: coarse) {
+  @container one-inbox (width < 720px) {
+    .bar button,
+    .bar a,
+    .cardFoot button {
+      min-block-size: var(--touch-target);
+      min-inline-size: var(--touch-target);
+    }
+
+    /* The group's frame takes no room here, so with 44px segments it is as high as the buttons beside it. */
+    .openGroup > [role='group'] {
+      border-width: 0;
+      outline: 1px solid var(--border);
+      outline-offset: -1px;
+    }
+
+    .disclosure {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+    }
+  }
+}
+
+/* One pane, so the thread is as wide as the page. */
 @container one-inbox (width < 720px) {
   .composer {
     padding-block: 0 var(--space-2);
     padding-inline: var(--space-2);
-  }
-
-  .bar button,
-  .bar a,
-  .cardFoot button {
-    min-block-size: var(--touch-target);
-    min-inline-size: var(--touch-target);
-  }
-
-  /* The group's frame takes no room here, so with 44px segments it is as high as the buttons beside it. */
-  .openGroup > [role='group'] {
-    border-width: 0;
-    outline: 1px solid var(--border);
-    outline-offset: -1px;
-  }
-
-  .disclosure {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
   }
 
   /* The two covers stack, so the arrow between them points down in both directions. */
