@@ -8,7 +8,8 @@
 
 .scroller {
   --board-gap: var(--space-3);
-  --board-column-size: minmax(0, 1fr);
+  /* Columns of 264 to 320px that scroll sideways when they do not fit. They never stack. */
+  --board-column-size: minmax(16.5rem, 20rem);
 
   display: grid;
   grid-template-columns: repeat(var(--board-columns), var(--board-column-size));
@@ -94,9 +95,9 @@
   flex-direction: column;
   gap: var(--space-2);
   min-block-size: var(--space-16);
-  padding: var(--space-2);
+  padding: 0.375rem;
   border: 1px dashed transparent;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--surface-muted) 45%, transparent);
 }
 
@@ -126,7 +127,7 @@
   position: relative;
   isolation: isolate;
   min-inline-size: 0;
-  padding: var(--space-3);
+  padding: 0.625rem var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface-raised);
@@ -198,13 +199,8 @@
   border: 0;
 }
 
-@container kanban-board (max-width: 899px) {
-  .scroller {
-    --board-column-size: minmax(17.5rem, 1fr);
-  }
-}
-
-@container kanban-board (max-width: 599px) {
+/* One column with snap. The page reads the same 613px for its panel. */
+@container kanban-board (max-width: 613px) {
   .scroller {
     --board-gap: var(--space-2);
     --board-column-size: calc(100cqi - var(--board-inset, var(--space-4)) - 36px);

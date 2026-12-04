@@ -2,12 +2,20 @@
 
 import { useMotionValue, type MotionValue } from 'motion/react'
 import { useTranslations } from 'next-intl'
-import { createContext, use, useEffect, useEffectEvent, useState } from 'react'
+import {
+  createContext,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 
 import { usePlatform } from '@/components/arc/kbd/kbd'
 import { announce } from '@/portal/feedback/announce'
 
-import { WIDE } from './breakpoint'
+import { NARROW, WIDE } from './breakpoint'
 import { writeFold } from './fold'
 import { isFoldKey, overlayOpen } from './fold-key'
 import { springFold } from './fold-motion'
@@ -39,6 +47,14 @@ type Fold = {
 
 const FoldContext = createContext<Fold | null>(null)
 
+const subscribeNarrow = (change: () => void) => {
+  const media = matchMedia(NARROW)
+  media.addEventListener('change', change)
+  return () => media.removeEventListener('change', change)
+}
+const isNarrow = () => matchMedia(NARROW).matches
+const notNarrow = () => false
+
 /** The fold state of the portal shell. Only a component inside `FoldProvider` may call it. */
 export const useFold = (): Fold => {
   const fold = use(FoldContext)
@@ -51,7 +67,8 @@ export const useFold = (): Fold => {
  * first paint is right) and the fold key, which folds from anywhere on the
  * page that is not a text field, menu or dialog. A click and the key go through
  * `toggle`, which ends in `release` as a drag does, so each change writes the
- * cookie and announces.
+ * cookie and announces. In a narrow window the rail starts folded, whatever the
+ * cookie says, and a fold or unfold there lasts only while the window is narrow.
  */
 export function FoldProvider({
   folded: foldedAtLoad,
@@ -64,7 +81,11 @@ export function FoldProvider({
 }) {
   const t = useTranslations('Portal')
   const platform = usePlatform()
-  const [folded, setFolded] = useState(foldedAtLoad)
+  const [stored, setStored] = useState(foldedAtLoad)
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, notNarrow)
+  const [openedNarrow, setOpenedNarrow] = useState(false)
+  if (!narrow && openedNarrow) setOpenedNarrow(false)
+  const folded = narrow ? !openedNarrow : stored
   const progress = useMotionValue(foldedAtLoad ? 1 : 0)
   const [moving, setMoving] = useState<FoldMoving | null>(null)
   const glide = (to: boolean, velocity: number) => {
@@ -78,8 +99,11 @@ export function FoldProvider({
   }
   const release = (to: boolean, velocity = 0) => {
     if (to !== folded) {
-      writeFold(accountId, to)
-      setFolded(to)
+      if (narrow) setOpenedNarrow(!to)
+      else {
+        writeFold(accountId, to)
+        setStored(to)
+      }
       announce(t(to ? 'fold.folded' : 'fold.unfolded'))
     }
     glide(to, velocity)
@@ -94,6 +118,12 @@ export function FoldProvider({
     setMoving('drag')
   }
   useEffect(() => () => progress.stop(), [progress])
+  // The window crossed the narrow width: the rail takes its new end at once, with no spring.
+  const settle = useEffectEvent(() => {
+    progress.jump(folded ? 1 : 0)
+    setMoving(null)
+  })
+  useLayoutEffect(() => settle(), [narrow])
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const context = {
       overlayOpen: () => overlayOpen(document),

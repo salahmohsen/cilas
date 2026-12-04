@@ -48,17 +48,16 @@
   min-inline-size: 0;
 }
 
-/* 700px: the shell's phone breakpoint. The board runs to the screen edges; its first column lines up with the title. */
-@media (width < 700px) {
+/*
+ * Below 900px (NARROW in portal/nav/breakpoint.ts) the board runs to the edges of its page, so two columns fit
+ * beside the folded rail; its first column still lines up with the title.
+ */
+@media (width < 900px) {
   .boardArea {
     --board-inset: var(--portal-gutter, var(--space-4));
 
     margin-inline: calc(-1 * var(--portal-gutter, 0px));
   }
-}
-
-.boardArea :global([data-board-item]) {
-  border-radius: 10px;
 }
 
 .boardArea :global([data-board-item]:not([data-lifted], [data-held])) {
@@ -257,7 +256,15 @@
 }
 
 .drawer[data-side] {
-  --drawer-size: min(580px, 46vw);
+  --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
+}
+
+/* 613px: the width where the board is one column. The panel is a sheet there, as wide as the window. */
+@media (width <= 613px) {
+  :global([role='dialog']):has(.panel) {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
 }
 
 .panel {

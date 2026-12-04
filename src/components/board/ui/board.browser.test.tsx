@@ -563,3 +563,31 @@ describe('Board', () => {
     expect(getComputedStyle(card('a')).transitionDuration).not.toBe('0s')
   })
 })
+
+const WINDOW_SHOWN_COLUMN = [
+  [390, 1, 322],
+  [640, 2, 264],
+  [768, 2, 264],
+  [1024, 3, 320],
+  [1280, 3, 320],
+  [1536, 3, 320],
+] as const
+
+describe('board: widths', () => {
+  it.each(WINDOW_SHOWN_COLUMN)(
+    'at %ipx shows %i whole columns of %ipx, side by side, never stacked',
+    async (window, shown, width) => {
+      await page.viewport(window, 800)
+      render(<Host />)
+      const headings = [...document.querySelectorAll<HTMLElement>('h2[data-board-column]')]
+      const scroller = headings[0]!.parentElement!.getBoundingClientRect()
+      const boxes = headings.map((heading) => heading.getBoundingClientRect())
+      const whole = boxes.filter(
+        (b) => b.left >= scroller.left - 1 && b.right <= scroller.right + 1,
+      )
+      expect(whole).toHaveLength(shown)
+      expect(boxes[0]!.width).toBeCloseTo(width, 0)
+      expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1)
+    },
+  )
+})

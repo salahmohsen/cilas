@@ -41,7 +41,9 @@ const ApplicantPanel = preloadable(() => import('./applicant-panel').then((m) =>
 
 const LANE_ICONS = { pending: Clock3, accepted: CircleCheck, rejected: CircleX }
 
-const WIDE = '(width >= 768px)'
+/** Wider than this the board has columns side by side and the panel stands beside them; board.module.css and
+ *  applicants.module.css break at the same 613px. */
+const WIDE = '(width > 613px)'
 const subscribeWide = (change: () => void) => {
   const media = matchMedia(WIDE)
   media.addEventListener('change', change)
