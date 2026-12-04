@@ -390,13 +390,16 @@ describe('applicants: decisions', () => {
   })
 
   it('keeps an unsaved decision, tries it again and lets it go', async () => {
-    const again = Promise.withResolvers<void>()
+    let resolveAgain: (() => void) | undefined
+    const again = new Promise<void>((resolve) => {
+      resolveAgain = resolve
+    })
     let tries = 0
     const { server } = await setup({
       undoMs: 600,
       reply: () => {
         tries += 1
-        if (tries === 2) again.resolve()
+        if (tries === 2) resolveAgain?.()
         throw new TypeError('offline')
       },
     })
@@ -405,7 +408,7 @@ describe('applicants: decisions', () => {
       .poll(() => face(youssefUnseen).textContent, WAIT)
       .toContain('Not saved. Try again.')
     await userEvent.click(within(card(youssefUnseen)).getByRole('button', { name: 'Try again' }))
-    await again.promise
+    await again
     await expect
       .poll(() => face(youssefUnseen).textContent, WAIT)
       .toContain('Not saved. Try again.')

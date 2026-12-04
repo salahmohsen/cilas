@@ -97,9 +97,9 @@ export function ApplicantsBoard({
     cycle: opening.cycle,
   }))
   const [group, setGroup] = useState<GroupBy>('status')
-  const [openKey, setOpenKey] = useState(opening.open)
+  const [openKey, setOpenKey] = useState<string | null>(opening.open)
   // The panel keeps its content while it leaves.
-  const [lastKey, setLastKey] = useState(openKey)
+  const [lastKey, setLastKey] = useState<string | null>(openKey)
   if (openKey && openKey !== lastKey) setLastKey(openKey)
   const [attended, setAttended] = useState<Record<Attention, string | null>>({
     hover: null,
