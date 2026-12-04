@@ -15,27 +15,10 @@
   color: var(--foreground);
 }
 
-/* Arc's page header: one 52px row, the types at its start and the buttons at its end. */
-.head {
-  display: flex;
+/* The shared header on a page with no gutter of its own. */
+.surface > [data-portal-page-header] {
   flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  block-size: 52px;
-  min-inline-size: 0;
-  padding-inline: 20px 12px;
-  border-block-end: 1px solid var(--border);
-}
-
-/* The title never wraps; the chips give way to it. */
-.title {
-  flex: none;
-  margin: 0;
-  margin-inline-end: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: 500;
-  line-height: 1.3;
-  white-space: nowrap;
+  margin-block-end: 0;
 }
 
 /* The chips stay on one line and scroll sideways when the room is short. */
@@ -45,14 +28,6 @@
   min-inline-size: 0;
   overflow-x: auto;
   scrollbar-width: none;
-}
-
-.headEnd {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  margin-inline-start: auto;
 }
 
 /* One pane: the list, or the item. */
@@ -94,18 +69,17 @@
   }
 
   /* The item has the page. The h1 stays for a screen reader: every page keeps one. */
-  .surface[data-pane='item'] .head {
+  .surface[data-pane='item'] > [data-portal-page-header] {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
-    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  .surface[data-pane='item'] .head > :is(.types, .headEnd) {
-    display: none;
+  .surface[data-pane='item'] > [data-portal-page-header] :is(a, button, input) {
+    visibility: hidden;
   }
 }
 

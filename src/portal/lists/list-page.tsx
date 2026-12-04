@@ -1,4 +1,5 @@
 import config from '@payload-config'
+import { Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -197,23 +198,37 @@ export async function ListPage({
     <>
       <PortalPageHeader
         title={t(titleKeyOf(collection, kind))}
+        meta={
+          result !== 'failed' && result.total > 0
+            ? t(`lists.total.${collection}`, { count: result.total })
+            : undefined
+        }
+        share
         primary={
-          headerCreate ? { label: t(headerCreate.labelKey), href: headerCreate.href } : undefined
+          headerCreate
+            ? {
+                label: t(headerCreate.labelKey),
+                href: headerCreate.href,
+                icon: <Plus size={16} strokeWidth={1.75} aria-hidden />,
+              }
+            : undefined
+        }
+        toolbar={
+          result !== 'failed' && controlsShown(result.total, params) ? (
+            <div className={styles.controls}>
+              <ListChips params={params} path={path} locale={locale} />
+              <ListSearch
+                key={params.q ?? ''}
+                q={params.q}
+                show={params.show}
+                action={hrefOf(path, DEFAULT_PARAMS, locale)}
+                label={t('lists.search')}
+                clearLabel={t('lists.clearSearch')}
+              />
+            </div>
+          ) : undefined
         }
       />
-      {result !== 'failed' && controlsShown(result.total, params) && (
-        <div className={styles.controls}>
-          <ListChips params={params} path={path} locale={locale} />
-          <ListSearch
-            key={params.q ?? ''}
-            q={params.q}
-            show={params.show}
-            action={hrefOf(path, DEFAULT_PARAMS, locale)}
-            label={t('lists.search')}
-            clearLabel={t('lists.clearSearch')}
-          />
-        </div>
-      )}
       <ListView
         result={result}
         params={params}

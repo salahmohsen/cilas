@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
+import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 
 import type { Chip } from './groups'
 import styles from './lists.module.css'
+import { useSlashFocus } from './use-slash-focus'
 
 /** A click on the field's padding or its icon is a click on the field: the input takes focus, as it does in a native search box. */
 const focusInputOutsideControls = (event: React.MouseEvent<HTMLFormElement>) => {
@@ -31,6 +33,8 @@ export function ListSearch({
   clearLabel: string
 }) {
   const [value, setValue] = useState(q ?? '')
+  const field = useRef<HTMLInputElement>(null)
+  useSlashFocus(field)
   return (
     <form
       role="search"
@@ -40,6 +44,7 @@ export function ListSearch({
       onClick={focusInputOutsideControls}
     >
       <SearchField
+        ref={field}
         name="q"
         label={label}
         labelHidden
@@ -47,6 +52,7 @@ export function ListSearch({
         onValueChange={setValue}
         clearLabel={clearLabel}
         enterKeyHint="search"
+        hint={<Kbd>/</Kbd>}
       />
       {show && <input type="hidden" name="show" value={show} />}
     </form>

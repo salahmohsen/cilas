@@ -3,7 +3,7 @@
 import { Pencil } from 'lucide-react'
 import { useLocale, useMessages, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
+import { useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from 'react'
 
 import { Alert } from '@/components/arc/alert/alert'
 import { Button } from '@/components/arc/button/button'
@@ -74,7 +74,11 @@ export function PublicCalendar({
   readOnly,
   defaultHiddenKinds,
   access,
-}: Props) {
+  header,
+}: Props & {
+  /** Draws the title row in place of the page's own, for a page with its own header. */
+  header?: (parts: { title: string; jump: ReactNode; feed: ReactNode }) => ReactNode
+}) {
   const t = useTranslations('Calendar')
   const ta = useTranslations('CalendarAdmin')
   const te = useTranslations('SessionEdit')
@@ -176,27 +180,38 @@ export function PublicCalendar({
       new Date(`${month}-01T00:00:00Z`),
     )
 
+  const jump = (
+    <CalendarJump
+      day={day}
+      years={[
+        ...new Set([...months, monthOfDay(today)].map((month) => Number(month.slice(0, 4)))),
+      ].toSorted()}
+      onJump={(at) => leave(() => load(view, at))}
+    />
+  )
+  const feed = (
+    <>
+      <div className="sm:hidden">
+        <CalendarFeed feedPath={`/${locale}/calendar.ics`} iconOnly />
+      </div>
+      <div className="hidden sm:block">
+        <CalendarFeed feedPath={`/${locale}/calendar.ics`} />
+      </div>
+    </>
+  )
+
   return (
     <div className="grid gap-4">
       {/* On a phone the feed is an icon beside the title, and the month and year take a row. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="me-auto text-2xl font-medium">{t('title')}</h1>
-        <div className="order-last w-full sm:order-none sm:w-auto">
-          <CalendarJump
-            day={day}
-            years={[
-              ...new Set([...months, monthOfDay(today)].map((month) => Number(month.slice(0, 4)))),
-            ].toSorted()}
-            onJump={(at) => leave(() => load(view, at))}
-          />
+      {header ? (
+        header({ title: t('title'), jump, feed })
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="me-auto text-2xl font-medium">{t('title')}</h1>
+          <div className="order-last w-full sm:order-none sm:w-auto">{jump}</div>
+          {feed}
         </div>
-        <div className="sm:hidden">
-          <CalendarFeed feedPath={`/${locale}/calendar.ics`} iconOnly />
-        </div>
-        <div className="hidden sm:block">
-          <CalendarFeed feedPath={`/${locale}/calendar.ics`} />
-        </div>
-      </div>
+      )}
 
       {cancellation.error ? <Alert tone="danger" title={cancellation.error} /> : null}
       {offering.failed ? <Alert tone="danger" title={text.offerFailed} /> : null}

@@ -182,7 +182,7 @@ it('offers Retry for a failed card and leaves the other cards visible', () => {
   expect(screen.getByText(messagesOf.en.Portal.latest.empty)).toBeVisible()
 })
 
-it('keeps the page heading and the cards when the greeting fails', () => {
+it('keeps the greeting and the cards when its read fails', () => {
   const FailedGreeting = () => {
     throw new Error('test greeting failure')
   }
@@ -196,7 +196,7 @@ it('keeps the page heading and the cards when the greeting fails', () => {
       </CardBoundary>
     </>,
   )
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hello.')
+  expect(screen.getByRole('heading', { level: 2, name: 'Hello.' })).toBeVisible()
   expect(screen.getByText(messagesOf.en.Portal.latest.empty)).toBeVisible()
 })
 

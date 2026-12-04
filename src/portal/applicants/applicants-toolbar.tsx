@@ -1,11 +1,11 @@
 import { CalendarRange, GraduationCap, HandCoins } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
-import { isModalOpen } from '@/portal/pending/modal-open'
+import { useSlashFocus } from '@/portal/lists/use-slash-focus'
 
 import { ApplicantFilter } from './applicant-filter'
 import styles from './applicants.module.css'
@@ -19,25 +19,6 @@ import {
 import type { GroupBy } from './query'
 
 type Named = { id: number; title: string }
-
-/** Where "/" is text, or belongs to what is open. */
-const TAKES_KEYS =
-  'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]'
-
-function useSlashFocus(field: React.RefObject<HTMLInputElement | null>) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.defaultPrevented) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if ((event.target as Element).closest(TAKES_KEYS)) return
-      if (isModalOpen()) return
-      event.preventDefault()
-      field.current?.focus()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [field])
-}
 
 /**
  * Search, one button per filter and the grouping. The cycle always applies; it opens on

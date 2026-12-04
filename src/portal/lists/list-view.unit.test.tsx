@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Locale } from '@/i18n/routing'
 import { STATUS_KEYS, nextAction, statusBadge, type StatusKey } from '@/lib/review-status'
 
-import { messagesOf } from '../../../testing/intl.test-utils'
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
 import { emptyStateOf, titleKeyOf } from './empty-states'
 import type { ListCollection, ListKind } from './groups'
@@ -496,27 +496,29 @@ describe('resultOrFailed', () => {
   })
 })
 
-describe('PortalPageHeader', () => {
-  it('the header has one h1 and its subtitle, and the primary is a plain link', () => {
-    const page = doc(
+describe('PortalPageHeader (taste T-025: one header, the current crumb is the h1)', () => {
+  const header = (primary?: { label: string; href: string }) =>
+    doc(
       renderToStaticMarkup(
-        <PortalPageHeader
-          title="My articles"
-          subtitle="Everything you write"
-          primary={{ label: 'New article', href: '/admin/collections/articles/create' }}
-        />,
+        <IntlProvider locale="en">
+          <PortalPageHeader title="My articles" primary={primary} />
+        </IntlProvider>,
       ),
     )
+
+  it('has one h1, the current crumb under Pigeon Tower, and the primary is a plain link', () => {
+    const page = header({ label: 'New article', href: '/admin/collections/articles/create' })
     expect(page.querySelectorAll('h1')).toHaveLength(1)
     expect(page.querySelector('h1')!.textContent).toBe('My articles')
-    expect(page.body.textContent).toContain('Everything you write')
-    const link = page.querySelector('a')!
-    expect(link.textContent).toBe('New article')
-    expect(link.getAttribute('href')).toBe('/admin/collections/articles/create')
+    expect(page.querySelector('h1')!.getAttribute('aria-current')).toBe('page')
+    const [parent, primary] = [...page.querySelectorAll('a')]
+    expect(parent!.textContent).toBe('Pigeon Tower')
+    expect(parent!.getAttribute('href')).toBe('/en/tower')
+    expect(primary!.textContent).toBe('New article')
+    expect(primary!.getAttribute('href')).toBe('/admin/collections/articles/create')
   })
 
-  it('with no primary there is no link', () => {
-    const page = doc(renderToStaticMarkup(<PortalPageHeader title="All articles" />))
-    expect(page.querySelector('a')).toBeNull()
+  it('with no primary the only link is the parent crumb', () => {
+    expect([...header().querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Pigeon Tower'])
   })
 })

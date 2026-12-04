@@ -55,6 +55,9 @@ const subscribeNarrow = (change: () => void) => {
 const isNarrow = () => matchMedia(NARROW).matches
 const notNarrow = () => false
 
+/** The fold state where a shell may be absent, as in a component test. */
+export const useFoldIfAny = (): Fold | null => use(FoldContext)
+
 /** The fold state of the portal shell. Only a component inside `FoldProvider` may call it. */
 export const useFold = (): Fold => {
   const fold = use(FoldContext)

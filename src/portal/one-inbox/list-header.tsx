@@ -8,6 +8,7 @@ import { isRtl, localeOf } from '@/i18n/routing'
 
 import { SORTS, shownTypes, type InboxView, type ListFilter, type RowType } from './thread-model'
 import styles from './inbox-list.module.css'
+import toolbarStyles from '../lists/toolbar.module.css'
 
 const VIEWS: readonly InboxView[] = ['all', 'unread', 'needs']
 
@@ -52,7 +53,7 @@ export function ListHeader({
   const sortName = t(`sort.${filter.sort}`)
 
   return (
-    <div className={styles.listHeader}>
+    <div className={`${styles.listHeader} ${toolbarStyles.toolbar}`}>
       <div className={styles.searchRow}>
         <div className={styles.searchWrap}>
           <SearchField

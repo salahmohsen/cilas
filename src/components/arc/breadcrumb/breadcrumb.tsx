@@ -14,9 +14,16 @@ export interface BreadcrumbItem {
 export interface BreadcrumbProps {
   items: BreadcrumbItem[]
   ariaLabel?: string
+  /** The current crumb is the page's `<h1>`. */
+  currentIsHeading?: boolean
 }
 /** Crumbs present on first render stay still; crumbs added later slide in from the path before them. */
-export function Breadcrumb({ items, ariaLabel = 'Breadcrumb' }: BreadcrumbProps) {
+export function Breadcrumb({
+  items,
+  ariaLabel = 'Breadcrumb',
+  currentIsHeading = false,
+}: BreadcrumbProps) {
+  const Current = currentIsHeading ? 'h1' : 'span'
   const reduced = useReducedMotion() ?? false
   const still = { duration: 0 }
   const path = items.map((item) => item.label).join('/')
@@ -70,9 +77,13 @@ export function Breadcrumb({ items, ariaLabel = 'Breadcrumb' }: BreadcrumbProps)
                     {item.label}
                   </button>
                 ) : (
-                  <span aria-current={current ? 'page' : undefined} data-label={item.label}>
+                  <Current
+                    aria-current={current ? 'page' : undefined}
+                    data-label={item.label}
+                    dir={currentIsHeading ? 'auto' : undefined}
+                  >
                     {item.label}
-                  </span>
+                  </Current>
                 )}
               </motion.li>
             )

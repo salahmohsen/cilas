@@ -1,5 +1,5 @@
 import config from '@payload-config'
-import { ChevronLeft } from 'lucide-react'
+import { ExternalLink, Inbox, Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
@@ -24,14 +24,13 @@ import { ReviewBanner } from '@/portal/review/review-banner'
 import { ReviewHistory } from '@/portal/review/review-history'
 
 import { backLinkFor } from './back-link'
-import styles from './document.module.css'
 import { ownerMoveAction } from './owner-actions'
 import { OwnerActionsBar } from './owner-actions-bar'
 import { ownerMayEdit } from './owner-buttons'
 
 export type DocumentCollection = 'articles' | 'courses'
 
-const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md}`
+const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`
 
 /**
  * The copy a read-only page draws: the latest one. It holds the newest text of
@@ -107,34 +106,46 @@ export async function DocumentPage({
   const live = read.main._status === 'published' && Boolean(slug)
   const mayEdit = viewer === 'admin' || ownerMayEdit(read.key)
   const editHref = documentHref({ collection, id, viewer: 'admin', waiting: false })
+  const section = {
+    label: t(collection === 'articles' ? 'articles' : 'courses'),
+    href: `/${locale}${PORTAL_PATH}/${collection}`,
+  }
   return (
     <>
-      {back && (
-        <a
-          className={styles.back}
-          data-document-back
-          href={localizedLink(inboxPath(back.collection, back.id), locale)}
-        >
-          <ChevronLeft size={16} aria-hidden="true" />
-          {t('backToInbox')}
-        </a>
-      )}
-      <PortalPageHeader title={<bdi>{doc.title || t('untitled')}</bdi>}>
-        {(mayEdit || live) && (
-          <div className={styles.headerLinks}>
-            {mayEdit && (
-              <a href={editHref} className={linkButton}>
-                {t('edit')}
+      <PortalPageHeader
+        title={doc.title || t('untitled')}
+        crumbs={[section]}
+        share
+        actions={
+          <>
+            {back && (
+              <a
+                className={linkButton}
+                data-document-back
+                href={localizedLink(inboxPath(back.collection, back.id), locale)}
+              >
+                <Inbox size={16} strokeWidth={1.75} aria-hidden="true" />
+                {t('backToInbox')}
               </a>
             )}
             {live && slug && (
               <a href={detailPath(collection, slug, locale)} className={linkButton}>
+                <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t('viewOnSite')}
               </a>
             )}
-          </div>
-        )}
-      </PortalPageHeader>
+          </>
+        }
+        primary={
+          mayEdit
+            ? {
+                label: t('edit'),
+                href: editHref,
+                icon: <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />,
+              }
+            : undefined
+        }
+      />
       <ReviewBanner statusKey={read.key} viewer={viewer} latestNote={rows.at(-1)?.note ?? null} />
       {viewer === 'owner' && (
         <OwnerActionsBar

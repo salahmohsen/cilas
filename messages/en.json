@@ -1899,6 +1899,10 @@
           "title": "No courses yet",
           "body": "Courses show here when a fellow proposes one."
         }
+      },
+      "total": {
+        "articles": "{count, plural, one {{count, number, digits} article} other {{count, number, digits} articles}}",
+        "courses": "{count, plural, one {{count, number, digits} course} other {{count, number, digits} courses}}"
       }
     },
     "needs": {
@@ -2517,7 +2521,8 @@
       },
       "internalNote": "Internal note",
       "internalPreview": "Internal note, <who>{name}</who>: {body}",
-      "internalPreviewBare": "Internal note: {body}"
+      "internalPreviewBare": "Internal note: {body}",
+      "headerMeta": "{open, number, digits} open · {unread, number, digits} unread"
     },
     "applicants": {
       "metaTitle": "Applicants",
@@ -2655,7 +2660,16 @@
         "expanded": "Sheet expanded",
         "collapsed": "Sheet collapsed",
         "height": "Sheet at {percent, number, digits} percent height"
-      }
+      },
+      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting"
+    },
+    "header": {
+      "root": "Pigeon Tower",
+      "breadcrumb": "Breadcrumb",
+      "share": "Share",
+      "copied": "Link copied",
+      "failed": "Not copied",
+      "back": "Back to {to}"
     }
   }
 }

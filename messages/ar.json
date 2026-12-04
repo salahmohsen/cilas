@@ -1899,6 +1899,10 @@
           "title": "لا مقررات بعد",
           "body": "تظهر المقررات هنا حين يقترحها زميل."
         }
+      },
+      "total": {
+        "articles": "{count, plural, zero {لا مقالات} one {مقال واحد} two {مقالان} few {{count, number, digits} مقالات} many {{count, number, digits} مقالًا} other {{count, number, digits} مقال}}",
+        "courses": "{count, plural, zero {لا مقررات} one {مقرر واحد} two {مقرران} few {{count, number, digits} مقررات} many {{count, number, digits} مقررًا} other {{count, number, digits} مقرر}}"
       }
     },
     "needs": {
@@ -2517,7 +2521,8 @@
       },
       "internalNote": "ملاحظة داخلية",
       "internalPreview": "ملاحظة داخلية، <who>{name}</who>: {body}",
-      "internalPreviewBare": "ملاحظة داخلية: {body}"
+      "internalPreviewBare": "ملاحظة داخلية: {body}",
+      "headerMeta": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة"
     },
     "applicants": {
       "metaTitle": "المتقدّمون",
@@ -2655,7 +2660,16 @@
         "expanded": "اللوحة موسّعة",
         "collapsed": "اللوحة مطوية",
         "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
-      }
+      },
+      "headerMeta": "{total, plural, zero {لا متقدمين} one {متقدّم واحد} two {متقدّمان} few {{total, number, digits} متقدّمين} many {{total, number, digits} متقدّمًا} other {{total, number, digits} متقدّم}} · {waiting, number, digits} في الانتظار"
+    },
+    "header": {
+      "root": "برج الحمام",
+      "breadcrumb": "مسار الصفحة",
+      "share": "مشاركة",
+      "copied": "نُسخ الرابط",
+      "failed": "لم يُنسخ",
+      "back": "العودة إلى {to}"
     }
   }
 }

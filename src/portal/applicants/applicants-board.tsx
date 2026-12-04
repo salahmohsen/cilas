@@ -13,6 +13,7 @@ import { isRtl } from '@/i18n/routing'
 import { numberingSystemOf } from '@/lib/digits'
 import { preloadable } from '@/lib/preloadable'
 import { announce } from '@/portal/feedback/announce'
+import { PortalPageHeader } from '@/portal/lists/page-header'
 
 import { ApplicantCardView, useApplicantName } from './applicant-card'
 import styles from './applicants.module.css'
@@ -285,22 +286,28 @@ export function ApplicantsBoard({
   const filtered = !!filters.query || !!filters.reduction || filters.subject !== null
 
   return (
-    <section className={styles.applicants} dir={dir} aria-labelledby="applicants-title">
-      <header className={styles.header}>
-        <h1 id="applicants-title">{t('title')}</h1>
-        {admin ? null : <p>{t('fellowIntro')}</p>}
-      </header>
-
-      <ApplicantsToolbar
-        cards={cards}
-        filters={filters}
-        onFilters={filterBy}
-        subjects={subjects}
-        cycles={cycles}
-        activeCycle={activeCycle}
-        group={group}
-        onGroup={groupBy}
+    <section className={styles.applicants} dir={dir} aria-label={t('title')}>
+      <PortalPageHeader
+        title={t('title')}
+        meta={t('headerMeta', {
+          total: shown.length,
+          waiting: shown.filter((card) => card.decision === 'pending').length,
+        })}
+        share
+        toolbar={
+          <ApplicantsToolbar
+            cards={cards}
+            filters={filters}
+            onFilters={filterBy}
+            subjects={subjects}
+            cycles={cycles}
+            activeCycle={activeCycle}
+            group={group}
+            onGroup={groupBy}
+          />
+        }
       />
+      {admin ? null : <p className={styles.intro}>{t('fellowIntro')}</p>}
 
       <div className={styles.boardArea}>
         <Board
