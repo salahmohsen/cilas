@@ -23,6 +23,7 @@ import { ApplicantsBoard } from './applicants-board'
 import { cardKey, type DeepLink } from './model'
 import {
   COURSE,
+  FALL_2025,
   PROGRAMME,
   sampleApplicants,
   type SampleDensity,
@@ -177,19 +178,20 @@ const choose = async (key: string, name: string, item: string) => {
 
 const openCard = (key: string) => userEvent.click(trigger(key))
 
-const filterRows = () => every('[data-filter-trigger] ~ * [role="dialog"]:not([inert]) [data-row]')
-const filterRow = (text: RegExp) =>
-  waitFor(() => {
-    const row = filterRows().find((el) => text.test(el.textContent ?? ''))
-    expect(row).toBeDefined()
-    return row!
-  }, WAIT)
-const openFilter = () =>
-  userEvent.click(document.querySelector<HTMLElement>('[data-filter-trigger]')!)
+const filterButton = (field: RegExp) =>
+  within(screen.getByRole('group', { name: 'Filters' })).getByRole('button', { name: field })
+const options = async (field: RegExp) => {
+  await userEvent.click(filterButton(field))
+  return within(await screen.findByRole('menu')).getAllByRole('menuitemradio')
+}
+const closeMenu = async () => {
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+}
 const pick = async (field: RegExp, option: RegExp) => {
-  await openFilter()
-  await userEvent.click(await filterRow(field))
-  await userEvent.click(await filterRow(option))
+  const rows = await options(field)
+  await userEvent.click(rows.find((row) => option.test(row.textContent ?? ''))!)
+  await closeMenu()
 }
 
 const drag = async (key: string, column: string) => {
@@ -294,6 +296,51 @@ describe('applicants: search and filters', () => {
     expect(every('[data-course-name]')).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => expect(cards()).toHaveLength(20))
+  })
+
+  it('keeps the menu open after a pick, and the pick again clears the field', async () => {
+    await setup()
+    const needs = async () =>
+      (await screen.findByRole('menu')).querySelector<HTMLElement>('[role="menuitemradio"]')!
+    await userEvent.click(filterButton(/Fee reduction/))
+    await userEvent.click(await needs())
+    await waitFor(() => expect(cards()).toHaveLength(5))
+    expect(await needs()).toHaveAttribute('aria-checked', 'true')
+    expect(await needs()).toHaveTextContent('5')
+    await userEvent.click(await needs())
+    await waitFor(() => expect(cards()).toHaveLength(20))
+    await closeMenu()
+  })
+
+  it('keeps every filter in the address, and opens with them again', async () => {
+    await setup()
+    await userEvent.keyboard('/')
+    await userEvent.keyboard('a')
+    await pick(/Fee reduction/, /Needs reduction/)
+    await pick(/Cycle/, /Fall 2025/)
+    const query = new URL(window.location.href).searchParams
+    expect([query.get('q'), query.get('fee'), query.get('cycle')]).toEqual([
+      'a',
+      'needs',
+      String(FALL_2025),
+    ])
+    const shown = cards().length
+    cleanup()
+    await setup()
+    expect(screen.getByRole('searchbox', { name: 'Search applicants' })).toHaveValue('a')
+    expect(cards()).toHaveLength(shown)
+    expect(filterButton(/Cycle/)).toHaveTextContent('Fall 2025')
+  })
+
+  it('names a card with no name by its email', async () => {
+    const { refresh } = await setup()
+    refresh((data) => {
+      data.applications.find(({ id }) => id === 104)!.name = ''
+    })
+    const email = sampleApplicants({ locale: 'en', now: NOW }).data.applications.find(
+      ({ id }) => id === 104,
+    )!.email
+    await waitFor(() => expect(trigger(youssefUnseen)).toHaveAccessibleName(email))
   })
 
   it('opens on the active cycle and looks up the archived one', async () => {
@@ -746,15 +793,10 @@ describe('applicants: Fellow', () => {
     expect(keysIn('pending')).toContain(abdoUnseen)
     expect(face(abdoUnseen)).not.toHaveAttribute('aria-busy')
 
-    await openFilter()
-    await userEvent.click(await filterRow(/Course/))
-    await filterRow(/Egypt vs Masr/)
-    expect(
-      filterRows()
-        .map((row) => row.textContent)
-        .join(),
-    ).not.toContain('Urban Ecologies')
-    await userEvent.keyboard('{Escape}')
+    const courses = (await options(/Course/)).map((row) => row.textContent).join()
+    expect(courses).toContain('Egypt vs Masr')
+    expect(courses).not.toContain('Urban Ecologies')
+    await closeMenu()
 
     await openCard(abdoUnseen)
     const panel = await dialog(ABDO)
@@ -836,7 +878,7 @@ describe('applicants: programme applications', () => {
   it('filters and groups by programme, apart from a course with the same id', async () => {
     expect(PROGRAMME.bridge).toBe(COURSE.unseen)
     await setup({ programmes: true })
-    await pick(/Course or programme/, /Bridge Programme/)
+    await pick(/Course/, /Bridge Programme/)
     await waitFor(() => expect(cards()).toHaveLength(4))
     expect(new URL(window.location.href).searchParams.get('programme')).toBe('1')
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))

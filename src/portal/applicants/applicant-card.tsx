@@ -1,6 +1,6 @@
-import { Ellipsis } from 'lucide-react'
+import { Banknote, Ellipsis, GraduationCap, Layers, MailCheck, MailX } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import { useRef, type ReactNode } from 'react'
+import { useCallback, useRef, type ReactNode } from 'react'
 
 import { DropdownMenu, type DropdownItem } from '@/components/arc/dropdown-menu/dropdown-menu'
 import { HoverCard } from '@/components/arc/hover-card/hover-card'
@@ -10,13 +10,32 @@ import { numberingSystemOf } from '@/lib/digits'
 import { PendingRing } from '@/portal/pending/pending-ring'
 
 import styles from './applicants.module.css'
-import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
-import { movesFrom, type ApplicantCard } from './model'
+import { Contribution, PendingText, StatusBadge } from './card-parts'
+import { amountOf, movesFrom, type ApplicantCard } from './model'
 import { useCardAttention, type Attention } from './use-card-attention'
 
 /** A control of its own inside a card. The board lifts it above the card's trigger. */
 function Own({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={[styles.own, className].filter(Boolean).join(' ')}>{children}</span>
+}
+
+/** What a card is called: the applicant's name, else their email, else that they gave neither. */
+export function useApplicantName() {
+  const t = useTranslations('Portal.applicants.card')
+  return useCallback(
+    ({ name, email }: { name: string; email: string }) => name.trim() || email || t('noName'),
+    [t],
+  )
+}
+
+/** One fact of a card: an icon and a short label. */
+function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className={styles.chip}>
+      {icon}
+      {children}
+    </span>
+  )
 }
 
 export type ApplicantCardProps = {
@@ -40,9 +59,9 @@ export type ApplicantCardProps = {
 }
 
 /**
- * One course choice or programme application, in three rows: who, what and when, then
- * at most two quiet facts. While a decision waits, the third row is its countdown and Undo
- * takes the place of the menu.
+ * One course choice or programme application: who and when, then the course, then its
+ * facts, a row that is left out when there are none. While a decision waits, that row is
+ * its countdown and Undo takes the place of the menu.
  */
 export function ApplicantCardView({
   card,
@@ -66,7 +85,7 @@ export function ApplicantCardView({
   const dir = isRtl(locale) ? 'rtl' : 'ltr'
   const root = useRef<HTMLDivElement>(null)
   const { application, subject, choice, pending } = card
-  const name = application.name
+  const name = useApplicantName()(application)
 
   useCardAttention(root, {
     onAttend: (cause, on) => {
@@ -90,6 +109,17 @@ export function ApplicantCardView({
       : []),
   ]
 
+  // The one status an admin reads on the card; without one, the money.
+  const status = !admin
+    ? null
+    : card.conflict
+      ? 'conflict'
+      : card.email === 'sent' || card.email === 'decided' || card.email === 'failed'
+        ? card.email
+        : null
+  const money = !!choice && amountOf(choice) !== null
+  const facts = subject.kind === 'programme' || !!status || money || (admin && others.length > 0)
+
   return (
     <div
       ref={root}
@@ -102,6 +132,13 @@ export function ApplicantCardView({
         <span className={styles.name} dir="auto">
           <bdi>{name}</bdi>
         </span>
+        <time className={styles.time} dateTime={application.submitted}>
+          {format.relativeTime(new Date(application.submitted), {
+            now: new Date(now),
+            numberingSystem: numberingSystemOf(locale),
+            style: 'narrow',
+          })}
+        </time>
         {!admin ? null : pending ? (
           <Own className={styles.end}>
             <button
@@ -132,28 +169,11 @@ export function ApplicantCardView({
           </Own>
         ) : null}
       </div>
-      <p className={styles.meta}>
-        {showSubject ? (
-          <>
-            <span className={styles.course} data-course-name>
-              <bdi>{subject.title}</bdi>
-            </span>
-            <span aria-hidden> · </span>
-          </>
-        ) : null}
-        {subject.kind === 'programme' ? (
-          <>
-            <ProgrammeBadge />
-            <span aria-hidden> · </span>
-          </>
-        ) : null}
-        <time dateTime={application.submitted}>
-          {format.relativeTime(new Date(application.submitted), {
-            now: new Date(now),
-            numberingSystem: numberingSystemOf(locale),
-          })}
-        </time>
-      </p>
+      {showSubject ? (
+        <p className={styles.course} data-course-name>
+          <bdi>{subject.title}</bdi>
+        </p>
+      ) : null}
       {pending ? (
         <div className={styles.foot}>
           <PendingText itemKey={card.key} waiting={pending} />
@@ -167,22 +187,30 @@ export function ApplicantCardView({
             )}
           </Own>
         </div>
-      ) : (
+      ) : facts ? (
         <div className={styles.foot} data-card-foot>
-          {admin && card.conflict ? (
+          {subject.kind === 'programme' ? (
+            <Chip icon={<GraduationCap size={12} strokeWidth={1.75} aria-hidden />}>
+              <span>{t('card.programme')}</span>
+            </Chip>
+          ) : null}
+          {status === 'conflict' ? (
             <span className={styles.failed}>{t('card.conflict')}</span>
-          ) : admin && (card.email === 'sent' || card.email === 'decided') ? (
-            <span className={styles.money}>
-              {t(card.email === 'sent' ? 'card.emailSent' : 'card.decided')}
-            </span>
-          ) : admin && card.email === 'failed' ? (
+          ) : status === 'sent' || status === 'decided' ? (
+            <Chip icon={<MailCheck size={12} strokeWidth={1.75} aria-hidden />}>
+              <span>{t(status === 'sent' ? 'card.emailSent' : 'card.decided')}</span>
+            </Chip>
+          ) : status === 'failed' ? (
             <Own className={styles.shrink}>
               <button type="button" className={`${styles.undo} ${styles.retry}`} onClick={onResend}>
+                <MailX size={12} strokeWidth={1.75} aria-hidden />
                 <span>{t('card.failedSendAgain')}</span>
               </button>
             </Own>
-          ) : choice ? (
-            <Contribution choice={choice} />
+          ) : money && choice ? (
+            <Chip icon={<Banknote size={12} strokeWidth={1.75} aria-hidden />}>
+              <Contribution choice={choice} />
+            </Chip>
           ) : null}
           {admin && others.length ? (
             <Own className={styles.end}>
@@ -203,13 +231,14 @@ export function ApplicantCardView({
                 }
               >
                 <button type="button" className={styles.pill}>
+                  <Layers size={12} strokeWidth={1.75} aria-hidden />
                   {t('card.courses', { n: others.length + 1 })}
                 </button>
               </HoverCard>
             </Own>
           ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

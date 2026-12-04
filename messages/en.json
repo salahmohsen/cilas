@@ -2547,21 +2547,12 @@
       },
       "filter": {
         "label": "Filters",
-        "add": "Filter",
         "course": "Course",
         "reduction": "Fee reduction",
         "needs": "Needs reduction",
         "full": "Full contribution",
         "cycle": "Cycle",
-        "empty": "No filters applied",
-        "clearAll": "Clear all",
-        "back": "Back to fields",
-        "remove": "Remove {chip}",
-        "added": "Added {chip}",
-        "removed": "Removed {chip}",
-        "changed": "{field} changed to {value}",
-        "cleared": "All filters cleared",
-        "courseOrProgramme": "Course or programme"
+        "clearAll": "Clear all"
       },
       "card": {
         "move": "Move {name}",
@@ -2575,6 +2566,7 @@
         "undo": "Undo",
         "decided": "Decided",
         "conflict": "Another admin decided first.",
+        "noName": "No name",
         "programme": "Programme",
         "tryAgain": "Try again"
       },

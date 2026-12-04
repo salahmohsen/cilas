@@ -1,6 +1,7 @@
 'use client'
 
 import { CircleCheck, CircleX, Clock3 } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
@@ -13,9 +14,9 @@ import { numberingSystemOf } from '@/lib/digits'
 import { preloadable } from '@/lib/preloadable'
 import { announce } from '@/portal/feedback/announce'
 
-import { ApplicantCardView } from './applicant-card'
+import { ApplicantCardView, useApplicantName } from './applicant-card'
 import styles from './applicants.module.css'
-import { ApplicantsToolbar, type GroupBy } from './applicants-toolbar'
+import { ApplicantsToolbar } from './applicants-toolbar'
 import {
   cardsOf,
   holdsMembership,
@@ -32,7 +33,7 @@ import {
   type Filters,
   type Subject,
 } from './model'
-import { replaceQuery } from './query'
+import { filtersFromQuery, replaceFilters, replaceGroup, replaceQuery, type GroupBy } from './query'
 import type { Attention } from './use-card-attention'
 import { announceLast, useDecisions } from './use-decisions'
 import { useReturnFocus } from './use-return-focus'
@@ -80,6 +81,7 @@ export function ApplicantsBoard({
   initial = NO_LINK,
 }: ApplicantsBoardProps): React.JSX.Element {
   const t = useTranslations('Portal.applicants')
+  const nameOf = useApplicantName()
   const locale = useLocale()
   const dir = isRtl(locale) ? 'rtl' : 'ltr'
   const wide = useSyncExternalStore(subscribeWide, isWide, yes)
@@ -92,13 +94,23 @@ export function ApplicantsBoard({
   const [opening] = useState(() =>
     openingOf(cardsOf(data.applications, { admin, ...NOTHING_DONE }), initial, activeCycle),
   )
+  const params = useSearchParams()
+  const [saved] = useState(() =>
+    filtersFromQuery(
+      params,
+      data.applications.flatMap((application) =>
+        application.choices.flatMap((choice) => (choice.cycle ? [choice.cycle.id] : [])),
+      ),
+    ),
+  )
   const [filters, setFilters] = useState<Filters>(() => ({
-    query: '',
+    query: saved.query,
     subject: opening.subject,
-    reduction: null,
-    cycle: opening.cycle,
+    reduction: saved.reduction,
+    // A linked card keeps its own cycle in sight.
+    cycle: opening.open || opening.subject ? opening.cycle : (saved.cycle ?? opening.cycle),
   }))
-  const [group, setGroup] = useState<GroupBy>('status')
+  const [group, setGroup] = useState<GroupBy>(saved.group)
   const [openKey, setOpenKey] = useState<string | null>(opening.open)
   // The panel keeps its content while it leaves.
   const [lastKey, setLastKey] = useState<string | null>(openKey)
@@ -128,13 +140,9 @@ export function ApplicantsBoard({
 
   // The courses in the server's order, then the programmes.
   const subjects = useMemo(() => {
-    const found = new Map<string, Subject & { count: number }>()
+    const found = new Map<string, Subject>()
     for (const card of cards)
-      if (inCycle(card, filters.cycle, activeCycle))
-        found.set(card.subject.key, {
-          ...card.subject,
-          count: (found.get(card.subject.key)?.count ?? 0) + 1,
-        })
+      if (inCycle(card, filters.cycle, activeCycle)) found.set(card.subject.key, card.subject)
     const place = ({ kind, id }: Subject) =>
       kind === 'course' ? data.courses.findIndex((c) => c.id === id) : data.courses.length
     return [...found.values()].sort((a, b) => place(a) - place(b))
@@ -179,12 +187,12 @@ export function ApplicantsBoard({
             id: card.key,
             column: lane,
             row: subject?.key,
-            label: card.application.name,
+            label: nameOf(card.application),
             card,
           })),
         ),
       ),
-    [lanes, shown, wide],
+    [lanes, shown, wide, nameOf],
   )
   const columns = useMemo(
     () =>
@@ -212,12 +220,11 @@ export function ApplicantsBoard({
 
   const filterBy = (next: Filters) => {
     setFilters(next)
-    if (next.subject === filters.subject) return
-    const [kind, id] = next.subject?.split(':') ?? []
-    replaceQuery({
-      course: kind === 'course' ? id! : null,
-      programme: kind === 'programme' ? id! : null,
-    })
+    replaceFilters(next, activeCycle)
+  }
+  const groupBy = (next: GroupBy) => {
+    setGroup(next)
+    replaceGroup(next)
   }
 
   const menuDecided = useRef(false)
@@ -285,13 +292,14 @@ export function ApplicantsBoard({
       </header>
 
       <ApplicantsToolbar
+        cards={cards}
         filters={filters}
         onFilters={filterBy}
         subjects={subjects}
         cycles={cycles}
         activeCycle={activeCycle}
         group={group}
-        onGroup={setGroup}
+        onGroup={groupBy}
       />
 
       <div className={styles.boardArea}>

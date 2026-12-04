@@ -2547,21 +2547,12 @@
       },
       "filter": {
         "label": "التصفية",
-        "add": "تصفية",
         "course": "المقرر",
         "reduction": "تخفيض المساهمة",
         "needs": "يحتاج إلى تخفيض",
         "full": "المساهمة كاملة",
         "cycle": "الدورة",
-        "empty": "لا توجد تصفية",
-        "clearAll": "مسح الكل",
-        "back": "العودة إلى الحقول",
-        "remove": "إزالة {chip}",
-        "added": "أضيف {chip}",
-        "removed": "أزيل {chip}",
-        "changed": "{field}: {value}",
-        "cleared": "مُسحت التصفيات",
-        "courseOrProgramme": "المقرر أو البرنامج"
+        "clearAll": "مسح الكل"
       },
       "card": {
         "move": "نقل {name}",
@@ -2575,6 +2566,7 @@
         "undo": "تراجع",
         "decided": "تم اتخاذ القرار",
         "conflict": "سبقك مشرف آخر إلى القرار.",
+        "noName": "بلا اسم",
         "programme": "برنامج",
         "tryAgain": "إعادة المحاولة"
       },
