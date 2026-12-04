@@ -29,7 +29,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-block-size: 100dvh;
-  background: var(--surface-muted);
+  background: var(--portal-shell);
 }
 
 /* The rail stays on screen inside this slot. The slot, not the rail, is the fold tab's containing block, so the rail's clip leaves the tab alone. */
@@ -408,8 +408,9 @@
   margin: var(--space-2);
   padding: var(--portal-gutter);
   padding-block-end: calc(var(--portal-gutter) + var(--pending-bar-block-size, 0px));
-  border-radius: var(--radius-surface);
-  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--portal-radius-shell);
+  background: var(--surface);
   box-shadow: var(--shadow-resting);
 }
 

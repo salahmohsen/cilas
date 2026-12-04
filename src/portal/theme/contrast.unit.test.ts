@@ -107,29 +107,20 @@ describe('portal contrast table', () => {
     expect(defined.toSorted()).toEqual(TONES.toSorted())
   })
 
-  it('space pages set the spec radii', () => {
+  it('takes the Arc kanban radii from the site, with no portal override (taste T-024)', () => {
     const radii = new Map<string, string>()
-    postcss.parse(tokensCss).walkRules(":root:has([data-page='spaces'])", (rule) => {
+    postcss.parse(sheets[0] ?? '').walkRules(':root', (rule) => {
       rule.walkDecls(/^--radius-/, (decl) => {
         radii.set(decl.prop, decl.value)
       })
     })
     expect(Object.fromEntries(radii)).toMatchObject({
-      '--radius-inner': '8px',
-      '--radius-control': '12px',
-      '--radius-panel': '16px',
-      '--radius-surface': '24px',
+      '--radius-inner': '5px',
+      '--radius-control': '8px',
+      '--radius-panel': '14px',
+      '--radius-surface': '12px',
     })
-  })
-
-  it('gives --radius-inner a default outside space pages', () => {
-    const defaults = new Set<string>()
-    postcss.parse(sheets[0] ?? '').walkRules(':root', (rule) => {
-      rule.walkDecls('--radius-inner', (decl) => {
-        defaults.add(decl.value)
-      })
-    })
-    expect([...defaults]).toEqual(['0.375rem'])
+    expect(tokensCss).not.toMatch(/--radius-(inner|control|panel|surface):/)
   })
 
   it('parses unitless and percent oklch with alpha', () => {
@@ -137,8 +128,8 @@ describe('portal contrast table', () => {
     expect(new Color('oklch(100% 0 0 / 10%)').alpha).toBeCloseTo(0.1, 5)
   })
 
-  it('matches Chrome: dark normal --danger on --surface is 6.6:1 within 0.1', () => {
+  it('matches Chrome: dark normal --danger on --surface is 6.3:1 within 0.1', () => {
     const resolve = tokenResolver(sheets, { theme: 'dark', contrast: 'normal', page: 'site' })
-    expect(Math.abs(ratio(resolve('--danger'), resolve('--surface')) - 6.6)).toBeLessThan(0.1)
+    expect(Math.abs(ratio(resolve('--danger'), resolve('--surface')) - 6.3)).toBeLessThan(0.1)
   })
 })
