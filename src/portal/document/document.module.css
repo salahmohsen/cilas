@@ -29,3 +29,7 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+
+.backIcon:dir(rtl) {
+  transform: scaleX(-1);
+}

@@ -1,5 +1,5 @@
 import config from '@payload-config'
-import { ExternalLink, Inbox, Pencil } from 'lucide-react'
+import { ExternalLink, Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
@@ -18,6 +18,7 @@ import { recordIdOf } from '@/lib/record-id'
 import { relIds } from '@/lib/relation'
 import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { PortalPageHeader } from '@/portal/lists/page-header'
+import { BackToInbox } from '@/portal/document/back-to-inbox'
 import { DocumentBody } from '@/portal/review/document-body'
 import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
 import { ReviewBanner } from '@/portal/review/review-banner'
@@ -119,14 +120,10 @@ export async function DocumentPage({
         actions={
           <>
             {back && (
-              <a
-                className={linkButton}
-                data-document-back
+              <BackToInbox
                 href={localizedLink(inboxPath(back.collection, back.id), locale)}
-              >
-                <Inbox size={16} strokeWidth={1.75} aria-hidden="true" />
-                {t('backToInbox')}
-              </a>
+                label={t('backToInbox')}
+              />
             )}
             {live && slug && (
               <a href={detailPath(collection, slug, locale)} className={linkButton}>

@@ -2143,7 +2143,9 @@
         "produced_by": "Produced by",
         "license": "License",
         "print_edition_url": "Print edition link"
-      }
+      },
+      "articles": "Articles",
+      "courses": "Courses"
     },
     "oneInbox": {
       "metaTitle": "Inbox",

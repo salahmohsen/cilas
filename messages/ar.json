@@ -2143,7 +2143,9 @@
         "produced_by": "إنتاج",
         "license": "الترخيص",
         "print_edition_url": "رابط الطبعة المطبوعة"
-      }
+      },
+      "articles": "المقالات",
+      "courses": "المقررات"
     },
     "oneInbox": {
       "metaTitle": "الوارد",
