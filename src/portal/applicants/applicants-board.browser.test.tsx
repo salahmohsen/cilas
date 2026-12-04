@@ -99,6 +99,7 @@ async function setup({
   density,
   programmes,
   link,
+  activeCycle,
   undoMs = 30_000,
   reply = saved(true),
 }: {
@@ -109,6 +110,7 @@ async function setup({
   density?: SampleDensity
   programmes?: boolean
   link?: Partial<DeepLink>
+  activeCycle?: number
   undoMs?: number
   reply?: Reply
 } = {}) {
@@ -125,7 +127,7 @@ async function setup({
           <PendingProvider fetcher={server.fetcher} undoMs={undoMs}>
             <ApplicantsBoard
               data={data}
-              activeCycle={sample.activeCycle}
+              activeCycle={activeCycle ?? sample.activeCycle}
               admin={viewer !== 'fellow'}
               now={NOW}
               initial={{ application: null, subjects: [], ...link }}
@@ -373,6 +375,12 @@ describe('applicants: search and filters', () => {
     cleanup()
     await setup({ link: { application: 201 } })
     await waitFor(() => expect(cards()).toHaveLength(20))
+  })
+
+  it('keeps an active cycle with no applications through a reload', async () => {
+    window.history.replaceState(null, '', '?cycle=999999')
+    await setup({ activeCycle: 999999, link: { application: 201 } })
+    await waitFor(() => expect(cards()).toHaveLength(0))
   })
 
   it('names a card with no name by its email', async () => {

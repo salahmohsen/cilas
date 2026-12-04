@@ -98,12 +98,12 @@ export function ApplicantsBoard({
   )
   const params = useSearchParams()
   const [saved] = useState(() =>
-    filtersFromQuery(
-      params,
-      data.applications.flatMap((application) =>
+    filtersFromQuery(params, [
+      ...(activeCycle === null ? [] : [activeCycle]),
+      ...data.applications.flatMap((application) =>
         application.choices.flatMap((choice) => (choice.cycle ? [choice.cycle.id] : [])),
       ),
-    ),
+    ]),
   )
   const [filters, setFilters] = useState<Filters>(() => ({
     query: saved.query,
