@@ -1,7 +1,8 @@
-import { Banknote, Ellipsis, GraduationCap, Layers, MailCheck, MailX } from 'lucide-react'
+import { Banknote, BookOpen, Ellipsis, GraduationCap, Layers, MailCheck, MailX } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useCallback, useRef, type ReactNode } from 'react'
 
+import { Avatar } from '@/components/arc/avatar/avatar'
 import { DropdownMenu, type DropdownItem } from '@/components/arc/dropdown-menu/dropdown-menu'
 import { HoverCard } from '@/components/arc/hover-card/hover-card'
 import type { ChoiceDecision } from '@/forms/application-status'
@@ -28,10 +29,13 @@ export function useApplicantName() {
   )
 }
 
+/** The colour of an icon that says what kind of fact it marks. The text beside it says the same. */
+type Tone = 'sky' | 'violet' | 'amber' | 'rose'
+
 /** One fact of a card: an icon and a short label. */
-function Chip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function Chip({ icon, tone, children }: { icon: ReactNode; tone: Tone; children: ReactNode }) {
   return (
-    <span className={styles.chip}>
+    <span className={styles.chip} data-tone={tone}>
       {icon}
       {children}
     </span>
@@ -59,8 +63,8 @@ export type ApplicantCardProps = {
 }
 
 /**
- * One course choice or programme application: who and when, then the course, then its
- * facts, a row that is left out when there are none. While a decision waits, that row is
+ * One course choice or programme application: what it is for, its number and when, the
+ * applicant's name, then the course, then its facts, a row that is left out when there are none. While a decision waits, that row is
  * its countdown and Undo takes the place of the menu.
  */
 export function ApplicantCardView({
@@ -118,6 +122,7 @@ export function ApplicantCardView({
         ? card.email
         : null
   const money = !!choice && amountOf(choice) !== null
+  const Kind = subject.kind === 'programme' ? GraduationCap : BookOpen
   const facts = subject.kind === 'programme' || !!status || money || (admin && others.length > 0)
 
   return (
@@ -129,9 +134,10 @@ export function ApplicantCardView({
       data-sibling-highlight={sibling ? 'true' : undefined}
     >
       <div className={styles.head}>
-        <span className={styles.name} dir="auto">
-          <bdi>{name}</bdi>
+        <span className={styles.tone} data-tone={subject.kind === 'programme' ? 'violet' : 'sky'}>
+          <Kind size={14} strokeWidth={1.75} aria-hidden />
         </span>
+        <span className={styles.number}>#{format.number(application.id, 'digits')}</span>
         <time className={styles.time} dateTime={application.submitted}>
           {format.relativeTime(new Date(application.submitted), {
             now: new Date(now),
@@ -168,7 +174,13 @@ export function ApplicantCardView({
             />
           </Own>
         ) : null}
+        <span className={styles.face} aria-hidden="true">
+          <Avatar name={name} size="sm" />
+        </span>
       </div>
+      <span className={styles.name} dir="auto">
+        <bdi>{name}</bdi>
+      </span>
       {showSubject ? (
         <p className={styles.course} data-course-name>
           <bdi>{subject.title}</bdi>
@@ -190,14 +202,14 @@ export function ApplicantCardView({
       ) : facts ? (
         <div className={styles.foot} data-card-foot>
           {subject.kind === 'programme' ? (
-            <Chip icon={<GraduationCap size={12} strokeWidth={1.75} aria-hidden />}>
+            <Chip tone="violet" icon={<GraduationCap size={12} strokeWidth={1.75} aria-hidden />}>
               <span>{t('card.programme')}</span>
             </Chip>
           ) : null}
           {status === 'conflict' ? (
             <span className={styles.failed}>{t('card.conflict')}</span>
           ) : status === 'sent' || status === 'decided' ? (
-            <Chip icon={<MailCheck size={12} strokeWidth={1.75} aria-hidden />}>
+            <Chip tone="sky" icon={<MailCheck size={12} strokeWidth={1.75} aria-hidden />}>
               <span>{t(status === 'sent' ? 'card.emailSent' : 'card.decided')}</span>
             </Chip>
           ) : status === 'failed' ? (
@@ -208,7 +220,7 @@ export function ApplicantCardView({
               </button>
             </Own>
           ) : money && choice ? (
-            <Chip icon={<Banknote size={12} strokeWidth={1.75} aria-hidden />}>
+            <Chip tone="amber" icon={<Banknote size={12} strokeWidth={1.75} aria-hidden />}>
               <Contribution choice={choice} />
             </Chip>
           ) : null}

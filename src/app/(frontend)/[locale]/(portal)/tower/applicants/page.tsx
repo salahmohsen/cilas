@@ -7,10 +7,11 @@ import { getPayload } from 'payload'
 
 import { activeCycleOf, applicantsFor, applicantViewer } from '@/forms/applicants'
 import { localeOf } from '@/i18n/routing'
-import { APPLICANTS_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
+import { APPLICANTS_MESSAGES, portalShellMessages, scopedMessages } from '@/i18n/scoped-messages'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { currentReader } from '@/lib/reader'
 import { ApplicantsBoard } from '@/portal/applicants/applicants-board'
+import { subjectsFromQuery } from '@/portal/applicants/query'
 import { applicantsTarget, queryOf } from '@/portal/applicants/sign-in-target'
 
 type Props = {
@@ -60,7 +61,7 @@ export default async function ApplicantsRoute(props: Props) {
   const messages = {
     Portal: {
       ...(scopedMessages(all, APPLICANTS_MESSAGES).Portal as object),
-      pending: (all.Portal as AbstractIntlMessages).pending,
+      ...(portalShellMessages(all) as object),
     },
     Forms: all.Forms as AbstractIntlMessages,
   }
@@ -73,8 +74,7 @@ export default async function ApplicantsRoute(props: Props) {
         now={new Date().toISOString()}
         initial={{
           application: idOf(asked.get('application')),
-          course: idOf(asked.get('course')),
-          programme: idOf(asked.get('programme')),
+          subjects: subjectsFromQuery(asked),
           choice: asked.get('choice'),
         }}
       />

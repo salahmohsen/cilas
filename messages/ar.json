@@ -2543,7 +2543,7 @@
       "search": {
         "label": "ابحث في المتقدّمين",
         "placeholder": "الاسم أو البريد",
-        "clear": "مسح"
+        "clear": "مسح البحث"
       },
       "view": {
         "label": "التجميع حسب",
@@ -2557,7 +2557,9 @@
         "needs": "يحتاج إلى تخفيض",
         "full": "المساهمة كاملة",
         "cycle": "الدورة",
-        "clearAll": "مسح الكل"
+        "clearAll": "مسح",
+        "clearFilters": "مسح التصفية",
+        "selected": "{label}، المحدّد: {count, number, digits}"
       },
       "card": {
         "move": "نقل {name}",

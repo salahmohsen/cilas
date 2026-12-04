@@ -1,10 +1,11 @@
 'use client'
 
-import { CircleCheck, CircleX, Clock3 } from 'lucide-react'
+import { CircleCheck, CircleMinus, Clock3 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { Button } from '@/components/arc/button/button'
 import { Board, type BoardHandle } from '@/components/board/ui/board'
 import type { BoardAnnouncement, BoardMove } from '@/components/board/ui/board-model'
 import type { ApplicantsData } from '@/forms/applicants'
@@ -41,7 +42,7 @@ import { useReturnFocus } from './use-return-focus'
 
 const ApplicantPanel = preloadable(() => import('./applicant-panel').then((m) => m.ApplicantPanel))
 
-const LANE_ICONS = { pending: Clock3, accepted: CircleCheck, rejected: CircleX }
+const LANE_ICONS = { pending: Clock3, accepted: CircleCheck, rejected: CircleMinus }
 
 /** Wider than this the board has columns side by side and the panel stands beside them; board.module.css and
  *  applicants.module.css break at the same 613px. */
@@ -67,7 +68,7 @@ export type ApplicantsBoardProps = {
   initial?: DeepLink
 }
 
-const NO_LINK: DeepLink = { application: null, course: null, programme: null }
+const NO_LINK: DeepLink = { application: null, subjects: [] }
 const NOTHING_DONE = { outcomes: {}, conflicts: new Set<string>(), queue: new Map() }
 
 /**
@@ -106,8 +107,8 @@ export function ApplicantsBoard({
   )
   const [filters, setFilters] = useState<Filters>(() => ({
     query: saved.query,
-    subject: opening.subject,
-    reduction: saved.reduction,
+    subjects: opening.subjects,
+    reductions: saved.reductions,
     // The address may name a cycle. Without one, a linked card keeps its own cycle in sight.
     cycle: saved.cycle ?? opening.cycle,
   }))
@@ -202,7 +203,15 @@ export function ApplicantsBoard({
         return {
           id: lane,
           title: t(`lane.${lane}`),
-          icon: <Icon size={14} strokeWidth={1.75} aria-hidden />,
+          icon: (
+            <Icon
+              size={14}
+              strokeWidth={1.75}
+              aria-hidden
+              className={styles.tone}
+              data-lane={lane}
+            />
+          ),
         }
       }),
     [t],
@@ -220,9 +229,18 @@ export function ApplicantsBoard({
   }
 
   const filterBy = (next: Filters) => {
+    // A pick in a menu or Clear glides the cards to their new places; typing in the search does not.
+    if (
+      next.subjects !== filters.subjects ||
+      next.reductions !== filters.reductions ||
+      next.cycle !== filters.cycle
+    )
+      board.current?.glide()
     setFilters(next)
     replaceFilters(next, activeCycle)
   }
+  const clearFilters = () =>
+    filterBy({ query: '', subjects: [], reductions: [], cycle: activeCycle })
   const groupBy = (next: GroupBy) => {
     setGroup(next)
     replaceGroup(next)
@@ -283,7 +301,7 @@ export function ApplicantsBoard({
 
   const panelCard = openKey ? byKey.get(openKey) : lastKey ? byKey.get(lastKey) : undefined
   const position = panelCard ? items.findIndex((item) => item.id === panelCard.key) : -1
-  const filtered = !!filters.query || !!filters.reduction || filters.subject !== null
+  const filtered = !!filters.query || filters.reductions.length > 0 || filters.subjects.length > 0
 
   return (
     <section className={styles.applicants} dir={dir} aria-label={t('title')}>
@@ -299,6 +317,7 @@ export function ApplicantsBoard({
             cards={cards}
             filters={filters}
             onFilters={filterBy}
+            onClear={clearFilters}
             subjects={subjects}
             cycles={cycles}
             activeCycle={activeCycle}
@@ -343,7 +362,7 @@ export function ApplicantsBoard({
             refuse: stayed('refuse'),
           }}
           columnEmpty={
-            rows
+            rows || (filtered && !shown.length)
               ? undefined
               : (column) => (
                   <p className={styles.empty}>
@@ -356,7 +375,7 @@ export function ApplicantsBoard({
               card={card}
               others={siblingsOf(card)}
               admin={admin}
-              showSubject={group === 'status' && filters.subject === null}
+              showSubject={group === 'status' && filters.subjects.length !== 1}
               now={now}
               sibling={
                 admin &&
@@ -382,6 +401,14 @@ export function ApplicantsBoard({
             />
           )}
         />
+        {filtered && !shown.length ? (
+          <div className={styles.noMatch}>
+            <p role="status">{t('empty.search')}</p>
+            <Button type="button" variant="secondary" size="sm" onClick={clearFilters}>
+              {t('filter.clearFilters')}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {mounted && panelCard ? (

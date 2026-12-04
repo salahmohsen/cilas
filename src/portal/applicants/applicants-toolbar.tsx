@@ -28,6 +28,7 @@ export function ApplicantsToolbar({
   cards,
   filters,
   onFilters,
+  onClear,
   subjects,
   cycles,
   activeCycle,
@@ -37,6 +38,8 @@ export function ApplicantsToolbar({
   cards: readonly ApplicantCard[]
   filters: Filters
   onFilters: (next: Filters) => void
+  /** Drops the search and every filter, back to the cycle the board opens on. */
+  onClear: () => void
   /** The courses and programmes in view. */
   subjects: readonly Subject[]
   cycles: readonly Named[]
@@ -52,7 +55,10 @@ export function ApplicantsToolbar({
     cards.filter((card) => matches(card, { ...filters, ...next }, activeCycle)).length
   // The active cycle is where the board opens, so it is not a filter to clear.
   const filtered =
-    filters.subject !== null || filters.reduction !== null || filters.cycle !== activeCycle
+    !!filters.query ||
+    filters.subjects.length > 0 ||
+    filters.reductions.length > 0 ||
+    filters.cycle !== activeCycle
 
   return (
     <div className={styles.toolbar}>
@@ -72,58 +78,51 @@ export function ApplicantsToolbar({
         <div className={styles.fields} role="group" aria-label={t('filter.label')}>
           <ApplicantFilter
             label={t('filter.course')}
-            icon={<GraduationCap size={14} strokeWidth={1.75} aria-hidden />}
-            value={filters.subject}
-            onChange={(subject) => onFilters({ ...filters, subject })}
+            icon={<GraduationCap size={16} strokeWidth={1.75} aria-hidden />}
+            values={filters.subjects}
+            onChange={(next) => onFilters({ ...filters, subjects: next })}
             options={subjects.map((subject) => ({
               value: subject.key,
               label: subject.title,
               note: subject.kind === 'programme' ? t('card.programme') : undefined,
-              count: count({ subject: subject.key }),
+              count: count({ subjects: [subject.key] }),
             }))}
           />
           <ApplicantFilter
             label={t('filter.reduction')}
-            icon={<HandCoins size={14} strokeWidth={1.75} aria-hidden />}
-            value={filters.reduction}
-            onChange={(reduction) =>
-              onFilters({ ...filters, reduction: reduction as ReductionFilter | null })
-            }
+            icon={<HandCoins size={16} strokeWidth={1.75} aria-hidden />}
+            values={filters.reductions}
+            onChange={(next) => onFilters({ ...filters, reductions: next as ReductionFilter[] })}
             options={(['needs', 'full'] as const).map((value) => ({
               value,
               label: t(`filter.${value}`),
-              count: count({ reduction: value }),
+              count: count({ reductions: [value] }),
             }))}
           />
-          {/* Applications for programmes alone name no cycle. */}
+          {/* Applications for programmes alone name no cycle. A board shows one cycle, so this is a single choice. */}
           {cycles.length ? (
             <ApplicantFilter
+              single
               label={t('filter.cycle')}
-              icon={<CalendarRange size={14} strokeWidth={1.75} aria-hidden />}
-              value={filters.cycle === activeCycle ? null : String(filters.cycle)}
+              icon={<CalendarRange size={16} strokeWidth={1.75} aria-hidden />}
+              values={filters.cycle === activeCycle ? [] : [String(filters.cycle)]}
               // A course belongs to one cycle, so a new cycle drops the course filter.
-              onChange={(cycle) =>
+              onChange={([cycle]) =>
                 onFilters({
                   ...filters,
-                  subject: null,
-                  cycle: cycle === null ? activeCycle : Number(cycle),
+                  subjects: [],
+                  cycle: cycle === undefined ? activeCycle : Number(cycle),
                 })
               }
               options={cycles.map((cycle) => ({
                 value: String(cycle.id),
                 label: cycle.title,
-                count: count({ subject: null, cycle: cycle.id }),
+                count: count({ subjects: [], cycle: cycle.id }),
               }))}
             />
           ) : null}
           {filtered ? (
-            <button
-              type="button"
-              className={styles.clear}
-              onClick={() =>
-                onFilters({ ...filters, subject: null, reduction: null, cycle: activeCycle })
-              }
-            >
+            <button type="button" className={styles.clear} onClick={onClear}>
               {t('filter.clearAll')}
             </button>
           ) : null}

@@ -2543,7 +2543,7 @@
       "search": {
         "label": "Search applicants",
         "placeholder": "Name or email",
-        "clear": "Clear"
+        "clear": "Clear search"
       },
       "view": {
         "label": "Group by",
@@ -2557,7 +2557,9 @@
         "needs": "Needs reduction",
         "full": "Full contribution",
         "cycle": "Cycle",
-        "clearAll": "Clear all"
+        "clearAll": "Clear",
+        "clearFilters": "Clear filters",
+        "selected": "{label}, {count, number, digits} selected"
       },
       "card": {
         "move": "Move {name}",

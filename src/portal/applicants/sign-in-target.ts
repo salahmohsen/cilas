@@ -9,10 +9,12 @@ import { PORTAL_PATH } from '@/lib/portal-path'
 export const SIGN_IN_TARGET_HEADER = 'x-cilas-sign-in-target'
 
 const ID = /^\d+$/
+/** One id, or several of a filter that holds more than one value. */
+const IDS = /^\d+(,\d+)*$/
 const ALLOWED = {
   application: ID,
-  course: ID,
-  programme: ID,
+  course: IDS,
+  programme: IDS,
   choice: /^(course|programme):\d+$/,
 }
 
@@ -36,5 +38,5 @@ export const applicantsTarget = (pathname: string, query: URLSearchParams): stri
     if (value && allowed.test(value)) kept.set(name, value)
   }
   const path = `/${locale}${PORTAL_PATH}/applicants`
-  return kept.size ? `${path}?${kept}` : path
+  return kept.size ? `${path}?${kept.toString().replace(/%2C/g, ',')}` : path
 }

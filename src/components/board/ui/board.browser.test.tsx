@@ -555,6 +555,39 @@ describe('Board', () => {
     expect(handle.current!.focusItem('missing')).toBe(false)
   })
 
+  it.each([
+    ['no-preference', true],
+    ['reduce', false],
+  ] as const)('glides a card that moves after glide(), motion %s', async (motion, glides) => {
+    await emulateMedia({ 'prefers-reduced-motion': motion })
+    const handle = createRef<BoardHandle>()
+    const board = (items: BoardItem[]) => (
+      <Board
+        ref={handle}
+        label="Tasks"
+        columns={COLUMNS}
+        items={items}
+        onMove={() => {}}
+        renderItem={(item) => <span>{item.label}</span>}
+      />
+    )
+    const { rerender } = render(board(ITEMS))
+    const bravo = document.querySelector<HTMLElement>('[data-board-item="b"]')!
+    const before = bravo.getBoundingClientRect().top
+    handle.current!.glide()
+    rerender(board(ITEMS.filter((item) => item.id !== 'a')))
+    const after = () => bravo.getBoundingClientRect().top
+    if (glides) {
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      expect(bravo.style.transform).toContain('translate')
+      await expect.poll(() => bravo.style.transform, { timeout: 3000 }).toBe('none')
+    } else {
+      expect(bravo.style.transform).toBe('')
+    }
+    expect(after()).toBeLessThan(before)
+  })
+
   it('drops transitions under reduced motion', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     render(<Host />)

@@ -238,11 +238,12 @@ export const inLaneOrder = (cards: readonly ApplicantCard[], wide: boolean): App
 
 export type ReductionFilter = 'needs' | 'full'
 
+/** Values inside one filter are alternatives (OR); filters narrow each other (AND). Empty means any. */
 export type Filters = {
   query: string
-  /** A `Subject.key`: one course or one programme. */
-  subject: string | null
-  reduction: ReductionFilter | null
+  /** `Subject.key`s: courses and programmes. */
+  subjects: readonly string[]
+  reductions: readonly ReductionFilter[]
   /** Null when no application names a cycle. */
   cycle: number | null
 }
@@ -258,15 +259,16 @@ export const inCycle = (card: ApplicantCard, cycle: number | null, activeCycle: 
 
 export function matches(
   card: ApplicantCard,
-  { query, subject, reduction, cycle }: Filters,
+  { query, subjects, reductions, cycle }: Filters,
   activeCycle: number | null,
 ) {
   const wanted = query.trim().toLocaleLowerCase()
   return (
     inCycle(card, cycle, activeCycle) &&
-    (subject === null || card.subject.key === subject) &&
-    (reduction === null ||
-      (card.choice !== null && needsReduction(card.choice) === (reduction === 'needs'))) &&
+    (!subjects.length || subjects.includes(card.subject.key)) &&
+    (!reductions.length ||
+      (card.choice !== null &&
+        reductions.includes(needsReduction(card.choice) ? 'needs' : 'full'))) &&
     (!wanted ||
       [card.application.name, card.application.email].some((value) =>
         value.toLocaleLowerCase().includes(wanted),
@@ -274,11 +276,11 @@ export function matches(
   )
 }
 
-/** The ids a shared address may name. */
+/** What a shared address may name. */
 export type DeepLink = {
   application: number | null
-  course: number | null
-  programme: number | null
+  /** The `Subject.key`s of its `course` and `programme` filters. */
+  subjects: readonly string[]
   /** The `Subject.key` of the open card, when the application has several. */
   choice?: string | null
 }
@@ -289,26 +291,20 @@ export type DeepLink = {
  */
 export function openingOf(
   cards: readonly ApplicantCard[],
-  { application, course, programme, choice }: DeepLink,
+  { application, subjects, choice }: DeepLink,
   activeCycle: number | null,
 ) {
-  const wanted =
-    course !== null
-      ? subjectKey('course', course)
-      : programme !== null
-        ? subjectKey('programme', programme)
-        : null
-  const named = cards.filter((card) => card.subject.key === wanted)
-  const subject = named.length ? wanted : null
+  const kept = subjects.filter((key) => cards.some((card) => card.subject.key === key))
+  const named = cards.filter((card) => kept.includes(card.subject.key))
   const linked = cards.filter((card) => card.application.id === application)
   const open =
     linked.find((card) => card.subject.key === choice) ??
-    linked.find((card) => card.subject.key === subject) ??
+    linked.find((card) => kept.includes(card.subject.key)) ??
     linked[0] ??
     null
   return {
     open: open?.key ?? null,
-    subject: open && open.subject.key !== subject ? null : subject,
+    subjects: open && !kept.includes(open.subject.key) ? [] : kept,
     cycle: (open ?? named[0])?.choice?.cycle?.id ?? activeCycle,
   }
 }

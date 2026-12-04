@@ -128,7 +128,7 @@ async function setup({
               activeCycle={sample.activeCycle}
               admin={viewer !== 'fellow'}
               now={NOW}
-              initial={{ application: null, course: null, programme: null, ...link }}
+              initial={{ application: null, subjects: [], ...link }}
             />
           </PendingProvider>
         </ToastStackProvider>
@@ -182,9 +182,12 @@ const openCard = (key: string) => userEvent.click(trigger(key))
 
 const filterButton = (field: RegExp) =>
   within(screen.getByRole('group', { name: 'Filters' })).getByRole('button', { name: field })
+const rowsOf = (menu: HTMLElement) => [
+  ...menu.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"], [role="menuitemradio"]'),
+]
 const options = async (field: RegExp) => {
   await userEvent.click(filterButton(field))
-  return within(await screen.findByRole('menu')).getAllByRole('menuitemradio')
+  return rowsOf(await screen.findByRole('menu'))
 }
 const closeMenu = async () => {
   await userEvent.keyboard('{Escape}')
@@ -285,7 +288,7 @@ describe('applicants: search and filters', () => {
     expect(search).toHaveValue('')
     await userEvent.keyboard('nour')
     await waitFor(() => expect(cards()).toHaveLength(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     await waitFor(() => expect(cards()).toHaveLength(20))
   })
 
@@ -296,14 +299,13 @@ describe('applicants: search and filters', () => {
     await pick(/Course/, /Egypt vs Masr/)
     await waitFor(() => expect(cards()).toHaveLength(2))
     expect(every('[data-course-name]')).toHaveLength(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(cards()).toHaveLength(20))
   })
 
   it('keeps the menu open after a pick, and the pick again clears the field', async () => {
     await setup()
-    const needs = async () =>
-      (await screen.findByRole('menu')).querySelector<HTMLElement>('[role="menuitemradio"]')!
+    const needs = async () => rowsOf(await screen.findByRole('menu'))[0]!
     await userEvent.click(filterButton(/Fee reduction/))
     await userEvent.click(await needs())
     await waitFor(() => expect(cards()).toHaveLength(5))
@@ -334,6 +336,34 @@ describe('applicants: search and filters', () => {
     expect(filterButton(/Cycle/)).toHaveTextContent('Fall 2025')
   })
 
+  it('widens within a filter, narrows across filters and shows the count on the button', async () => {
+    await setup()
+    await pick(/Course/, /Egypt vs Masr/)
+    const one = cards().length
+    expect(filterButton(/Course/)).toHaveTextContent('Egypt vs Masr')
+    await pick(/Course/, /Seeing the Unseen/)
+    expect(cards().length).toBeGreaterThan(one)
+    const course = filterButton(/Course/)
+    expect(course).toHaveAccessibleName('Course, 2 selected')
+    expect(course.textContent).toBe('2Course')
+    expect(new URL(window.location.href).search).toContain(`course=${COURSE.masr},${COURSE.unseen}`)
+    const both = cards().length
+    await pick(/Fee reduction/, /Needs reduction/)
+    expect(cards().length).toBeLessThan(both)
+  })
+
+  it('keeps the columns when nothing matches, and one Clear filters restores them', async () => {
+    await setup()
+    await userEvent.keyboard('/')
+    await userEvent.keyboard('zzzz')
+    await waitFor(() => expect(cards()).toHaveLength(0))
+    expect(headings()).toHaveLength(3)
+    expect(screen.getAllByText('No applicant matches.')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(cards()).toHaveLength(20))
+    expect(screen.getByRole('searchbox', { name: 'Search applicants' })).toHaveValue('')
+  })
+
   it('names a card with no name by its email', async () => {
     const { refresh } = await setup()
     refresh((data) => {
@@ -348,13 +378,13 @@ describe('applicants: search and filters', () => {
   it('opens on the active cycle and looks up the archived one', async () => {
     await setup()
     expect(screen.queryByText('Rana Sobhy')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
     await pick(/Cycle/, /Fall 2025/)
     await waitFor(() => expect(cards()).toHaveLength(3))
     expect(screen.getByText('Rana Sobhy')).toBeVisible()
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(cards()).toHaveLength(20))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull())
   })
 })
 
@@ -905,7 +935,7 @@ describe('applicants: programme applications', () => {
     await pick(/Course/, /Bridge Programme/)
     await waitFor(() => expect(cards()).toHaveLength(4))
     expect(new URL(window.location.href).searchParams.get('programme')).toBe('1')
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(cards()).toHaveLength(24))
     await userEvent.click(screen.getByRole('button', { name: 'Course', pressed: false }))
     await waitFor(() => expect(every('[data-board-row]:not([data-board-column])')).toHaveLength(4))
@@ -923,15 +953,15 @@ describe('applicants: programme applications', () => {
 
 describe('applicants: shared addresses', () => {
   it('narrows to a course', async () => {
-    await setup({ programmes: true, link: { course: COURSE.masr } })
+    await setup({ programmes: true, link: { subjects: [`course:${COURSE.masr}`] } })
     const all = cards().map((el) => el.getAttribute('data-board-item')!)
     expect(all.length).toBeGreaterThan(0)
     for (const key of all) expect(key.endsWith(`:${COURSE.masr}`)).toBe(true)
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeVisible()
   })
 
   it('narrows to a programme', async () => {
-    await setup({ programmes: true, link: { programme: PROGRAMME.bridge } })
+    await setup({ programmes: true, link: { subjects: [`programme:${PROGRAMME.bridge}`] } })
     expect(cards()).toHaveLength(4)
   })
 
