@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { localeOf } from '@/i18n/routing'
-import { INBOX_MESSAGES, scopedMessages } from '@/i18n/scoped-messages'
+import { INBOX_MESSAGES, portalShellMessages, scopedMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
 import { INBOX_PATH } from '@/lib/reviewed-collections'
 import { ownerMoveAction } from '@/portal/document/owner-actions'
@@ -33,7 +33,7 @@ export default async function InboxRoute({ params }: Props) {
   const messages = {
     Portal: {
       ...(scopedMessages(all, INBOX_MESSAGES).Portal as object),
-      pending: (all.Portal as AbstractIntlMessages).pending,
+      ...(portalShellMessages(all) as object),
     },
     Notifications: {
       kinds: (all.Notifications as AbstractIntlMessages).kinds as AbstractIntlMessages,

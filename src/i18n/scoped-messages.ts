@@ -35,3 +35,14 @@ export function scopedMessages(
 
 export const INBOX_MESSAGES = SCOPED_PATHS[0]
 export const APPLICANTS_MESSAGES = SCOPED_PATHS[1]
+
+/**
+ * A page's own provider replaces the root's `Portal` words, so the words of what
+ * every portal page draws come along: the page header, the sidebar toggle and the
+ * pending toasts.
+ */
+export function portalShellMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const portal = messages.Portal as AbstractIntlMessages
+  const { header, fold, pending } = portal
+  return { header, fold, pending } as AbstractIntlMessages
+}
