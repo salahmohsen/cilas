@@ -28,7 +28,12 @@ export function Sidebar({ items, spaces }: { items: PortalNavItem[]; spaces: Spa
   const { restingFolded } = useFold()
   const side = isRtl(locale) ? 'left' : 'right'
   return (
-    <div className={styles.sidebar} data-folded={restingFolded || undefined}>
+    <div
+      className={styles.sidebar}
+      data-folded={restingFolded || undefined}
+      data-portal-sidebar
+      suppressHydrationWarning
+    >
       <nav id={PORTAL_NAV_ID} aria-label={t('nav.label')} className={styles.nav}>
         <ScrollArea
           fade={0}
