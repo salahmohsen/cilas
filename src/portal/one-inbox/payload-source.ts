@@ -7,7 +7,8 @@ import { isAdminUser, personOf } from '@/access'
 import { waitingApplicantChoices } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { unsentParts } from '@/lib/change-diff'
-import { documentLinks, resolveNotificationLink } from '@/lib/document-href'
+import { documentLinks, localizedLink, resolveNotificationLink } from '@/lib/document-href'
+import { PORTAL_PATH } from '@/lib/portal-path'
 import {
   archivedIn,
   assignedDocuments,
@@ -159,7 +160,7 @@ export const docOf = (row: EventRow) => {
 /** The most updates the list holds: the newest notifications of the viewer. */
 const UPDATES = 30
 
-/** The people who wait for a decision on a course, as one row. An admin decides them elsewhere. */
+/** The people who wait for a decision on a course, as one row. An admin decides them on the applicants page. */
 export const applicantsRow = async (
   payload: Payload,
   req: PayloadRequest,
@@ -204,7 +205,7 @@ export const applicantsRow = async (
     })),
     at: newest.docs[0]?.createdAt ?? new Date().toISOString(),
     unread: true,
-    href: '/admin/applicants',
+    href: localizedLink(`${PORTAL_PATH}/applicants`, locale),
   }
 }
 

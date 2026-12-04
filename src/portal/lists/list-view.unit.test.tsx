@@ -37,7 +37,14 @@ const COURSE = {
   ...BASE,
   collection: 'courses' as const,
   tier: null,
-  course: { type: 'CORE' as const, season: 'spring' as const, year: 2026, held: 5, total: 12 },
+  course: {
+    type: 'CORE' as const,
+    season: 'spring' as const,
+    year: 2026,
+    held: 5,
+    total: 12,
+    waitingApplicants: 0,
+  },
 }
 
 const lookup = (locale: Locale, key: string) =>
@@ -271,9 +278,27 @@ describe('ListRowBody', () => {
   it('a course with no cycle and no type keeps only its sessions', () => {
     const meta = renderRow({
       ...COURSE,
-      course: { type: null, season: null, year: null, held: 0, total: 3 },
+      course: { type: null, season: null, year: null, held: 0, total: 3, waitingApplicants: 0 },
     }).querySelector('[data-meta]')!.textContent
     expect(meta).toBe('0 of 3 held')
+  })
+
+  it.each([
+    ['en', 'owner', 1, '1 applicant waits. View list'],
+    ['en', 'admin', 3, '3 applicants wait. View list'],
+    ['ar', 'owner', 3, '٣ متقدمين ينتظرون. عرض القائمة'],
+  ] as const)(
+    'a course with applicants that wait links to them (%s, %s, %i)',
+    (locale, viewer, waitingApplicants, text) => {
+      const row = { ...COURSE, id: 8, course: { ...COURSE.course, waitingApplicants } }
+      const link = renderRow(row, { viewer, locale }).querySelector('[data-meta] a')!
+      expect(link.textContent).toBe(text)
+      expect(link.getAttribute('href')).toBe(`/${locale}/tower/applicants?course=8`)
+    },
+  )
+
+  it('a course with no applicants that wait has no applicants link', () => {
+    expect(renderRow(COURSE).querySelector('[data-meta] a')).toBeNull()
   })
 
   it('an Arabic row writes its numbers in Arabic digits', () => {

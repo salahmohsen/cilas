@@ -518,7 +518,7 @@ describe('the thread', () => {
     expect(screen.queryByRole('region', { name: 'Status and decision' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open the applicants page' })).toHaveAttribute(
       'href',
-      '/admin/applicants',
+      '/en/tower/applicants',
     )
     await openRow('New comment in CILAS community')
     expect(screen.queryByRole('textbox')).toBeNull()

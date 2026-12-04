@@ -98,7 +98,7 @@
   min-inline-size: 0;
 }
 
-/* The row's one link, at least 24px tall to click (44px on touch). Its text takes two lines and is then cut with an ellipsis. */
+/* The row's title link, at least 24px tall to click (44px on touch). Its text takes two lines and is then cut with an ellipsis. */
 .title {
   display: flex;
   align-items: center;
@@ -142,6 +142,21 @@
 
 .next {
   color: var(--text-secondary);
+}
+
+.applicants {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .applicants:hover {
+    color: var(--foreground);
+  }
 }
 
 .badges {
@@ -244,7 +259,8 @@
 @media (pointer: coarse) {
   .chip,
   .more,
-  .title {
+  .title,
+  .applicants {
     min-block-size: 44px;
   }
 

@@ -1736,6 +1736,7 @@
       "scroll": "Pages and spaces",
       "articles": "Articles",
       "courses": "Courses",
+      "applicants": "Applicants",
       "inbox": "Inbox",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
       "countMany": ", more than {cap} tasks",
@@ -1873,7 +1874,8 @@
         "updated": "Updated {when}",
         "waiting": "Waiting {days, plural, one {{days, number, digits} day} other {{days, number, digits} days}}",
         "waitingToday": "Waiting since today",
-        "held": "{held, number, digits} of {total, number, digits} held"
+        "held": "{held, number, digits} of {total, number, digits} held",
+        "applicants": "{count, plural, one {{count, number, digits} applicant waits. View list} other {{count, number, digits} applicants wait. View list}}"
       },
       "tier": {
         "public": "Public",

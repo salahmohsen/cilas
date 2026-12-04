@@ -11,10 +11,11 @@ export type PortalNavIcon =
   | 'profile'
   | 'articles'
   | 'courses'
+  | 'applicants'
 
 /** One entry of the portal nav. A count comes from `COUNT_OF` (`nav-counts.tsx`), never from the item. `href` has no locale; `external` is a full load (its own root layout). */
 export type PortalNavItem = {
-  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'openDashboard'
+  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'applicants' | 'openDashboard'
   labelKey: `nav.${string}`
   group: PortalNavGroup
   href: string
@@ -58,7 +59,10 @@ const OPEN_DASHBOARD: PortalNavItem = {
   external: true,
 }
 
-const listItem = (key: 'articles' | 'courses', group: PortalNavGroup): PortalNavItem => ({
+const listItem = (
+  key: 'articles' | 'courses' | 'applicants',
+  group: PortalNavGroup,
+): PortalNavItem => ({
   key,
   labelKey: `nav.${key}`,
   group,
@@ -70,8 +74,17 @@ const listItem = (key: 'articles' | 'courses', group: PortalNavGroup): PortalNav
 /** The items after Home, Inbox and Calendar, per admin view (`adminViewOf`). An account with no view gets Home only. */
 const ITEMS_BY_VIEW: Record<AdminView, PortalNavItem[]> = {
   student: [listItem('articles', 'myWork')],
-  fellow: [listItem('articles', 'myWork'), listItem('courses', 'myWork')],
-  admin: [listItem('articles', 'admin'), listItem('courses', 'admin'), OPEN_DASHBOARD],
+  fellow: [
+    listItem('articles', 'myWork'),
+    listItem('courses', 'myWork'),
+    listItem('applicants', 'teaching'),
+  ],
+  admin: [
+    listItem('articles', 'admin'),
+    listItem('courses', 'admin'),
+    listItem('applicants', 'admin'),
+    OPEN_DASHBOARD,
+  ],
 }
 
 /** What the account can open from the portal nav. Later phases add items here only. */

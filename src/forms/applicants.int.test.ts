@@ -136,6 +136,7 @@ describe('fellow applicants projection', () => {
     for (const a of result.applications) {
       for (const c of a.choices) {
         expect(Object.keys(c).sort()).toEqual([
+          'amount',
           'answers',
           'contribution',
           'course',
@@ -145,6 +146,7 @@ describe('fellow applicants projection', () => {
           'decision',
           'emailFailed',
           'fields',
+          'need_reduction',
           'title',
         ])
         expect(c.course).toBe(f.courses[0].id)
@@ -155,6 +157,19 @@ describe('fellow applicants projection', () => {
       label: 'Why writing?',
       value: 'Legacy own answer',
     })
+  })
+  it('gives a fellow the money fields of their own course, the same as an admin', async () => {
+    const choiceFor = async (user: TypedUser) =>
+      (await applicantsFor(f.payload, applicantViewer(user))).applications
+        .find((a) => a.id === mixed)!
+        .choices.find((c) => c.course === f.courses[0].id)!
+    const mine = await choiceFor(fellow)
+    expect(mine).toMatchObject({
+      amount: 900,
+      need_reduction: true,
+      contribution: { options: expect.arrayContaining([expect.objectContaining({ amount: 900 })]) },
+    })
+    expect(mine).toEqual(await choiceFor(admin))
   })
   it('gives admins all courses, choices and financial fields', async () => {
     const result = await applicantsFor(f.payload, applicantViewer(admin))

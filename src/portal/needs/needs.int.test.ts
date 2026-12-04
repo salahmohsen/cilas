@@ -268,7 +268,7 @@ describe('needs', () => {
         )
       const applicants = result.rows.filter((row) => row.kind === 'applicants')
       expect(applicants).toHaveLength(1)
-      expect(applicants[0]).toMatchObject({ href: '/admin/applicants', collection: null })
+      expect(applicants[0]).toMatchObject({ href: '/en/tower/applicants', collection: null })
       const fixtureApplications = new Set(Object.values(world.applications))
       const waitingFixture = (await waitingApplicantChoices(payload, admin)).filter(
         ({ submission }) => fixtureApplications.has(submission),
@@ -282,6 +282,29 @@ describe('needs', () => {
       )
       expect(applicants[0]!.count).toBeGreaterThanOrEqual(waitingFixture.length)
     })
+
+    it.each(['admin', 'fellow'] as const)(
+      'the course list of the %s counts the applicants that wait on each course',
+      async (role) => {
+        const user = await userOf(portal.accounts[role])
+        const waiting = await waitingApplicantChoices(payload, user)
+        const { groups } = await loadList(
+          payload,
+          user,
+          { collection: 'courses', search: null, only: null, pages: {} },
+          'en',
+        )
+        const rows = groups.flatMap((group) => group.rows)
+        for (const row of rows)
+          expect(row.course?.waitingApplicants).toBe(
+            waiting.filter(({ course }) => course === row.id).length,
+          )
+        expect(
+          rows.find((row) => row.id === world.fellowCourses.published_removal)?.course
+            ?.waitingApplicants,
+        ).toBeGreaterThanOrEqual(1)
+      },
+    )
 
     it('names the owner of an article whose person is hidden', async () => {
       const admin = await userOf(portal.accounts.admin)

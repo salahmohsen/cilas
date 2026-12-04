@@ -1736,6 +1736,7 @@
       "scroll": "الصفحات والمساحات",
       "articles": "المقالات",
       "courses": "المقررات",
+      "applicants": "المتقدّمون",
       "inbox": "الوارد",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
       "countMany": "، أكثر من {cap} مهام",
@@ -1873,7 +1874,8 @@
         "updated": "حُدِّث {when}",
         "waiting": "ينتظر منذ {days, plural, one {يوم واحد} two {يومين} few {{days, number, digits} أيام} many {{days, number, digits} يومًا} other {{days, number, digits} يوم}}",
         "waitingToday": "ينتظر منذ اليوم",
-        "held": "عُقدت {held, number, digits} من {total, number, digits}"
+        "held": "عُقدت {held, number, digits} من {total, number, digits}",
+        "applicants": "{count, plural, zero {لا متقدمين ينتظرون. عرض القائمة} one {متقدم واحد ينتظر. عرض القائمة} two {متقدمان ينتظران. عرض القائمة} few {{count, number, digits} متقدمين ينتظرون. عرض القائمة} many {{count, number, digits} متقدمًا ينتظرون. عرض القائمة} other {{count, number, digits} متقدم ينتظرون. عرض القائمة}}"
       },
       "tier": {
         "public": "عام",

@@ -3,7 +3,6 @@ import 'server-only'
 import { createLocalReq, type Payload } from 'payload'
 
 import { isAdminUser, personOf } from '@/access'
-import { waitingApplicantChoices } from '@/forms/applicants'
 import { ACTIVE_REVIEWER, takesPart, threadParticipation } from '@/lib/document-owners'
 import { relId, relIds } from '@/lib/relation'
 import { REVIEWED } from '@/lib/reviewed-collections'
@@ -26,7 +25,7 @@ export type PortalCounts = NeedsCounts & {
  * page. A thread counts once, when it has unread activity for the viewer or while it is open
  * and waits on them: for an admin, a decision; for an active reviewer, an initial approval
  * of the owner's newest send. A former reviewer's thread ends at its closing event, and only
- * counts while that part is unread. The applicants row counts once. Updates never count. The status
+ * counts while that part is unread. The applicants row and updates never count. The status
  * is the document's own `thread_status`, which the thread writes keep.
  *
  * `updatesUnread`: one of the page's Updates rows is unread. A failed read of it is `false`
@@ -45,13 +44,12 @@ export const inboxBadge = async (
       })
   const req = await createLocalReq({ user }, payload)
   const admin = isAdminUser(user)
-  const applicants = admin && (await waitingApplicantChoices(payload, user)).length > 0 ? 1 : 0
   const participation = admin
     ? null
     : await threadParticipation(payload, req, { account: user.id, person: personOf(user) })
   // The thread read rule refuses an account that takes part in no thread.
   if (participation && !takesPart(participation)) {
-    return { count: applicants, updatesUnread: await updatesUnreadBeside([]) }
+    return { count: 0, updatesUnread: await updatesUnreadBeside([]) }
   }
   const read = { depth: 0, pagination: false, user, overrideAccess: false, req } as const
   const reviewed = (collection: (typeof REVIEWED)[number]['collection']) =>
@@ -140,7 +138,7 @@ export const inboxBadge = async (
     return { collection, id: Number(id) }
   })
   return {
-    count: counted.length + applicants,
+    count: counted.length,
     updatesUnread: await updatesUnreadBeside(listed),
   }
 }

@@ -135,9 +135,9 @@ export async function applicantsFor(
           cycle: cycle ? { id: cycle.id, title: cycle.title } : null,
           fields: withRetired(course.applicant_questions ?? [], answers),
           answers,
-          // Contributions are for admins: a fellow's view has no amounts to show.
-          contribution: admin ? courseRegistration(course, cycle).price : null,
-          ...(admin ? { amount: c.amount, need_reduction: c.need_reduction } : {}),
+          contribution: courseRegistration(course, cycle).price,
+          amount: c.amount,
+          need_reduction: c.need_reduction,
         }
       })
     const programme =

@@ -48,9 +48,17 @@ export const documentLinks = (collection: ReviewedCollection, id: number): strin
   ]
 }
 
-export const applicantsHref = (target: { application: number } | { course: number }): string =>
-  '/admin/applicants?' +
-  ('application' in target ? `application=${target.application}` : `course=${target.course}`)
+/**
+ * Where applicants are reviewed: course applications on the portal page, a
+ * programme application (decided as a whole) on the admin page.
+ */
+export const applicantsHref = (
+  target: { application: number; programme: boolean } | { course: number },
+): string => {
+  if ('course' in target) return `${PORTAL_PATH}/applicants?course=${target.course}`
+  const page = target.programme ? '/admin' : PORTAL_PATH
+  return `${page}/applicants?application=${target.application}`
+}
 
 const site = new URL(clientEnv.NEXT_PUBLIC_SERVER_URL)
 

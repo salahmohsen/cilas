@@ -50,6 +50,7 @@ const mount = async (children?: ReactNode) => {
       <Count />
       <Count itemKey="articles" />
       <Count itemKey="courses" />
+      <Count itemKey="applicants" />
       <Count itemKey="home" />
       {children}
     </NavCountsProvider>,
@@ -214,10 +215,10 @@ describe('the Inbox nav item', () => {
 
 describe('NavCountsProvider request lifecycle', () => {
   it.each([
-    { inbox: 5, by: {}, expected: ['5', 'null', 'null'] },
-    { inbox: 3, by: { ownArticles: 2, ownCourses: 1 }, expected: ['3', '2', '1'] },
-    { inbox: 4, by: { reviewQueue: 3, applicants: 1 }, expected: ['4', 'null', 'null'] },
-    { inbox: null, by: { ownArticles: null }, expected: ['null', 'null', 'null'] },
+    { inbox: 5, by: {}, expected: ['5', 'null', 'null', 'null'] },
+    { inbox: 3, by: { ownArticles: 2, ownCourses: 1 }, expected: ['3', '2', '1', 'null'] },
+    { inbox: 4, by: { reviewQueue: 3, applicants: 1 }, expected: ['4', 'null', 'null', '1'] },
+    { inbox: null, by: { ownArticles: null }, expected: ['null', 'null', 'null', 'null'] },
   ])(
     'maps the Inbox count and the reader’s own sources to items ($inbox)',
     async ({ inbox, by, expected }) => {
@@ -235,6 +236,7 @@ describe('NavCountsProvider request lifecycle', () => {
         expect(countOf('inbox')).toBe(expected[0])
         expect(countOf('articles')).toBe(expected[1])
         expect(countOf('courses')).toBe(expected[2])
+        expect(countOf('applicants')).toBe(expected[3])
       })
       expect(countOf('home')).toBe('null')
     },

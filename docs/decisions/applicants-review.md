@@ -12,7 +12,7 @@ Regions: Arc filter toolbar, expandable card grid, shared form questions, reject
   - Problem: Nesting action buttons inside a clickable card creates invalid interaction semantics. Nesting cards duplicates surfaces.
 - Keep the existing guarded accept/reject endpoints, course approvals, transactions and email behavior. Surface failed email delivery separately from a failed decision.
   - Problem: A new mutation would duplicate enrollment rules and could report a committed acceptance as a failure.
-- Keep the fellow projection, omit financial data for fellows, and populate only display metadata for cycle and cover relationships. Filter on a single matching course choice.
+- Keep the fellow projection, show fellows the money fields (amount, reduction request and contribution) of their own courses only, and populate only display metadata for cycle and cover relationships. Filter on a single matching course choice.
   - Problem: A multi-course application must not expose another fellow's answers, or match a reduction on a different course from the selected course.
 - Store filters in URL parameters, preserving unrelated parameters. Track successful decisions in the current view so status filters update immediately.
   - Problem: Local-only filters cannot be shared or restored with browser history; stale statuses can lead to repeated decisions.

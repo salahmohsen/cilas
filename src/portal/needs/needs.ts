@@ -7,6 +7,7 @@ import { isAdminUser } from '@/access'
 import { countWaitingApplicants } from '@/forms/applicants'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
+import { PORTAL_PATH } from '@/lib/portal-path'
 import { adminQueue, adminReviewRows, type AdminSets } from '@/lib/review-queue'
 import type { StatusKey } from '@/lib/review-status'
 import { titleOf } from '@/lib/title-of'
@@ -167,7 +168,7 @@ export const rowsOf = async (
           {
             kind: 'applicants',
             verbKey: VERB_OF.applicants,
-            href: '/admin/applicants',
+            href: localizedLink(`${PORTAL_PATH}/applicants`, locale),
             label: null,
             count: applicants.total,
             owners: [],

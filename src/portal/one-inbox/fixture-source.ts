@@ -5,6 +5,7 @@
  * route reads `payload-source.ts`.
  */
 import type { Locale } from '@/i18n/routing'
+import { localizedLink } from '@/lib/document-href'
 import type { PersonProfile } from '@/lib/space-members'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { reviewKey } from '@/lib/reviewed-collections'
@@ -645,7 +646,7 @@ const fixtureInbox = ({
     ],
     at: ago(26),
     unread: true,
-    href: '/admin/applicants',
+    href: localizedLink(`${PORTAL_PATH}/applicants`, locale),
   }
 
   const update = (

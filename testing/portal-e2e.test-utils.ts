@@ -136,6 +136,7 @@ export const NAV_BY_ROLE = {
     { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
     { key: 'articles', href: '/tower/articles', group: 'admin', external: false },
     { key: 'courses', href: '/tower/courses', group: 'admin', external: false },
+    { key: 'applicants', href: '/tower/applicants', group: 'admin', external: false },
     { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
   ],
   fellow: [
@@ -144,6 +145,7 @@ export const NAV_BY_ROLE = {
     { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
     { key: 'articles', href: '/tower/articles', group: 'myWork', external: false },
     { key: 'courses', href: '/tower/courses', group: 'myWork', external: false },
+    { key: 'applicants', href: '/tower/applicants', group: 'teaching', external: false },
   ],
   student: [
     { key: 'home', href: '/tower', group: 'top', external: false },

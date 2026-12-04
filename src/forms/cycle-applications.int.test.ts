@@ -69,14 +69,21 @@ const submit = async (data: Partial<FormSubmission> = {}) =>
       depth: 0,
     }),
   )
-const accept = async (id: number, course: number) => {
+const post = async (
+  action: 'accept' | 'reject' | 'reopen' | 'resend',
+  id: number,
+  course: number,
+  user: User | null = admin,
+) => {
   const endpoints = payload.collections['form-submissions'].config.endpoints
-  const endpoint = endpoints && endpoints.find((e) => e.path === '/:id/courses/:course/accept')!
-  const req = await createLocalReq({ user: admin }, payload)
+  const path = `/:id/courses/:course/${action}`
+  const endpoint = endpoints && endpoints.find((e) => e.path === path)
+  const req = await createLocalReq({ user: user ?? undefined }, payload)
   req.routeParams = { id: String(id), course: String(course) }
-  if (!endpoint) throw new Error('Accept endpoint missing')
+  if (!endpoint) throw new Error(`Endpoint ${path} missing`)
   return endpoint.handler(req)
 }
+const accept = (id: number, course: number) => post('accept', id, course)
 const trackApplicant = async (submission: FormSubmission) => {
   const decided = await payload.findByID({
     collection: 'form-submissions',
@@ -226,7 +233,7 @@ describe('cycle applications and approval', () => {
     ])
     const notifications = await payload.find({
       collection: 'notifications',
-      where: { link: { equals: `/admin/applicants?application=${submission.id}` } },
+      where: { link: { equals: `/tower/applicants?application=${submission.id}` } },
     })
     for (const notification of notifications.docs) track('notifications', notification)
     expect(
@@ -256,7 +263,14 @@ describe('cycle applications and approval', () => {
     const mail = vi.mocked(payload.sendEmail).mock.calls.at(-1)![0]
     expect(mail.text).toContain(writing.title)
     expect(mail.text).not.toContain(film.title)
-    expect((await accept(submission.id, writing.id))?.status).toBe(400)
+    const retry = await accept(submission.id, writing.id)
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual({
+      ok: true,
+      emailed: null,
+      decided: result.decided.choices![0]!.decided_at,
+    })
+    expect((await post('reject', submission.id, writing.id)).status).toBe(400)
     expect(
       (
         await payload.find({
@@ -273,6 +287,10 @@ describe('cycle applications and approval', () => {
     const reused = await trackApplicant(again)
     expect(reused.enrollments.map((e) => e.course).sort()).toEqual([writing.id, film.id].sort())
     expect(reused.person).toBe(result.person)
+    expect(reused.decided.choices?.map(({ decision }) => decision)).toEqual([
+      'accepted',
+      'accepted',
+    ])
     expect(reused.decided.result?.enrollment_outcomes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -287,6 +305,30 @@ describe('cycle applications and approval', () => {
     )
     const bothMail = vi.mocked(payload.sendEmail).mock.calls.at(-1)![0]
     expect(bothMail.text).toContain(film.title)
+  })
+
+  it('refuses every course decision endpoint to a non-admin and changes nothing', async () => {
+    const fellow = track(
+      'users',
+      await payload.create({
+        collection: 'users',
+        data: {
+          email: uniqEmail('cycle-fellow'),
+          password: 'Test-password-123!',
+          roles: ['fellow'],
+        },
+      }),
+    )
+    const submission = await submit({ submissionData: identity(uniqEmail('forbidden')) })
+    for (const action of ['accept', 'reject', 'reopen', 'resend'] as const)
+      for (const user of [fellow, null])
+        expect((await post(action, submission.id, writing.id, user)).status).toBe(403)
+    const after = await payload.findByID({
+      collection: 'form-submissions',
+      id: submission.id,
+      depth: 0,
+    })
+    expect(after.choices?.map(({ decision }) => decision)).toEqual(['pending', 'pending'])
   })
 
   it('refuses invalid choices through the create hook', async () => {

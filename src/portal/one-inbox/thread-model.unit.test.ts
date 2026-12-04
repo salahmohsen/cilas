@@ -131,13 +131,15 @@ describe('the fixture inbox', () => {
       now: new Date(NOW),
     }).load()
 
-  it('counts each open item once for an admin, and no update', async () => {
+  it('counts each open thread once for an admin, with no update and no applicants', async () => {
     const { rows } = await load('admin')
     const { open, closed, older } = groupRows(rows, NO_FILTER, anyText, NOW)
     const unreadClosed = [...closed, ...older].filter(
       (row) => row.nature === 'thread' && row.unread > 0,
     )
-    expect(badgeCount(rows)).toBe(open.length + unreadClosed.length)
+    const openThreads = open.filter((row) => row.nature === 'thread')
+    expect(open.some((row) => row.nature === 'applicants')).toBe(true)
+    expect(badgeCount(rows)).toBe(openThreads.length + unreadClosed.length)
     expect(rows.some((row) => row.nature === 'update' && row.unread)).toBe(true)
   })
 

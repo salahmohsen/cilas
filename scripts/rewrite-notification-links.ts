@@ -161,11 +161,9 @@ export const rewriteNotificationLinks = async (
   async function newLink(link: string, recipient: number | null) {
     if (link.startsWith('/admin/applicants')) {
       const query = new URLSearchParams(link.split('?')[1] ?? '')
-      const application = Number(query.get('application'))
       const course = Number(query.get('course'))
-      if (application > 0) return applicantsHref({ application })
-      if (course > 0) return applicantsHref({ course })
-      return link
+      // An application link does not say its kind, and the admin page opens both kinds.
+      return course > 0 ? applicantsHref({ course }) : link
     }
     const match = REVIEWED_LINK.exec(link)
     if (!match) return link

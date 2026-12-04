@@ -513,6 +513,7 @@ describe('list rows', () => {
         year: 2035,
         held: 3,
         total: 12,
+        waitingApplicants: 0,
       })
     })
 

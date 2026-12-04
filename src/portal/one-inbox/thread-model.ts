@@ -85,9 +85,9 @@ export const needsDecision = (row: InboxRow): boolean => {
 
 export const isUnread = (row: InboxRow) => (row.nature === 'thread' ? row.unread > 0 : row.unread)
 
-/** Each item counts once, for unread activity or a decision it needs. Updates never count. */
+/** Each thread counts once, for unread activity or a decision it needs. Updates never count, and applicants count on their own nav item. */
 export const badgeCount = (rows: readonly InboxRow[]) =>
-  rows.filter((row) => row.nature !== 'update' && (isUnread(row) || needsDecision(row))).length
+  rows.filter((row) => row.nature === 'thread' && (isUnread(row) || needsDecision(row))).length
 
 /** The tabs of the list. */
 export type InboxView = 'all' | 'unread' | 'needs'
