@@ -17,6 +17,7 @@ import {
 } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork, nextImages } from '../../../testing/msw-browser.test-utils'
+import { setClipboardAccess } from '../../../testing/clipboard.test-utils'
 import { centerOf, mouse } from '../../../testing/pointer.test-utils'
 import { ApplicantsBoard } from './applicants-board'
 import { cardKey, type DeepLink } from './model'
@@ -38,6 +39,9 @@ mockNetwork(
   http.get('/api/users/me', () => HttpResponse.json({ user: null })),
   http.post('/api/form-submissions/:id/courses/:course/:move', moveNow),
   http.post('/api/form-submissions/:id/:move', moveNow),
+  http.get('/api/applicant-comments/thread', () =>
+    HttpResponse.json({ me: 1, people: [], comments: [] }),
+  ),
   nextImages(),
 )
 
@@ -594,7 +598,6 @@ describe('applicants: panel', () => {
     await setup()
     await openCard(salmaMasr)
     const first = await dialog(SALMA)
-    expect(within(first).queryByRole('button', { name: /copy/i })).toBeNull()
     expect(within(first).getByRole('button', { name: 'Previous applicant' })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -628,6 +631,40 @@ describe('applicants: panel', () => {
     await setup({ link: { application: 101, choice: `course:${COURSE.unseen}` } })
     const again = await dialog(SALMA)
     expect(again.querySelector('h3')).toHaveTextContent(/Unseen/)
+  })
+
+  it('copies a link to the very card the panel shows', async () => {
+    await setClipboardAccess('granted')
+    await setup()
+    await openCard(salmaMasr)
+    const panel = await dialog(SALMA)
+    const copied = async () => {
+      await userEvent.click(within(panel).getByRole('button', { name: 'Copy link' }))
+      return new URL(await navigator.clipboard.readText())
+    }
+    const first = await copied()
+    expect(first.pathname).toBe('/en/tower/applicants')
+    expect([...first.searchParams]).toEqual([
+      ['application', '101'],
+      ['choice', `course:${COURSE.masr}`],
+    ])
+    const others = within(panel).getByRole('region', { name: /Other choices/ })
+    await userEvent.click(within(others).getByRole('button', { name: /Unseen/ }))
+    await waitFor(() => expect(panel.querySelector('h3')).toHaveTextContent(/Unseen/))
+    expect((await copied()).searchParams.get('choice')).toBe(`course:${COURSE.unseen}`)
+  })
+
+  it('names the card in the address as the panel steps through the queue', async () => {
+    await setup()
+    await openCard(salmaMasr)
+    const panel = await dialog(SALMA)
+    const query = () => new URL(window.location.href).searchParams
+    const at = () => `${query().get('application')} ${query().get('choice')}`
+    const before = at()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Next applicant' }))
+    await expect.poll(at, WAIT).not.toBe(before)
+    await userEvent.click(screen.getByRole('button', { name: 'Previous applicant' }))
+    await expect.poll(at, WAIT).toBe(before)
   })
 
   it.each([

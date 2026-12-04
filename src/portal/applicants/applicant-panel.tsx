@@ -4,12 +4,16 @@ import { useLayoutEffect, useRef } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
+import { CopyButton } from '@/components/arc/copy-button/copy-button'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import { reviewOf } from '@/components/forms/applicant-review'
 import { PayloadForm } from '@/components/forms/payload-form'
 import type { ChoiceDecision } from '@/forms/application-status'
 import { isRtl } from '@/i18n/routing'
+import { applicantsHref } from '@/lib/document-href'
 
+import { ApplicantDiscussion } from './applicant-discussion'
+import discussionStyles from './applicant-discussion.module.css'
 import styles from './applicants.module.css'
 import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
 import { holdsMembership, movesFrom, type ApplicantCard } from './model'
@@ -118,6 +122,11 @@ function PanelBody({
   const last = position === -1 || position >= total - 1
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight]
   const root = useRef<HTMLDivElement>(null)
+  // The panel mounts in the browser only, so the address of this very card can be whole.
+  const link = new URL(
+    `/${locale}${applicantsHref({ application: application.id, choice: subject.key })}`,
+    window.location.origin,
+  ).href
 
   // The panel stays open as it steps, so each card would start where the last one was read.
   useLayoutEffect(() => {
@@ -158,9 +167,19 @@ function PanelBody({
 
       {/* Not a landmark: the form below has a region with the course's name. */}
       <div className={styles.decision}>
-        <h3 className={styles.courseTitle}>
-          <bdi>{subject.title}</bdi>
-        </h3>
+        <div className={discussionStyles.titleRow}>
+          <h3 className={styles.courseTitle}>
+            <bdi>{subject.title}</bdi>
+          </h3>
+          {/* Keyed by the address, so "Link copied" never stays on another card's link. */}
+          <CopyButton
+            key={link}
+            value={link}
+            label={t('share.copy')}
+            copiedLabel={t('share.copied')}
+            failedLabel={t('share.failed')}
+          />
+        </div>
         <p className={styles.facts}>
           {choice?.cycle ? <span className={styles.money}>{choice.cycle.title}</span> : null}
           {subject.kind === 'programme' ? <ProgrammeBadge /> : null}
@@ -240,6 +259,8 @@ function PanelBody({
         {/* The form reads its values once, so each application mounts its own. */}
         <PayloadForm key={application.id} {...reviewOf(application)} lang={locale} />
       </section>
+
+      <ApplicantDiscussion key={application.id} application={application.id} choice={subject.key} />
     </div>
   )
 }

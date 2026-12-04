@@ -504,6 +504,32 @@ test.describe('portal applicants', () => {
     })
   })
 
+  test('a signed-out reader opens a shared link, signs in and lands on the applicant', async ({
+    browser,
+  }) => {
+    const { several, courses } = seeded
+    const query = new URLSearchParams({
+      application: String(several.id),
+      choice: `course:${courses.second}`,
+    })
+    const target = `/en/tower/applicants?${query}`
+    const context = await browser.newContext({ baseURL })
+    try {
+      const page = await context.newPage()
+      await page.goto(`${target}&utm_source=mail`)
+      await page.waitForURL(`**/en/login?next=${encodeURIComponent(target)}`)
+      const { email, password } = world.accounts.admin
+      await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
+      await page.getByLabel('Password', { exact: true }).fill(password)
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await page.waitForURL(`**${target}`)
+      const panel = page.getByRole('dialog', { name: several.name })
+      await expect(panel.locator('h3')).toContainText(uniq('Applicants second'))
+    } finally {
+      await context.close()
+    }
+  })
+
   test('the course row of a Fellow links to the applicants that wait', async ({ browser }) => {
     const { courses } = seeded
     await inContext(browser, { role: 'fellow' }, async (page) => {

@@ -48,10 +48,22 @@ export const documentLinks = (collection: ReviewedCollection, id: number): strin
   ]
 }
 
-/** Where applicants are reviewed: one portal page for course and programme applications. */
-export const applicantsHref = (target: { application: number } | { course: number }): string =>
+/**
+ * Where applicants are reviewed: one portal page for course and programme applications.
+ * `choice` is the `Subject.key` of the card the panel opens on.
+ */
+export const applicantsHref = (
+  target: { application: number; choice?: string | null } | { course: number },
+): string =>
   `${PORTAL_PATH}/applicants?` +
-  ('application' in target ? `application=${target.application}` : `course=${target.course}`)
+  new URLSearchParams(
+    'application' in target
+      ? {
+          application: String(target.application),
+          ...(target.choice ? { choice: target.choice } : {}),
+        }
+      : { course: String(target.course) },
+  )
 
 const site = new URL(clientEnv.NEXT_PUBLIC_SERVER_URL)
 

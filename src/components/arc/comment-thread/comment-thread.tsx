@@ -1337,20 +1337,23 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   ease: standard,
                                 }}
                               >
-                                <button
-                                  type="button"
-                                  className={styles.iconAction}
-                                  aria-label={t.addReaction}
-                                  onClick={() =>
-                                    setUi((current) => ({
-                                      ...current,
-                                      picker: comment.id,
-                                      confirming: null,
-                                    }))
-                                  }
-                                >
-                                  <SmilePlus size={15} strokeWidth={1.75} aria-hidden="true" />
-                                </button>
+                                {/* A thread with no reactions offers none. */}
+                                {reactions.length > 0 && (
+                                  <button
+                                    type="button"
+                                    className={styles.iconAction}
+                                    aria-label={t.addReaction}
+                                    onClick={() =>
+                                      setUi((current) => ({
+                                        ...current,
+                                        picker: comment.id,
+                                        confirming: null,
+                                      }))
+                                    }
+                                  >
+                                    <SmilePlus size={15} strokeWidth={1.75} aria-hidden="true" />
+                                  </button>
+                                )}
                                 {canReply && (
                                   <button
                                     type="button"

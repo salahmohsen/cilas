@@ -8186,6 +8186,98 @@
     }
   },
   {
+    "entity": "collection:applicant-comments",
+    "field": "*",
+    "rules": {
+      "create": "applicantCommentWriters#74051e90",
+      "read": "applicantCommentReaders#ec2e6a9d",
+      "update": "ownReadableApplicantComments#e8a2772d",
+      "delete": "ownReadableApplicantComments#e8a2772d",
+      "unlock": "payload:defaultUnlock"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "application",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "choice",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "author",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "parent",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "body",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "mentions",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "edited_at",
+    "rules": {
+      "create": "nobody#c75af6b3",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "updatedAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "createdAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
     "entity": "collection:push-subscriptions",
     "field": "*",
     "rules": {
