@@ -630,7 +630,7 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a group heading is 17px, in tabular figures (en)', async ({ browser }) => {
+    test('a group heading is 18px, in tabular figures (en)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en'))
         const heading = await sectionOf(page, 'needsYou')
@@ -643,7 +643,7 @@ test.describe('portal lists', () => {
               weight: style.fontWeight,
             }
           })
-        expect(heading).toEqual({ size: '17px', figures: 'tabular-nums', weight: '500' })
+        expect(heading).toEqual({ size: '18px', figures: 'tabular-nums', weight: '500' })
       })
     })
 
