@@ -451,6 +451,13 @@ export function PayloadForm({
               .map(renderBlock)}
             {chosen.map((c) => {
               const amounts = amountsOf(c.contribution)
+              // A card with nothing to fill in or read would be a cover over an empty box.
+              const hasBody =
+                c.questions.length > 0 ||
+                amounts.length > 0 ||
+                Boolean(c.contribution?.need_based_deductions) ||
+                Boolean(c.contribution?.note?.trim())
+              if (!hasBody) return null
               return (
                 <section
                   className="apply-course-card"

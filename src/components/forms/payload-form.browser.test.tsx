@@ -212,6 +212,43 @@ describe('the payload form', () => {
     ])
   })
 
+  it('draws no card for a chosen course with nothing in it, and still sends it', async () => {
+    const posted = accept()
+    const { container } = renderWithIntl(
+      <PayloadForm
+        confirmation={null}
+        form={formOf([])}
+        application={{
+          initialCourse: 11,
+          selectable: true,
+          courses: [
+            { id: 11, title: 'Writing', questions: [], contribution: null },
+            {
+              id: 12,
+              title: 'Film',
+              questions: [{ blockType: 'text', name: 'reason', label: 'Why film?' }],
+              contribution: null,
+            },
+          ],
+        }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Film' }))
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Mona Adel'),
+    )
+    const cards = [...container.querySelectorAll('.apply-course-card')]
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toHaveTextContent('Film')
+    expect(screen.getByRole('checkbox', { name: 'Writing' })).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await posted
+    expect((posts[0] as { choices: unknown }).choices).toMatchObject([
+      { course: 11, need_reduction: false, answers: [] },
+      { course: 12 },
+    ])
+  })
+
   it('starts at the admin default and snaps uneven contribution amounts with keys', async () => {
     const posted = accept()
     renderWithIntl(
