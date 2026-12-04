@@ -110,6 +110,9 @@ export function useRailDrag() {
       onPointerCancel: (event: PointerEvent<HTMLElement>) => {
         finish(event, true)
       },
+      onLostPointerCapture: (event: PointerEvent<HTMLElement>) => {
+        finish(event, true)
+      },
     }),
     /** True for the click that a browser sends after a drag. A keyboard click is never one. */
     endsDrag: (detail: number) => detail > 0 && dragged.current,
