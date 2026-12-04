@@ -178,6 +178,18 @@
   --duration-considered: 480ms;
   --duration-spring: 580ms;
 }
+.arc-scope:lang(ar) {
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.8125rem;
+  --text-3xl: 2.3125rem;
+  --text-4xl: 3.3125rem;
+  --text-5xl: 4.5625rem;
+}
 @media (pointer: coarse) {
   .arc-scope {
     --control-height-sm: 2.75rem;

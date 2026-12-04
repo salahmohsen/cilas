@@ -118,6 +118,12 @@ describe('local token overrides', () => {
     expect(found).toEqual([])
   })
 
+  it('keeps the Arabic type scale inside arc-scope', () => {
+    expect(readFileSync(join(ROOT, ARC_SCOPE), 'utf8')).toMatch(
+      /\.arc-scope:lang\(ar\) \{[^}]*--text-sm: 0\.875rem;/,
+    )
+  })
+
   it('has an arc-scope.css that matches foundation.css', () => {
     const foundation = readFileSync(join(SRC, 'components/arc/foundation.css'), 'utf8')
     expect(readFileSync(join(ROOT, ARC_SCOPE), 'utf8')).toBe(buildScope(foundation))
