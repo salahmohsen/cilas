@@ -22,14 +22,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   min-inline-size: 0;
 }
 
 .search {
+  container-type: inline-size;
   flex: 1 1 8rem;
   min-inline-size: 0;
   max-inline-size: 14.5rem;
+}
+
+/* A short field gives its placeholder the keycap's room. */
+@container (max-width: 10rem) {
+  .tools .search kbd {
+    display: none;
+  }
 }
 
 .group {
@@ -140,8 +148,15 @@
   }
 }
 
-/* One column of the board: two rows, search beside the grouping and the filters under them, which scroll sideways. */
-@container applicants-toolbar (max-width: 613px) {
+/* A tight single row takes the filters' padding for the search field. */
+@container applicants-toolbar (max-width: 620px) {
+  .tools .fields button {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Too narrow for one row: search beside the grouping, and the filters under them, which scroll sideways. */
+@container applicants-toolbar (max-width: 588px) {
   .search {
     flex: 1 1 0;
     max-inline-size: none;

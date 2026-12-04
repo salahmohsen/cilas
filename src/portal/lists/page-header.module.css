@@ -49,6 +49,15 @@
   font-weight: 400;
 }
 
+@media (pointer: coarse) {
+  .path li > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
+  }
+}
+
 .path [aria-current='page'] {
   color: var(--foreground);
   font-weight: 500;
@@ -149,6 +158,12 @@
 @media (width < 600px) {
   .bar {
     --header-inset: var(--space-4);
+  }
+
+  /* One height with or without actions: the shell's brand sits in this row. */
+  .row {
+    min-block-size: 4rem;
+    padding-inline-start: calc(var(--header-inset) + var(--portal-brand-room, 0px));
   }
 
   .back {

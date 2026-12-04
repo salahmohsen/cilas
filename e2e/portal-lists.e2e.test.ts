@@ -515,6 +515,7 @@ test.describe('portal lists', () => {
         .locator(
           'section[data-list-group] li a, main nav[aria-label] a, section[data-list-group] > a',
         )
+        .filter({ visible: true })
         .evaluateAll((els) =>
           els.map((el) => {
             const box = el.getBoundingClientRect()

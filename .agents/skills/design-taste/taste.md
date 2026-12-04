@@ -268,7 +268,7 @@ Sources used below:
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count, Share and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title.
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count, Share and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. Below 700px the brand mark sits at the start of the header's first row (no separate brand bar), so the content starts high (not yet confirmed by the operator).
 - Why: The operator prefers Arc's board header on every page.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113).
 - Scope: portal-wide
@@ -295,7 +295,7 @@ Sources used below:
 
 ### T-030: Board column and card composition
 
-- Rule: A column header is a status icon, a name (500) and a muted count, with "+" only where adding makes sense. A card is: a kind icon in its color, a short muted number and time, an avatar at the end; the name as title; tinted chips with a small colored icon. Real data only.
+- Rule: A column header is a status icon, a name (500) and a muted count, with "+" only where adding makes sense. A card is: a kind icon in its color, a short muted number and time, an avatar at the end; the name as title; tinted chips with a small colored icon. Real data only. Columns never get narrower than 264px; only a phone window (613px or less) shows one column with snap. A status or action in a card footer wraps to a second line and is never cut.
 - Why: The operator wants Arc's header and card composition.
 - Evidence: The column header words in T-029 and the chip words in T-024 (2026-12-04, PR #113). Composition: Arc study.
 - Scope: portal boards
