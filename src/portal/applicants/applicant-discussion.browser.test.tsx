@@ -73,7 +73,9 @@ mockNetwork(
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
   }),
   http.patch('/api/applicant-comments/:id', async ({ request }) => {
-    sent.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() })
+    const body = (await request.json()) as { body: string }
+    sent.push({ method: 'PATCH', path: new URL(request.url).pathname, body })
+    await held.get(body.body)
     return new HttpResponse(null, { status: 403 })
   }),
   http.post('/api/applicant-comments/:id/remove', ({ request }) => {
@@ -239,6 +241,35 @@ describe('applicant discussion', () => {
     )
     expect(screen.getByRole('button', { name: words.save })).toBeEnabled()
     expect(sent).toMatchObject([{ method: 'PATCH', body: { body: 'Second words' } }])
+  })
+
+  it('keeps the edit open on another comment when an earlier edit fails, then reopens that one', async () => {
+    comments = [comment(1, ADMIN, 'First words'), comment(2, ADMIN, 'Other words')]
+    let release = () => {}
+    held.set(
+      'First changed',
+      new Promise((done) => {
+        release = done
+      }),
+    )
+    const { words } = await setup()
+    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[0]!)
+    const first = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(first)
+    await userEvent.type(first, 'First changed')
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[1]!)
+    const second = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(second)
+    await userEvent.type(second, 'Second draft')
+    release()
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await new Promise((frame) => requestAnimationFrame(frame))
+    expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second draft')
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('First changed'),
+    )
   })
 
   it('puts a reply that did not save back under its comment', async () => {

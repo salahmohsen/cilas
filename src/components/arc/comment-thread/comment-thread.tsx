@@ -987,9 +987,14 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   if (unsent !== returned) {
     setReturned(unsent)
     if (unsent && 'editId' in unsent) {
-      // The edit opens again on its comment, with the text that did not save.
+      // The edit opens again on its comment, with the text that did not save. While the reader
+      // edits another comment, it waits for that editor to close, so neither text is lost.
       setUnsentEdit(unsent)
-      setUi((current) => ({ ...current, editing: unsent.editId, confirming: null, picker: null }))
+      setUi((current) =>
+        current.editing && current.editing !== unsent.editId
+          ? current
+          : { ...current, editing: unsent.editId, confirming: null, picker: null },
+      )
     } else {
       // The reply goes back under its comment, unless that comment is gone.
       const parent = unsent?.parentId ? find(list, unsent.parentId) : null
@@ -1082,13 +1087,19 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     revealNew(comment.id, body)
   }
 
+  /** Closes the editor of one comment, and opens an edit that did not save on another. */
+  const closeEditor = (id: string) => {
+    const waiting = unsentEdit && unsentEdit.editId !== id ? unsentEdit : null
+    setUnsentEdit(waiting)
+    setUi((current) => ({ ...current, editing: waiting?.editId ?? null }))
+  }
+
   const edit = (id: string, body: string, mentions: CommentAuthor[]) => {
     commit(
       mapTree(list, id, (comment) => ({ ...comment, body, mentions, edited: true })),
       { type: 'edit', id, body, mentions },
     )
-    setUi((current) => ({ ...current, editing: null }))
-    setUnsentEdit(null)
+    closeEditor(id)
   }
 
   const remove = (id: string) => {
@@ -1215,10 +1226,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                           autoFocus
                           compact
                           onSubmit={(body, mentions) => edit(comment.id, body, mentions)}
-                          onCancel={() => {
-                            setUi((current) => ({ ...current, editing: null }))
-                            setUnsentEdit(null)
-                          }}
+                          onCancel={() => closeEditor(comment.id)}
                         />
                       </motion.div>
                     ) : (
