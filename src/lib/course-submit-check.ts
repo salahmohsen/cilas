@@ -1,9 +1,59 @@
-import type { PayloadRequest } from 'payload'
+import type {
+  CollectionBeforeValidateHook,
+  PayloadRequest,
+  TextFieldSingleValidation,
+} from 'payload'
 
 import { isAdminUser } from '@/access'
 import { routing, type Locale } from '@/i18n/routing'
 import { courseSubmitGaps, type CourseAllLocales, type SubmitGap } from '@/lib/course-submit-gate'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
+
+const isLocale = (code: unknown): code is Locale =>
+  routing.locales.some((locale) => locale === code)
+
+/**
+ * What a write sends for a localized field, by language: the write's own
+ * language, or each language at once with `locale: 'all'`.
+ */
+export const sentByLocale = <V>(locale: string | undefined, sent: unknown) => {
+  const byLocale: Partial<Record<Locale, V>> = {}
+  if (sent === undefined) return byLocale
+  if (isLocale(locale)) byLocale[locale] = sent as V
+  else if (locale === 'all' && sent !== null && typeof sent === 'object')
+    for (const [code, value] of Object.entries(sent))
+      if (isLocale(code)) byLocale[code] = value as V
+  return byLocale
+}
+
+const SENT_TITLES = 'courseSentTitles'
+
+/**
+ * Payload checks a localized field one language at a time, so the title check
+ * cannot see what a `locale: 'all'` write sends for the other language. This
+ * hook records the sent titles for `titledInOneLanguage`.
+ */
+export const recordSentTitles: CollectionBeforeValidateHook = ({ data, req }) => {
+  req.context[SENT_TITLES] = sentByLocale<string>(req.locale, data?.title)
+  return data
+}
+
+/**
+ * A course needs a title in one language (D4), so a full save in the other one, such as a
+ * submit or a withdraw, keeps an Arabic-only course valid. Drafts skip validation.
+ */
+export const titledInOneLanguage: TextFieldSingleValidation = async (value, { id, req }) => {
+  if (value?.trim()) return true
+  const titles: Partial<Record<Locale, string | null>> = {
+    ...(await storedCourse(req, id)).title,
+    ...(req.context[SENT_TITLES] as Partial<Record<Locale, string>> | undefined),
+    ...sentByLocale<string | null>(req.locale, value ?? null),
+  }
+  return (
+    routing.locales.some((locale) => Boolean(titles[locale]?.trim())) ||
+    'Add a title in English or Arabic.'
+  )
+}
 
 /** The latest stored version of a course, in every language. */
 export const storedCourse = async (
@@ -45,9 +95,10 @@ export const courseSubmitGapsOf = async (
             req,
           })
         ).totalDocs
-  const locale = routing.locales.find((code) => code === req.locale)
-  const overlay = <V>(all: Partial<Record<Locale, V>> | null | undefined, sent: unknown) =>
-    locale && sent !== undefined ? { ...all, [locale]: sent as V } : all
+  const overlay = <V>(all: Partial<Record<Locale, V>> | null | undefined, sent: unknown) => ({
+    ...all,
+    ...sentByLocale<V>(req.locale, sent),
+  })
   return courseSubmitGaps(
     {
       title: overlay(stored.title, data.title),

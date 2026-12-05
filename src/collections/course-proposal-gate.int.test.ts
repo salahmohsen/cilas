@@ -208,6 +208,49 @@ describe('course-proposal: submit gate', () => {
     expect(await sessionPathsOf(response)).toEqual(['syllabus'])
   })
 
+  it('refuses a REST submit in every language that empties the title and description', async () => {
+    const id = await draftCourse({ en: { title: 'Full', description: 'About' } })
+    const response = await rest('PATCH', `courses/${id}?locale=all`, {
+      token: await tokenOf(fellow),
+      json: {
+        _status: 'draft',
+        title: { en: '', ar: '' },
+        description: { en: null, ar: null },
+        review: { status: 'submitted' },
+      },
+    })
+    expect(response.status).toBe(400)
+    expect(await sessionPathsOf(response)).toEqual(['title', 'description'])
+    expect(await statusOf(id)).not.toBe('submitted')
+  })
+
+  it('passes a REST submit in every language that writes the missing description', async () => {
+    const id = await draftCourse({ en: { title: 'Not described yet' } })
+    const response = await rest('PATCH', `courses/${id}?locale=all`, {
+      token: await tokenOf(fellow),
+      json: {
+        _status: 'draft',
+        description: { en: richText('Now described'), ar: null },
+        review: { status: 'submitted' },
+      },
+    })
+    expect(response.status).toBe(200)
+    expect(await statusOf(id)).toBe('submitted')
+  })
+
+  it('refuses a full save in every language that empties both titles', async () => {
+    const id = await draftCourse({
+      en: { title: 'Both titles', description: 'About' },
+      ar: { title: 'العنوانان' },
+    })
+    const response = await rest('PATCH', `courses/${id}?locale=all`, {
+      token: await tokenOf(fellow),
+      json: { _status: 'draft', title: { en: '', ar: '' } },
+    })
+    expect(response.status).toBe(400)
+    expect(await sessionPathsOf(response)).toContain('title')
+  })
+
   it('refuses a REST create at submitted for having no session', async () => {
     const response = await rest('POST', 'courses?locale=en', {
       token: await tokenOf(fellow),

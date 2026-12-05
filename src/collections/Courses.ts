@@ -49,12 +49,15 @@ import type {
   PayloadRequest,
   RequestContext,
   RichTextFieldValidation,
-  TextFieldSingleValidation,
 } from 'payload'
 import { ValidationError } from 'payload'
 import { richText } from 'payload/shared'
-import { routing } from '@/i18n/routing'
-import { courseSubmitGapsOf, storedCourse, submitGapOf } from '@/lib/course-submit-check'
+import {
+  courseSubmitGapsOf,
+  recordSentTitles,
+  submitGapOf,
+  titledInOneLanguage,
+} from '@/lib/course-submit-check'
 import type { Course } from '@/payload-types'
 import { importFields } from '@/fields/import'
 import { deleteOwnedSpaces } from '@/lib/space-delete'
@@ -132,19 +135,6 @@ const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
   return { tier: tier && tier !== 'owner' ? tier : 'public' }
 }
-/**
- * A course needs a title in one language (D4), so a full save in the other one, such as a
- * submit or a withdraw, keeps an Arabic-only course valid. Drafts skip validation.
- */
-const titledInOneLanguage: TextFieldSingleValidation = async (value, { id, req }) => {
-  if (value?.trim()) return true
-  const stored = await storedCourse(req, id)
-  const other = routing.locales.some(
-    (locale) => locale !== req.locale && Boolean(stored.title?.[locale]?.trim()),
-  )
-  return other || 'Add a title in English or Arabic.'
-}
-
 const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
   id,
   data,
@@ -685,6 +675,7 @@ export const Courses: CollectionConfig = {
   hooks: {
     beforeOperation: [...courseReview.beforeOperation, recordRevalidationDraft],
     beforeValidate: [
+      recordSentTitles,
       addSelfAs(OWNER_FIELD.courses),
       copyRegistrationTemplate(
         'workshop_template',
