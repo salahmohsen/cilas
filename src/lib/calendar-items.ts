@@ -51,7 +51,23 @@ export type CalendarItem = {
   /** The item's `updatedAt` when it was loaded; a save from an older one fails. */
   version: string
   blocks: CalendarBlock[]
+  /** A change to the item, or its removal, waits for someone's approval. The face says so. */
+  pending?: CalendarPending
 }
+
+export type CalendarPending = 'change' | 'removal'
+
+/**
+ * Where a finished course's schedule stands for its viewer (spec D20). A
+ * calendar of a course that is not finished has none.
+ */
+export type ScheduleReview =
+  /** A fellow, nothing waits: what they save will wait. */
+  | { state: 'finished' }
+  /** A fellow, their changes wait for an admin. */
+  | { state: 'waiting' }
+  /** An admin sees the live sessions, and where the request is. */
+  | { state: 'admin'; href: string }
 
 type BlockTimes = Pick<CalendarBlock, 'date' | 'start_time' | 'end_time'>
 

@@ -1,0 +1,109 @@
+/* The session review parts of the dashboard (spec D20), in Arc's scoped tokens. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.banner > :first-child {
+  flex: 1;
+  min-inline-size: min(18rem, 100%);
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+/* The preview page only. It goes with the preview (plan, PR S4). */
+.gallery {
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 64rem;
+  color: var(--foreground);
+}
+.section {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  min-inline-size: 0;
+}
+.section > [role='radiogroup'] {
+  justify-self: start;
+}
+.heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+.document {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+}
+.documentBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.documentTitle {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md, 15px);
+  font-weight: 500;
+}
+.menuButton {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.dots::before {
+  content: '\2026';
+}
+.fields {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.fields dt {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.fields dd {
+  margin: 0;
+}
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  padding: var(--space-3) 0;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.drawerAction {
+  margin-block-end: var(--space-4);
+}
+
+.srOnly {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

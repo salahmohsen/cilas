@@ -41,6 +41,7 @@ export function blockNamer({ items, labels, locale, unsaved, marked }: Context) 
     const status = [
       item?.cancelled && labels.cancelled,
       marked.has(block.itemId) && labels.changed,
+      item?.pending && labels.pending[item.pending].name,
       unsaved.has(block.id) && labels.unsaved,
     ]
     return labels.blockName({

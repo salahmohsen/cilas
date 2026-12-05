@@ -358,7 +358,10 @@ Where S1 differs from the text above, and why:
 - The dashboard calendar states are on the admin view `/admin/session-review-preview`, not beside the Inbox. The real `CourseCalendar` needs Payload's providers (content language, drawers, admin styles), so it shows truthfully only there. It runs on sample server actions through `ScheduleActionsProvider`.
 - A waiting block has an inner coloured ring and a badge with an icon, not a dashed outline: a dashed edge already means "unsaved" in edit mode, and the hatch means "cancelled".
 - The calendar stays free of domain words: `CalendarItem.pending` is `'change' | 'removal'`, and the words come from `CalendarUi`.
-- The sample data is in `src/lib/session-review-fixtures.ts`, apart from the Inbox's thread fixtures, so the preview holds nothing that can write.
+- The sample data is in `src/portal/one-inbox/session-requests.fixture.ts` (Inbox) and `src/components/admin/session-review/sample-schedule.ts` (calendar), apart from the Inbox's thread sample data, so the preview holds nothing that can write. The courses are public CILAS courses. The changes, dates and admin names are invented.
+- The gate is `src/lib/session-review-gate.ts` (flag `PORTAL_SESSION_REVIEW_PREVIEW` is `1` and the viewer is an admin, else not found). The two paths are in `src/lib/session-review-paths.ts`. Never set the flag on Dokploy.
+- The edit view, the join drawer, the list notice and the refused toast are samples built from the real view parts, not the real Payload session form. S3 puts the parts into the form.
+- The Inbox badge count does not count a waiting request yet (S4).
 - Dashboard words are in `messages/*.json` under `CalendarAdmin.review`, and the Inbox words under `Portal.oneInbox.sessions`.
 
 ## 8. Operator answers and open questions

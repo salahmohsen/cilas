@@ -39,11 +39,19 @@ const items: CalendarItem[] = [
   }),
 ]
 
-function Host({ marked, locale }: { marked?: ReadonlySet<string>; locale: string }) {
+function Host({
+  marked,
+  locale,
+  shown = items,
+}: {
+  marked?: ReadonlySet<string>
+  locale: string
+  shown?: CalendarItem[]
+}) {
   const labels = useCalendarLabels({ kind: () => 'Session', newItem: 'New session' })
   return (
     <Calendar
-      items={items}
+      items={shown}
       mode="view"
       marked={marked}
       labels={labels}
@@ -130,5 +138,50 @@ describe('marked items', () => {
     expect(screen.getByRole('button', { name: /^Session 3، .*، تغيّرت$/ })).toHaveAttribute(
       'data-marked',
     )
+  })
+})
+
+describe('items that wait for review', () => {
+  const waiting = items.map((entry) =>
+    entry.id === 's3'
+      ? { ...entry, pending: 'change' as const }
+      : entry.id === 's4'
+        ? { ...entry, pending: 'removal' as const }
+        : entry,
+  )
+  const show = (locale = 'en') => render(provided(<Host shown={waiting} locale={locale} />, locale))
+
+  it('says in its name and on its face whether a change or a removal waits', () => {
+    show()
+    const change = screen.getByRole('button', {
+      name: 'Session 3, Tuesday, November 17, 7 PM to 9 PM, Change waits for review',
+    })
+    expect(change).toHaveAttribute('data-pending', 'change')
+    expect(within(change).getByText('Waiting')).toBeInTheDocument()
+    const removal = screen.getByRole('button', {
+      name: 'Session 4, Thursday, November 19, 7 PM to 9 PM, Delete waits for review',
+    })
+    expect(removal).toHaveAttribute('data-pending', 'removal')
+    expect(within(removal).getByText('Delete waits')).toBeInTheDocument()
+    expect(document.querySelectorAll('[data-pending-mark]')).toHaveLength(2)
+  })
+
+  it('names each mark in the colour key', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Side panel' }))
+    const key = screen.getByRole('group', { name: 'Colour key' })
+    expect(key).toHaveTextContent('Change waits for review')
+    expect(key).toHaveTextContent('Delete waits for review')
+  })
+
+  it('says it in Arabic words in an Arabic page', () => {
+    show('ar')
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? '')
+    for (const pending of ['change', 'removal'] as const) {
+      const word = ar.CalendarUi[pending === 'change' ? 'pendingChange' : 'pendingRemoval']
+      expect(names.some((name) => name.endsWith(word))).toBe(true)
+    }
   })
 })

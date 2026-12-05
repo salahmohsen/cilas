@@ -16,6 +16,7 @@ import type { CalendarLabels } from './calendar-labels'
 import { longDay } from './block-names'
 import { formatClock, formatDay, formatTime, formatTimeRange, isWeekend } from './calendar-time'
 import styles from './calendar.module.css'
+import { PendingMark } from './pending-mark'
 import type { CalendarView } from './calendar-views'
 import { ItemPress, pressLinkOnSpace } from './item-press'
 import { useScrollToWork } from './use-scroll-to-work'
@@ -177,6 +178,7 @@ export function WeekGrid({
               'data-tone': item?.tone ?? newTone,
               'data-edge': item?.edge,
               'data-cancelled': item?.cancelled ? '' : undefined,
+              'data-pending': item?.pending,
               'data-marked': marked.has(block.itemId) ? '' : undefined,
               'data-unsaved': unsaved.has(block.id) ? '' : undefined,
               'data-deleted': block.deleted ? '' : undefined,
@@ -228,6 +230,9 @@ export function WeekGrid({
                 </span>
                 {marked.has(block.itemId) && !block.deleted ? (
                   <span className={styles.pillState}>{labels.changed}</span>
+                ) : null}
+                {item?.pending && !block.deleted ? (
+                  <PendingMark pending={item.pending} labels={labels} />
                 ) : null}
                 {block.deleted ? (
                   <span className={styles.pillState}>
@@ -302,6 +307,7 @@ export function WeekGrid({
                       data-tone={item?.tone ?? newTone}
                       data-edge={item?.edge}
                       data-cancelled={item?.cancelled ? '' : undefined}
+                      data-pending={item?.pending}
                       data-marked={marked.has(block.itemId) ? '' : undefined}
                       data-unsaved={edited ? '' : undefined}
                       data-deleted={block.deleted ? '' : undefined}
@@ -357,6 +363,9 @@ export function WeekGrid({
                         <span className={styles.edge} data-span-edge="start" aria-hidden />
                       ) : null}
                       <span className={styles.body}>
+                        {item?.pending && !block.deleted ? (
+                          <PendingMark pending={item.pending} labels={labels} />
+                        ) : null}
                         <span className={styles.title} dir="auto">
                           {title}
                         </span>

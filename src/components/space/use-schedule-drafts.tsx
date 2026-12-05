@@ -13,7 +13,8 @@ const ScheduleEditDrawer = preloadable(() =>
 export function useScheduleDrafts(
   text: ScheduleSaveText,
   locale: string,
-  actionsOf?: (item: CalendarItem) => ReactNode,
+  /** What the item's drawer shows above its form. `close` shuts the drawer. */
+  actionsOf?: (item: CalendarItem, close: () => void) => ReactNode,
 ) {
   const [details, setDetails] = useState(new Map<string, SessionDetailChange>())
   const [opened, setOpened] = useState<CalendarItem | null>(null)
@@ -54,7 +55,7 @@ export function useScheduleDrafts(
       <ScheduleEditDrawer
         key={opened.id}
         item={opened}
-        actions={actionsOf?.(opened)}
+        actions={actionsOf?.(opened, close)}
         detail={details.get(opened.id)}
         text={text}
         contentLocale={locale}

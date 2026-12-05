@@ -1,4 +1,12 @@
-import { Bell, BookOpen, FileText, Library, UserPlus, type LucideIcon } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  CalendarClock,
+  FileText,
+  Library,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react'
 
 import type { RowType } from './thread-model'
 import styles from './type-icon.module.css'
@@ -8,6 +16,7 @@ const GLYPHS: Record<RowType, LucideIcon> = {
   course: BookOpen,
   publication: Library,
   applicants: UserPlus,
+  sessions: CalendarClock,
   update: Bell,
 }
 

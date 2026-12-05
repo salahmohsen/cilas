@@ -546,6 +546,10 @@
     "cancelled": "Cancelled",
     "close": "Close",
     "changed": "Changed",
+    "pendingChangeShort": "Waiting",
+    "pendingChange": "Change waits for review",
+    "pendingRemovalShort": "Delete waits",
+    "pendingRemoval": "Delete waits for review",
     "unscheduled": "Unscheduled",
     "range": "{from} to {to}",
     "timeRange": "{start} to {end}",
@@ -615,6 +619,34 @@
       "close": "Close",
       "publishFailed": "The announcement is not published. {reason}",
       "failed": "The schedule is saved. The announcement could not load."
+    },
+    "review": {
+      "finished": "This course has finished. Session changes wait for an admin’s review.",
+      "waiting": "Your session changes wait for an admin. Readers see the old schedule until then.",
+      "admin": "A fellow’s session changes wait for review.",
+      "openRequest": "Open the request",
+      "sent": "Sent for review. Readers see the old schedule until an admin approves.",
+      "withdrawAll": "Withdraw all",
+      "withdrawAllQuestion": "Withdraw every waiting change of this course?",
+      "keep": "Keep them",
+      "withdraw": "Withdraw this change",
+      "withdrawn": "Withdrawn.",
+      "withdrawFailed": "The change was not withdrawn. Try again.",
+      "close": "Close",
+      "send": "Send for review",
+      "sendSession": "Sent for review. Readers see the old session until an admin approves.",
+      "delete": "Delete (waits for review)",
+      "deleteTitle": "Delete “{title}”?",
+      "deleteBody": "An admin reviews the delete. Readers see the session until then.",
+      "deleteConfirm": "Send the delete",
+      "cancel": "Cancel",
+      "sessionWaiting": "Your change to this session waits for an admin. Readers see the old session until then.",
+      "sessionDeleteWaiting": "Delete waits for review. Readers still see this session.",
+      "sessionFinished": "This course has finished. Changes you send here wait for an admin’s review.",
+      "sessionAdmin": "A fellow’s change to this session waits for review.",
+      "listNotice": "{n, plural, one {{n, number, digits} session change to {course} waits for an admin’s review.} other {{n, number, digits} session changes to {course} wait for an admin’s review.}}",
+      "openCalendar": "Open the course calendar",
+      "refused": "This course has finished, so session changes wait for an admin’s review. Nothing was saved. Send the change from the course calendar or with the session’s Send for review button."
     }
   },
   "Select": {
@@ -2190,7 +2222,8 @@
         "course": "Course",
         "publication": "Publication",
         "applicants": "Applicants",
-        "update": "Update"
+        "update": "Update",
+        "sessions": "Session changes"
       },
       "groups": {
         "open": "Open",
@@ -2470,6 +2503,12 @@
           "question": "Are you sure you want to keep \"{title}\" published?",
           "hold": "Hold to keep it published",
           "done": "Kept"
+        },
+        "declineSessions": {
+          "title": "Decline these session changes?",
+          "question": "Say why you decline the changes to “{title}”. The fellows read it.",
+          "hold": "Hold to decline",
+          "done": "Declined"
         }
       },
       "reviewerTag": "Reviewer",
@@ -2533,7 +2572,61 @@
       "internalNote": "Internal note",
       "internalPreview": "Internal note, <who>{name}</who>: {body}",
       "internalPreviewBare": "Internal note: {body}",
-      "headerMeta": "{open, number, digits} open · {unread, number, digits} unread"
+      "headerMeta": "{open, number, digits} open · {unread, number, digits} unread",
+      "sessions": {
+        "title": "Session changes: {course}",
+        "count": "{n, plural, one {{n, number, digits} session} other {{n, number, digits} sessions}}",
+        "state": {
+          "waiting": "Waiting",
+          "approved": "Approved",
+          "declined": "Declined",
+          "withdrawn": "Withdrawn"
+        },
+        "intro": "Readers see the old schedule until you decide.",
+        "sample": "Preview on sample data. Nothing is saved.",
+        "calendarPreview": "Dashboard screens",
+        "openCourse": "Open the course calendar",
+        "reopens": "Approving moves the last session to {day}. The course will be open for edits again.",
+        "blocked": "Approve is off: a session changed after this request. Decline it, or ask the fellows to send it again.",
+        "conflictChanged": "Changed by an admin after this request",
+        "conflictDeleted": "Already deleted",
+        "entries": "What changes",
+        "op": {
+          "create": "New session",
+          "update": "Changed",
+          "delete": "Delete",
+          "cancel": "Cancel",
+          "restore": "Restore"
+        },
+        "before": "Before",
+        "after": "After",
+        "none": "Nothing",
+        "meetings": "Meetings",
+        "field": {
+          "title": "Title",
+          "description": "Description",
+          "materials": "Materials"
+        },
+        "language": {
+          "en": "English",
+          "ar": "Arabic"
+        },
+        "moved": "Moved",
+        "added": "Added",
+        "removed": "Removed",
+        "approve": "Approve",
+        "decline": "Decline",
+        "undo": "Undo",
+        "decided": {
+          "approved": "You approved these changes.",
+          "declined": "You declined these changes.",
+          "withdrawn": "The fellows withdrew these changes."
+        },
+        "note": "Note to the fellows",
+        "earlier": "Earlier requests",
+        "earlierBy": "{state} by {name}, {date}",
+        "earlierNobody": "{state}, {date}"
+      }
     },
     "applicants": {
       "metaTitle": "Applicants",

@@ -11,10 +11,14 @@ import type { NoteMove } from './thread-model'
 import { useSheetLabels } from './use-sheet-labels'
 import styles from './details.module.css'
 
+/** What a note is asked for: a move on a thread, or declining a request of session changes. */
+export type NoteKind = NoteMove | 'declineSessions'
+
 const LOOKS = {
   decline: { tone: 'danger', icon: <X strokeWidth={1.75} /> },
+  declineSessions: { tone: 'danger', icon: <X strokeWidth={1.75} /> },
   keep: { tone: 'accent', icon: <Check strokeWidth={1.75} /> },
-} as const satisfies Record<NoteMove, object>
+} as const satisfies Record<NoteKind, object>
 
 /** Asks for the note of a move that tells the owner no, and sends it on a held press. */
 export function NoteModal({
@@ -28,7 +32,7 @@ export function NoteModal({
   onCloseAutoFocus,
 }: {
   open: boolean
-  move: NoteMove
+  move: NoteKind
   /** The document the move is about. */
   title: string
   note: string

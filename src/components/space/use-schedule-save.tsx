@@ -104,6 +104,7 @@ export function useScheduleOffer({
 export function useScheduleSave({
   parent,
   reload,
+  onHeld,
   ...offerOptions
 }: {
   /** The parent that owns these sessions. */
@@ -113,6 +114,8 @@ export function useScheduleSave({
   language: 'en' | 'ar'
   text: ScheduleSaveText
   reload: () => void
+  /** The save was held for an admin: the host says so, and nothing is announced. */
+  onHeld?: () => void
 }) {
   const { saveScheduleEdits } = useScheduleActions()
   const offering = useScheduleOffer(offerOptions)
@@ -138,7 +141,8 @@ export function useScheduleSave({
         })
       throw new SaveRefused(text.errorText(result.error))
     }
-    offering.offer(before, result.items, returnTo)
+    if (result.held) onHeld?.()
+    else offering.offer(before, result.items, returnTo)
     return result.items
   }
 

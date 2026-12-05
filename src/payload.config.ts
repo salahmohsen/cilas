@@ -202,6 +202,12 @@ export const sourceConfig: Config = {
           Component: '/components/admin/review-queue#ReviewQueueView',
           path: '/reviews',
         },
+        // The session review screens on sample data. Not found unless
+        // PORTAL_SESSION_REVIEW_PREVIEW is "1" and the reader is an admin.
+        sessionReviewPreview: {
+          Component: '/components/admin/session-review/preview-view#SessionReviewPreviewView',
+          path: '/session-review-preview',
+        },
         // Admin → AI access guide: reached from the AI access list.
         aiAccess: { Component: AI_ACCESS_VIEW, path: '/ai-access' },
       },

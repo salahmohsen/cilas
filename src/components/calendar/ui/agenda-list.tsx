@@ -8,6 +8,7 @@ import type { EditBlock } from './calendar-model'
 import type { CalendarLabels } from './calendar-labels'
 import { formatDay, formatTime, toTime } from './calendar-time'
 import styles from './calendar.module.css'
+import { PendingMark } from './pending-mark'
 import { ItemPress } from './item-press'
 
 type Props = {
@@ -90,6 +91,7 @@ export function AgendaList({
                       data-tone={item?.tone ?? newTone}
                       data-edge={item?.edge}
                       data-cancelled={item?.cancelled ? '' : undefined}
+                      data-pending={item?.pending}
                       data-marked={marked.has(block.itemId) ? '' : undefined}
                       data-unsaved={unsaved.has(block.id) ? '' : undefined}
                       data-deleted={block.deleted ? '' : undefined}
@@ -129,6 +131,9 @@ export function AgendaList({
                             <MapPin aria-hidden size={12} strokeWidth={1.75} />
                             <span dir="auto">{item.place}</span>
                           </span>
+                        ) : null}
+                        {item?.pending && !block.deleted ? (
+                          <PendingMark pending={item.pending} labels={labels} />
                         ) : null}
                         {block.deleted ? (
                           <span className={styles.state}>
