@@ -342,7 +342,7 @@ Sources used below:
 
 ### T-035: The sidebar account trigger is Arc's
 
-- Rule: The account trigger is a row as wide as the nav rows, 44px high: a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
+- Rule: The account trigger is a row as wide as the nav rows, 44px high: 10px corners like the area menu, a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
 - Why: The operator wants it the same as the account trigger on Arc's product listing screen.
 - Evidence: "the user menu trigger is not right, check how it's rendered in product arc page and fix it to be the same, icon and filling the sidebar should be fixed" (2026-12-05, sidebar rail fixes). Sizes: measured on https://uiarc.dev/components/screens/product-listing.
 - Scope: portal sidebar

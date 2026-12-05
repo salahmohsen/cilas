@@ -891,7 +891,14 @@ export function UserMenu({
       aria-haspopup="menu"
       aria-expanded={open}
       aria-controls={open ? menuId : undefined}
-      aria-label={`${account}, ${user.name}${showStatus ? `, ${statusLabel(status)}` : ''}`}
+      aria-label={[
+        account,
+        user.name,
+        sidebar && showName && user.email,
+        showStatus && statusLabel(status),
+      ]
+        .filter(Boolean)
+        .join(', ')}
       onClick={onTriggerClick}
       onKeyDown={onTriggerKeyDown}
     >

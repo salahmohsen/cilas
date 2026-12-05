@@ -91,7 +91,7 @@
   padding-block: 0;
   padding-inline: 6px;
   overflow: hidden;
-  border-radius: var(--radius-control);
+  border-radius: 10px;
   text-align: start;
 }
 @media (hover: hover) and (pointer: fine) {
