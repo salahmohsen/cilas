@@ -335,9 +335,11 @@ describe.each(LANGUAGES)('a fold in motion ($locale)', (language) => {
     expect(rest).toBeGreaterThan(1)
     const last = frames[rest - 1]!
     // WARNING: the last frame read in motion can be short of the end; the lowest row travels twice as far as the rail.
-    const short = 2.5 * Math.abs(frames[rest]!.layout[2]! - last.layout[2]!)
-    for (const read of frames.slice(rest))
-      expect(furthest(read.layout, last.layout)).toBeLessThanOrEqual(1 + short)
+    const first = frames[rest]!
+    const short = 2.5 * Math.abs(first.layout[2]! - last.layout[2]!)
+    expect(furthest(first.layout, last.layout)).toBeLessThanOrEqual(1 + short)
+    for (const read of frames.slice(rest + 1))
+      expect(furthest(read.layout, first.layout)).toBeLessThanOrEqual(0.5)
     const closes = folded ? -1 : 1
     for (const [index, read] of frames.entries())
       if (index > 0)
