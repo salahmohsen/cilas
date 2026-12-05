@@ -459,7 +459,12 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
 
             {/* Not grid.readerBody: its paragraph rules are for short previews and
                 would override the essay's measure, size and spacing. */}
-            <div className="grid gap-5" dir={contentDir} id="article-text" lang={contentLocale}>
+            <div
+              className="grid grid-cols-1 gap-5"
+              dir={contentDir}
+              id="article-text"
+              lang={contentLocale}
+            >
               {excerpt && <p className="article-lead">{excerpt}</p>}
               {text ? (
                 <div {...pe('body')}>
