@@ -105,6 +105,8 @@ export type ReviewOptions = {
   onApprove?: (args: { data: Doc; originalDoc?: Doc; now: Date }) => Record<string, unknown>
   /** What the owners' bell says happened to an approved document, if not the default. */
   approvalOutcome?: (doc: Doc) => string | undefined
+  /** Refuses an owner's move into `submitted` on a document that is not live. Throws to refuse. */
+  gateSubmit?: (args: { id: number | null; data: Doc; req: PayloadRequest }) => Promise<void>
 }
 
 /**
@@ -244,8 +246,8 @@ const nextRequest = ({
  * trusted like an admin.
  */
 const applyReview =
-  ({ noun, onApprove }: ReviewOptions): CollectionBeforeChangeHook =>
-  ({ data, operation, originalDoc, req }) => {
+  ({ noun, onApprove, gateSubmit }: ReviewOptions): CollectionBeforeChangeHook =>
+  async ({ data, operation, originalDoc, req }) => {
     const trusted = !req.user || isAdminUser(req.user)
     const { live, draftSave, autosave, sentRequest } = reviewContext(req)
     // On create, `originalDoc` is a duplicate's source, not this document's
@@ -300,6 +302,8 @@ const applyReview =
         403,
       )
     }
+    if (!trusted && !live && from !== 'submitted' && to === 'submitted')
+      await gateSubmit?.({ id: operation === 'create' ? null : originalDoc.id, data, req })
     // What the owner asks of a published document. A move into `submitted`
     // takes the write's `request`, else `changes`, never the stored one (a kept
     // removal would pass `removal` to a later edit). A write that stays at
@@ -594,7 +598,7 @@ const publishOwners =
 /** The review path's hooks, to spread into a collection's `hooks`. */
 export const reviewHooks = (
   kind: ReviewOptions['noun'],
-  extra: Pick<ReviewOptions, 'onApprove' | 'approvalOutcome'> = {},
+  extra: Pick<ReviewOptions, 'onApprove' | 'approvalOutcome' | 'gateSubmit'> = {},
 ) => {
   const entry = REVIEWED.find((item) => item.kind === kind)!
   const options: ReviewOptions = {

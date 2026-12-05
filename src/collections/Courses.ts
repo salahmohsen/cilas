@@ -50,6 +50,9 @@ import type {
   RequestContext,
 } from 'payload'
 import { ValidationError } from 'payload'
+import { routing, type Locale } from '@/i18n/routing'
+import { courseSubmitGaps, type CourseAllLocales } from '@/lib/course-submit-gate'
+import { LATEST_VERSION_SORT } from '@/lib/latest-version'
 import type { Course } from '@/payload-types'
 import { importFields } from '@/fields/import'
 import { deleteOwnedSpaces } from '@/lib/space-delete'
@@ -127,7 +130,64 @@ const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
   return { tier: tier && tier !== 'owner' ? tier : 'public' }
 }
-const courseReview = reviewHooks(courseNoun, { onApprove: approveCourse })
+/**
+ * A fellow's submit of a course that is not live needs a title and a
+ * description in one language, a course type and a session (D4). The stored
+ * draft gives every language; the write overlays the language it sends.
+ */
+const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
+  id,
+  data,
+  req,
+}) => {
+  // The adapter reads, not `payload.findVersions`: a local read with `locale: 'all'`
+  // would set `req.locale` for the rest of this save.
+  const stored: CourseAllLocales =
+    id === null
+      ? {}
+      : (((
+          await req.payload.db.findVersions({
+            collection: 'courses',
+            where: { parent: { equals: id }, latest: { equals: true } },
+            sort: LATEST_VERSION_SORT,
+            limit: 1,
+            locale: 'all',
+            req,
+          })
+        ).docs[0]?.version as CourseAllLocales | undefined) ?? {})
+  const sessions =
+    id === null
+      ? 0
+      : (
+          await req.payload.db.count({
+            collection: 'sessions',
+            where: { course: { equals: id } },
+            req,
+          })
+        ).totalDocs
+  const locale = routing.locales.find((code) => code === req.locale)
+  const overlay = <V>(all: Partial<Record<Locale, V>> | null | undefined, sent: unknown) =>
+    locale && sent !== undefined ? { ...all, [locale]: sent as V } : all
+  const gaps = courseSubmitGaps(
+    {
+      title: overlay(stored.title, data.title),
+      description: overlay(stored.description, data.description),
+      course_type:
+        data.course_type === undefined ? stored.course_type : (data.course_type as string | null),
+    },
+    sessions,
+  )
+  if (gaps.length > 0)
+    throw new ValidationError({
+      collection: 'courses',
+      errors: gaps.map(({ field, label, message }) => ({ path: field, label, message })),
+    })
+}
+
+const courseReview = reviewHooks(courseNoun, {
+  onApprove: approveCourse,
+  gateSubmit: refuseCourseSubmitGaps,
+})
 
 const shownToAdmins = ((_, __, { user }) => isAdminUser(user)) satisfies Condition
 
