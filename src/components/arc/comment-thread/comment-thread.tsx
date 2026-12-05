@@ -1027,6 +1027,16 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   const [returned, setReturned] = useState<UnsentComment | null>(null)
   // Each edit that did not save, by comment, until the reader saves or cancels it.
   const [unsentEdits, setUnsentEdits] = useState<Record<string, UnsentEdit>>({})
+  const closeEditor = (id: string) => {
+    const { [id]: _closed, ...waiting } = unsentEdits
+    setUnsentEdits(waiting)
+    // An edit whose comment was deleted meanwhile has no editor to open: it is skipped.
+    const next = Object.keys(waiting).find((waitingId) => shown(list, waitingId)) ?? null
+    setUi((current) => openEditor(current, list, next))
+  }
+  // A refresh can take away the comment being edited. Its editor closes as on Cancel, so a
+  // waiting edit opens. This runs before a returned edit is queued below, which builds on it.
+  if (ui.editing && !shown(list, ui.editing)) closeEditor(ui.editing)
   if (unsent !== returned) {
     setReturned(unsent)
     if (unsent && 'editId' in unsent) {
@@ -1131,13 +1141,6 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   }
 
   /** Closes the editor of one comment, and opens an edit that did not save on another. */
-  const closeEditor = (id: string) => {
-    const { [id]: _closed, ...waiting } = unsentEdits
-    setUnsentEdits(waiting)
-    // An edit whose comment was deleted meanwhile has no editor to open: it is skipped.
-    const next = Object.keys(waiting).find((waitingId) => shown(list, waitingId)) ?? null
-    setUi((current) => openEditor(current, list, next))
-  }
 
   const edit = (id: string, body: string, mentions: CommentAuthor[]) => {
     commit(

@@ -406,6 +406,28 @@ describe('applicant discussion', () => {
     )
   })
 
+  it('opens a failed edit when the comment being edited is deleted meanwhile', async () => {
+    comments = [comment(1, ADMIN, 'One'), comment(2, FELLOW, 'Two'), comment(3, ADMIN, 'Three')]
+    let release = () => {}
+    held.set('One changed', new Promise((done) => (release = done)))
+    const { words } = await setup()
+    const one = document.querySelector<HTMLElement>('[data-comment-id="1"]')!
+    await userEvent.click(within(one).getByRole('button', { name: words.edit }))
+    const field = await within(one).findByPlaceholderText(words.editComment)
+    await userEvent.clear(field)
+    await userEvent.type(field, 'One changed')
+    await userEvent.click(within(one).getByRole('button', { name: words.save }))
+    const three = document.querySelector<HTMLElement>('[data-comment-id="3"]')!
+    await userEvent.click(within(three).getByRole('button', { name: words.edit }))
+    await within(three).findByPlaceholderText(words.editComment)
+    comments = comments.filter(({ id }) => id !== 3)
+    release()
+    await waitFor(() => expect(document.querySelector('[data-comment-id="3"]')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('One changed'),
+    )
+  })
+
   it('puts a reply that did not save back under its comment', async () => {
     comments = [comment(1, FELLOW, 'Still here')]
     const { words, field } = await setup()
