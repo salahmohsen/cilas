@@ -14,9 +14,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# Paths that hold only documentation: the docs folders and top-level Markdown.
+# Paths that hold only documentation: the docs folders and Markdown at any depth.
+# Not migration/review/people.md: migration/normalise-people.ts reads it.
 env:
-  DOCS_PATHS: '^(docs|todos)/|^[A-Za-z0-9_.-]+\.md$'
+  DOCS_PATHS: '^(docs|todos)/|^(?!migration/review/people\.md$).*\.md$'
 
 jobs:
   # Runs that change only documentation skip the slow jobs; commit-quality
@@ -24,10 +25,13 @@ jobs:
   # gate fails open: any error, unknown state or 3000+ files means "run
   # everything". A run is docs-only when one of these holds:
   # - Pull request: the whole pull request changes docs only.
-  # - Pull request push: the commits since the previous head (`before`) change
-  #   docs only, and `before` passed security, production-smoke and int-e2e.
+  # - Pull request push: the head differs in docs only from a commit that passed
+  #   security, production-smoke and int-e2e. The search starts at the previous
+  #   head (`before`) and walks back, first parents, up to 30 commits. It goes past
+  #   a commit only when none of the three failed or is unfinished there: they
+  #   were skipped (a docs-only run) or never ran (not a pushed head).
   #   This compares the branch, not main: as on every push, main may have moved
-  #   since `before` was tested. The ruleset does not require an up-to-date
+  #   since that commit was tested. The ruleset does not require an up-to-date
   #   branch (strict_required_status_checks_policy: false), so this adds no gap.
   # - Push to main: the commits since `before` change docs only, and `before`
   #   deployed. Otherwise a code commit whose deploy stopped because main
@@ -66,29 +70,52 @@ jobs:
               jq -Rne --arg re "$DOCS_PATHS" \
                 '[inputs] | length > 0 and length < 3000 and all(test($re))' <<< "$1" >/dev/null
           }
-          # The commits from BEFORE_SHA to HEAD_SHA change documentation only.
-          # --no-renames lists both paths of a move into or out of docs/.
-          range_is_docs() {
+          # $1: a commit. The commits from it to HEAD_SHA change documentation
+          # only. --no-renames lists both paths of a move into or out of docs/.
+          docs_since() {
             local files
-            [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] &&
-              [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] &&
-              [ "$BEFORE_SHA" != "$HEAD_SHA" ] &&
-              git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null &&
+            [[ "$1" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+              [ "$1" != 0000000000000000000000000000000000000000 ] &&
+              [ "$1" != "$HEAD_SHA" ] &&
+              git cat-file -e "$1^{commit}" 2>/dev/null &&
               git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null &&
-              git merge-base --is-ancestor "$BEFORE_SHA" "$HEAD_SHA" &&
-              files=$(git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA") &&
+              git merge-base --is-ancestor "$1" "$HEAD_SHA" &&
+              files=$(git diff --name-only --no-renames "$1" "$HEAD_SHA") &&
               only_docs "$files"
           }
-          # $@: job names. True when the newest GitHub Actions check run of
-          # each job on BEFORE_SHA completed with success.
-          before_passed() {
-            local runs
-            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$BEFORE_SHA/check-runs?per_page=100" \
+          # $1: a commit; the rest: job names. Reads the newest GitHub Actions
+          # check run of each job on the commit and prints "passed" when all
+          # succeeded, "untested" when each succeeded, was skipped or never ran,
+          # and "failed" for any other state.
+          job_state() {
+            local sha=$1 runs
+            shift
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
               --jq '.check_runs[]') &&
-              jq -ne --args '[inputs | select(.app.slug == "github-actions")] as $runs
-                | all($ARGS.positional[]; . as $name
+              jq -nr --args '[inputs | select(.app.slug == "github-actions")] as $runs
+                | [$ARGS.positional[] as $name
                     | [$runs[] | select(.name == $name)] | max_by(.id)
-                    | .status == "completed" and .conclusion == "success")' "$@" <<< "$runs" >/dev/null
+                    | if . == null then "absent"
+                      elif .status != "completed" then "unfinished"
+                      else .conclusion end]
+                | if all(. == "success") then "passed"
+                  elif all(. == "success" or . == "skipped" or . == "absent") then "untested"
+                  else "failed" end' "$@" <<< "$runs"
+          }
+          # $@: job names. True when HEAD_SHA differs in documentation only from
+          # BEFORE_SHA, or an earlier commit, on which every job passed. Each
+          # candidate is compared with HEAD_SHA itself, never step by step.
+          docs_since_passed() {
+            local sha=$BEFORE_SHA state
+            for _ in {1..30}; do
+              docs_since "$sha" && state=$(job_state "$sha" "$@") || return 1
+              case "$state" in
+                passed) return 0 ;;
+                untested) sha=$(git rev-parse --verify --quiet "$sha^") || return 1 ;;
+                *) return 1 ;;
+              esac
+            done
+            return 1
           }
 
           docs_only=false
@@ -96,11 +123,12 @@ jobs:
             if files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
                 --jq '.[] | .filename, (.previous_filename // empty)') && only_docs "$files"; then
               docs_only=true
-            elif [ "$ACTION" = synchronize ] && range_is_docs &&
-              before_passed security production-smoke int-e2e; then
+            elif [ "$ACTION" = synchronize ] &&
+              docs_since_passed security production-smoke int-e2e; then
               docs_only=true
             fi
-          elif [ "$EVENT" = push ] && range_is_docs && before_passed deploy-production; then
+          elif [ "$EVENT" = push ] && docs_since "$BEFORE_SHA" &&
+              [ "$(job_state "$BEFORE_SHA" deploy-production)" = passed ]; then
             docs_only=true
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"

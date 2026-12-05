@@ -94,10 +94,18 @@ fixtures 14s, containers 12s, browser 11s, install and setup about 25s.
 
 ## Safety of the docs-only skip
 
-- Pull requests only. Pushes to `main` never skip anything, so `deploy-production` is unchanged.
 - "Docs-only" means every changed file (and every old name of a renamed file) is under
-  `docs/`, `todos/`, or is a top-level `*.md` file. Anything else,
-  including `.github/`, `src/`, `package.json` and `*.md` inside `src/`, runs everything.
+  `docs/` or `todos/`, or is a `*.md` file at any depth. The one exception is
+  `migration/review/people.md`, which `migration/normalise-people.ts` reads. Anything else,
+  including `.github/`, `src/` code and `package.json`, runs everything.
+- A pull request skips when the whole pull request is docs-only. A later push to a code pull
+  request skips when the head differs in docs only from a commit that passed `security`,
+  `production-smoke` and `int-e2e`. The search starts at the previous head and walks back over
+  commits that have no result of their own (a docs-only skip, or never a pushed head), up to 30
+  commits. A failed, cancelled, unfinished or unreadable result runs everything.
+- A push to `main` skips (no deploy) only when it is docs-only since the previous head and that
+  head deployed. It does not walk back, so a second docs-only merge in a row runs everything and
+  deploys again.
 - The gate fails open. A failed API call, an empty file list, or 3000+ files sets `docs_only=false`.
   If the `changes` job itself fails, `security` and `production-smoke` still run
   (`!cancelled()` and `!= 'true'`).
