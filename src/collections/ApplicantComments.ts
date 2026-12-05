@@ -14,6 +14,7 @@ import { textarea } from 'payload/shared'
 
 import { nobody, personOf } from '@/access'
 import { applicantsHref } from '@/lib/document-href'
+import { inTransaction } from '@/lib/in-transaction'
 import { MESSAGE_MAX_LENGTH } from '@/lib/message-length'
 import { actorOf, notify } from '@/lib/notify'
 import { relId, relIds } from '@/lib/relation'
@@ -144,14 +145,32 @@ const dropEmptiedComment: CollectionAfterDeleteHook = async ({ doc, req }) => {
   })
 }
 
+/** The access rule lets the account act on this one comment. */
+const allows = async (rule: Access, req: PayloadRequest, id: number) => {
+  const result = await rule({ req, id })
+  if (typeof result === 'boolean') return result
+  const { totalDocs } = await req.payload.count({
+    collection: 'applicant-comments',
+    where: { and: [{ id: { equals: id } }, result] },
+    overrideAccess: true,
+    req,
+  })
+  return totalDocs > 0
+}
+
 /**
  * `POST /api/applicant-comments/:id/remove`: a comment with replies stays as an empty
- * line, one without is deleted. The collection's own rules decide who may.
+ * line, one without is deleted, in one transaction with its hooks. The collection's
+ * own rules decide who may: one who may not read the comment gets the answer of a
+ * made-up id, and a reader who is not its author gets 403.
  */
 export const removeComment: PayloadHandler = async (req) => {
   if (!req.user) return Response.json({ error: 'Sign in first.' }, { status: 401 })
   const id = Number(req.routeParams?.id)
-  if (!Number.isInteger(id)) return Response.json({ error: 'Not found.' }, { status: 404 })
+  if (!Number.isInteger(id) || !(await allows(applicantCommentReaders, req, id)))
+    return Response.json({ error: 'Not found.' }, { status: 404 })
+  if (!(await allows(ownReadableApplicantComments, req, id)))
+    return Response.json({ error: 'Only the author removes a comment.' }, { status: 403 })
   const asUser = {
     collection: 'applicant-comments' as const,
     id,
@@ -160,9 +179,11 @@ export const removeComment: PayloadHandler = async (req) => {
     user: req.user,
     req,
   }
-  if (await repliesTo(req, id))
-    await req.payload.update({ ...asUser, data: {}, context: { [ERASE]: true } })
-  else await req.payload.delete(asUser)
+  await inTransaction(req, async () => {
+    if (await repliesTo(req, id))
+      await req.payload.update({ ...asUser, data: {}, context: { [ERASE]: true } })
+    else await req.payload.delete(asUser)
+  })
   return Response.json({ id })
 }
 
@@ -311,12 +332,11 @@ export const ApplicantComments: CollectionConfig = {
       name: 'body',
       type: 'textarea',
       maxLength: MESSAGE_MAX_LENGTH,
-      // Required until the comment is deleted.
+      // Text that is not only spaces, until the comment is deleted.
       validate: (value, options) =>
-        textarea(value, {
-          ...options,
-          required: !(options.siblingData as { deleted_at?: string | null }).deleted_at,
-        }),
+        (options.siblingData as { deleted_at?: string | null }).deleted_at || value?.trim()
+          ? textarea(value, { ...options, required: false })
+          : 'Write a comment.',
     },
     { name: 'mentions', type: 'relationship', relationTo: 'users', hasMany: true },
     { name: 'edited_at', type: 'date', access: { create: nobody, update: nobody } },
