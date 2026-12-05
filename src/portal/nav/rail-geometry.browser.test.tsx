@@ -1,4 +1,5 @@
 import { cleanup, waitFor } from '@testing-library/react'
+import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
@@ -40,7 +41,7 @@ const LANGUAGES = [
 ] as const
 
 const EMAIL = 'nour.hassan@cilas.test'
-const PERSON: UserMenuUser = { name: 'Nour Hassan', email: EMAIL }
+const PERSON: UserMenuUser = { name: 'Nour Hassan', email: EMAIL, fallbackSeed: 'person:3' }
 let user = PERSON
 
 function Footer() {
@@ -256,7 +257,7 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     const [name, email] = [...button.children[1]!.children].map((line) =>
       line.getBoundingClientRect(),
     )
-    expect(button.children[1]!.textContent).toBe(`Nour Hassan${EMAIL}`)
+    expect(button.children[1]!.textContent).toBe(`Nour Hassan ${EMAIL}`)
     expect(email!.top).toBeGreaterThanOrEqual(name!.bottom - 0.5)
     const switcher = button.querySelector('.lucide-chevrons-up-down')!.getBoundingClientRect()
     const endInset = language.dir === 'rtl' ? switcher.left - box.left : box.right - switcher.right
@@ -264,8 +265,22 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     expect(switcher.width).toBe(14)
   })
 
+  it.each([
+    ['open', false, PERSON],
+    ['folded', true, PERSON],
+    ['open with no person', false, { name: EMAIL, fallbackSeed: 'account:7' }],
+    ['open with an Arabic name', false, { ...PERSON, name: 'نور حسن' }],
+  ])('names the account row with the text it shows (%s)', async (_state, folded, shown) => {
+    user = shown
+    renderShell(language, folded)
+    const { violations } = await axe.run(account().parentElement!, {
+      runOnly: { type: 'rule', values: ['label-content-name-mismatch'] },
+    })
+    expect(violations.flatMap((violation) => violation.nodes.map((node) => node.html))).toEqual([])
+  })
+
   it('shows an account with no person on one line', () => {
-    user = { name: EMAIL }
+    user = { name: EMAIL, fallbackSeed: 'account:7' }
     renderShell(language, false)
     expect(account().children[1]!.textContent).toBe(EMAIL)
   })

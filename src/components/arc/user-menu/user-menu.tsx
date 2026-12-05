@@ -917,6 +917,8 @@ export function UserMenu({
             <span className={styles.rowName} dir="auto" data-clip={nameTooltip ? '' : undefined}>
               {user.name}
             </span>
+            {/* A space of its own: the grid does not draw it, and without it the two lines read as one word (WCAG 2.5.3). */}
+            {user.email && ' '}
             {user.email && (
               <span className={styles.rowEmail} dir="auto">
                 {user.email}
