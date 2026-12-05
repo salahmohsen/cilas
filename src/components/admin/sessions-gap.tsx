@@ -7,11 +7,14 @@ import { courseSessionGap } from '@/actions/course-session-gap'
 
 import styles from './course-calendar.module.css'
 
+const NOT_CHECKED = 'The sessions could not be checked. Submit again to check them.'
+
 /**
  * After a refused submit, the submit gate's Sessions message above the
  * calendar. Sessions is a join field, which takes no check of its own, so the
  * gate's error would not stay. It asks again on each submit, so a session the
- * calendar just added counts.
+ * calendar just added counts. A failed check says so, and the next submit
+ * checks again.
  */
 export function SessionsGap({ courseId }: { courseId: number }) {
   const submitted = useFormSubmitted()
@@ -19,9 +22,10 @@ export function SessionsGap({ courseId }: { courseId: number }) {
   useEffect(() => {
     if (!submitted) return setMessage(null)
     let current = true
-    void courseSessionGap(courseId).then((gap) => {
-      if (current) setMessage(gap)
-    })
+    courseSessionGap(courseId).then(
+      (gap) => current && setMessage(gap),
+      () => current && setMessage(NOT_CHECKED),
+    )
     return () => {
       current = false
     }
