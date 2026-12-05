@@ -224,6 +224,42 @@ describe('applicant discussion', () => {
     )
   })
 
+  it('gives focus back to the button that opened the reactions or the delete prompt', async () => {
+    comments = [comment(1, ADMIN, 'Mine')]
+    const { words } = await setup()
+    const addReaction = async () => screen.findByRole('button', { name: words.addReaction })
+    const remove = async () => {
+      await waitFor(() => expect(screen.queryByText(words.deleteConfirm)).toBeNull())
+      return screen.findByRole('button', { name: words.delete })
+    }
+    ;(await addReaction()).focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+      ).toHaveFocus(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(async () => expect(await addReaction()).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+      ).toHaveFocus(),
+    )
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect(await addReaction()).toHaveFocus())
+    ;(await remove()).focus()
+    await userEvent.keyboard('{Enter}')
+    await screen.findByText(words.deleteConfirm)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(async () => expect(await remove()).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: words.cancel }))
+    await waitFor(async () => expect(await remove()).toHaveFocus())
+    expect(sent.filter((write) => write.path.endsWith('/remove'))).toEqual([])
+  })
+
   it('says a comment was not saved, drops it, and keeps its text in the field', async () => {
     refuse = true
     const { words, field } = await setup()

@@ -1011,6 +1011,19 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     mention?: CommentAuthor
   } | null>(null)
   const [focusKey, setFocusKey] = useState(0)
+  // The picker and the delete prompt take the place of the button that opened them, so when one
+  // closes, that button mounts again and takes the focus back.
+  const refocus = useRef<string | null>(null)
+  const closeInline = (id: string, row: 'picker' | 'confirming') => {
+    refocus.current = `${id}:${row}`
+    setUi((current) => ({ ...current, [row]: null }))
+  }
+  const opener = (id: string, row: 'picker' | 'confirming') => (node: HTMLButtonElement | null) => {
+    if (node && refocus.current === `${id}:${row}`) {
+      refocus.current = null
+      node.focus()
+    }
+  }
   const [returned, setReturned] = useState<UnsentComment | null>(null)
   // Each edit that did not save, by comment, until the reader saves or cancels it.
   const [unsentEdits, setUnsentEdits] = useState<Record<string, UnsentEdit>>({})
@@ -1168,7 +1181,6 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
       mapTree(list, id, (comment) => ({ ...comment, reactions: nextReactions })),
       { type: 'react', id, emoji, added },
     )
-    setUi((current) => ({ ...current, picker: null }))
   }
 
   const grow = reduced
@@ -1336,7 +1348,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()
-                                    setUi((current) => ({ ...current, confirming: null }))
+                                    closeInline(comment.id, 'confirming')
                                   }
                                 }}
                               >
@@ -1344,9 +1356,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 <button
                                   type="button"
                                   className={styles.action}
-                                  onClick={() =>
-                                    setUi((current) => ({ ...current, confirming: null }))
-                                  }
+                                  onClick={() => closeInline(comment.id, 'confirming')}
                                 >
                                   {t.cancel}
                                 </button>
@@ -1371,7 +1381,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()
-                                    setUi((current) => ({ ...current, picker: null }))
+                                    closeInline(comment.id, 'picker')
                                   }
                                 }}
                                 initial={reduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
@@ -1401,7 +1411,10 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                         ?.find((reaction) => reaction.emoji === emoji)
                                         ?.users.includes(currentUser.id)
                                     }
-                                    onClick={() => react(comment.id, emoji)}
+                                    onClick={() => {
+                                      react(comment.id, emoji)
+                                      closeInline(comment.id, 'picker')
+                                    }}
                                     initial={reduced ? false : { opacity: 0, scale: 0.6 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     transition={
@@ -1422,7 +1435,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   type="button"
                                   className={styles.iconAction}
                                   aria-label={t.closeReactions}
-                                  onClick={() => setUi((current) => ({ ...current, picker: null }))}
+                                  onClick={() => closeInline(comment.id, 'picker')}
                                 >
                                   <X size={14} strokeWidth={1.75} aria-hidden="true" />
                                 </button>
@@ -1443,6 +1456,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 {reactions.length > 0 && (
                                   <button
                                     type="button"
+                                    ref={opener(comment.id, 'picker')}
                                     className={styles.iconAction}
                                     aria-label={t.addReaction}
                                     onClick={() =>
@@ -1496,6 +1510,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   <button
                                     type="button"
                                     className={styles.action}
+                                    ref={opener(comment.id, 'confirming')}
                                     onClick={() =>
                                       setUi((current) => ({
                                         ...current,
