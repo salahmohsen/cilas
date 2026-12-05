@@ -50,7 +50,12 @@ export function ApplicantDiscussion({
   const [data, setData] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState<'load' | 'save' | null>(null)
   const [draft, setDraft] = useState<ThreadComment[] | null>(null)
-  const [unsent, setUnsent] = useState<UnsentComment | null>(null)
+  // The thread takes one returned text per render, so two that fail together wait in turn here.
+  const [returned, setReturned] = useState<UnsentComment[]>([])
+  useEffect(() => {
+    if (returned.length > 1) setReturned((queue) => queue.slice(1))
+  }, [returned])
+  const giveBack = (text: UnsentComment) => setReturned((queue) => [...queue, text])
   // Only the newest read may land: an older one would drop what was just written.
   const latest = useRef(0)
   // While a write is on its way, a read does not have it yet: the draft stays.
@@ -198,7 +203,7 @@ export function ApplicantDiscussion({
         canReplyTo={answerable}
         canEdit={mine}
         canDelete={mine}
-        unsent={unsent}
+        unsent={returned[0] ?? null}
         onCommentsChange={(next, event) => {
           setFailed(null)
           setDraft(next)
@@ -211,13 +216,13 @@ export function ApplicantDiscussion({
             // The read comes first, so the composer sees whether the comment replied to is still there.
             await load()
             if (!res && event.type === 'reply')
-              setUnsent({
+              giveBack({
                 body: event.comment.body,
                 mentions: event.comment.mentions ?? [],
                 parentId: event.parentId,
               })
             if (!res && event.type === 'edit')
-              setUnsent({ body: event.body, mentions: event.mentions, editId: event.id })
+              giveBack({ body: event.body, mentions: event.mentions, editId: event.id })
           })
         }}
         labels={{

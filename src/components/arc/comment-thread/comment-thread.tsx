@@ -361,6 +361,12 @@ const find = (list: ThreadComment[], id: string): ThreadComment | null => {
   }
   return null
 }
+
+/** Whether a comment is in the list and not deleted, so its editor can open. */
+const shown = (list: ThreadComment[], id: string) => {
+  const comment = find(list, id)
+  return comment !== null && !comment.deleted
+}
 /** Wraps the first `part` inside `text`, so a translated sentence keeps its highlighted name wherever the language puts it. */
 const highlight = (text: string, part: string, className?: string): ReactNode => {
   const at = part ? text.indexOf(part) : -1
@@ -1017,7 +1023,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
       setUi((current) =>
         current.editing && current.editing !== unsent.editId
           ? current
-          : openEditor(current, list, unsent.editId),
+          : openEditor(current, list, shown(list, unsent.editId) ? unsent.editId : null),
       )
     } else {
       // The reply goes back under its comment, unless that comment is gone.
@@ -1115,7 +1121,9 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   const closeEditor = (id: string) => {
     const { [id]: _closed, ...waiting } = unsentEdits
     setUnsentEdits(waiting)
-    setUi((current) => openEditor(current, list, Object.keys(waiting)[0] ?? null))
+    // An edit whose comment was deleted meanwhile has no editor to open: it is skipped.
+    const next = Object.keys(waiting).find((waitingId) => shown(list, waitingId)) ?? null
+    setUi((current) => openEditor(current, list, next))
   }
 
   const edit = (id: string, body: string, mentions: CommentAuthor[]) => {
