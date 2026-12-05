@@ -11,10 +11,10 @@ import type { StatusKey } from '@/lib/review-status'
 import styles from './document.module.css'
 import type { OwnerMoveInput } from './owner-actions'
 import { MOVE_OF, OWNER_BUTTONS, type OwnerButton } from './owner-buttons'
+import { useMissingText, type OwnerProblem } from './owner-problem'
 import { RestoreLine } from './restore-line'
 
-type Problem = 'decided' | 'refused' | 'busy'
-/** What Restore needs after a discard. It lives apart from `Problem`, so a failed Restore keeps it. */
+/** What Restore needs after a discard. It lives apart from the problem, so a failed Restore keeps it. */
 type Discarded = { restoreFrom: number | null }
 
 /**
@@ -36,6 +36,7 @@ export function OwnerActionsBar({
   act: (input: OwnerMoveInput) => Promise<OwnerMoveResult>
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.document')
+  const missingText = useMissingText()
   const { toast, dismiss } = useToastStack()
   const box = useRef<HTMLDivElement>(null)
   const wantsFocus = useRef(false)
@@ -43,7 +44,7 @@ export function OwnerActionsBar({
   const seen = useRef(statusKey)
   const [working, setWorking] = useState<OwnerButton | 'restore' | null>(null)
   const inFlight = useRef(false)
-  const [problem, setProblem] = useState<Problem | null>(null)
+  const [problem, setProblem] = useState<OwnerProblem | null>(null)
   const [discarded, setDiscarded] = useState<Discarded | null>(null)
   const buttons = OWNER_BUTTONS[statusKey]
 
@@ -64,7 +65,7 @@ export function OwnerActionsBar({
     try {
       const result = await act({ collection, id, ...input })
       if (!result.ok) {
-        setProblem(result.reason)
+        setProblem(result)
         if (result.reason === 'decided') setDiscarded(null)
         wantsFocus.current = result.reason === 'decided'
         return
@@ -87,7 +88,7 @@ export function OwnerActionsBar({
         setDiscarded(null)
       }
     } catch {
-      setProblem('refused')
+      setProblem({ ok: false, reason: 'refused' })
     } finally {
       inFlight.current = false
       setWorking(null)
@@ -125,14 +126,14 @@ export function OwnerActionsBar({
           }
         />
       )}
-      {problem === 'decided' && (
+      {problem?.reason === 'decided' && (
         <p role="status" className={styles.line}>
           {t('decided')}
         </p>
       )}
-      {(problem === 'refused' || problem === 'busy') && (
+      {problem && problem.reason !== 'decided' && (
         <p role="alert" className={styles.line}>
-          {t(problem)}
+          {problem.reason === 'incomplete' ? missingText(problem) : t(problem.reason)}
         </p>
       )}
     </div>

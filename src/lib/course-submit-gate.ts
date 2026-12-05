@@ -27,6 +27,10 @@ const GAPS = {
   syllabus: { field: 'syllabus', label: 'Sessions', message: 'Add at least one session.' },
 } as const satisfies { [F in SubmitGap['field']]: SubmitGap & { field: F } }
 
+/** Whether a field path is one the gate refuses. */
+export const isSubmitGapField = (path: string): path is SubmitGap['field'] =>
+  Object.hasOwn(GAPS, path)
+
 const written = (value: string | null | undefined) => Boolean(value?.trim())
 
 const describes = (value: unknown) =>

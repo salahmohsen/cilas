@@ -184,6 +184,13 @@ describe('course-proposal: submit gate', () => {
     },
   )
 
+  it('an owner send names what the course still needs', async () => {
+    const id = await draftCourse({ en: { title: 'Bare' }, sessions: 0 })
+    expect(
+      await ownerMove(payload, fellow, { collection: 'courses', id }, { move: 'send' }),
+    ).toEqual({ ok: false, reason: 'incomplete', missing: ['description', 'syllabus'] })
+  })
+
   it('refuses a REST submit the same way', async () => {
     const id = await draftCourse({ en: { title: 'Rest', description: 'About' }, sessions: 0 })
     const response = await rest('PATCH', `courses/${id}?locale=en`, {

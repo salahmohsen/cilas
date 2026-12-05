@@ -2147,7 +2147,14 @@
         "print_edition_url": "رابط الطبعة المطبوعة"
       },
       "articles": "المقالات",
-      "courses": "المقررات"
+      "courses": "المقررات",
+      "incomplete": "لم يُرسَل. أضف {missing} في لوحة التحكم، ثم حاول مجددًا.",
+      "missing": {
+        "title": "عنوانًا",
+        "description": "وصفًا",
+        "course_type": "نوع المقرر",
+        "syllabus": "جلسة"
+      }
     },
     "oneInbox": {
       "metaTitle": "الوارد",

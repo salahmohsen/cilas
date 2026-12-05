@@ -2147,7 +2147,14 @@
         "print_edition_url": "Print edition link"
       },
       "articles": "Articles",
-      "courses": "Courses"
+      "courses": "Courses",
+      "incomplete": "Not sent. Add {missing} in the dashboard, then try again.",
+      "missing": {
+        "title": "a title",
+        "description": "a description",
+        "course_type": "a course type",
+        "syllabus": "a session"
+      }
     },
     "oneInbox": {
       "metaTitle": "Inbox",
