@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
@@ -15,6 +15,7 @@ import { applicantsPageMessages } from '@/i18n/scoped-messages'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
+import { asTouchScreen, expectPlaceholderFits } from '../../../testing/placeholder.test-utils'
 import { ApplicantDiscussion } from './applicant-discussion'
 import type { Discussion, DiscussionComment } from './discussion'
 
@@ -400,6 +401,37 @@ describe('applicant discussion', () => {
       </BottomSheet>
     ),
   }
+
+  describe.each([360, 390])('on a %ipx phone', (width) => {
+    it.each(['en', 'ar'] as const)(
+      'shows each %s placeholder in full in the sheet: new comment, reply and edit',
+      async (locale) => {
+        comments = [comment(1, ADMIN, 'Saved')]
+        onTestFinished(await asTouchScreen())
+        await page.viewport(width, 844)
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+        render(
+          <IntlProvider
+            locale={locale}
+            messages={applicantsPageMessages(messagesOf[locale] as unknown as AbstractIntlMessages)}
+          >
+            {overlays.sheet(() => {})}
+          </IntlProvider>,
+        )
+        const words = messagesOf[locale].CommentThread
+        const fields = () => screen.getAllByPlaceholderText(words.placeholder)
+        await screen.findByPlaceholderText(words.placeholder)
+        expectPlaceholderFits(fields()[0] as HTMLTextAreaElement)
+        await userEvent.click(await screen.findByRole('button', { name: words.reply }))
+        await screen.findByRole('button', { name: words.cancelReply })
+        for (const field of fields()) expectPlaceholderFits(field as HTMLTextAreaElement)
+        await userEvent.click(screen.getByRole('button', { name: words.edit }))
+        expectPlaceholderFits(
+          (await screen.findByPlaceholderText(words.editComment)) as HTMLTextAreaElement,
+        )
+      },
+    )
+  })
 
   describe.each(['drawer', 'sheet'] as const)('inside the %s', (kind) => {
     const open = async () => {
