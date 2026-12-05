@@ -546,9 +546,15 @@ describe('the phone layout', () => {
       )
       const bare = withoutStyle(html)
       expect(bare).toContain('name="viewport" content="width=device-width, initial-scale=1"')
-      expect(bare).toContain('<td class="m-frame" style="padding:12px 8px">')
-      expect(bare).toContain('<td class="m-head" style="padding:0 8px">')
-      expect(bare).toContain('<td class="m-box" style="padding:40px 20px">')
+      expect(bare).toContain(
+        '<td class="m-frame" style="padding:12px 8px;overflow-wrap:anywhere;word-break:break-word">',
+      )
+      expect(bare).toContain(
+        '<td class="m-head" style="padding:0 8px;overflow-wrap:anywhere;word-break:break-word">',
+      )
+      expect(bare).toContain(
+        '<td class="m-box" style="padding:40px 20px;overflow-wrap:anywhere;word-break:break-word">',
+      )
       expect(bare).toMatch(/<h1 class="m-title-28"[^>]*font-size:24px/)
       expect(bare).not.toMatch(/padding:56px 44px|margin:32px auto/)
     },

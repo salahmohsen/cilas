@@ -52,7 +52,11 @@ function Panel({
     >
       <tbody>
         <tr>
-          <td className={cellClass} style={{ padding }}>
+          {/* A long link or word breaks, so it never widens the email past a phone. */}
+          <td
+            className={cellClass}
+            style={{ padding, overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+          >
             {children}
           </td>
         </tr>
@@ -148,7 +152,7 @@ export function EmailLayout({
             {/* Header */}
             <Panel cellClass="m-head" padding="0 8px" style={{ marginBottom: '12px' }}>
               <Row>
-                <Column style={{ width: '60%', verticalAlign: 'middle', padding: '7px 0' }}>
+                <Column style={{ verticalAlign: 'middle', padding: '7px 0' }}>
                   <Link href={settings.site} style={{ textDecoration: 'none' }}>
                     <Row>
                       <Column style={{ width: '30px', verticalAlign: 'middle' }}>
@@ -173,14 +177,10 @@ export function EmailLayout({
                 </Column>
                 <Column
                   align="right"
-                  style={{ width: '40%', verticalAlign: 'middle', padding: '7px 0' }}
+                  style={{ verticalAlign: 'middle', padding: '7px 0 7px 12px' }}
                 >
                   {kicker ? (
-                    <Text
-                      style={{ ...type[13], margin: 0, textAlign: 'right', whiteSpace: 'nowrap' }}
-                    >
-                      {kicker}
-                    </Text>
+                    <Text style={{ ...type[13], margin: 0, textAlign: 'right' }}>{kicker}</Text>
                   ) : null}
                 </Column>
               </Row>
