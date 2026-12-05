@@ -567,30 +567,16 @@
   min-inline-size: 0;
 }
 
-/* A sticky element stops inside the scroller's padding, and text would show above it there.
-   The drawer names that padding; the bottom sheet's is --space-1. */
-.stepper {
-  position: sticky;
-  inset-block-start: calc(-1 * var(--drawer-body-padding, var(--space-1)));
-  z-index: 2;
+/* Previous, next and Copy link in the panel's header, beside its close button. */
+.panelNav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-block-end: 1px solid var(--border);
-  background: var(--surface-raised);
-}
-
-/* The sticky header: previous, the place in the queue, next, then Copy link at the end. */
-.stepper > [data-panel-position] {
-  flex: 1;
-  text-align: center;
+  gap: var(--space-2);
 }
 
 /* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
-.stepper > button[aria-disabled='true'],
-.stepper > button[aria-disabled='true']:is(:hover, :active) {
+.panelNav > button[aria-disabled='true'],
+.panelNav > button[aria-disabled='true']:is(:hover, :active) {
   border-color: var(--border);
   background: var(--surface-muted);
   box-shadow: none;

@@ -14,11 +14,12 @@ import { textarea } from 'payload/shared'
 
 import { nobody, personOf } from '@/access'
 import { applicantsHref } from '@/lib/document-href'
+import { inTransaction } from '@/lib/in-transaction'
 import { MESSAGE_MAX_LENGTH } from '@/lib/message-length'
 import { actorOf, notify } from '@/lib/notify'
 import { relId, relIds } from '@/lib/relation'
 import {
-  discussableChoices,
+  discussableWhere,
   discussionEndpoint,
   mayDiscuss,
   participantsOf,
@@ -41,11 +42,7 @@ const repliesTo = async (req: PayloadRequest, comment: number | string) =>
   ).totalDocs
 
 /** Every comment for an admin; for a Fellow, those on the choices of their courses. */
-const applicantCommentReaders: Access = async ({ req }) => {
-  const mine = await discussableChoices(req)
-  if (mine === true) return true
-  return mine.length ? { choice: { in: mine } } : false
-}
+const applicantCommentReaders: Access = ({ req }) => discussableWhere(req, 'choice')
 
 /** An admin, or a Fellow of the named course. The application must name the choice. */
 const applicantCommentWriters: Access = async ({ req, data }) => {
@@ -60,10 +57,10 @@ const applicantCommentWriters: Access = async ({ req, data }) => {
 
 /** The author's own comments, while they may still read the choice's thread. */
 const ownReadableApplicantComments: Access = async ({ req }) => {
-  const mine = await discussableChoices(req)
-  if (!req.user || (mine !== true && !mine.length)) return false
+  const readable = await discussableWhere(req, 'choice')
+  if (!req.user || readable === false) return false
   const own: Where = { author: { equals: req.user.id } }
-  return mine === true ? own : { and: [own, { choice: { in: mine } }] }
+  return readable === true ? own : { and: [own, readable] }
 }
 
 /**
@@ -144,14 +141,33 @@ const dropEmptiedComment: CollectionAfterDeleteHook = async ({ doc, req }) => {
   })
 }
 
+/** The access rule lets the account act on this one comment. */
+const allows = async (rule: Access, req: PayloadRequest, id: number) => {
+  const result = await rule({ req, id })
+  if (result === false) return false
+  // An open rule still needs the comment to exist.
+  const { totalDocs } = await req.payload.count({
+    collection: 'applicant-comments',
+    where: result === true ? { id: { equals: id } } : { and: [{ id: { equals: id } }, result] },
+    overrideAccess: true,
+    req,
+  })
+  return totalDocs > 0
+}
+
 /**
  * `POST /api/applicant-comments/:id/remove`: a comment with replies stays as an empty
- * line, one without is deleted. The collection's own rules decide who may.
+ * line, one without is deleted, in one transaction with its hooks. The collection's
+ * own rules decide who may: one who may not read the comment gets the answer of a
+ * made-up id, and a reader who is not its author gets 403.
  */
 export const removeComment: PayloadHandler = async (req) => {
   if (!req.user) return Response.json({ error: 'Sign in first.' }, { status: 401 })
   const id = Number(req.routeParams?.id)
-  if (!Number.isInteger(id)) return Response.json({ error: 'Not found.' }, { status: 404 })
+  if (!Number.isInteger(id) || !(await allows(applicantCommentReaders, req, id)))
+    return Response.json({ error: 'Not found.' }, { status: 404 })
+  if (!(await allows(ownReadableApplicantComments, req, id)))
+    return Response.json({ error: 'Only the author removes a comment.' }, { status: 403 })
   const asUser = {
     collection: 'applicant-comments' as const,
     id,
@@ -160,10 +176,77 @@ export const removeComment: PayloadHandler = async (req) => {
     user: req.user,
     req,
   }
-  if (await repliesTo(req, id))
-    await req.payload.update({ ...asUser, data: {}, context: { [ERASE]: true } })
-  else await req.payload.delete(asUser)
+  await inTransaction(req, async () => {
+    if (await repliesTo(req, id))
+      await req.payload.update({ ...asUser, data: {}, context: { [ERASE]: true } })
+    else await req.payload.delete(asUser)
+  })
   return Response.json({ id })
+}
+
+type Thread = { application: number; choice: string }
+
+const threadOf = (doc: Record<string, unknown>): Thread => ({
+  application: relId(doc.application as number) as number,
+  choice: doc.choice as string,
+})
+
+/**
+ * A mention note opens the thread, not the comment, so it stays while a comment there
+ * still mentions the account. A push already sent stays sent.
+ */
+const withdrawMentionNotes = async (req: PayloadRequest, thread: Thread, accounts: number[]) => {
+  if (accounts.length === 0) return
+  const { docs } = await req.payload.find({
+    collection: 'applicant-comments',
+    where: {
+      application: { equals: thread.application },
+      choice: { equals: thread.choice },
+      mentions: { in: accounts },
+    },
+    select: { mentions: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  const still = new Set(docs.flatMap((comment) => relIds(comment.mentions)))
+  const unmentioned = accounts.filter((id) => !still.has(id))
+  if (unmentioned.length === 0) return
+  await req.payload.delete({
+    collection: 'notifications',
+    where: {
+      recipient: { in: unmentioned },
+      kind: { equals: 'mention' },
+      link: { equals: applicantsHref(thread) },
+    },
+    overrideAccess: true,
+    req,
+  })
+}
+
+/** An edit or a removal that drops a mention takes its note back. */
+const withdrawDroppedMentions: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  const after = new Set(relIds(doc.mentions))
+  const dropped = relIds(previousDoc?.mentions).filter((id) => !after.has(id))
+  await withdrawMentionNotes(req, threadOf(doc), dropped)
+  return doc
+}
+
+/** An emptied comment keeps no reactions; a deleted one loses them with its row (foreign key). */
+const dropReactionsOfErased: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  if (!doc.deleted_at || previousDoc?.deleted_at) return doc
+  await req.payload.delete({
+    collection: 'applicant-comment-reactions',
+    where: { comment: { equals: doc.id } },
+    overrideAccess: true,
+    req,
+  })
+  return doc
+}
+
+const withdrawDeletedMentions: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  await withdrawMentionNotes(req, threadOf(doc), relIds(doc.mentions))
 }
 
 /** A newly mentioned account gets one Inbox update that opens the applicant. */
@@ -171,7 +254,7 @@ const notifyMentioned: CollectionAfterChangeHook = async ({ doc, previousDoc, re
   const before = new Set(relIds(previousDoc?.mentions))
   const added = relIds(doc.mentions).filter((id) => !before.has(id) && id !== req.user?.id)
   if (added.length === 0) return doc
-  const application = relId(doc.application) as number
+  const { application } = threadOf(doc)
   const [submission, actor] = await Promise.all([
     req.payload.findByID({
       collection: 'form-submissions',
@@ -218,9 +301,9 @@ export const ApplicantComments: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [stampComment],
-    afterChange: [notifyMentioned],
+    afterChange: [notifyMentioned, withdrawDroppedMentions, dropReactionsOfErased],
     beforeDelete: [keepAnsweredComments],
-    afterDelete: [dropEmptiedComment],
+    afterDelete: [withdrawDeletedMentions, dropEmptiedComment],
   },
   fields: [
     {
@@ -258,12 +341,11 @@ export const ApplicantComments: CollectionConfig = {
       name: 'body',
       type: 'textarea',
       maxLength: MESSAGE_MAX_LENGTH,
-      // Required until the comment is deleted.
+      // Text that is not only spaces, until the comment is deleted.
       validate: (value, options) =>
-        textarea(value, {
-          ...options,
-          required: !(options.siblingData as { deleted_at?: string | null }).deleted_at,
-        }),
+        (options.siblingData as { deleted_at?: string | null }).deleted_at || value?.trim()
+          ? textarea(value, { ...options, required: false })
+          : 'Write a comment.',
     },
     { name: 'mentions', type: 'relationship', relationTo: 'users', hasMany: true },
     { name: 'edited_at', type: 'date', access: { create: nobody, update: nobody } },

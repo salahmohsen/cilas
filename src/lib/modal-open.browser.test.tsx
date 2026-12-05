@@ -9,7 +9,7 @@ import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import { calendarLabelsFrom } from '@/components/calendar/ui/calendar-labels'
 import { newAllDayBlock } from '@/components/calendar/ui/calendar-model'
 import { MoveDialog } from '@/components/calendar/ui/move-dialog'
-import { messagesOf } from '../../../testing/intl.test-utils'
+import { messagesOf } from '../../testing/intl.test-utils'
 import { isModalOpen, observeModals } from './modal-open'
 
 const title = 'Pending decision overlay test'

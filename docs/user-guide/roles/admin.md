@@ -68,6 +68,8 @@ At the top of the dashboard you also find **Applicants** (Arabic: **المتقد
 - Only super admins see Governance.
 - A decision in the Inbox waits 5 seconds before it is final. Choose **Undo** (Arabic: **تراجع**) in that time.
 - The Inbox has no button for asking for changes. Use the dashboard, or write a message to the owner.
+- While a new course proposal waits for review, its fellows cannot change its Sessions. After you decline it, they cannot change it at all. You still can.
+- The check before review (title and description in one language, a course type, at least one Session) applies to fellows only. You can move a course to review without it.
 - Some dashboard buttons show in English even when you use the dashboard in Arabic.
 
 ## Screenshot hints (for Afroto)

@@ -26,6 +26,8 @@
   --accent-strong: oklch(24% 0 0);
   --accent-subtle: oklch(33% 0 0 / 0.1);
   --accent-foreground: var(--background);
+  /* Mentions and links in comments and posts read in one link colour. */
+  --mention: oklch(0.5 0.17 255);
   /* Selection controls (switch, checkbox, radio, slider). --control-on fills a chosen control; --control-glyph is the check or dot drawn on it;
      thumbs stay white in both states so they always read against the track. Tuned per accent below so white thumbs hold on every hue. */
   --control-on: oklch(23% 0 0);
@@ -237,6 +239,7 @@
   --border-strong: oklch(56% 0 0);
   --focus-ring: transparent;
   --accent: oklch(80% 0 0);
+  --mention: oklch(0.78 0.11 255);
   --accent-strong: oklch(91% 0 0);
   --accent-subtle: oklch(80% 0 0 / 0.13);
   /* Neutral dark inverts: a near-white track carries a dark thumb, so on and off never read alike. */

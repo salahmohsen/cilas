@@ -39,6 +39,10 @@ To fold the sidebar on a computer:
 1. Choose **Collapse sidebar** (Arabic: **طي الشريط الجانبي**), or press `Command+\` on a Mac and `Ctrl+\` on other computers.
 2. Do the same again to open it, or choose **Expand sidebar** (Arabic: **توسيع الشريط الجانبي**).
 
+A folded sidebar shows only icons: the menu, your Spaces as small circles, and your picture at the bottom. On a narrow window the sidebar starts folded. Open it with **Expand sidebar** (Arabic: **توسيع الشريط الجانبي**) at the top of the page.
+
+Most pages share the same top: the page title, a line that counts what is on the page, and often **Share** (Arabic: **مشاركة**). **Share** copies the address of the page as you see it, filters included, and then says **Link copied** (Arabic: **نُسخ الرابط**).
+
 To move between Pigeon Tower and the public site:
 
 1. Open **Switch area** (Arabic: **تبديل المنطقة**).

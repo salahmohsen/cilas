@@ -1486,10 +1486,7 @@
     "celebrate": "Celebrate",
     "rocket": "Boost"
   },
-  "SpaceThread": {
-    "thread": "Comments",
-    "count": "{count, plural, one {# comment} other {# comments}}",
-    "empty": "No comments yet. Start the conversation below.",
+  "CommentThread": {
     "placeholder": "Write a comment",
     "now": "Just now",
     "reply": "Reply",
@@ -1501,16 +1498,21 @@
     "editComment": "Edit comment",
     "edited": "edited",
     "deleteConfirm": "Delete this comment?",
-    "deletedText": "This comment was deleted",
-    "deletedComment": "Deleted comment",
     "replyingTo": "Replying to {name}",
     "cancelReply": "Cancel reply",
-    "showReplies": "{count, plural, one {Show # reply} other {Show # replies}}",
     "hideReplies": "Hide replies",
     "addReaction": "Add reaction",
     "closeReactions": "Close reactions",
     "reactions": "Reactions",
-    "reactionCount": "{reaction}, {count}{you, select, true {, including you} other {}}",
+    "reactionCount": "{reaction}, {count}{you, select, true {, including you} other {}}"
+  },
+  "SpaceThread": {
+    "thread": "Comments",
+    "count": "{count, plural, one {# comment} other {# comments}}",
+    "empty": "No comments yet. Start the conversation below.",
+    "deletedText": "This comment was deleted",
+    "deletedComment": "Deleted comment",
+    "showReplies": "{count, plural, one {Show # reply} other {Show # replies}}",
     "mentions": "Members",
     "formerMember": "Former member",
     "showEarlier": "{count, plural, one {Show # earlier comment} other {Show # earlier comments}}",
@@ -2145,7 +2147,14 @@
         "print_edition_url": "Print edition link"
       },
       "articles": "Articles",
-      "courses": "Courses"
+      "courses": "Courses",
+      "incomplete": "Not sent. Add {missing} in the dashboard, then try again.",
+      "missing": {
+        "title": "a title",
+        "description": "a description",
+        "course_type": "a course type",
+        "syllabus": "a session"
+      }
     },
     "oneInbox": {
       "metaTitle": "Inbox",
@@ -2630,23 +2639,9 @@
         "thread": "Discussion about the applicant",
         "count": "{count, plural, one {{count, number, digits} comment} other {{count, number, digits} comments}}",
         "empty": "No comments yet.",
-        "placeholder": "Write a comment, or @mention someone",
-        "now": "Just now",
-        "reply": "Reply",
-        "edit": "Edit",
-        "delete": "Delete",
-        "cancel": "Cancel",
-        "send": "Send",
-        "save": "Save",
-        "editComment": "Edit comment",
-        "edited": "edited",
-        "deleteConfirm": "Delete this comment?",
         "deletedText": "Comment deleted",
         "deletedComment": "Comment deleted",
-        "replyingTo": "Replying to {name}",
-        "cancelReply": "Cancel reply",
         "showReplies": "{count, plural, one {Show {count, number, digits} reply} other {Show {count, number, digits} replies}}",
-        "hideReplies": "Hide replies",
         "mentions": "People"
       },
       "panel": {

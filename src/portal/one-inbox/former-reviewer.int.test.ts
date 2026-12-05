@@ -19,6 +19,7 @@ import { createTracker, uniq } from '../../../testing/payload.fixture'
 import { rest } from '../../../testing/payload-rest.test-utils'
 import { trustedWrites } from '../../../testing/portal-lists.fixture'
 import { account } from '../../../testing/portal.fixture'
+import { richText } from '../../../testing/rich-text.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
 import { threadSince } from './catch-up'
 import { inboxBadge } from './inbox-badge'
@@ -505,6 +506,7 @@ describe('a former reviewer of a course', () => {
       title,
       slug: uniq('closed-course'),
       course_type: 'THEMATIC',
+      description: richText('What we read.'),
       tier: 'owner',
       fellows: [Number(owner.user.person)],
       review: { status: 'draft' },

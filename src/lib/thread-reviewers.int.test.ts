@@ -16,6 +16,7 @@ import { rest } from '../../testing/payload-rest.test-utils'
 import { trustedWrites } from '../../testing/portal-lists.fixture'
 import { account } from '../../testing/portal.fixture'
 import { navigationOutcome } from '../../testing/redirect.test-utils'
+import { richText } from '../../testing/rich-text.fixture'
 import { resendInbox } from '../../testing/resend.test-utils'
 import { siteOrigin } from './origin'
 import { inboxPath } from './reviewed-collections'
@@ -112,6 +113,7 @@ const threadCourse = async (label: string) => {
     title: uniq(label),
     slug: uniq(label),
     course_type: 'THEMATIC',
+    description: richText('What we read.'),
     tier: 'owner',
     fellows: [Number(owner.user.person)],
     review: { status: 'draft' },

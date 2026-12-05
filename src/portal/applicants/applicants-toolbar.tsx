@@ -5,7 +5,7 @@ import { useRef } from 'react'
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
-import { useSlashFocus } from '@/portal/lists/use-slash-focus'
+import { useSlashFocus } from '@/lib/use-slash-focus'
 
 import { ApplicantFilter } from './applicant-filter'
 import styles from './applicants.module.css'

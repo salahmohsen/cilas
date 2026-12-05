@@ -64,7 +64,7 @@ const claimSlug = async (wanted: string, args: SlugHookArgs) => {
  * There is no publish check: a draft save skips the main table, so two drafts
  * can hold one slug, and the unique index refuses the second publish with a
  * field error on `slug`. An admin recovers by setting another slug.
- * The default locale alone drives the slug.
+ * Once a document has a slug, the default locale alone drives it.
  */
 const followTitleUntilPublished =
   (useAsSlug: string, checkbox: string): FieldHook =>
@@ -79,7 +79,13 @@ const followTitleUntilPublished =
     const handWritten = given !== '' && given !== current
     const publishing = data._status === 'published'
     const { localization } = req.payload.config
-    if (operation === 'update' && localization && req.locale !== localization.defaultLocale) {
+    // A document with no slug yet takes it from the first title it gets, in any language.
+    if (
+      operation === 'update' &&
+      localization &&
+      req.locale !== localization.defaultLocale &&
+      current
+    ) {
       siblingData[checkbox] = handWritten || publishing ? false : follows
       return value
     }

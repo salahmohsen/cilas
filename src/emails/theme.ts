@@ -88,15 +88,27 @@ export const button = (accent: string) =>
     display: 'inline-block',
   }) as const
 
+/** A title's size on a phone; wider screens get its full size from `responsiveCss`. */
+export const PHONE_TITLE = '24px'
+
 /**
- * Narrow screens. Gmail, Apple Mail and Outlook apps read this from the head;
- * the rest get the desktop layout, which still fits at 640 px.
+ * The inline styles are the phone layout, so a mail app that drops this
+ * stylesheet (Gmail with a non-Google account, among others) still fits a
+ * phone. Wider screens read the desktop spacing and title sizes from here;
+ * a client without it shows the phone layout, which still reads well at 640px.
+ * Columns stack only through this sheet.
  */
-export const mobileCss = `
+export const responsiveCss = `
+@media (min-width: 601px) {
+  .m-container { margin-top: 32px !important; margin-bottom: 32px !important; }
+  .m-frame { padding: 16px 24px !important; }
+  .m-head { padding-left: 24px !important; padding-right: 24px !important; }
+  .m-box { padding: 56px 44px !important; }
+  .m-box-gap { margin-bottom: 24px !important; }
+  .m-title-28 { font-size: 28px !important; }
+  .m-title-32 { font-size: 32px !important; }
+}
 @media (max-width: 600px) {
-  .m-container { margin-top: 0 !important; }
-  .m-frame { padding-left: 8px !important; padding-right: 8px !important; }
-  .m-box { padding: 40px 16px !important; margin-bottom: 8px !important; }
   .m-col { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 0 24px 0 !important; }
   .m-img { max-width: 100% !important; }
 }`

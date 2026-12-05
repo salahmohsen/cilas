@@ -34,7 +34,7 @@ type Request = 'changes' | 'removal'
  */
 export function SubmitForReview() {
   const { id, collectionSlug, hasPublishedDoc } = useDocumentInfo()
-  const { submit } = useForm()
+  const { submit, setSubmitted } = useForm()
   const { user } = useAuth()
   const { config } = useConfig()
   const locale = useLocale()
@@ -67,12 +67,14 @@ export function SubmitForReview() {
       },
     })
     setBusy(null)
-    if (result)
-      toast.success(
-        to === 'removal'
-          ? 'Removal asked for. An admin has been emailed.'
-          : 'Submitted for review. An admin has been emailed.',
-      )
+    // WARNING: Payload unmarks a failed draft save as submitted, which hides the field errors the
+    // server sent (the submit gate's list of what is missing). Mark it again so they show.
+    if (!result) return setSubmitted(true)
+    toast.success(
+      to === 'removal'
+        ? 'Removal asked for. An admin has been emailed.'
+        : 'Submitted for review. An admin has been emailed.',
+    )
   }
 
   if (live)

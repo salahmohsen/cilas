@@ -1,5 +1,13 @@
-import { APIError, createLocalReq, NotFound, type Payload, type PayloadRequest } from 'payload'
+import {
+  APIError,
+  createLocalReq,
+  NotFound,
+  ValidationError,
+  type Payload,
+  type PayloadRequest,
+} from 'payload'
 
+import { isSubmitGapField, type SubmitGap } from '@/lib/course-submit-gate'
 import type { User } from '@/payload-types'
 
 import { inTransaction } from './in-transaction'
@@ -25,7 +33,14 @@ export type OwnerMove =
 
 export type OwnerMoveResult =
   /** `restoreFrom` is set by `discard`: the version id before the discard. */
-  { ok: true; restoreFrom?: number } | { ok: false; reason: 'decided' | 'refused' | 'busy' }
+  | { ok: true; restoreFrom?: number }
+  | { ok: false; reason: 'decided' | 'refused' | 'busy' }
+  /** The submit gate (D4) refused it: what the document still needs, in form order. */
+  | { ok: false; reason: 'incomplete'; missing: SubmitGap['field'][] }
+
+const gapsOf = (error: ValidationError) => [
+  ...new Set(error.data.errors.map(({ path }) => path).filter(isSubmitGapField)),
+]
 
 type Target = { collection: ReviewedCollection; id: number }
 
@@ -210,6 +225,8 @@ export const ownerMove = async (
       }
     })
   } catch (error) {
+    if (error instanceof ValidationError && gapsOf(error).length)
+      return { ok: false, reason: 'incomplete', missing: gapsOf(error) }
     if (error instanceof APIError && error.status === 409) return { ok: false, reason: 'busy' }
     if (!(error instanceof APIError) || error.status !== 403) throw error
     const decided = move.move === 'withdraw' && (await decidedByAdmin(payload, target))

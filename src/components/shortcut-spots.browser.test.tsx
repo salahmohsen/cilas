@@ -120,8 +120,7 @@ describe.each([
 
   it('an editor toolbar button shows its keys in a tooltip, not in a title', async () => {
     mount(<RichTextEditor aria-label="Body" defaultMarkdown="Some words here" />)
-    await userEvent.click(screen.getByText('Some words here'))
-    await userEvent.keyboard('{Control>}a{/Control}')
+    await userEvent.tripleClick(screen.getByText('Some words here'))
     const bold = await screen.findByRole('button', { name: 'Bold' }, { timeout: 5000 })
     expect(bold).not.toHaveAttribute('title')
     await userEvent.hover(bold)

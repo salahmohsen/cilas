@@ -53,6 +53,8 @@ To get there:
 
 ### What you see
 
+Under the title, a line says how many applicants you see and how many wait. To share the page as you see it, filters included, choose **Share** (Arabic: **مشاركة**). The link is copied and the button says **Link copied** (Arabic: **نُسخ الرابط**). If you are on the Cycle the page opens on, the link does not name it. It then opens on the latest Cycle at the time someone opens it.
+
 The page has three columns: **Waiting** (Arabic: **قيد الانتظار**), **Accepted** (Arabic: **مقبول**) and **Declined** (Arabic: **مرفوض**). On a phone, swipe sideways to move between them.
 
 - There is one card for each course a person chose. A Bridge Programme or other programme application is one card, marked **Programme** (Arabic: **برنامج**). Only admins see programme cards.
@@ -90,7 +92,20 @@ What happens next:
 Choose a card, or press Enter on it. A panel opens at the side, or from the bottom on a phone. It shows the course or programme, the result and the answers, which you cannot change.
 
 - Use the arrows at the top, **Previous applicant** (Arabic: **المتقدّم السابق**) and **Next applicant** (Arabic: **المتقدّم التالي**), to move through the cards.
+- To send someone this card, choose the link button beside the arrows, **Copy link** (Arabic: **انسخ الرابط**). The link opens the same card, for the same course.
 - If the person chose more than one course, switch between them under **Other choices in this application** (Arabic: **اختيارات أخرى في هذا الطلب**).
+
+### Discuss an applicant
+
+Each course a person chose has its own **Discussion** (Arabic: **النقاش**) in the panel. Admins and the fellows of that course can read it and write in it. The applicant cannot see it. A programme application has one discussion, and only admins see it.
+
+- Type in the box **Write a comment** (Arabic: **اكتب تعليقًا**) and choose **Send** (Arabic: **أرسل**). **Send** works only when you typed some words.
+- To mention someone, type @ and pick a name. You can mention only people who can read this discussion. They get a **Mentioned you** (Arabic: **أُشير إليك**) note in their Inbox.
+- To answer a comment, choose **Reply** (Arabic: **رد**).
+- To react, choose **Add reaction** (Arabic: **أضف تفاعلًا**), then **Like** (Arabic: **إعجاب**), **Thank you** (Arabic: **شكرًا**), **Insightful** (Arabic: **مفيد**), **Same question** (Arabic: **عندي السؤال نفسه**), **Celebrate** (Arabic: **احتفال**) or **Boost** (Arabic: **تعزيز**). Choose your reaction again to remove it.
+- You can change or remove only your own comments. To change one, choose **Edit** (Arabic: **عدّل**), change the text and choose **Save** (Arabic: **احفظ**). To remove one, choose **Delete** (Arabic: **احذف**). At **Delete this comment?** (Arabic: **أتحذف هذا التعليق؟**), choose **Delete** again. A deleted comment that has replies stays as **Comment deleted** (Arabic: **تم حذف التعليق**), so the replies keep their place.
+- If you delete a comment, or edit it so a person is no longer mentioned, their **Mentioned you** note goes away. The note stays when another comment in the same discussion (the same applicant and the same course) still mentions them.
+- If you see **Your comment was not saved. Try again.** (Arabic: **لم يُحفظ تعليقك. حاول مجددًا.**), nothing of your text is lost. A new comment or a reply goes back into its box. An edit opens again with your new text, unless its comment was deleted in the meantime. Send or save it again.
 
 ### Change your mind
 
@@ -113,7 +128,7 @@ An accepted programme application cannot be reopened, because the person is alre
 1. Choose **Applicants** (Arabic: **المتقدّمون**) in the menu.
 2. Choose a card to read the person's answers.
 
-You see only the courses you teach, with what each person will contribute and whether they asked to pay less. You cannot move cards or decide. You do not see programme applications, a person's other courses or whether emails went out.
+You see only the courses you teach, with what each person will contribute and whether they asked to pay less. You can write in the **Discussion** (Arabic: **النقاش**) of an application. See [Discuss an applicant](#discuss-an-applicant). You cannot move cards or decide. You do not see programme applications, a person's other courses or whether emails went out.
 
 ## Manage Enrollments (admins)
 
@@ -155,6 +170,8 @@ A course uses its Cycle's deadline unless it sets its own.
 | Application panel (choose a waiting card first)            | `/en/tower/applicants`           | admin            | desktop  | "Accept"                      |
 | Applicants on a phone                                      | `/en/tower/applicants`           | admin            | mobile   | "Waiting"                     |
 | Application sheet on a phone (choose a waiting card first) | `/en/tower/applicants`           | admin            | mobile   | "Accept"                      |
+| Applicant discussion (choose a course card first)          | `/en/tower/applicants`           | admin            | desktop  | "Write a comment"             |
+| Arabic applicant discussion (choose a course card first)   | `/ar/tower/applicants`           | admin            | desktop  | "اكتب تعليقًا"                 |
 | Arabic Applicants page                                     | `/ar/tower/applicants`           | admin            | desktop  | "قيد الانتظار"                 |
 | Arabic Applicants on a phone                               | `/ar/tower/applicants`           | admin            | mobile   | "قيد الانتظار"                 |
 | Enrollment list                                            | `/admin/collections/enrollments` | admin            | desktop  | "Status"                      |

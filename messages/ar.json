@@ -1486,10 +1486,7 @@
     "celebrate": "احتفال",
     "rocket": "تعزيز"
   },
-  "SpaceThread": {
-    "thread": "التعليقات",
-    "count": "{count, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}",
-    "empty": "لا تعليقات بعد. ابدأ الحديث في الأسفل.",
+  "CommentThread": {
     "placeholder": "اكتب تعليقًا",
     "now": "الآن",
     "reply": "رد",
@@ -1501,16 +1498,21 @@
     "editComment": "عدّل التعليق",
     "edited": "معدّل",
     "deleteConfirm": "أتحذف هذا التعليق؟",
-    "deletedText": "حُذف هذا التعليق",
-    "deletedComment": "تعليق محذوف",
     "replyingTo": "ترد على {name}",
     "cancelReply": "ألغِ الرد",
-    "showReplies": "{count, plural, one {اعرض ردًا واحدًا} two {اعرض ردين} few {اعرض # ردود} many {اعرض # ردًا} other {اعرض # رد}}",
     "hideReplies": "أخفِ الردود",
     "addReaction": "أضف تفاعلًا",
     "closeReactions": "أغلق التفاعلات",
     "reactions": "التفاعلات",
-    "reactionCount": "{reaction}، {count}{you, select, true {، منها تفاعلك} other {}}",
+    "reactionCount": "{reaction}، {count}{you, select, true {، منها تفاعلك} other {}}"
+  },
+  "SpaceThread": {
+    "thread": "التعليقات",
+    "count": "{count, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {# تعليقات} many {# تعليقًا} other {# تعليق}}",
+    "empty": "لا تعليقات بعد. ابدأ الحديث في الأسفل.",
+    "deletedText": "حُذف هذا التعليق",
+    "deletedComment": "تعليق محذوف",
+    "showReplies": "{count, plural, one {اعرض ردًا واحدًا} two {اعرض ردين} few {اعرض # ردود} many {اعرض # ردًا} other {اعرض # رد}}",
     "mentions": "الأعضاء",
     "formerMember": "عضو سابق",
     "showEarlier": "{count, plural, one {اعرض تعليقًا سابقًا} two {اعرض تعليقين سابقين} few {اعرض # تعليقات سابقة} many {اعرض # تعليقًا سابقًا} other {اعرض # تعليق سابق}}",
@@ -2145,7 +2147,14 @@
         "print_edition_url": "رابط الطبعة المطبوعة"
       },
       "articles": "المقالات",
-      "courses": "المقررات"
+      "courses": "المقررات",
+      "incomplete": "لم يُرسَل. أضف {missing} في لوحة التحكم، ثم حاول مجددًا.",
+      "missing": {
+        "title": "عنوانًا",
+        "description": "وصفًا",
+        "course_type": "نوع المقرر",
+        "syllabus": "جلسة"
+      }
     },
     "oneInbox": {
       "metaTitle": "الوارد",
@@ -2630,23 +2639,9 @@
         "thread": "نقاش حول المتقدّم",
         "count": "{count, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {{count, number, digits} تعليقات} many {{count, number, digits} تعليقًا} other {{count, number, digits} تعليق}}",
         "empty": "لا تعليقات بعد.",
-        "placeholder": "اكتب تعليقًا، أو اذكر أحدًا بـ @",
-        "now": "الآن",
-        "reply": "رد",
-        "edit": "عدّل",
-        "delete": "احذف",
-        "cancel": "إلغاء",
-        "send": "أرسل",
-        "save": "احفظ",
-        "editComment": "عدّل التعليق",
-        "edited": "معدّل",
-        "deleteConfirm": "أتحذف هذا التعليق؟",
         "deletedText": "تم حذف التعليق",
         "deletedComment": "تم حذف التعليق",
-        "replyingTo": "ترد على {name}",
-        "cancelReply": "ألغِ الرد",
         "showReplies": "{count, plural, one {اعرض ردًا واحدًا} two {اعرض ردين} few {اعرض {count, number, digits} ردود} many {اعرض {count, number, digits} ردًا} other {اعرض {count, number, digits} رد}}",
-        "hideReplies": "أخفِ الردود",
         "mentions": "الأشخاص"
       },
       "panel": {

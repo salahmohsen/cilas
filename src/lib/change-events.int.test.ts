@@ -9,6 +9,7 @@ import { mockNetwork } from '../../testing/msw-node.test-utils'
 import { createTracker, uniq } from '../../testing/payload.fixture'
 import { trustedWrites } from '../../testing/portal-lists.fixture'
 import { account } from '../../testing/portal.fixture'
+import { richText } from '../../testing/rich-text.fixture'
 import { resendInbox } from '../../testing/resend.test-utils'
 import type { ChangePart } from './thread-parts'
 import { DASHBOARD_EDIT_WINDOW_MS } from './thread-write'
@@ -136,6 +137,7 @@ describe('owner send of a course: its sessions and its reading list', () => {
       title: uniq('Change course'),
       slug: uniq('change-course'),
       course_type: 'THEMATIC',
+      description: richText('What we read.'),
       tier: 'owner',
       cycle,
       registration: { mode: 'closed' },

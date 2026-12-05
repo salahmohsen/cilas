@@ -8,6 +8,7 @@ import { localServices } from '../testing/local-services.test-utils'
 import { mockNetwork } from '../testing/msw-node.test-utils'
 import { createTracker, uniq, uniqEmail } from '../testing/payload.fixture'
 import { rest } from '../testing/payload-rest.test-utils'
+import { richText } from '../testing/rich-text.fixture'
 import { resendInbox } from '../testing/resend.test-utils'
 
 mockNetwork(resendInbox().handler, ...localServices)
@@ -115,7 +116,11 @@ describe('an owner deletes a declined, never-published document', () => {
       'courses',
       await payload.create({
         collection: 'courses',
-        data: { title: fresh('Delete Course'), course_type: 'THEMATIC' },
+        data: {
+          title: fresh('Delete Course'),
+          course_type: 'THEMATIC',
+          description: richText('What we read.'),
+        },
         draft: true,
         ...as(fellow),
       }),

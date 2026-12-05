@@ -89,7 +89,7 @@ Waiting emails go out when you leave the page or switch to another app.
 
 ## Your own work
 
-- **Send new version** (Arabic: **أرسل نسخة جديدة**) sends your latest draft. Edit it in the dashboard first.
+- **Send new version** (Arabic: **أرسل نسخة جديدة**) sends your latest draft. Edit it in the dashboard first. A new course proposal goes only when it has a title and a description in one language, a course type and at least one Session. If something is missing, you see a line such as **Not sent. Add a description and a session in the dashboard, then try again.** (Arabic: **لم يُرسَل. أضف وصفًا وجلسة في لوحة التحكم، ثم حاول مجددًا.**). Add what it names, then send again.
 - **Withdraw** (Arabic: **اسحب**) takes your work back from review.
 - **Withdraw the request** (Arabic: **اسحب الطلب**) cancels a removal request.
 
@@ -138,6 +138,7 @@ While you type in a text box, the letter keys and `?` do not work. **Ctrl+Enter*
 - If you see **This changed while you reviewed it. Check the new version, then decide again.** (Arabic: **تغيّر هذا أثناء مراجعتك. راجع النسخة الجديدة ثم قرّر من جديد.**), read the new version first.
 - If the review is closed, admins and owners can still send messages, and admins can still add internal notes. A message does not open the review again. A reviewer of that review can only read.
 - **All done** (Arabic: **انتهى كل شيء**) means nothing is open or unread.
+- A **Mentioned you** (Arabic: **أُشير إليك**) note from an applicant discussion goes away when the comment that mentioned you is deleted or no longer mentions you. It stays while another comment in the same discussion (the same applicant and the same course) still mentions you.
 
 ## Screenshot hints (for Afroto)
 

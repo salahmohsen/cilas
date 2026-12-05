@@ -2,6 +2,7 @@
 
 import { SearchResultContent } from '@/components/search-result-content'
 import { personAvatarSeed } from '@/lib/avatar'
+import { useSlashFocus } from '@/lib/use-slash-focus'
 
 import { Highlight, Snippet } from 'react-instantsearch'
 import { useLocale, useTranslations } from 'next-intl'
@@ -654,22 +655,6 @@ function useCursorFill(inputId: string, activeRow: SearchRow | null) {
   }, [measure])
 
   return { listRef, fillRef }
-}
-
-/** `/` focuses the field from anywhere in the panel, unless another field
- * has the keyboard. */
-function useSlashFocus(inputRef: RefObject<HTMLInputElement | null>) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
-      const target = event.target as HTMLElement | null
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
-      event.preventDefault()
-      inputRef.current?.focus()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [inputRef])
 }
 
 /* ------------------------------------------------------------------ */

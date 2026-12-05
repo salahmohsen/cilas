@@ -46,6 +46,15 @@ const OTHER = { en: 'ar', ar: 'en' } as const
 const DESKTOP = WIDTHS.desktop
 const BASE_BELL_PANEL_RULES = { 'label-content-name-mismatch': 12 } as const
 
+type Box = { x: number; y: number; width: number; height: number }
+const overlaps = (a: Box | null, b: Box | null) =>
+  !!a &&
+  !!b &&
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const spaceName = (room: RoomFixture, locale: Locale, unread: number) => {
@@ -177,7 +186,15 @@ test.describe('portal shell', () => {
                 await page.goto(localePath(path, locale))
                 await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
                 await page.keyboard.press('Tab')
-                await expect(page.getByRole('link', { name: portal.shell.skip })).toBeFocused()
+                const skip = page.getByRole('link', { name: portal.shell.skip })
+                await expect(skip).toBeFocused()
+                for (const covered of [
+                  page.locator('[data-portal-rail] > header'),
+                  page.getByRole('heading', { level: 1 }),
+                ])
+                  expect(overlaps(await skip.boundingBox(), await covered.boundingBox())).toBe(
+                    false,
+                  )
                 await page.keyboard.press('Enter')
                 await expect(page.locator('main > #main')).toBeFocused()
                 await expect(page.getByRole('main')).toHaveCount(1)

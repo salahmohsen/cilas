@@ -1,14 +1,19 @@
+/* The page header has no free corner at any width (the logo sits in the first one), so the
+   link shows at the bottom centre, above the phone's bottom bar when there is one. */
 .skip {
-  position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-start: var(--space-2);
+  --skip-lift: calc(var(--portal-bottom-inset) + var(--space-2));
+  position: fixed;
+  inset-block: auto var(--skip-lift);
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
   z-index: 100;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--accent-foreground);
   font-size: var(--text-base);
-  transform: translateY(calc(-100% - var(--space-4)));
+  transform: translateY(calc(100% + var(--skip-lift)));
 }
 
 .skip:focus-visible {

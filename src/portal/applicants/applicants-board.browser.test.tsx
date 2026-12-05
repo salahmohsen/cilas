@@ -745,7 +745,10 @@ describe('applicants: panel', () => {
       'aria-disabled',
       'true',
     )
-    expect(first).toHaveTextContent('1 of 20')
+    expect(first).not.toHaveTextContent('1 of 20')
+    expect(within(first).getByRole('group', { name: '1 of 20' })).toContainElement(
+      within(first).getByRole('button', { name: 'Next applicant' }),
+    )
     expect(within(first).getAllByRole('region', { name: 'Egypt vs Masr' })).toHaveLength(1)
     expect(first.querySelector('form[data-review]')).not.toBeNull()
     expect(within(first).getByDisplayValue('salma.shazly@example.com')).toBeDisabled()
@@ -785,9 +788,11 @@ describe('applicants: panel', () => {
       await userEvent.click(within(panel).getByRole('button', { name: 'Copy link' }))
       return new URL(await navigator.clipboard.readText())
     }
-    const header = panel.querySelector('[data-panel-position]')!.parentElement!
-    expect(getComputedStyle(header).position).toBe('sticky')
-    expect(header).toContainElement(within(panel).getByRole('button', { name: 'Copy link' }))
+    const nav = within(panel).getByRole('group', { name: /of/ })
+    expect(nav).toContainElement(within(panel).getByRole('button', { name: 'Copy link' }))
+    expect(within(panel).getByRole('button', { name: 'Copy link' })).not.toHaveTextContent(
+      'Copy link',
+    )
     const first = await copied()
     expect(first.pathname).toBe('/en/tower/applicants')
     expect([...first.searchParams]).toEqual([
@@ -819,24 +824,30 @@ describe('applicants: panel', () => {
     [390, 844, 'en'],
     [390, 844, 'ar'],
   ] as const)(
-    'pins the stepper under the header on a %i by %i screen in %s',
+    'keeps previous, next and Copy link beside the close button on a %i by %i screen in %s',
     async (width, height, locale) => {
       await setup({ width, height, locale })
       await openCard(salmaMasr)
       const panel = await dialog(SALMA)
-      const stepper = panel.querySelector('[data-panel-position]')!.parentElement!
-      let scroller = stepper.parentElement!
+      const nav = within(panel).getByRole('group', { name: locale === 'ar' ? /^١ من / : /^1 of / })
+      const close = within(panel).getByRole('button', { name: locale === 'ar' ? 'إغلاق' : 'Close' })
+      const title = within(panel).getByRole('heading', { level: 2, name: SALMA })
+      const [navBox, closeBox, titleBox] = [nav, close, title].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      expect(
+        Math.abs(navBox.top + navBox.height / 2 - (closeBox.top + closeBox.height / 2)),
+      ).toBeLessThan(2)
+      if (locale === 'ar') expect(navBox.left).toBeGreaterThanOrEqual(closeBox.right)
+      else expect(navBox.right).toBeLessThanOrEqual(closeBox.left)
+      if (locale === 'ar') expect(titleBox.left).toBeGreaterThanOrEqual(navBox.right)
+      else expect(titleBox.right).toBeLessThanOrEqual(navBox.left)
+      let scroller = panel.querySelector('form[data-review]')!.parentElement!
       while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY))
         scroller = scroller.parentElement!
       scroller.scrollTop = 300
       await expect.poll(() => scroller.scrollTop, WAIT).toBeGreaterThan(100)
-      await expect
-        .poll(
-          () =>
-            Math.abs(stepper.getBoundingClientRect().top - scroller.getBoundingClientRect().top),
-          WAIT,
-        )
-        .toBeLessThan(1)
+      expect(Math.abs(nav.getBoundingClientRect().top - navBox.top)).toBeLessThan(1)
     },
   )
 
