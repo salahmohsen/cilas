@@ -1,6 +1,7 @@
 'use client'
 
 import { Button, Drawer, Popup, PopupList, toast, useModal, useDrawerSlug } from '@payloadcms/ui'
+import { NextIntlClientProvider } from 'next-intl'
 import { useRef, useState, type ReactNode } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
@@ -189,7 +190,6 @@ function EditViewSample({ t, language }: { t: Text; language: AdminLanguage }) {
           change={change}
           text={{
             message: t(message[state]),
-            withdraw: t('review.withdraw'),
             openRequest: t('review.openRequest'),
           }}
         />
@@ -303,7 +303,9 @@ export function PreviewGallery({
         <CalendarSample key={state} state={state} language={language} messages={messages} />
       </Section>
 
-      <EditViewSample t={t} language={language} />
+      <NextIntlClientProvider locale={language} messages={messages} timeZone="Africa/Cairo">
+        <EditViewSample t={t} language={language} />
+      </NextIntlClientProvider>
       <DrawerSample t={t} language={language} />
 
       <Section title={page.list}>

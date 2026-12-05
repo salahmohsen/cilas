@@ -13,8 +13,9 @@ const ScheduleEditDrawer = preloadable(() =>
 export function useScheduleDrafts(
   text: ScheduleSaveText,
   locale: string,
-  /** What the item's drawer shows above its form. `close` shuts the drawer. */
-  actionsOf?: (item: CalendarItem, close: () => void) => ReactNode,
+  actionsOf?: (item: CalendarItem) => ReactNode,
+  /** How to take back the item's waiting change, when it has one. */
+  withdrawOf?: (item: CalendarItem) => (() => void) | undefined,
 ) {
   const [details, setDetails] = useState(new Map<string, SessionDetailChange>())
   const [opened, setOpened] = useState<CalendarItem | null>(null)
@@ -37,6 +38,7 @@ export function useScheduleDrafts(
   const put = (detail: SessionDetailChange) =>
     setDetails((previous) => new Map(previous).set(detail.id, detail))
   const close = () => setOpened(null)
+  const withdraw = opened ? withdrawOf?.(opened) : undefined
   return {
     drafts,
     clear: () => setDetails(new Map()),
@@ -55,11 +57,18 @@ export function useScheduleDrafts(
       <ScheduleEditDrawer
         key={opened.id}
         item={opened}
-        actions={actionsOf?.(opened, close)}
+        actions={actionsOf?.(opened)}
         detail={details.get(opened.id)}
         text={text}
         contentLocale={locale}
         onClose={close}
+        onWithdraw={
+          withdraw &&
+          (() => {
+            close()
+            withdraw()
+          })
+        }
         onApply={(values: SessionEdit, original: SessionEdit) => {
           const { meetings: _, ...fields } = values
           const { meetings: __, ...base } = original

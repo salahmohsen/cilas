@@ -27,7 +27,6 @@ import {
 import styles from './course-calendar.module.css'
 import { LeaveWarning } from './leave-warning'
 import { ScheduleReviewBanner } from './session-review/schedule-review-banner'
-import reviewStyles from './session-review/session-review.module.css'
 import { SessionDrawer } from './session-drawer'
 
 type Props = {
@@ -65,22 +64,8 @@ function CourseCalendarInner({ courseId, language, messages, withdraw }: Props) 
     save: text,
   } = useMemo(() => calendarAdminText(language, messages), [language, messages])
 
-  const staged = useScheduleDrafts(text, locale, (item, close) =>
-    item.pending && withdraw ? (
-      <div className={reviewStyles.drawerAction}>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            close()
-            void takeBack(item.id)
-          }}
-        >
-          {t('review.withdraw')}
-        </Button>
-      </div>
-    ) : null,
+  const staged = useScheduleDrafts(text, locale, undefined, (item) =>
+    item.pending && withdraw ? () => void takeBack(item.id) : undefined,
   )
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
   const [unsaved, setUnsaved] = useState(0)

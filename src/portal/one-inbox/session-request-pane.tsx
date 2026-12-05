@@ -4,11 +4,11 @@ import { Check, TriangleAlert, Undo2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useRef, useState } from 'react'
 
-import { Alert } from '@/components/arc/alert/alert'
 import { Badge } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
+import { ReviewNote } from '@/components/review-note'
 import { formatDay, formatTimeRange, toMinutes } from '@/components/calendar/ui/calendar-time'
 import type { CalendarBlock } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
@@ -191,12 +191,11 @@ export function SessionRequestPane({
           </p>
         )}
         {state === 'waiting' && reopensAt && (
-          <Alert
-            tone="info"
-            title={t('reopens', {
+          <ReviewNote tone="info">
+            {t('reopens', {
               day: formatDay(reopensAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
             })}
-          />
+          </ReviewNote>
         )}
 
         {state === 'waiting' && decisions && (

@@ -1,7 +1,7 @@
 'use client'
 
-import { Alert } from '@/components/arc/alert/alert'
 import buttonStyles from '@/components/arc/button/button.module.css'
+import { ReviewNote } from '@/components/review-note'
 
 import styles from './session-review.module.css'
 
@@ -17,7 +17,7 @@ export function HeldListNotice({
     <ul className={styles.list}>
       {courses.map((course) => (
         <li key={course.key} className={styles.banner}>
-          <Alert tone="warning" title={course.message} />
+          <ReviewNote tone="warning">{course.message}</ReviewNote>
           <a
             className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
             href={course.href}

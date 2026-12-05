@@ -23,6 +23,7 @@ export function ScheduleEditDrawer({
   onClose,
   onApply,
   onDelete,
+  onWithdraw,
 }: {
   actions?: ReactNode
   item: CalendarItem
@@ -32,6 +33,7 @@ export function ScheduleEditDrawer({
   onClose: () => void
   onApply: (values: SessionEdit, original: SessionEdit) => void
   onDelete: () => void
+  onWithdraw?: () => void
 }) {
   const locale = useLocale()
   const t = useTranslations('SessionEdit')
@@ -95,6 +97,7 @@ export function ScheduleEditDrawer({
       },
       apply: (values) => onApply(values, loaded),
       remove: onDelete,
+      withdraw: onWithdraw,
     })
     // The host closes this drawer after Apply or Delete. Each mount has one form baseline.
     // eslint-disable-next-line react-hooks/exhaustive-deps

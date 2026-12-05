@@ -2,9 +2,9 @@
 
 import { useRef, useState } from 'react'
 
-import { Alert } from '@/components/arc/alert/alert'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
+import { ReviewNote } from '@/components/review-note'
 import type { ScheduleReview } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
 
@@ -39,7 +39,7 @@ export function ScheduleReviewBanner({
   const withdrew = useRef(false)
   return (
     <div className={styles.banner}>
-      <Alert tone={review.state === 'waiting' ? 'warning' : 'info'} title={text.message} />
+      <ReviewNote tone={review.state === 'waiting' ? 'warning' : 'info'}>{text.message}</ReviewNote>
       {review.state === 'admin' ? (
         <a
           className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}

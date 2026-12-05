@@ -179,7 +179,7 @@ An admin's link opens the Inbox with the request's pane (`?item=sessions:{id}`).
 
 - Toast: "Sent for review. Readers see the old schedule until an admin approves." No announcement offer.
 - A banner above the calendar while a request waits: "Your session changes wait for an admin. Readers see the old schedule until then." Action: **Withdraw all**.
-- Each changed block: a dashed outline and a "Waiting" badge. A deleted session stays on the grid, marked "Delete waits for review". Cancelled sessions are already hatched, so S1 chooses a mark that differs from that. The drawer of a changed session has **Withdraw this change**.
+- Each changed block: a dashed outline and a "Waiting" badge. A deleted session stays on the grid, marked "Delete waits for review". Cancelled sessions are already hatched, so S1 chooses a mark that differs from that. The drawer of a changed session has **Hold to withdraw this change** under **Hold to delete session**, with the same confirmation dialog.
 - On a finished course with nothing waiting, one line in the place of the `globe` line: "This course has finished. Session changes wait for an admin's review."
 - In the dashboard Sessions list and edit view: the states of 3.8 (the **Send for review** button, the banner, **Delete (waits for review)**, the list notice and the guard message).
 
@@ -363,6 +363,7 @@ Where S1 differs from the text above, and why:
 - The edit view, the join drawer, the list notice and the refused toast are samples built from the real view parts, not the real Payload session form. S3 puts the parts into the form.
 - The Inbox badge count does not count a waiting request yet (S4).
 - Dashboard words are in `messages/*.json` under `CalendarAdmin.review`, and the Inbox words under `Portal.oneInbox.sessions`.
+- Operator notes on the S1 screens (design-taste T-040 to T-042): the waiting mark fits inside every calendar item, the notes are plain text with an icon (`src/components/review-note.tsx`), and withdrawing one change is **Hold to withdraw this change** with a confirmation dialog (`src/components/space/withdraw-change.tsx`), under **Hold to delete session** in the drawer and in the edit view's note. S3 uses these two parts where 3.8 says banner and **Withdraw this change**. Their words are under `SessionEdit`.
 
 ## 8. Operator answers and open questions
 

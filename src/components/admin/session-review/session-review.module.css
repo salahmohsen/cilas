@@ -95,10 +95,6 @@
   border-block-end: 1px solid var(--border-subtle);
 }
 
-.drawerAction {
-  margin-block-end: var(--space-4);
-}
-
 .srOnly {
   position: absolute;
   overflow: hidden;
@@ -106,4 +102,8 @@
   block-size: 1px;
   white-space: nowrap;
   clip-path: inset(50%);
+}
+/* Focus lands here only from code, when the withdraw button leaves: a ring would box the note. */
+.banner:focus {
+  outline: none;
 }
