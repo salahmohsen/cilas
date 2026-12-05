@@ -7,7 +7,7 @@ import { SearchField } from '@/components/arc/search-field/search-field'
 
 import type { Chip } from './groups'
 import styles from './lists.module.css'
-import { useSlashFocus } from './use-slash-focus'
+import { useSlashFocus } from '@/lib/use-slash-focus'
 
 /** A click on the field's padding or its icon is a click on the field: the input takes focus, as it does in a native search box. */
 const focusInputOutsideControls = (event: React.MouseEvent<HTMLFormElement>) => {

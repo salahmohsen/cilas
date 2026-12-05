@@ -16,7 +16,7 @@ import { workChanged } from '@/portal/needs/own-work'
 import { browserClock, type Clock } from './clock'
 import type { PendingState } from './machine'
 import { pendingToast, pendingToastId, failedToast, sentToast } from './pending-toast'
-import { isModalOpen, observeModals } from './modal-open'
+import { isModalOpen, observeModals } from '@/lib/modal-open'
 import { createPendingStore, type PendingApi, type PendingView } from './store'
 import { undoMsFromEnv } from './undo-ms'
 
