@@ -2863,7 +2863,7 @@ export interface ThreadReviewer {
 export interface ApplicantComment {
   id: number;
   application: number | FormSubmission;
-  choice?: string | null;
+  choice: string;
   author?: (number | null) | User;
   parent?: (number | null) | ApplicantComment;
   body: string;

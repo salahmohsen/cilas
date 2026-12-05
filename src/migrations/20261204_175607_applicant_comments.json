@@ -33852,7 +33852,7 @@
           "name": "choice",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "author_id": {
           "name": "author_id",
@@ -33968,6 +33968,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "application_choice_idx": {
+          "name": "application_choice_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "choice",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -34007,7 +34028,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -43019,6 +43040,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "1e80810e-e16d-4b64-b54d-2ac2ad410a8a",
+  "id": "4c3af131-759b-4301-8370-39e79c407c07",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

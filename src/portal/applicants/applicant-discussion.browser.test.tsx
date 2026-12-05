@@ -23,6 +23,7 @@ let refuse = false
 let unreadable = false
 let held = new Map<string, Promise<void>>()
 let namesakes = false
+let asked: (string | null)[] = []
 
 const comment = (id: number, author: number, body: string) =>
   ({
@@ -49,9 +50,10 @@ const thread = () =>
   }) satisfies Discussion
 
 mockNetwork(
-  http.get('/api/applicant-comments/thread', () =>
-    unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread()),
-  ),
+  http.get('/api/applicant-comments/thread', ({ request }) => {
+    asked.push(new URL(request.url).searchParams.get('choice'))
+    return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
+  }),
   http.post('/api/applicant-comments', async ({ request }) => {
     const body = (await request.json()) as { body: string; mentions: number[] }
     sent.push({ method: 'POST', path: new URL(request.url).pathname, body })
@@ -70,6 +72,7 @@ afterEach(() => {
   unreadable = false
   held = new Map()
   namesakes = false
+  asked = []
   document.documentElement.removeAttribute('dir')
 })
 
@@ -102,6 +105,7 @@ describe('applicant discussion', () => {
       mentions: [FELLOW],
     })
     expect(await screen.findByText('@Farid Fellow')).toBeVisible()
+    expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
   it('offers edit and delete on the reader’s own comment only, and no reaction', async () => {

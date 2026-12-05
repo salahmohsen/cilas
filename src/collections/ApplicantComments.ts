@@ -12,7 +12,7 @@ import { MESSAGE_MAX_LENGTH } from '@/lib/message-length'
 import { actorOf, notify } from '@/lib/notify'
 import { relId, relIds } from '@/lib/relation'
 import {
-  discussableApplications,
+  discussableChoices,
   discussionEndpoint,
   mayDiscuss,
   participantsOf,
@@ -21,33 +21,38 @@ import {
 /** A `Subject.key` of the applicants board: one course or one programme of the application. */
 const CHOICE = /^(course|programme):\d+$/
 
-/** Every comment for an admin; for a Fellow, those on the applications of their courses. */
+/** Every comment for an admin; for a Fellow, those on the choices of their courses. */
 const applicantCommentReaders: Access = async ({ req }) => {
-  const found = await discussableApplications(req)
-  if (found === true) return true
-  return found.length ? { application: { in: found } } : false
+  const mine = await discussableChoices(req)
+  if (mine === true) return true
+  return mine.length ? { choice: { in: mine } } : false
 }
 
-/** An admin, or a Fellow of a course the named application chose. */
+/** An admin, or a Fellow of the named course. The application must name the choice. */
 const applicantCommentWriters: Access = async ({ req, data }) => {
   const application = relId(data?.application)
-  return typeof application === 'number' && (await mayDiscuss(req, application))
+  const choice: unknown = data?.choice
+  return (
+    typeof application === 'number' &&
+    typeof choice === 'string' &&
+    (await mayDiscuss(req, application, choice))
+  )
 }
 
-/** The author's own comments, while they may still read the application's thread. */
+/** The author's own comments, while they may still read the choice's thread. */
 const ownReadableApplicantComments: Access = async ({ req }) => {
-  const found = await discussableApplications(req)
-  if (!req.user || (found !== true && !found.length)) return false
+  const mine = await discussableChoices(req)
+  if (!req.user || (mine !== true && !mine.length)) return false
   const own: Where = { author: { equals: req.user.id } }
-  return found === true ? own : { and: [own, { application: { in: found } }] }
+  return mine === true ? own : { and: [own, { choice: { in: mine } }] }
 }
 
 /**
  * The server sets the author and the edit time. A mention of an account that may not read
- * the thread is dropped, and so is a parent from another application.
+ * the thread is dropped, and so is a parent from another thread.
  */
 const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
-  const application = relId(data.application ?? originalDoc?.application) as number
+  const choice = (data.choice ?? originalDoc?.choice) as string
   if (operation === 'create') {
     if (req.user) data.author = req.user.id
     data.edited_at = null
@@ -57,12 +62,14 @@ const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, ope
         collection: 'applicant-comments',
         id: parent,
         depth: 0,
-        select: { application: true },
+        select: { application: true, choice: true },
         disableErrors: true,
         overrideAccess: true,
         req,
       })
-      if (relId(found?.application) !== application) data.parent = null
+      const sameThread =
+        relId(found?.application) === relId(data.application) && found?.choice === choice
+      if (!sameThread) data.parent = null
     }
   } else {
     data.edited_at =
@@ -71,7 +78,7 @@ const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, ope
         : originalDoc?.edited_at
   }
   if (data.mentions !== undefined) {
-    const may = new Set((await participantsOf(req, application)).map(({ id }) => id))
+    const may = new Set((await participantsOf(req, choice)).map(({ id }) => id))
     data.mentions = relIds(data.mentions).filter((id) => may.has(id))
   }
   return data
@@ -110,12 +117,13 @@ const notifyMentioned: CollectionAfterChangeHook = async ({ doc, previousDoc, re
 }
 
 /**
- * What admins and the Fellows of an application's courses say to each other about the
- * applicant (the applicants board's panel). Never public, never shown to the applicant.
+ * What admins and the Fellows of one chosen course say to each other about the applicant
+ * (the applicants board's panel). Never public, never shown to the applicant.
  */
 export const ApplicantComments: CollectionConfig = {
   slug: 'applicant-comments',
   admin: { hidden: true },
+  indexes: [{ fields: ['application', 'choice'] }],
   access: {
     read: applicantCommentReaders,
     create: applicantCommentWriters,
@@ -135,10 +143,11 @@ export const ApplicantComments: CollectionConfig = {
       access: { update: nobody },
     },
     {
-      // The card the comment was written on, for the mention's link.
+      // The thread: the `Subject.key` of the board card the comment is about.
       name: 'choice',
       type: 'text',
-      validate: (value: unknown) => !value || CHOICE.test(String(value)) || 'Not a choice.',
+      required: true,
+      validate: (value: unknown) => CHOICE.test(String(value)) || 'Not a choice.',
       access: { update: nobody },
     },
     // Not required: a deleted account leaves its comments, with no author.
@@ -150,6 +159,7 @@ export const ApplicantComments: CollectionConfig = {
       access: { update: nobody },
     },
     {
+      // A reply goes with the comment it answers (src/lib/foreign-keys.ts).
       name: 'parent',
       type: 'relationship',
       relationTo: 'applicant-comments',

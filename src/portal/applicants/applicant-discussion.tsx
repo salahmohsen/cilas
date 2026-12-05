@@ -29,15 +29,15 @@ const send = async (path: string, method: string, body?: unknown) => {
 type Loaded = Discussion & { at: Date }
 
 /**
- * What admins and the Fellows of the applicant's courses say about them, with @mentions.
- * Mount it with the application as its key: it holds one thread.
+ * What admins and the Fellows of one chosen course say about the applicant, with @mentions.
+ * Mount it with the application and the choice as its key: it holds one thread.
  */
 export function ApplicantDiscussion({
   application,
   choice,
 }: {
   application: number
-  /** The `Subject.key` of the card the panel shows: a mention links to it. */
+  /** The `Subject.key` of the card the panel shows: its thread. */
   choice: string
 }): React.JSX.Element {
   const t = useTranslations('Portal.applicants.comments')
@@ -53,7 +53,8 @@ export function ApplicantDiscussion({
 
   const load = useCallback(async () => {
     const read = ++latest.current
-    const res = await send(`/thread?application=${application}&locale=${locale}`, 'GET')
+    const query = new URLSearchParams({ application: String(application), choice, locale })
+    const res = await send(`/thread?${query}`, 'GET')
     const found = res ? ((await res.json()) as Discussion) : null
     if (read !== latest.current) return
     if (found) {
@@ -61,7 +62,7 @@ export function ApplicantDiscussion({
       if (writing.current === 0) setDraft(null)
       setFailed((was) => (was === 'load' ? null : was))
     } else setFailed('load')
-  }, [application, locale])
+  }, [application, choice, locale])
 
   useEffect(() => {
     void load()
@@ -162,7 +163,7 @@ export function ApplicantDiscussion({
     <section className={styles.discussion} aria-label={t('title')}>
       <header>
         <h4>{t('title')}</h4>
-        <p>{t('note')}</p>
+        <p>{t('note', { kind: choice.split(':')[0]! })}</p>
       </header>
       <CommentThread
         flush

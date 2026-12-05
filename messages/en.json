@@ -2621,7 +2621,7 @@
       },
       "comments": {
         "title": "Discussion",
-        "note": "Admins and the Fellows of these courses see this. The applicant does not.",
+        "note": "{kind, select, programme {Admins see this.} other {Admins and the Fellows of this course see this.}} The applicant does not.",
         "loading": "Loading the discussion",
         "loadFailed": "The discussion did not load.",
         "retry": "Try again",

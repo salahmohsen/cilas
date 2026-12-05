@@ -5,7 +5,7 @@ import type { ApplicantComment } from '@/payload-types'
 import { updateNotes } from '@/portal/one-inbox/payload-source'
 
 import { applicationFixture, removeApplicationFixture } from '../../../testing/application.fixture'
-import { discussionEndpoint } from './discussion'
+import { type Discussion, discussionEndpoint } from './discussion'
 
 let f: Awaited<ReturnType<typeof applicationFixture>>
 const accounts = {} as Record<'admin' | 'fellow' | 'other' | 'member', TypedUser>
@@ -90,10 +90,12 @@ afterAll(async () => {
 
 const as = (user: TypedUser | null) => ({ overrideAccess: false, user, depth: 0 })
 
+const choiceOf = (course: 0 | 1) => `course:${f.courses[course].id}`
+
 const write = (user: TypedUser | null, application: number, data: object = {}) =>
   f.payload.create({
     collection: 'applicant-comments',
-    data: { application, body: 'A comment', ...data } as never,
+    data: { application, choice: choiceOf(0), body: 'A comment', ...data } as never,
     ...as(user),
   }) as Promise<ApplicantComment>
 
@@ -106,10 +108,17 @@ const read = async (user: TypedUser | null, application: number) =>
     })
   ).docs.map((doc) => doc.id)
 
-const thread = async (user: TypedUser, application: number) => {
+const thread = async (user: TypedUser, application: number, choice = choiceOf(0)) => {
   const req = await createLocalReq({ user }, f.payload)
-  Object.assign(req, { searchParams: new URLSearchParams({ application: String(application) }) })
+  Object.assign(req, {
+    searchParams: new URLSearchParams({ application: String(application), choice }),
+  })
   return discussionEndpoint(req)
+}
+
+const mentionable = async (user: TypedUser, application: number, choice: string) => {
+  const { people } = (await (await thread(user, application, choice)).json()) as Discussion
+  return people.filter((one) => one.mentionable).map((one) => one.id)
 }
 
 describe('applicant comments: who may', () => {
@@ -120,8 +129,50 @@ describe('applicant comments: who may', () => {
     expect(byFellow.author).toBe(accounts.fellow.id)
     for (const user of [accounts.admin, accounts.fellow])
       expect(await read(user, single)).toEqual(expect.arrayContaining([byAdmin.id, byFellow.id]))
-    const theirs = await write(accounts.other, mixed)
-    expect(await read(accounts.fellow, mixed)).toContain(theirs.id)
+  })
+
+  it('keeps the thread of one course from the Fellows of another on the same application', async () => {
+    const onA = await write(accounts.fellow, mixed)
+    const onB = await write(accounts.other, mixed, { choice: choiceOf(1) })
+    expect(await read(accounts.admin, mixed)).toEqual(expect.arrayContaining([onA.id, onB.id]))
+    expect(await read(accounts.fellow, mixed)).toContain(onA.id)
+    expect(await read(accounts.fellow, mixed)).not.toContain(onB.id)
+    expect(await read(accounts.other, mixed)).not.toContain(onA.id)
+    await expect(write(accounts.fellow, mixed, { choice: choiceOf(1) })).rejects.toThrow()
+    expect((await thread(accounts.fellow, mixed, choiceOf(1))).status).toBe(404)
+    const reply = await write(accounts.fellow, mixed, { parent: onB.id })
+    expect(reply.parent).toBeNull()
+  })
+
+  it('shows one choice per thread, and offers only that course’s Fellows', async () => {
+    const onB = await write(accounts.admin, mixed, { choice: choiceOf(1) })
+    const onA = (await (await thread(accounts.admin, mixed)).json()) as Discussion
+    expect(onA.comments.map((one) => one.id)).not.toContain(onB.id)
+    const offeredOnA = await mentionable(accounts.fellow, mixed, choiceOf(0))
+    expect(offeredOnA).toEqual(expect.arrayContaining([accounts.admin.id, accounts.fellow.id]))
+    expect(offeredOnA).not.toContain(accounts.other.id)
+    const offeredOnB = await mentionable(accounts.admin, mixed, choiceOf(1))
+    expect(offeredOnB).toContain(accounts.other.id)
+    expect(offeredOnB).not.toContain(accounts.fellow.id)
+  })
+
+  it('refuses a choice the application does not name, even for an admin', async () => {
+    for (const choice of [choiceOf(1), 'programme:1', null, undefined]) {
+      await expect(write(accounts.admin, single, { choice })).rejects.toThrow()
+    }
+    expect((await thread(accounts.admin, single, choiceOf(1))).status).toBe(404)
+  })
+
+  it('deletes the replies with the comment they answer', async () => {
+    const parent = await write(accounts.fellow, single)
+    const reply = await write(accounts.admin, single, { parent: parent.id })
+    expect(reply.parent).toBe(parent.id)
+    await f.payload.delete({
+      collection: 'applicant-comments',
+      id: parent.id,
+      ...as(accounts.fellow),
+    })
+    expect(await read(accounts.admin, single)).not.toContain(reply.id)
   })
 
   it('refuses a Fellow of another course, a member and a visitor', async () => {
@@ -155,12 +206,18 @@ describe('applicant comments: who may', () => {
     const changed = (await f.payload.update({
       collection: 'applicant-comments',
       id: mine.id,
-      data: { body: 'Changed', application: mixed, author: accounts.admin.id },
+      data: {
+        body: 'Changed',
+        application: mixed,
+        choice: choiceOf(1),
+        author: accounts.admin.id,
+      },
       ...as(accounts.fellow),
     })) as ApplicantComment
     expect(changed).toMatchObject({
       body: 'Changed',
       application: single,
+      choice: choiceOf(0),
       author: accounts.fellow.id,
     })
     expect(changed.edited_at).toBeTruthy()
@@ -173,13 +230,12 @@ describe('applicant comments: who may', () => {
   })
 
   it('puts a mention in the Inbox of those who may read, and drops the others', async () => {
-    const choice = `course:${f.courses[0].id}`
-    const comment = await write(accounts.admin, single, {
-      choice,
+    const choice = choiceOf(0)
+    const comment = await write(accounts.admin, mixed, {
       mentions: [accounts.fellow.id, accounts.other.id, accounts.member.id],
     })
     expect(comment.mentions).toEqual([accounts.fellow.id])
-    const link = `/tower/applicants?${new URLSearchParams({ application: String(single), choice })}`
+    const link = `/tower/applicants?${new URLSearchParams({ application: String(mixed), choice })}`
     const inbox = async (user: TypedUser) =>
       (await updateNotes(f.payload, user as never, [])).filter((note) => note.link === link)
     expect(await inbox(accounts.fellow)).toMatchObject([{ kind: 'mention' }])

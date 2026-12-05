@@ -257,7 +257,11 @@ function PanelBody({
         <PayloadForm key={application.id} {...reviewOf(application)} lang={locale} />
       </section>
 
-      <ApplicantDiscussion key={application.id} application={application.id} choice={subject.key} />
+      <ApplicantDiscussion
+        key={`${application.id}:${subject.key}`}
+        application={application.id}
+        choice={subject.key}
+      />
     </div>
   )
 }

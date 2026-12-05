@@ -36,13 +36,16 @@ const moveNow = ({ request }: { request: Request }) => {
   return HttpResponse.json({ ok: true, emailed: true })
 }
 
+const threadsAsked: (string | null)[] = []
+
 mockNetwork(
   http.get('/api/users/me', () => HttpResponse.json({ user: null })),
   http.post('/api/form-submissions/:id/courses/:course/:move', moveNow),
   http.post('/api/form-submissions/:id/:move', moveNow),
-  http.get('/api/applicant-comments/thread', () =>
-    HttpResponse.json({ me: 1, people: [], comments: [] }),
-  ),
+  http.get('/api/applicant-comments/thread', ({ request }) => {
+    threadsAsked.push(new URL(request.url).searchParams.get('choice'))
+    return HttpResponse.json({ me: 1, people: [], comments: [] })
+  }),
   nextImages(),
 )
 
@@ -721,7 +724,9 @@ describe('applicants: one applicant, several courses', () => {
     await setup()
     await openCard(salmaMasr)
     const panel = await dialog(SALMA)
+    await expect.poll(() => threadsAsked.at(-1), WAIT).toBe(`course:${COURSE.masr}`)
     await userEvent.click(within(panel).getByRole('button', { name: /Seeing the Unseen/ }))
+    await expect.poll(() => threadsAsked.at(-1), WAIT).toBe(`course:${COURSE.unseen}`)
     await waitFor(() =>
       expect(within(panel).getByRole('heading', { level: 3 })).toHaveTextContent(
         'Seeing the Unseen',

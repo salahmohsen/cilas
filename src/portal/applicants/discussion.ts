@@ -1,6 +1,7 @@
 /**
- * Who may discuss one application, and the comment thread as the panel reads it. An admin
- * discusses every application. A Fellow discusses those with a choice of a course they teach.
+ * Who may discuss one choice of an application, and its comment thread as the panel reads it.
+ * Each choice (`Subject.key`: one course, or the programme) has its own thread. An admin
+ * discusses every choice. A Fellow discusses the choices of the courses they teach.
  * No 'server-only': the `applicant-comments` collection imports this, and scripts load it.
  */
 import type { PayloadHandler, PayloadRequest, Where } from 'payload'
@@ -12,6 +13,8 @@ import { relId, relIds } from '@/lib/relation'
 import { peopleRows } from '@/lib/space-members'
 import type { User } from '@/payload-types'
 
+import { subjectKey } from './model'
+
 export type DiscussionPerson = {
   /** The account's id. */
   id: number
@@ -19,7 +22,7 @@ export type DiscussionPerson = {
   name: string | null
   photo: string | null
   fallbackSeed: string
-  /** May be mentioned: an admin, or a Fellow of one of the application's courses. */
+  /** May be mentioned: an admin, or a Fellow of the thread's course. */
   mentionable: boolean
 }
 
@@ -39,12 +42,12 @@ export type Discussion = {
   comments: DiscussionComment[]
 }
 
-/** The applications the account may discuss: `true` for every one. */
-export const discussableApplications = async (req: PayloadRequest): Promise<true | number[]> => {
+/** The choices whose thread the account may discuss: `true` for every one. */
+export const discussableChoices = async (req: PayloadRequest): Promise<true | string[]> => {
   if (isAdminUser(req.user)) return true
   const owned = req.user && isFellowUser(req.user) ? ownsViaFellows(req.user as User) : false
   if (!owned) return []
-  const { docs: courses } = await req.payload.find({
+  const { docs } = await req.payload.find({
     collection: 'courses',
     where: owned,
     select: {},
@@ -53,52 +56,58 @@ export const discussableApplications = async (req: PayloadRequest): Promise<true
     overrideAccess: true,
     req,
   })
-  if (courses.length === 0) return []
-  const { docs } = await req.payload.find({
-    collection: 'form-submissions',
-    where: { 'choices.course': { in: courses.map((course) => course.id) } },
-    select: {},
-    depth: 0,
-    pagination: false,
-    overrideAccess: true,
-    req,
-  })
-  return docs.map((submission) => submission.id)
+  return docs.map((course) => subjectKey('course', course.id))
 }
 
-export const mayDiscuss = async (req: PayloadRequest, application: number) => {
-  const found = await discussableApplications(req)
-  return found === true || found.includes(application)
-}
-
-/** The accounts of every admin and of the Fellows who teach a course the application names. */
-export const participantsOf = async (
-  req: PayloadRequest,
-  application: number,
-): Promise<{ id: number; person: number | null }[]> => {
+/** The choices the application names: its courses, and the programme it applies to. */
+const choicesOf = async (req: PayloadRequest, application: number): Promise<string[]> => {
   const submission = await req.payload.findByID({
     collection: 'form-submissions',
     id: application,
-    select: { choices: { course: true } },
+    select: { choices: { course: true }, target: true },
     depth: 0,
     disableErrors: true,
     overrideAccess: true,
     req,
   })
   if (!submission) return []
-  const courseIds = (submission.choices ?? []).flatMap((choice) => relId(choice.course) ?? [])
-  const { docs: courses } = courseIds.length
-    ? await req.payload.find({
-        collection: 'courses',
-        where: { id: { in: courseIds } },
-        select: { fellows: true },
-        depth: 0,
-        pagination: false,
-        overrideAccess: true,
-        req,
-      })
-    : { docs: [] }
-  const fellows = courses.flatMap((course) => relIds(course.fellows))
+  const courses = (submission.choices ?? []).flatMap((choice) => {
+    const id = relId(choice.course)
+    return typeof id === 'number' ? subjectKey('course', id) : []
+  })
+  const { target } = submission
+  return target?.relationTo === 'programmes'
+    ? [...courses, subjectKey('programme', relId(target.value) as number)]
+    : courses
+}
+
+/** The application names the choice, and the account may discuss it. */
+export const mayDiscuss = async (req: PayloadRequest, application: number, choice: string) => {
+  const mine = await discussableChoices(req)
+  return (
+    (mine === true || mine.includes(choice)) && (await choicesOf(req, application)).includes(choice)
+  )
+}
+
+/** The accounts of every admin and of the Fellows who teach the choice's course. */
+export const participantsOf = async (
+  req: PayloadRequest,
+  choice: string,
+): Promise<{ id: number; person: number | null }[]> => {
+  const [kind, id] = choice.split(':')
+  const course =
+    kind === 'course'
+      ? await req.payload.findByID({
+          collection: 'courses',
+          id: Number(id),
+          select: { fellows: true },
+          depth: 0,
+          disableErrors: true,
+          overrideAccess: true,
+          req,
+        })
+      : null
+  const fellows = relIds(course?.fellows)
   const admins: Where = { roles: { in: [...ADMIN_ROLES] } }
   const teaching: Where = { and: [{ roles: { in: ['fellow'] } }, { person: { in: fellows } }] }
   const { docs } = await req.payload.find({
@@ -114,18 +123,19 @@ export const participantsOf = async (
 }
 
 /**
- * The thread of one application, with the names and photos of the people in it and of those
+ * The thread of one choice, with the names and photos of the people in it and of those
  * who may be mentioned. Never an email address: a Fellow reads this.
  */
 export const discussionOf = async (
   req: PayloadRequest,
   application: number,
+  choice: string,
   locale: Locale,
 ): Promise<Discussion> => {
   const [{ docs }, participants] = await Promise.all([
     req.payload.find({
       collection: 'applicant-comments',
-      where: { application: { equals: application } },
+      where: { and: [{ application: { equals: application } }, { choice: { equals: choice } }] },
       sort: ['createdAt', 'id'],
       depth: 0,
       pagination: false,
@@ -133,7 +143,7 @@ export const discussionOf = async (
       user: req.user,
       req,
     }),
-    participantsOf(req, application),
+    participantsOf(req, choice),
   ])
   const comments: DiscussionComment[] = docs.map((doc) => ({
     id: doc.id,
@@ -189,15 +199,16 @@ export const discussionOf = async (
   }
 }
 
-/** `GET /api/applicant-comments/thread?application=<id>&locale=<en|ar>`. */
+/** `GET /api/applicant-comments/thread?application=<id>&choice=<Subject.key>&locale=<en|ar>`. */
 export const discussionEndpoint: PayloadHandler = async (req) => {
   if (!req.user) return Response.json({ error: 'Sign in first.' }, { status: 401 })
   const application = Number(req.searchParams.get('application'))
-  // One answer for "no such application" and "not yours", so an id tells nothing.
-  if (!Number.isInteger(application) || !(await mayDiscuss(req, application)))
+  const choice = req.searchParams.get('choice') ?? ''
+  // One answer for "no such thread" and "not yours", so an id tells nothing.
+  if (!Number.isInteger(application) || !(await mayDiscuss(req, application, choice)))
     return Response.json({ error: 'Not found.' }, { status: 404 })
   const locale = req.searchParams.get('locale') === 'ar' ? 'ar' : 'en'
-  return Response.json(await discussionOf(req, application, locale), {
+  return Response.json(await discussionOf(req, application, choice, locale), {
     headers: { 'Cache-Control': 'private, no-store' },
   })
 }
