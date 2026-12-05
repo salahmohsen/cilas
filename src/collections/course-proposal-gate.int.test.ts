@@ -10,6 +10,7 @@ import { mockNetwork } from '../../testing/msw-node.test-utils'
 import { createTracker, uniq, uniqEmail } from '../../testing/payload.fixture'
 import { rest } from '../../testing/payload-rest.test-utils'
 import { resendInbox } from '../../testing/resend.test-utils'
+import { richText } from '../../testing/rich-text.fixture'
 
 mockNetwork(resendInbox().handler, ...localServices)
 
@@ -22,38 +23,6 @@ let password: string
 let cycle: number
 
 const as = (user: User) => ({ user, overrideAccess: false }) as const
-
-const said = (words: string) =>
-  ({
-    root: {
-      type: 'root',
-      format: '',
-      indent: 0,
-      version: 1,
-      direction: 'ltr',
-      children: [
-        {
-          type: 'paragraph',
-          format: '',
-          indent: 0,
-          version: 1,
-          direction: 'ltr',
-          textFormat: 0,
-          children: [
-            {
-              type: 'text',
-              text: words,
-              format: 0,
-              mode: 'normal',
-              style: '',
-              detail: 0,
-              version: 1,
-            },
-          ],
-        },
-      ],
-    },
-  }) as never
 
 type Draft = {
   en?: { title?: string; description?: string }
@@ -69,7 +38,7 @@ const draftCourse = async ({ en, ar, course_type = 'THEMATIC', sessions = 1 }: D
       collection: 'courses',
       data: {
         title: en?.title ?? '',
-        ...(en?.description ? { description: said(en.description) } : {}),
+        ...(en?.description ? { description: richText(en.description) } : {}),
         ...(course_type ? { course_type } : {}),
       } as never,
       draft: true,
@@ -92,7 +61,7 @@ const draftCourse = async ({ en, ar, course_type = 'THEMATIC', sessions = 1 }: D
       id,
       data: {
         ...(ar.title ? { title: ar.title } : {}),
-        ...(ar.description ? { description: said(ar.description) } : {}),
+        ...(ar.description ? { description: richText(ar.description) } : {}),
       },
       draft: true,
       locale: 'ar',
@@ -230,7 +199,7 @@ describe('course-proposal: submit gate', () => {
       token: await tokenOf(fellow),
       json: {
         title: 'Born submitted',
-        description: said('About'),
+        description: richText('About'),
         course_type: 'THEMATIC',
         review: { status: 'submitted' },
       },

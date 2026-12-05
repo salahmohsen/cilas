@@ -13,6 +13,7 @@ import { createTracker, uniq, uniqEmail } from '../../testing/payload.fixture'
 import { rest } from '../../testing/payload-rest.test-utils'
 import { signedInHeaders } from '../../testing/reader.test-utils'
 import { resendInbox } from '../../testing/resend.test-utils'
+import { richText } from '../../testing/rich-text.fixture'
 
 mockNetwork(resendInbox().handler, ...localServices)
 
@@ -55,36 +56,7 @@ const tokenOf = async (user: User) =>
     })
   ).token ?? ''
 
-const description = {
-  root: {
-    type: 'root',
-    format: '',
-    indent: 0,
-    version: 1,
-    direction: 'ltr',
-    children: [
-      {
-        type: 'paragraph',
-        format: '',
-        indent: 0,
-        version: 1,
-        direction: 'ltr',
-        textFormat: 0,
-        children: [
-          {
-            type: 'text',
-            text: 'What we read.',
-            format: 0,
-            mode: 'normal',
-            style: '',
-            detail: 0,
-            version: 1,
-          },
-        ],
-      },
-    ],
-  },
-} as never
+const description = richText('What we read.')
 
 const neverPublishedCourseWithASession = async () => {
   const course = track(
