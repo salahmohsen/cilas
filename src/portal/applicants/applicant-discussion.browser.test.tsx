@@ -287,7 +287,8 @@ describe('applicant discussion', () => {
     const { words } = await setup()
     const change = async (index: number, text: string, save = true) => {
       await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[index]!)
-      const field = await screen.findByPlaceholderText(words.editComment)
+      const article = document.querySelectorAll<HTMLElement>('[data-comment-id]')[index]!
+      const field = await within(article).findByPlaceholderText(words.editComment)
       await userEvent.clear(field)
       await userEvent.type(field, text)
       if (save) await userEvent.click(screen.getByRole('button', { name: words.save }))
@@ -461,6 +462,7 @@ describe('applicant discussion', () => {
       const { words, onOpenChange } = await open()
       await userEvent.click(await screen.findByRole('button', { name: words.reply }))
       const cancel = await screen.findByRole('button', { name: words.cancelReply })
+      await waitFor(() => expect(screen.getByPlaceholderText(words.placeholder)).toHaveFocus())
       await userEvent.keyboard('{Escape}')
       await waitFor(() => expect(cancel).not.toBeInTheDocument())
       expect(onOpenChange).not.toHaveBeenCalled()
