@@ -53,7 +53,7 @@ To get there:
 
 ### What you see
 
-Under the title, a line says how many applicants you see and how many wait. To share the page as you see it, filters included, choose **Share** (Arabic: **مشاركة**). The link is copied and the button says **Link copied** (Arabic: **نُسخ الرابط**).
+Under the title, a line says how many applicants you see and how many wait. To share the page as you see it, filters included, choose **Share** (Arabic: **مشاركة**). The link is copied and the button says **Link copied** (Arabic: **نُسخ الرابط**). If you are on the Cycle the page opens on, the link does not name it. It then opens on the latest Cycle at the time someone opens it.
 
 The page has three columns: **Waiting** (Arabic: **قيد الانتظار**), **Accepted** (Arabic: **مقبول**) and **Declined** (Arabic: **مرفوض**). On a phone, swipe sideways to move between them.
 
@@ -103,9 +103,9 @@ Each course a person chose has its own **Discussion** (Arabic: **النقاش**)
 - To mention someone, type @ and pick a name. You can mention only people who can read this discussion. They get a **Mentioned you** (Arabic: **أُشير إليك**) note in their Inbox.
 - To answer a comment, choose **Reply** (Arabic: **رد**).
 - To react, choose **Add reaction** (Arabic: **أضف تفاعلًا**), then **Like** (Arabic: **إعجاب**), **Thank you** (Arabic: **شكرًا**), **Insightful** (Arabic: **مفيد**), **Same question** (Arabic: **عندي السؤال نفسه**), **Celebrate** (Arabic: **احتفال**) or **Boost** (Arabic: **تعزيز**). Choose your reaction again to remove it.
-- You can change or remove only your own comments. Choose **Edit** (Arabic: **عدّل**) or **Delete** (Arabic: **احذف**), then confirm **Delete this comment?** (Arabic: **أتحذف هذا التعليق؟**). A deleted comment that has replies stays as **Comment deleted** (Arabic: **تم حذف التعليق**), so the replies keep their place.
+- You can change or remove only your own comments. To change one, choose **Edit** (Arabic: **عدّل**), change the text and choose **Save** (Arabic: **احفظ**). To remove one, choose **Delete** (Arabic: **احذف**). At **Delete this comment?** (Arabic: **أتحذف هذا التعليق؟**), choose **Delete** again. A deleted comment that has replies stays as **Comment deleted** (Arabic: **تم حذف التعليق**), so the replies keep their place.
 - If you delete a comment, or edit it so a person is no longer mentioned, their **Mentioned you** note goes away. The note stays when another comment in the same discussion (the same applicant and the same course) still mentions them.
-- If you see **Your comment was not saved. Try again.** (Arabic: **لم يُحفظ تعليقك. حاول مجددًا.**), nothing of your text is lost. A new comment or a reply goes back into its box. An edit opens again with your new text. Send or save it again.
+- If you see **Your comment was not saved. Try again.** (Arabic: **لم يُحفظ تعليقك. حاول مجددًا.**), nothing of your text is lost. A new comment or a reply goes back into its box. An edit opens again with your new text, unless its comment was deleted in the meantime. Send or save it again.
 
 ### Change your mind
 

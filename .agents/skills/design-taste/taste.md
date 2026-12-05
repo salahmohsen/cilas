@@ -45,7 +45,7 @@ Sources used below:
 - Why: Compact looks must not cost touch accuracy.
 - Evidence: Operator decision on 44px touch hit areas (2026-12-04, PR #113). The 16px input detail is from the Arc study. "Placeholder in comment composer need to be shorter or with smaller font size to render in full in mobile screen" (2026-12-05, PR #115): the fix shortened the words and kept 16px.
 - Scope: site-wide
-- Confidence: high (44px, 16px inputs)
+- Confidence: high (44px), medium (16px inputs)
 - Status: live
 
 ### T-005: Keep our radii
@@ -331,11 +331,11 @@ Sources used below:
 
 ### T-036: One comment look across the portal
 
-- Rule: Every discussion (space threads, the applicant panel) uses the same comment thread: one level of replies, buttons inside the field, the six reactions with their icons, names and @mentions that open the person's card. A thread adds only what its place needs, such as who can read it. Its placeholder is short ("Write a comment") and shows in full on a 360px phone at touch size; a hint like "@mention" goes elsewhere, never into a longer placeholder or a smaller font.
+- Rule: Every discussion (space threads, the applicant panel) uses the same comment thread: one level of replies, buttons inside the field, the six reactions with their icons, names and @mentions that open the person's card. A thread adds only what its place needs, such as who can read it. Its placeholder shows in full on a 360px phone. Here that was done with shorter words ("Write a comment") at the 16px touch size, and a hint like "@mention" goes elsewhere.
 - Why: The operator wants the applicant discussion to look and work like space comments, reactions included.
-- Evidence: "check comments in space and make discussion in applicant sidebar follow the same comments ui in spaces" and, on the proposal, "agree but add reactions too" (2026-12-05, PR #115).
+- Evidence: "check comments in space and make discussion in applicant sidebar follow the same comments ui in spaces" and, on the proposal, "agree but add reactions too" (2026-12-05, PR #115). "Placeholder in comment composer need to be shorter or with smaller font size to render in full in mobile screen" (2026-12-05, PR #115): the operator allowed either way.
 - Scope: portal-wide
-- Confidence: high
+- Confidence: high (one comment look, reactions, placeholder in full at 360px), low (shorter words over smaller type)
 - Status: live
 
 ### T-037: Panel stepping is arrows in the header
@@ -353,7 +353,7 @@ Sources used below:
 - Why: The operator saw a course acceptance email on an iPhone (Gmail app) with wide side padding and a heading that wrapped one or two words per line.
 - Evidence: "Emails need better padding to render better on mobile screen" (2026-12-05, PR #115).
 - Scope: every email (transactional, newsletter, space)
-- Confidence: high (padding, title), medium (exact values)
+- Confidence: high (better phone padding), low (24px title, exact values)
 - Status: live
 
 ## Sidebar
@@ -393,6 +393,6 @@ Sources used below:
 - 2026-12-04: T-005 superseded by T-024 (Arc radii). T-025, T-027 new (one page header, one toolbar). T-028, T-029 new (Arc colors, borders, shadows). T-030 to T-033 new (column and card, multi-select filters, card motion, icons). T-007, T-009, T-010 refine. T-026 new at low confidence (list group heading), to be confirmed.
 - 2026-12-05: T-034, T-035 new (filled and centred folded rail, Arc account row).
 - 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-036 new (one comment look, with reactions). T-037 new (arrows in the panel header, no "n of m") (PR #115).
-- 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-036 refine (short placeholder, in full at 360px) (PR #115).
+- 2026-12-05: T-004 evidence (the placeholder fix kept 16px inputs, still medium). T-036 refine (placeholder in full at 360px) (PR #115).
 - 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).
 - 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
