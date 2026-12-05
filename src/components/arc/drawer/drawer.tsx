@@ -79,6 +79,8 @@ export interface DrawerContentProps extends ComponentPropsWithoutRef<
   side?: 'left' | 'right' | 'top' | 'bottom'
   /** aria-label of the close button, in the page's language. */
   closeLabel?: string
+  /** Controls beside the close button. The title then stays on one line and truncates before they wrap. */
+  actions?: ReactNode
   /** Renders the drawer inside this element instead of the page body, anchored to its edges. The element needs position: relative and overflow: hidden. */
   container?: HTMLElement | null
 }
@@ -141,6 +143,7 @@ export function DrawerContent({
   children,
   side = 'right',
   closeLabel = 'Close drawer',
+  actions,
   container,
   className,
   onInteractOutside,
@@ -194,6 +197,7 @@ export function DrawerContent({
     <>
       <motion.div
         className={[styles.header, draggable ? styles.handle : ''].filter(Boolean).join(' ')}
+        data-actions={actions ? '' : undefined}
         onPanStart={panStart}
         onPan={panMove}
         onPanEnd={panEnd}
@@ -208,6 +212,7 @@ export function DrawerContent({
             </DialogPrimitive.Description>
           ) : null}
         </div>
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
         <DialogPrimitive.Close className={styles.close} aria-label={closeLabel}>
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </DialogPrimitive.Close>

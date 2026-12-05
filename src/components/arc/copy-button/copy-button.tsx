@@ -12,6 +12,7 @@ import { CircleAlert, Copy } from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import { JOINING } from '../lib/text-units'
 import { useCopyFeedback } from '../lib/use-copy-feedback'
+import { Tooltip } from '../tooltip/tooltip'
 import styles from './copy-button.module.css'
 
 export interface CopyButtonProps {
@@ -183,53 +184,64 @@ export function CopyButton({
     if (await copy(value)) onCopied?.()
   }
 
+  const button = (
+    <button
+      type="button"
+      className={[
+        styles.button,
+        iconOnly && styles.iconOnly,
+        variant === 'plain' && styles.plain,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={() => void handleCopy()}
+      aria-label={label}
+      data-copy-state={state}
+      disabled={disabled}
+    >
+      <span className={styles.icon} aria-hidden="true">
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={state}
+            className={styles.iconInner}
+            data-state={state}
+            initial={reduced ? fadeIn : iconIn}
+            animate={rest}
+            exit={reduced ? fadeOut : iconOut}
+            transition={reduced ? instant : iconEnter}
+          >
+            {state === 'copied' ? (
+              <DrawnCheck reduced={reduced} />
+            ) : state === 'error' ? (
+              <CircleAlert size={16} strokeWidth={1.75} />
+            ) : (
+              <Copy size={16} strokeWidth={1.75} />
+            )}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+      {!iconOnly && (
+        <span className={styles.label} aria-hidden="true">
+          <span className={styles.measure}>{label}</span>
+          <span className={styles.measure}>{copiedLabel}</span>
+          <span className={styles.measure}>{failedLabel}</span>
+          <MorphText text={text} reduced={reduced} />
+        </span>
+      )}
+    </button>
+  )
+
   return (
     <>
-      <button
-        type="button"
-        className={[
-          styles.button,
-          iconOnly && styles.iconOnly,
-          variant === 'plain' && styles.plain,
-          className,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        onClick={() => void handleCopy()}
-        aria-label={label}
-        data-copy-state={state}
-        disabled={disabled}
-      >
-        <span className={styles.icon} aria-hidden="true">
-          <AnimatePresence initial={false}>
-            <motion.span
-              key={state}
-              className={styles.iconInner}
-              data-state={state}
-              initial={reduced ? fadeIn : iconIn}
-              animate={rest}
-              exit={reduced ? fadeOut : iconOut}
-              transition={reduced ? instant : iconEnter}
-            >
-              {state === 'copied' ? (
-                <DrawnCheck reduced={reduced} />
-              ) : state === 'error' ? (
-                <CircleAlert size={16} strokeWidth={1.75} />
-              ) : (
-                <Copy size={16} strokeWidth={1.75} />
-              )}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-        {!iconOnly && (
-          <span className={styles.label} aria-hidden="true">
-            <span className={styles.measure}>{label}</span>
-            <span className={styles.measure}>{copiedLabel}</span>
-            <span className={styles.measure}>{failedLabel}</span>
-            <MorphText text={text} reduced={reduced} />
-          </span>
-        )}
-      </button>
+      {iconOnly ? (
+        // The tooltip shows the label the icon stands for; the button already has it as its name.
+        <Tooltip content={text} describes={false}>
+          {button}
+        </Tooltip>
+      ) : (
+        button
+      )}
       <span className={styles.srOnly} role="status" aria-live="polite">
         {state === 'idle'
           ? ''
