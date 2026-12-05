@@ -362,7 +362,7 @@ Sources used below:
 
 - Rule: The page card starts at the sidebar's edge, so the sidebar's own padding is the only gap and each folded item sits in the middle of the room beside the card. The nav list runs down to the account row; a part hidden by the fold holds no room.
 - Why: The operator wants the folded icons to use the whole sidebar, centred.
-- Evidence: "When portal sidebar is closed the spaces icons doesn't reach the end of the sidebar, this should be fixed" and "The sidebar itself when opened has a small space after the scroll bar and before the portal card, this small space need to be removed so the sidebar items when it's closed is centered right in the available space" (2026-12-05, sidebar rail fixes).
+- Evidence: "When portal sidebar is closed the spaces icons doesn't reach the end of the sidebar, this should be fixed" and "The sidebar itself when opened has a small space after the scroll bar and before the portal card, this small space need to be removed so the sidebar items when it's closed is centered right in the available space" (2026-12-05, sidebar rail fixes). "i wanna keep the current space icons reach the end but without the flickers when the sidebar closes." (2026-12-05, PR #118).
 - Scope: portal sidebar, and any rail beside a content card
 - Confidence: high
 - Status: live
@@ -376,6 +376,15 @@ Sources used below:
 - Confidence: high (same as Arc, full width, icon), medium (sizes)
 - Status: live
 
+### T-039: Nothing jumps when a motion ends
+
+- Rule: While a panel folds or opens, everything that changes place or size moves with it, from the same progress. When it comes to rest, no row, card or heading steps to a new place.
+- Why: A step after the motion reads as a flicker.
+- Evidence: "i want it smooth as possible including the current next session sidebar tile animation to bottom" (2026-12-05, PR #118).
+- Scope: site-wide
+- Confidence: high (sidebar), medium (other motion)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -386,3 +395,4 @@ Sources used below:
 - 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-036 new (one comment look, with reactions). T-037 new (arrows in the panel header, no "n of m") (PR #115).
 - 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-036 refine (short placeholder, in full at 360px) (PR #115).
 - 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).
+- 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
