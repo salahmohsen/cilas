@@ -30,23 +30,23 @@ The site is at https://cilas.salahmohsen.com/en in English and https://cilas.sal
 
 For the Arabic page, replace `/en` with `/ar` on the home page, and `/en/` with `/ar/` on other pages. Dashboard addresses start with `/admin` and have no language part.
 
-| Page                  | Address                                         | Who can open it                       |
-| --------------------- | ----------------------------------------------- | ------------------------------------- |
-| Home page             | https://cilas.salahmohsen.com/en                | Everyone                              |
-| Courses               | https://cilas.salahmohsen.com/en/study          | Everyone                              |
-| Open registration     | https://cilas.salahmohsen.com/en/apply          | Everyone                              |
-| Bridge Programme      | https://cilas.salahmohsen.com/en/study/bridge   | Everyone                              |
-| Articles              | https://cilas.salahmohsen.com/en/articles       | Everyone                              |
-| Events                | https://cilas.salahmohsen.com/en/events         | Everyone                              |
-| Calendar              | https://cilas.salahmohsen.com/en/calendar       | Everyone                              |
-| Contact               | https://cilas.salahmohsen.com/en/contact        | Everyone                              |
-| Sign in               | https://cilas.salahmohsen.com/en/login          | Everyone                              |
-| Pigeon Tower home     | https://cilas.salahmohsen.com/en/tower          | Signed-in people                      |
-| Inbox                 | https://cilas.salahmohsen.com/en/tower/inbox    | Signed-in people                      |
-| Pigeon Tower calendar | https://cilas.salahmohsen.com/en/tower/calendar | Signed-in people                      |
-| Your account          | https://cilas.salahmohsen.com/en/tower/account  | Signed-in people                      |
-| Admin dashboard       | https://cilas.salahmohsen.com/admin             | Signed-in people, by role             |
-| Applicants page       | https://cilas.salahmohsen.com/admin/applicants  | Admins, and fellows for their courses |
+| Page                  | Address                                           | Who can open it                       |
+| --------------------- | ------------------------------------------------- | ------------------------------------- |
+| Home page             | https://cilas.salahmohsen.com/en                  | Everyone                              |
+| Courses               | https://cilas.salahmohsen.com/en/study            | Everyone                              |
+| Open registration     | https://cilas.salahmohsen.com/en/apply            | Everyone                              |
+| Bridge Programme      | https://cilas.salahmohsen.com/en/study/bridge     | Everyone                              |
+| Articles              | https://cilas.salahmohsen.com/en/articles         | Everyone                              |
+| Events                | https://cilas.salahmohsen.com/en/events           | Everyone                              |
+| Calendar              | https://cilas.salahmohsen.com/en/calendar         | Everyone                              |
+| Contact               | https://cilas.salahmohsen.com/en/contact          | Everyone                              |
+| Sign in               | https://cilas.salahmohsen.com/en/login            | Everyone                              |
+| Pigeon Tower home     | https://cilas.salahmohsen.com/en/tower            | Signed-in people                      |
+| Inbox                 | https://cilas.salahmohsen.com/en/tower/inbox      | Signed-in people                      |
+| Pigeon Tower calendar | https://cilas.salahmohsen.com/en/tower/calendar   | Signed-in people                      |
+| Your account          | https://cilas.salahmohsen.com/en/tower/account    | Signed-in people                      |
+| Admin dashboard       | https://cilas.salahmohsen.com/admin               | Signed-in people, by role             |
+| Applicants page       | https://cilas.salahmohsen.com/en/tower/applicants | Admins, and fellows for their courses |
 
 ## Words we use
 

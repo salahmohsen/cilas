@@ -244,6 +244,8 @@ export interface CommentThreadProps {
   listHeader?: ReactNode
   /** Shows the composer and Reply. False leaves the thread to read and react to. Defaults to true. */
   canReply?: boolean
+  /** Which comments offer Reply, such as only saved ones. Defaults to all. */
+  canReplyTo?: (comment: ThreadComment) => boolean
   /** Who may edit or delete a comment. Defaults to its author. */
   canEdit?: (comment: ThreadComment) => boolean
   canDelete?: (comment: ThreadComment) => boolean
@@ -265,6 +267,8 @@ export interface CommentThreadProps {
   composerAttachments?: ReactNode
   /** Change it to move focus into the composer, such as from a Comment button outside the thread. */
   composerFocusKey?: number
+  /** A new comment that did not save. Each new object puts its text back into the composer. */
+  unsent?: UnsentComment | null
   /** The new-comment composer's send and extra buttons float inside the field as icons, leaving the text the full width. */
   inlineActions?: boolean
   /** Drops the panel's border, background and side padding, for a thread that sits inside another card. */
@@ -544,6 +548,12 @@ function AutoHeight({
   )
 }
 
+export type UnsentComment = {
+  body: string
+  mentions: CommentAuthor[]
+  parentId: string | null
+}
+
 interface ComposerProps {
   people: CommentAuthor[]
   initial?: string
@@ -556,6 +566,7 @@ interface ComposerProps {
   initialMentions?: CommentAuthor[]
   /** Starts an empty field with "@Name". The text goes again if the person changes before anything else is typed. */
   prefill?: CommentAuthor | null
+  unsent?: UnsentComment | null
   onCancel?: () => void
   leading?: ReactNode
   trailing?: ReactNode
@@ -579,6 +590,7 @@ function Composer({
   initial = '',
   initialMentions,
   prefill = null,
+  unsent = null,
   placeholder,
   submitLabel,
   autoFocus,
@@ -616,6 +628,15 @@ function Composer({
     if (text.trim() === '' || (filled && text === `@${filled.name} `)) {
       setText(prefill ? `@${prefill.name} ` : '')
       setPicked(prefill ? [prefill] : [])
+    }
+  }
+  const [returned, setReturned] = useState<UnsentComment | null>(null)
+  if (unsent !== returned) {
+    setReturned(unsent)
+    // Whatever was typed since stays, after the text that comes back.
+    if (unsent) {
+      setText((now) => (now.trim() ? `${unsent.body}\n\n${now}` : unsent.body))
+      setPicked((now) => [...unsent.mentions, ...now])
     }
   }
   const { topics, label: topicsLabel } = useContext(TopicsContext)
@@ -777,6 +798,7 @@ function Composer({
             aria-expanded={open}
             aria-controls={`${uid}-people`}
             aria-haspopup="listbox"
+            data-own-escape={open || onCancel ? '' : undefined}
             aria-activedescendant={open ? `${uid}-person-${active}` : undefined}
             onChange={(event) => {
               setText(event.target.value)
@@ -912,6 +934,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     showHeader = true,
     listHeader,
     canReply = true,
+    canReplyTo,
     canEdit,
     canDelete,
     renderName,
@@ -923,6 +946,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     composerExtra,
     composerAttachments,
     composerFocusKey,
+    unsent = null,
     inlineActions,
     flush,
     className,
@@ -944,6 +968,14 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     mention?: CommentAuthor
   } | null>(null)
   const [focusKey, setFocusKey] = useState(0)
+  const [returned, setReturned] = useState<UnsentComment | null>(null)
+  if (unsent !== returned) {
+    setReturned(unsent)
+    // The reply goes back under its comment, unless that comment is gone.
+    const parent = unsent?.parentId ? find(list, unsent.parentId) : null
+    if (parent && !parent.deleted && !replyTo)
+      setReplyTo({ id: parent.id, name: parent.author.name })
+  }
   // By text, not id: a refresh gives the new comment its saved id while it is still marked.
   const [fresh, setFresh] = useState<string | null>(null)
   const freshTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -1232,6 +1264,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   duration: reduced ? 0 : motionTokens.duration.fast,
                                   ease: enter,
                                 }}
+                                data-own-escape=""
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()
@@ -1266,6 +1299,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                 aria-label={t.reactions}
                                 className={styles.actions}
                                 data-open=""
+                                data-own-escape=""
                                 onKeyDown={(event) => {
                                   if (event.key === 'Escape') {
                                     event.stopPropagation()
@@ -1337,21 +1371,24 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                                   ease: standard,
                                 }}
                               >
-                                <button
-                                  type="button"
-                                  className={styles.iconAction}
-                                  aria-label={t.addReaction}
-                                  onClick={() =>
-                                    setUi((current) => ({
-                                      ...current,
-                                      picker: comment.id,
-                                      confirming: null,
-                                    }))
-                                  }
-                                >
-                                  <SmilePlus size={15} strokeWidth={1.75} aria-hidden="true" />
-                                </button>
-                                {canReply && (
+                                {/* A thread with no reactions offers none. */}
+                                {reactions.length > 0 && (
+                                  <button
+                                    type="button"
+                                    className={styles.iconAction}
+                                    aria-label={t.addReaction}
+                                    onClick={() =>
+                                      setUi((current) => ({
+                                        ...current,
+                                        picker: comment.id,
+                                        confirming: null,
+                                      }))
+                                    }
+                                  >
+                                    <SmilePlus size={15} strokeWidth={1.75} aria-hidden="true" />
+                                  </button>
+                                )}
+                                {canReply && (canReplyTo?.(comment) ?? true) && (
                                   <button
                                     type="button"
                                     className={styles.action}
@@ -1586,6 +1623,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                       focusKey={focusKey + (composerFocusKey ?? 0)}
                       onSubmit={addReply}
                       prefill={replyTo?.mention ?? null}
+                      unsent={unsent}
                       onCancel={replyTo ? () => setReplyTo(null) : undefined}
                       leading={<Avatar author={currentUser} />}
                       trailing={composerExtra}

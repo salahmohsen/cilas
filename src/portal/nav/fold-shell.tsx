@@ -19,6 +19,7 @@ export function FoldShell({ children }: { children: ReactNode }) {
       style={{ '--rail-fold': progress } as MotionStyle}
       data-page="spaces"
       data-portal-shell
+      suppressHydrationWarning
       data-fold-to={folded ? 'folded' : undefined}
       data-fold-moving={moving ?? undefined}
     >

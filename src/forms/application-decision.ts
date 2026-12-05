@@ -200,12 +200,18 @@ const programmeTitle = async (req: PayloadRequest, id: number, locale: Locale) =
 const courseTitle = async (req: PayloadRequest, id: number, locale: Locale) =>
   (await courseTitles(req, [id], locale)).get(id) ?? ''
 
-/** Accepts a programme application as a whole: a membership. Course applications are decided per course. */
+/**
+ * Accepts a programme application as a whole: a membership. Course applications
+ * are decided per course. A retry changes nothing; a rejected application is
+ * reopened first.
+ */
 const acceptProgramme = async (req: PayloadRequest, id: number): Promise<Done | null> => {
   const { payload } = req
   const submission = await load(req, id)
   const programme = programmeOf(submission)
   if (submission.status === 'accepted') return null
+  if (submission.status === 'rejected')
+    throw new APIError('Reopen this application before you accept it.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
   const account = await ensureAccount(req, applicant, 'programmes')
   const { docs } = await payload.find({
@@ -246,10 +252,13 @@ const acceptProgramme = async (req: PayloadRequest, id: number): Promise<Done | 
   }
 }
 
-const rejectProgramme = async (req: PayloadRequest, id: number): Promise<Done> => {
+/** Rejects a programme application. A retry changes nothing and sends nothing. */
+const rejectProgramme = async (req: PayloadRequest, id: number): Promise<Done | null> => {
   const submission = await load(req, id)
   const programme = programmeOf(submission)
-  if (submission.status !== 'new') throw new APIError('Only a new submission can be rejected.', 400)
+  if (submission.status === 'rejected') return null
+  if (submission.status && submission.status !== 'new')
+    throw new APIError('Only a new submission can be rejected.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
   const decided = new Date().toISOString()
   await req.payload.update({
@@ -289,7 +298,9 @@ const reopenProgramme = async (req: PayloadRequest, id: number): Promise<Done> =
  * Decides one course of an application. The first acceptance makes the
  * account; each one enrolls the applicant in that course. A rejection marks
  * the applicant's enrollment in it rejected. Either way the submission's
- * status follows from all its decisions (application-status.ts).
+ * status follows from all its decisions (application-status.ts). A course
+ * that already holds this verdict is left as it is and sends nothing, so a
+ * retry never sends a second email; the other verdict is refused.
  */
 const decideCourse = async (
   req: PayloadRequest,
@@ -300,8 +311,9 @@ const decideCourse = async (
   const { payload } = req
   const submission = await load(req, id)
   const { choices, choice, kind } = choiceOf(submission, course)
-  if ((choice.decision ?? 'pending') !== 'pending')
-    throw new APIError('This course already has a decision.', 400)
+  const held = choice.decision ?? 'pending'
+  if (held === verdict) return { decided: choice.decided_at ?? null, scope: course, mail: null }
+  if (held !== 'pending') throw new APIError('This course already has a decision.', 400)
   const applicant = applicantOrThrow(submission.submissionData)
 
   const decided = new Date().toISOString()
@@ -474,39 +486,49 @@ const recordSend = async (
   })
 }
 
-const decide =
-  (run: (req: PayloadRequest) => Promise<Done | null>): PayloadHandler =>
-  async (req) => {
-    if (!isAdminUser(req.user)) return Response.json({ error: 'Admins only.' }, { status: 403 })
-    const id = Number(req.routeParams?.id)
-    if (!Number.isInteger(id))
-      return Response.json({ error: 'No such submission.' }, { status: 404 })
-    let done: Done | null
+/**
+ * Runs a decision in its transaction, then sends its email and records the
+ * send. The email goes after the commit, so a failed send never undoes the
+ * decision.
+ */
+const commit = async (
+  req: PayloadRequest,
+  id: number,
+  run: (req: PayloadRequest) => Promise<Done | null>,
+) => {
+  const done = await inTransaction(req, () => run(req))
+  if (!done) return { ok: true, emailed: null, decided: null }
+  let emailed: boolean | null = null
+  if (done.mail) {
     try {
-      done = await inTransaction(req, () => run(req))
+      await sendMail(req, done.mail)
+      emailed = true
     } catch (error) {
-      if (error instanceof APIError)
-        return Response.json({ error: error.message }, { status: error.status })
-      throw error
+      emailed = false
+      req.payload.logger.error({
+        err: error,
+        msg: `Email for a ${done.mail.kind} decision on submission ${id} failed`,
+      })
     }
-    if (!done) return Response.json({ ok: true, emailed: null, decided: null })
-    // After the commit, so a failed send never undoes the decision.
-    let emailed: boolean | null = null
-    if (done.mail) {
-      try {
-        await sendMail(req, done.mail)
-        emailed = true
-      } catch (error) {
-        emailed = false
-        req.payload.logger.error({
-          err: error,
-          msg: `Email for a ${done.mail.kind} decision on submission ${id} failed`,
-        })
-      }
-      await recordSend(req, id, done.scope, !emailed)
-    }
-    return Response.json({ ok: true, emailed, decided: done.decided })
+    await recordSend(req, id, done.scope, !emailed)
   }
+  return { ok: true, emailed, decided: done.decided }
+}
+
+/**
+ * The one way a course is decided. Calling it again with the same verdict is
+ * safe: it sends nothing. It writes past collection access, so it admits only
+ * an admin's request itself.
+ */
+export const commitCourseDecision = async (
+  req: PayloadRequest,
+  id: number,
+  course: number,
+  verdict: Verdict,
+) => {
+  if (!isAdminUser(req.user)) throw new APIError('Admins only.', 403)
+  return commit(req, id, () => decideCourse(req, id, course, verdict))
+}
 
 const param = (req: PayloadRequest, name: string) => {
   const value = Number(req.routeParams?.[name])
@@ -514,29 +536,40 @@ const param = (req: PayloadRequest, name: string) => {
   return value
 }
 
-const endpoint = (path: string, run: (req: PayloadRequest) => Promise<Done | null>) => ({
+const adminsOnly =
+  (run: (req: PayloadRequest, id: number) => Promise<unknown>): PayloadHandler =>
+  async (req) => {
+    if (!isAdminUser(req.user)) return Response.json({ error: 'Admins only.' }, { status: 403 })
+    try {
+      return Response.json(await run(req, param(req, 'id')))
+    } catch (error) {
+      if (error instanceof APIError)
+        return Response.json({ error: error.message }, { status: error.status })
+      throw error
+    }
+  }
+
+const post = (path: string, run: (req: PayloadRequest, id: number) => Promise<unknown>) => ({
   path,
   method: 'post' as const,
-  handler: decide(run),
+  handler: adminsOnly(run),
 })
+
+const endpoint = (path: string, run: (req: PayloadRequest, id: number) => Promise<Done | null>) =>
+  post(path, (req, id) => commit(req, id, () => run(req, id)))
+
+const verdictEndpoint = (path: string, verdict: Verdict) =>
+  post(path, (req, id) => commitCourseDecision(req, id, param(req, 'course'), verdict))
 
 export const applicationEndpoints = [
   // A programme application is decided as a whole.
-  endpoint('/:id/accept', (req) => acceptProgramme(req, param(req, 'id'))),
-  endpoint('/:id/reject', (req) => rejectProgramme(req, param(req, 'id'))),
-  endpoint('/:id/reopen', (req) => reopenProgramme(req, param(req, 'id'))),
-  endpoint('/:id/resend', (req) => resendMail(req, param(req, 'id'), null)),
+  endpoint('/:id/accept', acceptProgramme),
+  endpoint('/:id/reject', rejectProgramme),
+  endpoint('/:id/reopen', reopenProgramme),
+  endpoint('/:id/resend', (req, id) => resendMail(req, id, null)),
   // A course application is decided course by course.
-  endpoint('/:id/courses/:course/accept', (req) =>
-    decideCourse(req, param(req, 'id'), param(req, 'course'), 'accepted'),
-  ),
-  endpoint('/:id/courses/:course/reject', (req) =>
-    decideCourse(req, param(req, 'id'), param(req, 'course'), 'rejected'),
-  ),
-  endpoint('/:id/courses/:course/reopen', (req) =>
-    reopenCourse(req, param(req, 'id'), param(req, 'course')),
-  ),
-  endpoint('/:id/courses/:course/resend', (req) =>
-    resendMail(req, param(req, 'id'), param(req, 'course')),
-  ),
+  verdictEndpoint('/:id/courses/:course/accept', 'accepted'),
+  verdictEndpoint('/:id/courses/:course/reject', 'rejected'),
+  endpoint('/:id/courses/:course/reopen', (req, id) => reopenCourse(req, id, param(req, 'course'))),
+  endpoint('/:id/courses/:course/resend', (req, id) => resendMail(req, id, param(req, 'course'))),
 ]

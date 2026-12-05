@@ -154,7 +154,8 @@ test.describe('portal Home and Inbox', () => {
             await inContext(browser, { viewport, reader: role }, async (page) => {
               const portal = portalOf(locale)
               await page.goto(homePath(locale))
-              const heading = page.getByRole('heading', { level: 1 })
+              const heading = page.locator('main h2').first()
+              await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.header.root)
               const person = fixture.world.accounts[role].person
               if (person === null) {
                 await expect(heading).toHaveText(portal.home.greeting)
@@ -377,7 +378,7 @@ test.describe('portal Home and Inbox', () => {
         await page.goto(homePath('en'))
         await expect(needsSection(page).getByRole('link').first()).toHaveAttribute(
           'href',
-          /^\/(admin\/|en\/tower\/(articles|courses)\/\d+$)/,
+          /^\/en\/tower\/(applicants|(articles|courses)\/\d+)$/,
         )
         const post = latestSection(page).locator(`a[href="${fixture.link}"]`)
         const navigation = page.waitForRequest(

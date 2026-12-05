@@ -98,6 +98,7 @@ import * as migration_20261128_223402_required_fk_actions from './20261128_22340
 import * as migration_20261129_222218_portal_review_events from './20261129_222218_portal_review_events';
 import * as migration_20261202_034733_portal_thread_events from './20261202_034733_portal_thread_events';
 import * as migration_20261203_105609_one_inbox_live from './20261203_105609_one_inbox_live';
+import * as migration_20261204_175607_applicant_comments from './20261204_175607_applicant_comments';
 
 export const migrations = [
   {
@@ -598,6 +599,11 @@ export const migrations = [
   {
     up: migration_20261203_105609_one_inbox_live.up,
     down: migration_20261203_105609_one_inbox_live.down,
-    name: '20261203_105609_one_inbox_live'
+    name: '20261203_105609_one_inbox_live',
+  },
+  {
+    up: migration_20261204_175607_applicant_comments.up,
+    down: migration_20261204_175607_applicant_comments.down,
+    name: '20261204_175607_applicant_comments'
   },
 ];

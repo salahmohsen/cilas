@@ -1,0 +1,720 @@
+.applicants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Search and every toolbar control are one height: 32px, 44px under a finger. */
+.toolbar {
+  --control-height-md: var(--control-height-sm);
+  container: applicants-toolbar / inline-size;
+  min-inline-size: 0;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.search {
+  container-type: inline-size;
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  max-inline-size: 14.5rem;
+}
+
+/* A short field gives its placeholder the keycap's room. */
+@container (max-width: 10rem) {
+  .tools .search kbd {
+    display: none;
+  }
+}
+
+.group {
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.filter,
+.clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: var(--control-height-sm);
+  padding-block: 0;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.filter[data-active],
+.filter[data-state='open'] {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.filter > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* The number of values held, in the icon's place. */
+.badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkbox,
+.mark {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.checkbox {
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+}
+
+.checkbox[data-checked] {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* A long name takes a second line before it is cut, and the menu always shows it whole. */
+.filterValue {
+  display: -webkit-box;
+  overflow: hidden;
+  max-inline-size: 14rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: start;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.clear {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filter:hover,
+  .clear:hover {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
+}
+
+/* A tight single row takes the filters' padding for the search field. */
+@container applicants-toolbar (max-width: 620px) {
+  .tools .fields button {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Too narrow for one row: search beside the grouping, and the filters under them, which scroll sideways. */
+@container applicants-toolbar (max-width: 588px) {
+  .search {
+    flex: 1 1 0;
+    max-inline-size: none;
+  }
+
+  .group {
+    margin-inline-start: 0;
+  }
+
+  .fields {
+    order: 1;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for a focus ring inside the scroller. It reaches into the page's gutter and never past it. */
+    --ring-room: min(4px, var(--portal-gutter, 0px));
+
+    padding-block: 4px;
+    padding-inline: var(--ring-room);
+    margin-block: -4px;
+    margin-inline: calc(-1 * var(--ring-room));
+  }
+}
+
+@media (width <= 613px) {
+  .applicants {
+    gap: var(--space-1);
+  }
+
+  .intro {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The board fills the height it is given, and scrolls inside it. */
+.boardArea {
+  position: relative;
+  block-size: clamp(28rem, calc(100dvh - 11rem), 70rem);
+  min-inline-size: 0;
+}
+
+/* A filtered board with nothing to show keeps its columns and says so once, over them. */
+.noMatch {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100% - var(--space-8));
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: var(--shadow-resting);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.noMatch > p {
+  margin: 0;
+}
+
+/*
+ * Below 900px (NARROW in portal/nav/breakpoint.ts) the board runs to the edges of its page, so two columns fit
+ * beside the folded rail; its first column still lines up with the title.
+ */
+@media (width < 900px) {
+  .boardArea {
+    --board-inset: var(--portal-gutter, var(--space-4));
+
+    margin-inline: calc(-1 * var(--portal-gutter, 0px));
+  }
+}
+
+.boardArea :global([data-board-item]:not([data-lifted], [data-held])) {
+  box-shadow: var(--shadow-resting);
+}
+
+.boardArea :global([data-board-item]):has(> [data-sibling-highlight]) {
+  border-color: var(--accent);
+  background: var(--surface-muted);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.tone {
+  display: inline-flex;
+  flex: none;
+}
+
+.tone[data-lane='pending'],
+.tone[data-tone='amber'],
+.chip[data-tone='amber'] > svg {
+  color: var(--tone-amber);
+}
+
+.tone[data-lane='accepted'] {
+  color: var(--tone-green);
+}
+
+.tone[data-lane='rejected'] {
+  color: var(--text-muted);
+}
+
+.tone[data-tone='sky'],
+.chip[data-tone='sky'] > svg {
+  color: var(--tone-sky);
+}
+
+.tone[data-tone='violet'],
+.chip[data-tone='violet'] > svg {
+  color: var(--tone-violet);
+}
+
+.retry > svg {
+  color: var(--tone-rose);
+}
+
+.number {
+  overflow: hidden;
+  min-inline-size: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.face {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.face > span {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+
+/* The menu or Undo takes the free space, so the face sits right after it. */
+.end ~ .face {
+  margin-inline-start: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-size: var(--text-sm);
+}
+
+.head,
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+/* In a narrow column the courses chip goes to a second line, so no status is cut. */
+.foot {
+  flex-wrap: wrap;
+}
+
+.head {
+  min-block-size: 20px;
+}
+
+.foot {
+  min-block-size: 20px;
+}
+
+.foot > .money {
+  white-space: nowrap;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  min-inline-size: 0;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.course {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  min-block-size: 20px;
+  padding-inline: 6px var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--portal-chip, var(--surface-muted));
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip > svg,
+.retry > svg {
+  flex: none;
+}
+
+.chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The chip is the pill, so the money inside it draws none of its own. */
+.chip > .money,
+.chip > .reduced {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.own {
+  display: inline-flex;
+  flex: none;
+}
+
+.end {
+  margin-inline-start: auto;
+}
+
+.shrink {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.more,
+.undo,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.more {
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block: -2px;
+  padding: 0;
+  border-radius: var(--radius-inner);
+}
+
+.undo {
+  min-block-size: 24px;
+  margin-block: -2px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-inner);
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.retry {
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.retry > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.undo[aria-disabled='true'] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.pill {
+  gap: var(--space-1);
+  min-block-size: 24px;
+  margin-block: -2px;
+  padding-inline: 6px var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--portal-chip, var(--surface-muted));
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.line,
+.money,
+.reduced,
+.failed {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.line {
+  color: var(--text-secondary);
+}
+
+.money {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.reduced {
+  overflow: hidden;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-inner);
+  background: var(--portal-chip, var(--surface-muted));
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.failed {
+  color: var(--danger);
+}
+
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-inline-size: 18rem;
+  font-size: var(--text-sm);
+}
+
+.others > ul,
+.siblings > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.drawer[data-side] {
+  --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
+}
+
+/* 613px: the width where the board is one column. The panel is a sheet there, as wide as the window. */
+@media (width <= 613px) {
+  :global([role='dialog']):has(.panel) {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+/* A sticky element stops inside the scroller's padding, and text would show above it there.
+   The drawer names that padding; the bottom sheet's is --space-1. */
+.stepper {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--drawer-body-padding, var(--space-1)));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+/* The sticky header: previous, the place in the queue, next, then Copy link at the end. */
+.stepper > [data-panel-position] {
+  flex: 1;
+  text-align: center;
+}
+
+/* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
+.stepper > button[aria-disabled='true'],
+.stepper > button[aria-disabled='true']:is(:hover, :active) {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--border);
+}
+
+.courseTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.facts,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-block-start: var(--space-2);
+}
+
+.actions > [data-pending-line] {
+  margin-inline-end: auto;
+}
+
+.siblings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.siblings > h4 {
+  margin: 0;
+}
+
+.siblings button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--control-height-md);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Isolated, so a layer inside the form never paints over the stepper. */
+.review {
+  isolation: isolate;
+  min-inline-size: 0;
+}
+
+.more:focus-visible,
+.more[data-state='open'] {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover,
+  .pill:hover {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
+
+  .siblings button:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+/* A finger gets a 44px target, and the row keeps its height. */
+@media (pointer: coarse) {
+  .more {
+    inline-size: 44px;
+    block-size: 44px;
+    margin-block: -12px;
+    margin-inline-end: -10px;
+  }
+
+  .undo {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    margin-block: -12px;
+  }
+
+  .pill {
+    position: relative;
+  }
+
+  .pill::after {
+    position: absolute;
+    inset: -11px 0;
+    content: '';
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .more,
+  .pill,
+  .siblings button {
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+}

@@ -1,7 +1,8 @@
 import { useTranslations } from 'next-intl'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { usePendingStore } from '@/portal/pending/pending-provider'
+import { useSecondsLeft } from '@/portal/pending/seconds-left'
 
 import type { PendingDecision } from './pending-decisions'
 import styles from './thread.module.css'
@@ -18,17 +19,7 @@ export function usePendingLabel() {
 /** "in 5 s", counted down to the end of the undo window, which the provider may pause. */
 export function Countdown({ pending }: { pending: PendingDecision }): React.JSX.Element | null {
   const t = useTranslations('Portal.oneInbox.pending')
-  const store = usePendingStore()
-  const left = () => Math.ceil((store.getView(pending.key)?.remainingMs ?? 0) / 1000)
-  const [seconds, setSeconds] = useState(left)
-  useEffect(() => {
-    const tick = () => setSeconds(left())
-    tick()
-    const timer = window.setInterval(tick, 250)
-    return () => window.clearInterval(timer)
-    // `left` reads the store by this key only.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, pending.key, pending.state])
+  const seconds = useSecondsLeft(pending.key, pending.state)
   if (pending.state !== 'pending' && pending.state !== 'paused') return null
   return <span className={styles.countdown}>{t('in', { n: seconds })}</span>
 }

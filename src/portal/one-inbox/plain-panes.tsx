@@ -71,7 +71,7 @@ export function UpdatePane({
   )
 }
 
-/** Who waits for each course. The decision stays on the applicants page. */
+/** Who waits for each course and programme. The decision stays on the applicants page. */
 export function ApplicantsPane({
   row,
   title,
@@ -84,7 +84,6 @@ export function ApplicantsPane({
     <ScrollArea className={styles.scroll} fade={0} viewportTabIndex={-1} scrollLabel={title}>
       <div className={styles.plain}>
         <div className={styles.plainActions}>
-          {/* The admin panel is outside the locale routes. */}
           <a href={row.href} className={PRIMARY_LINK}>
             {t('open')}
           </a>

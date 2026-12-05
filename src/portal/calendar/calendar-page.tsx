@@ -4,7 +4,6 @@ import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { loadedRange, readCalendarUrl } from '@/components/calendar/calendar-url'
-import { PublicCalendar } from '@/components/calendar/public-calendar'
 import { publicItems, publicKinds } from '@/components/calendar/public-items'
 import { ConnectedScheduleActions } from '@/components/space/connected-schedule-actions'
 import { localeOf } from '@/i18n/routing'
@@ -12,7 +11,10 @@ import { cairoDay } from '@/lib/cairo-day'
 import type { User } from '@/payload-types'
 
 import { calendarMeetings } from './calendar-meetings'
+import { PortalCalendar } from './portal-calendar'
 import { MINE, OTHER, portalItems } from './portal-items'
+
+import styles from './calendar-page.module.css'
 
 type Props = {
   user: User
@@ -61,9 +63,9 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
   }
 
   return (
-    <div className="py-6 sm:px-4 sm:py-8">
+    <div className={styles.page}>
       <ConnectedScheduleActions>
-        <PublicCalendar
+        <PortalCalendar
           path={`${PORTAL_PATH}/calendar`}
           readOnly
           access={{ mode: 'view', canEdit: false }}

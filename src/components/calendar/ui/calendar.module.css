@@ -233,7 +233,7 @@
   gap: 0.125rem;
   padding: var(--space-3);
   border: 0;
-  border-radius: calc(var(--radius-surface) - var(--space-3));
+  border-radius: var(--radius-control);
   background: var(--tone-fill);
   color: var(--foreground);
   font: inherit;
@@ -245,7 +245,7 @@
   font-weight: 500;
 }
 .nextWhen {
-  color: var(--text-secondary);
+  color: var(--foreground);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -298,7 +298,7 @@
 /* In the panel the picture sits inside its padding, with its own corners. */
 .panelDetails .detailsImage {
   margin: 0;
-  border-radius: calc(var(--radius-surface) - var(--space-3));
+  border-radius: var(--radius-control);
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
@@ -1177,7 +1177,7 @@
   background: none;
   color: var(--foreground);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: 1;
   text-align: start;
   cursor: pointer;

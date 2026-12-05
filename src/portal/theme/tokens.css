@@ -1,10 +1,17 @@
 /* Tokens only space pages use. The scope is the one styles.css uses for the spaces accents, so sheets portalled to <body> get it too.
-   Space pages take the spec radii, 8, 12, 16 and 24px, on Arc's own radius tokens; Arc, the public site and the admin keep theirs. */
+   Radii and colours are the site's own (foundation.css); the portal adds the layers of its shell and boards. */
 :root:has([data-page='spaces']) {
-  --radius-inner: 8px;
-  --radius-control: 12px;
-  --radius-panel: 16px;
-  --radius-surface: 24px;
+  /* The shell behind the sidebar, then the content panel (--surface) on it, then a board's well and card. */
+  --portal-shell: #fafafa;
+  --portal-well: #f5f5f5;
+  --portal-card: var(--surface);
+  /* The tinted ground of a card's chips. */
+  --portal-chip: #f1f1f1;
+  /* A card's border under the pointer. Not --border-strong, which controls keep for 3:1. */
+  --portal-border-hover: #c4c4c4;
+  --portal-radius-shell: 12px;
+  --portal-radius-well: 12px;
+  --portal-radius-card: 10px;
   /* Arc's account menu panel (10px) and its rows (4 to 7px) are off the spec scale. */
   --user-menu-radius: var(--radius-control);
   --user-menu-inner-radius: var(--radius-inner);
@@ -16,6 +23,15 @@
   --portal-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
   --portal-row-current: color-mix(in oklab, var(--foreground) 7%, transparent);
   --portal-duration: var(--duration-fast);
+}
+
+:root[data-theme='dark']:has([data-page='spaces']) {
+  --portal-shell: var(--background);
+  --portal-well: oklch(23.4% 0 0);
+  --portal-card: oklch(25.6% 0 0);
+  --portal-chip: #2b2b2b;
+  --portal-border-hover: #484848;
+  --portal-row-current: color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 /* On the dark rail the red is lighter, so the folded dot keeps 3:1, and the count's digits turn dark. */

@@ -106,11 +106,13 @@ const oracleQueue = async (payload: Payload) => {
 
 const sizeOf = (ids: Ids) => Object.values(ids).reduce((sum, set) => sum + set.size, 0)
 
-const oracleChoices = async (payload: Payload) => {
+const oracleWaiting = async (payload: Payload) => {
   const { applications } = await applicantsFor(payload, { kind: 'admin' }, 'en')
   return applications.reduce(
     (sum, application) =>
-      sum + application.choices.filter((choice) => choice.decision === 'pending').length,
+      sum +
+      application.choices.filter((choice) => choice.decision === 'pending').length +
+      (application.programme?.decision === 'pending' ? 1 : 0),
     0,
   )
 }
@@ -224,7 +226,7 @@ describe.skipIf(!onNeedsCopy)('needs against the queue of trunk, on a prod clone
   it('differs from trunk only by the rules of Deviation 21', async () => {
     const admin = await userOf(payload, (await accountIds(payload)).admin)
     const oracle = await oracleQueue(payload)
-    const choices = await oracleChoices(payload)
+    const choices = await oracleWaiting(payload)
     const sets = await workSetsOf(payload, admin)
     const result = await rowsOf(payload, admin, sets, 'en')
     const total = needsTotal(result)
@@ -251,7 +253,7 @@ describe.skipIf(!onNeedsCopy)('needs against the queue of trunk, on a prod clone
     console.log(
       JSON.stringify({
         oracleQueue: sizeOf(oracle),
-        oracleChoices: choices,
+        oracleWaiting: choices,
         needsTotal: total,
         countsTotal: countsOf(sets).total,
         queueRows: reviewRows,

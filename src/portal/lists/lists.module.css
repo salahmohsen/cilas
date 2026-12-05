@@ -1,53 +1,14 @@
-/* The page header: the H1 and its subtitle at the start, one primary button at the end. */
-/* The row keeps the primary button's height with no button, so the H1 sits at the same place on every list. */
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  min-block-size: var(--control-height-md);
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  margin-block-end: var(--space-6);
-}
-
-.heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-inline-size: 0;
-}
-
-.h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-/* The spec's primary is a pill; the portal's control radius is 12px. */
-.primary {
-  border-radius: var(--radius-pill);
-}
-
 .groups {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
 
+/* A group's heading reads as a board's column head: the page title is a 13px crumb, so no heading outranks it. */
 .groupHeading {
   margin: 0 0 var(--space-2);
   color: var(--foreground);
-  font-size: 17px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   line-height: 1.35;
@@ -98,13 +59,13 @@
   min-inline-size: 0;
 }
 
-/* The row's one link, at least 24px tall to click (44px on touch). Its text takes two lines and is then cut with an ellipsis. */
+/* The row's title link, at least 24px tall to click (44px on touch). Its text takes two lines and is then cut with an ellipsis. */
 .title {
   display: flex;
   align-items: center;
   min-block-size: 24px;
   color: var(--foreground);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 500;
   text-decoration: none;
 }
@@ -129,7 +90,7 @@
 .meta,
 .next {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -142,6 +103,21 @@
 
 .next {
   color: var(--text-secondary);
+}
+
+.applicants {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .applicants:hover {
+    color: var(--foreground);
+  }
 }
 
 .badges {
@@ -162,7 +138,7 @@
 
 .notice p {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -173,60 +149,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-end: var(--space-6);
+  gap: 6px;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
-/* A chip is a link at least 24px each way (44px on touch); the current one is filled and weight 500, so colour is not the only cue. */
+/* The look is the shared toolbar's (toolbar.module.css); this is the hook a finger's size uses. */
 .chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 32px;
-  min-inline-size: 24px;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.2;
-  text-decoration: none;
-  transition:
-    background-color var(--portal-duration, 150ms) var(--ease-standard),
-    color var(--portal-duration, 150ms) var(--ease-standard);
-}
-
-@media (hover: hover) {
-  .chip:hover {
-    background: color-mix(in oklab, var(--foreground) 6%, transparent);
-    color: var(--foreground);
-  }
-}
-
-.chip[aria-current='true'] {
-  border-color: var(--foreground);
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 500;
-}
-
-@media (forced-colors: active) {
-  .chip[aria-current='true'] {
-    border-color: Highlight;
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+  box-sizing: border-box;
 }
 
 .search {
-  flex: 1 1 16rem;
-  max-inline-size: 22rem;
+  flex: 0 1 232px;
+  min-inline-size: 10rem;
 }
 
 .more {
@@ -236,7 +175,7 @@
 .cap {
   margin: var(--space-3) 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -244,7 +183,8 @@
 @media (pointer: coarse) {
   .chip,
   .more,
-  .title {
+  .title,
+  .applicants {
     min-block-size: 44px;
   }
 

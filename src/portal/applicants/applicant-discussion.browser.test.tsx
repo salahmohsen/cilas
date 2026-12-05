@@ -1,0 +1,328 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+
+import '@/components/arc/foundation.css'
+
+import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
+import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
+import type { Locale } from '@/i18n/routing'
+
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { mockNetwork } from '../../../testing/msw-browser.test-utils'
+import { ApplicantDiscussion } from './applicant-discussion'
+import type { Discussion, DiscussionComment } from './discussion'
+
+const ADMIN = 1
+const FELLOW = 2
+
+let comments: DiscussionComment[] = []
+let sent: { method: string; path: string; body: unknown }[] = []
+let refuse = false
+let unreadable = false
+let held = new Map<string, Promise<void>>()
+let namesakes = false
+let asked: (string | null)[] = []
+
+const comment = (id: number, author: number, body: string) =>
+  ({
+    id,
+    parent: null,
+    author,
+    body,
+    mentions: [],
+    createdAt: new Date().toISOString(),
+    edited: false,
+    deleted: false,
+  }) satisfies DiscussionComment
+
+const thread = () =>
+  ({
+    me: ADMIN,
+    people: [
+      { id: ADMIN, name: 'Mona Admin', photo: null, fallbackSeed: 'a', mentionable: true },
+      { id: FELLOW, name: 'Farid Fellow', photo: null, fallbackSeed: 'f', mentionable: true },
+      ...(namesakes
+        ? [{ id: 3, name: 'Farid Fellow', photo: null, fallbackSeed: 'g', mentionable: true }]
+        : []),
+    ],
+    comments,
+  }) satisfies Discussion
+
+mockNetwork(
+  http.get('/api/applicant-comments/thread', ({ request }) => {
+    asked.push(new URL(request.url).searchParams.get('choice'))
+    return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
+  }),
+  http.post('/api/applicant-comments/:id/remove', ({ request }) => {
+    sent.push({ method: 'POST', path: new URL(request.url).pathname, body: null })
+    comments = []
+    return HttpResponse.json({ id: 1 })
+  }),
+  http.post('/api/applicant-comments', async ({ request }) => {
+    const body = (await request.json()) as { body: string; mentions: number[] }
+    sent.push({ method: 'POST', path: new URL(request.url).pathname, body })
+    if (refuse) return new HttpResponse(null, { status: 403 })
+    await held.get(body.body)
+    const id = 20 + comments.length
+    comments = [...comments, { ...comment(id, ADMIN, body.body), mentions: body.mentions }]
+    return HttpResponse.json({ doc: { id } }, { status: 201 })
+  }),
+)
+
+afterEach(() => {
+  comments = []
+  sent = []
+  refuse = false
+  unreadable = false
+  held = new Map()
+  namesakes = false
+  asked = []
+  document.documentElement.removeAttribute('dir')
+})
+
+const setup = async (locale: Locale = 'en') => {
+  await page.viewport(390, 844)
+  document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+  render(
+    <IntlProvider locale={locale}>
+      <ApplicantDiscussion application={101} choice="course:2" />
+    </IntlProvider>,
+  )
+  const words = messagesOf[locale].Portal.applicants.comments
+  return { words, field: await screen.findByPlaceholderText(words.placeholder) }
+}
+
+describe('applicant discussion', () => {
+  it('writes a comment with a mention by keyboard, and names the card it was written on', async () => {
+    const { field } = await setup()
+    await userEvent.click(field)
+    await userEvent.keyboard('Can you check this, @Far')
+    await screen.findByRole('option', { name: /Farid Fellow/ })
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('?{Control>}{Enter}{/Control}')
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toEqual({
+      application: 101,
+      choice: 'course:2',
+      parent: null,
+      body: 'Can you check this, @Farid Fellow ?',
+      mentions: [FELLOW],
+    })
+    expect(await screen.findByText('@Farid Fellow')).toBeVisible()
+    expect(new Set(asked)).toEqual(new Set(['course:2']))
+  })
+
+  it('offers edit and delete on the reader’s own comment only, and no reaction', async () => {
+    comments = [comment(1, ADMIN, 'Mine'), comment(2, FELLOW, 'Theirs')]
+    const { words } = await setup()
+    await screen.findByText('Theirs')
+    expect(screen.getAllByRole('button', { name: words.edit })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /reaction/i })).toBeNull()
+  })
+
+  it.each(['en', 'ar'] as const)(
+    'shows “Comment deleted” in muted text over its replies, with nothing to do on it (%s)',
+    async (locale) => {
+      comments = [
+        { ...comment(1, ADMIN, ''), author: null, deleted: true },
+        { ...comment(2, ADMIN, 'Still answered'), parent: 1 },
+      ]
+      const { words } = await setup(locale)
+      const said = locale === 'en' ? 'Comment deleted' : 'تم حذف التعليق'
+      const line = await screen.findByText(said)
+      const gone = screen.getByRole('article', { name: said })
+      expect(screen.getByText('Still answered')).toBeVisible()
+      expect(getComputedStyle(line).color).not.toBe(
+        getComputedStyle(screen.getByText('Still answered')).color,
+      )
+      expect(gone).not.toHaveTextContent(words.unnamed)
+      expect(gone).not.toHaveTextContent('Mona Admin')
+      expect(
+        within(gone)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual([words.hideReplies])
+      expect(screen.queryByRole('button', { name: words.reply })).toBeNull()
+      expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
+    },
+  )
+
+  it('asks to remove a comment', async () => {
+    comments = [comment(1, ADMIN, 'Mine')]
+    const { words } = await setup()
+    await userEvent.click(await screen.findByRole('button', { name: words.delete }))
+    const prompt = (await screen.findByText(words.deleteConfirm)).parentElement!
+    await userEvent.click(within(prompt).getByRole('button', { name: words.delete }))
+    await waitFor(() =>
+      expect(sent).toMatchObject([{ method: 'POST', path: '/api/applicant-comments/1/remove' }]),
+    )
+  })
+
+  it('says a comment was not saved, drops it, and keeps its text in the field', async () => {
+    refuse = true
+    const { words, field } = await setup()
+    await userEvent.click(field)
+    await userEvent.keyboard('Not for you{Control>}{Enter}{/Control}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() => expect(field).toHaveValue('Not for you'))
+    expect(screen.queryByRole('article', { name: /Mona Admin/ })).toBeNull()
+  })
+
+  it('puts a reply that did not save back under its comment', async () => {
+    comments = [comment(1, FELLOW, 'Still here')]
+    const { words, field } = await setup()
+    await screen.findByText('Still here')
+    await userEvent.click(screen.getByRole('button', { name: words.reply }))
+    refuse = true
+    await userEvent.click(field)
+    await userEvent.keyboard('Try me{Control>}{Enter}{/Control}')
+    await waitFor(() => expect((field as HTMLTextAreaElement).value).toContain('Try me'))
+    refuse = false
+    await userEvent.click(field)
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]!.body).toMatchObject({ parent: 1 })
+  })
+
+  it('keeps the text of a reply whose comment was deleted at the same moment', async () => {
+    comments = [comment(1, FELLOW, 'Soon gone')]
+    const { words, field } = await setup()
+    await screen.findByText('Soon gone')
+    await userEvent.click(screen.getByRole('button', { name: words.reply }))
+    refuse = true
+    comments = []
+    await userEvent.click(field)
+    await userEvent.keyboard('Too late{Control>}{Enter}{/Control}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() => expect((field as HTMLTextAreaElement).value).toContain('Too late'))
+    expect(screen.queryByText('Soon gone')).toBeNull()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: words.cancelReply })).toBeNull(),
+    )
+  })
+
+  const write = async (field: HTMLElement, body: string) => {
+    await userEvent.click(field)
+    await userEvent.keyboard(`${body}{Control>}{Enter}{/Control}`)
+  }
+
+  const holdBack = (body: string) => {
+    let release!: () => void
+    held.set(body, new Promise<void>((resolve) => (release = resolve)))
+    return () => release()
+  }
+
+  it('mentions nobody for a typed name that two people have', async () => {
+    namesakes = true
+    const { field } = await setup()
+    await write(field, '@Farid Fellow{Escape} hello')
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body).toMatchObject({ mentions: [] })
+  })
+
+  it('offers Reply only on a saved comment', async () => {
+    comments = [comment(1, FELLOW, 'Saved')]
+    const release = holdBack('Not yet saved')
+    const { words, field } = await setup()
+    await screen.findByText('Saved')
+    await write(field, 'Not yet saved')
+    const unsaved = await screen.findByText('Not yet saved')
+    await waitFor(() => expect(unsaved).toBeVisible())
+    expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(1)
+    release()
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(2),
+    )
+  })
+
+  it('offers Retry when the read after a write fails, and recovers', async () => {
+    const { words, field } = await setup()
+    unreadable = true
+    await write(field, 'Kept')
+    const retry = await screen.findByRole('button', { name: words.retry })
+    expect(screen.getByRole('alert')).toHaveTextContent(words.loadFailed)
+    unreadable = false
+    await userEvent.click(retry)
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    await waitFor(() => expect(screen.getByText('Kept')).toBeVisible())
+  })
+
+  it('keeps a comment on screen while a later write is still on its way', async () => {
+    const first = holdBack('First')
+    const second = holdBack('Second')
+    const { field } = await setup()
+    await write(field, 'First')
+    await write(field, 'Second')
+    await waitFor(() => expect(sent).toHaveLength(2))
+    first()
+    await waitFor(() => expect(comments).toHaveLength(1))
+    await expect(
+      waitFor(() => expect(screen.queryByText('Second')).toBeNull(), { timeout: 500 }),
+    ).rejects.toThrow()
+    expect(screen.getByText('Second')).toBeVisible()
+    second()
+    await waitFor(() => expect(comments).toHaveLength(2))
+    await waitFor(() => expect(screen.getByText('First')).toBeVisible())
+    await waitFor(() => expect(screen.getByText('Second')).toBeVisible())
+  })
+
+  it('reads right to left in Arabic and fits a phone', async () => {
+    const { words } = await setup('ar')
+    expect(screen.getByRole('region', { name: words.title })).toBeVisible()
+    expect(getComputedStyle(screen.getByRole('region', { name: words.title })).direction).toBe(
+      'rtl',
+    )
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  })
+
+  const overlays = {
+    drawer: (onOpenChange: (open: boolean) => void) => (
+      <Drawer open onOpenChange={onOpenChange}>
+        <DrawerContent title="Applicant">
+          <ApplicantDiscussion application={101} choice="course:2" />
+        </DrawerContent>
+      </Drawer>
+    ),
+    sheet: (onOpenChange: (open: boolean) => void) => (
+      <BottomSheet open onOpenChange={onOpenChange} title="Applicant">
+        <ApplicantDiscussion application={101} choice="course:2" />
+      </BottomSheet>
+    ),
+  }
+
+  describe.each(['drawer', 'sheet'] as const)('inside the %s', (kind) => {
+    const open = async () => {
+      await page.viewport(390, 844)
+      const onOpenChange = vi.fn()
+      render(<IntlProvider locale="en">{overlays[kind](onOpenChange)}</IntlProvider>)
+      const words = messagesOf.en.Portal.applicants.comments
+      return { words, onOpenChange, field: await screen.findByPlaceholderText(words.placeholder) }
+    }
+
+    it('closes only the mention list on Escape, and keeps the draft', async () => {
+      const { field, onOpenChange } = await open()
+      await userEvent.click(field)
+      await userEvent.keyboard('Hello @Far')
+      await screen.findByRole('option', { name: /Farid Fellow/ })
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+      expect(onOpenChange).not.toHaveBeenCalled()
+      expect(field).toHaveValue('Hello @Far')
+      await userEvent.keyboard('{Escape}')
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    it('cancels only the reply on Escape', async () => {
+      comments = [comment(1, FELLOW, 'Saved')]
+      const { words, onOpenChange } = await open()
+      await userEvent.click(await screen.findByRole('button', { name: words.reply }))
+      const cancel = await screen.findByRole('button', { name: words.cancelReply })
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(cancel).not.toBeInTheDocument())
+      expect(onOpenChange).not.toHaveBeenCalled()
+    })
+  })
+})

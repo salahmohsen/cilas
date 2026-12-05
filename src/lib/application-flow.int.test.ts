@@ -399,7 +399,10 @@ describe('the application flow, from the questions to the enrollment', () => {
     const users = await payload.find({ collection: 'users', where: { email: { equals: address } } })
     expect(users.totalDocs).toBe(0)
 
-    expect((await decide('reject', submission.id, course.id)).status).toBe(400)
+    const again = await decide('reject', submission.id, course.id)
+    expect(again.status).toBe(200)
+    expect(await again.json()).toMatchObject({ ok: true, emailed: null })
+    expect(mail.to(address)).toHaveLength(1)
     expect((await decide('accept', submission.id, course.id)).status).toBe(400)
   })
 
@@ -566,7 +569,9 @@ describe('the application flow, from the questions to the enrollment', () => {
       decide('accept', submission.id, course.id),
       decide('accept', submission.id, course.id),
     ])
-    expect(answers.map((r) => r.status).sort()).toEqual([200, 400])
+    expect(answers.map((r) => r.status)).toEqual([200, 200])
+    const bodies = await Promise.all(answers.map((r) => r.json()))
+    expect(bodies.map((b) => b.emailed).sort()).toEqual([null, true])
     expect(mail.sent).toHaveLength(1)
     const user = (
       await payload.find({ collection: 'users', where: { email: { equals: address } }, depth: 0 })

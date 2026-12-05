@@ -48,9 +48,22 @@ export const documentLinks = (collection: ReviewedCollection, id: number): strin
   ]
 }
 
-export const applicantsHref = (target: { application: number } | { course: number }): string =>
-  '/admin/applicants?' +
-  ('application' in target ? `application=${target.application}` : `course=${target.course}`)
+/**
+ * Where applicants are reviewed: one portal page for course and programme applications.
+ * `choice` is the `Subject.key` of the card the panel opens on.
+ */
+export const applicantsHref = (
+  target: { application: number; choice?: string | null } | { course: number },
+): string =>
+  `${PORTAL_PATH}/applicants?` +
+  new URLSearchParams(
+    'application' in target
+      ? {
+          application: String(target.application),
+          ...(target.choice ? { choice: target.choice } : {}),
+        }
+      : { course: String(target.course) },
+  )
 
 const site = new URL(clientEnv.NEXT_PUBLIC_SERVER_URL)
 
@@ -99,6 +112,9 @@ export const resolveNotificationLink = (
   if (collection && REVIEW_KINDS.has(kind)) {
     return localizedLink(inboxPath(collection as ReviewedCollection, Number(id)), locale)
   }
+  // The admin applicants page is gone: a stored link to it opens the portal page.
+  if (url.pathname === '/admin/applicants')
+    return localizedLink(`${PORTAL_PATH}/applicants${url.search}`, locale)
   const path = `${url.pathname}${url.search}${url.hash}`
   const resolved = localizedLink(path.replace(LEGACY_ROOT, PORTAL_PATH), locale)
   return resolved === path ? href : resolved

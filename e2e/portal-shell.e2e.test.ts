@@ -1362,12 +1362,13 @@ test.describe('portal shell', () => {
                   const nav = portalNavOf(page, locale)
                   await expect(nav.locator(other)).toBeVisible()
                   const fold = page.locator('[data-portal-rail] header [data-portal-fold]')
-                  await fold.click()
                   await expect(fold).toHaveAttribute('aria-expanded', 'false')
-                  await expect(nav.locator(other)).toBeVisible()
-                  expect(await noSideScroll(page), `${path} at ${width}, folded`).toBe(true)
                   await fold.click()
                   await expect(fold).toHaveAttribute('aria-expanded', 'true')
+                  await expect(nav.locator(other)).toBeVisible()
+                  expect(await noSideScroll(page), `${path} at ${width}, unfolded`).toBe(true)
+                  await fold.click()
+                  await expect(fold).toHaveAttribute('aria-expanded', 'false')
                 }
               },
             )

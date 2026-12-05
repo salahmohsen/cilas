@@ -83,7 +83,7 @@ export function MessageBubble({
       event={event}
       kind="message"
       text={text}
-      lead={<Avatar name={event.actor.name} size="md" />}
+      lead={<Avatar name={event.actor.name} size="sm" />}
       line={
         <>
           <b>
@@ -188,7 +188,7 @@ export function SendingBubble({
   return (
     <li className={styles.entry} data-kind="message" data-sending="" aria-busy="true">
       <span className={styles.lead} aria-hidden="true">
-        <Avatar name={viewer.name} size="md" />
+        <Avatar name={viewer.name} size="sm" />
       </span>
       <div className={styles.entryMain}>
         <p className={styles.entryLine}>

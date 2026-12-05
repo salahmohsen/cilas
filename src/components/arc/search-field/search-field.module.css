@@ -51,6 +51,7 @@
   outline: 0;
 }
 .input.large {
+  --field-font-size: var(--text-lg);
   font-size: var(--text-lg);
 }
 .input:focus-visible {

@@ -1,13 +1,17 @@
 import { ArrowUpDown, Check } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import { useRef } from 'react'
 
 import { DropdownMenu, type DropdownItem } from '@/components/arc/dropdown-menu/dropdown-menu'
+import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { isRtl, localeOf } from '@/i18n/routing'
 
 import { SORTS, shownTypes, type InboxView, type ListFilter, type RowType } from './thread-model'
 import styles from './inbox-list.module.css'
+import toolbarStyles from '../lists/toolbar.module.css'
+import { useSlashFocus } from '../lists/use-slash-focus'
 
 const VIEWS: readonly InboxView[] = ['all', 'unread', 'needs']
 
@@ -28,6 +32,8 @@ export function ListHeader({
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const format = useFormatter()
+  const search = useRef<HTMLInputElement>(null)
+  useSlashFocus(search)
   const locale = localeOf(useLocale())
   const mark = (on: boolean) => (on ? <Check size={14} aria-hidden="true" /> : undefined)
 
@@ -52,10 +58,12 @@ export function ListHeader({
   const sortName = t(`sort.${filter.sort}`)
 
   return (
-    <div className={styles.listHeader}>
+    <div className={`${styles.listHeader} ${toolbarStyles.toolbar}`}>
       <div className={styles.searchRow}>
         <div className={styles.searchWrap}>
           <SearchField
+            ref={search}
+            hint={<Kbd>/</Kbd>}
             label={t('search.label')}
             labelHidden
             placeholder={t('search.placeholder')}
@@ -73,7 +81,12 @@ export function ListHeader({
         </div>
         <DropdownMenu
           label={sortName}
-          icon={<ArrowUpDown size={16} aria-hidden="true" />}
+          trigger={
+            <button type="button" data-toolbar-filter>
+              <ArrowUpDown size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>{sortName}</span>
+            </button>
+          }
           dir={isRtl(locale) ? 'rtl' : 'ltr'}
           align="end"
           items={items}

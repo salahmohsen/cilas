@@ -225,7 +225,7 @@ test.describe('portal lists', () => {
           })
         })
 
-        test(`a course row has no applicant link and no Participants link (${at})`, async ({
+        test(`a course row with no applicant waiting has one link and no Participants link (${at})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
@@ -453,12 +453,12 @@ test.describe('portal lists', () => {
                       ? 'footer'
                       : el.closest('[data-portal-rail]')
                         ? 'header'
-                        : el.closest('main header')
+                        : el.closest('[data-portal-page-header] > div:first-child')
                           ? 'primary'
-                          : el.closest('main nav')
-                            ? 'chips'
-                            : el.closest('[role="search"]')
-                              ? 'search'
+                          : el.closest('[role="search"]')
+                            ? 'search'
+                            : el.closest('main nav')
+                              ? 'chips'
                               : el.closest('section[data-list-group] li')
                                 ? 'row'
                                 : el.closest('section[data-list-group]')
@@ -496,7 +496,7 @@ test.describe('portal lists', () => {
               const background = await page
                 .locator('main')
                 .evaluate((main) => getComputedStyle(main).backgroundColor)
-              await page.locator('main h1').click()
+              await page.evaluate(() => (document.activeElement as HTMLElement).blur())
               const rest = await border()
               await box.focus()
               await expect.poll(border).not.toBe(rest)
@@ -515,6 +515,7 @@ test.describe('portal lists', () => {
         .locator(
           'section[data-list-group] li a, main nav[aria-label] a, section[data-list-group] > a',
         )
+        .filter({ visible: true })
         .evaluateAll((els) =>
           els.map((el) => {
             const box = el.getBoundingClientRect()
@@ -552,6 +553,28 @@ test.describe('portal lists', () => {
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
         await expect(showMoreIn(page, 'en', 'published')).toHaveCount(1)
         expect(small(await targets(page), 44)).toEqual([])
+      } finally {
+        await context.close()
+      }
+    })
+
+    test('the parent crumb is 44x44 under a coarse pointer (en 768)', async ({ browser }) => {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width: 768, height: 900 },
+        storageState: states.student,
+        hasTouch: true,
+        isMobile: true,
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto(listPath(ARTICLES, 'en'))
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+        const crumb = page
+          .getByRole('navigation', { name: MESSAGES.en.Portal.header.breadcrumb })
+          .getByRole('link')
+        const box = (await crumb.boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
       } finally {
         await context.close()
       }
@@ -630,7 +653,7 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a group heading is 17px, in tabular figures (en)', async ({ browser }) => {
+    test('a group heading is 13px, in tabular figures (en, taste T-026)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en'))
         const heading = await sectionOf(page, 'needsYou')
@@ -643,7 +666,7 @@ test.describe('portal lists', () => {
               weight: style.fontWeight,
             }
           })
-        expect(heading).toEqual({ size: '17px', figures: 'tabular-nums', weight: '500' })
+        expect(heading).toEqual({ size: '13px', figures: 'tabular-nums', weight: '500' })
       })
     })
 

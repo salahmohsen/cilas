@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { commitCourseDecision } from '@/forms/application-decision'
 import { submitWithFiles } from '@/forms/submit-with-files'
 import { openCoursesInCycle } from '@/forms/open-courses'
 import { relId } from '@/lib/relation'
@@ -69,14 +70,23 @@ const submit = async (data: Partial<FormSubmission> = {}) =>
       depth: 0,
     }),
   )
-const accept = async (id: number, course: number) => {
+const call = async (path: string, routeParams: Record<string, string>, user: User | null) => {
   const endpoints = payload.collections['form-submissions'].config.endpoints
-  const endpoint = endpoints && endpoints.find((e) => e.path === '/:id/courses/:course/accept')!
-  const req = await createLocalReq({ user: admin }, payload)
-  req.routeParams = { id: String(id), course: String(course) }
-  if (!endpoint) throw new Error('Accept endpoint missing')
+  const endpoint = endpoints && endpoints.find((e) => e.path === path)
+  const req = await createLocalReq({ user: user ?? undefined }, payload)
+  req.routeParams = routeParams
+  if (!endpoint) throw new Error(`Endpoint ${path} missing`)
   return endpoint.handler(req)
 }
+const post = (
+  action: 'accept' | 'reject' | 'reopen' | 'resend',
+  id: number,
+  course: number,
+  user: User | null = admin,
+) => call(`/:id/courses/:course/${action}`, { id: String(id), course: String(course) }, user)
+const decideProgramme = (action: 'accept' | 'reject' | 'reopen', id: number) =>
+  call(`/:id/${action}`, { id: String(id) }, admin)
+const accept = (id: number, course: number) => post('accept', id, course)
 const trackApplicant = async (submission: FormSubmission) => {
   const decided = await payload.findByID({
     collection: 'form-submissions',
@@ -218,6 +228,20 @@ describe('cycle applications and approval', () => {
     ).toBe(false)
   })
 
+  it('refuses a course decision on a request that is not from an admin', async () => {
+    const submission = await submit({ submissionData: identity(uniqEmail('refused')) })
+    for (const user of [undefined, { ...admin, roles: ['fellow' as const] }])
+      await expect(
+        commitCourseDecision(await request(user), submission.id, writing.id, 'accepted'),
+      ).rejects.toMatchObject({ status: 403 })
+    const after = await payload.findByID({
+      collection: 'form-submissions',
+      id: submission.id,
+      depth: 0,
+    })
+    expect(after.choices?.[0]?.decision).toBe('pending')
+  })
+
   it('saves normalized choices and enrolls only the accepted course, once', async () => {
     const submission = await submit()
     expect(submission.choices).toMatchObject([
@@ -226,7 +250,7 @@ describe('cycle applications and approval', () => {
     ])
     const notifications = await payload.find({
       collection: 'notifications',
-      where: { link: { equals: `/admin/applicants?application=${submission.id}` } },
+      where: { link: { equals: `/tower/applicants?application=${submission.id}` } },
     })
     for (const notification of notifications.docs) track('notifications', notification)
     expect(
@@ -256,7 +280,14 @@ describe('cycle applications and approval', () => {
     const mail = vi.mocked(payload.sendEmail).mock.calls.at(-1)![0]
     expect(mail.text).toContain(writing.title)
     expect(mail.text).not.toContain(film.title)
-    expect((await accept(submission.id, writing.id))?.status).toBe(400)
+    const retry = await accept(submission.id, writing.id)
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual({
+      ok: true,
+      emailed: null,
+      decided: result.decided.choices![0]!.decided_at,
+    })
+    expect((await post('reject', submission.id, writing.id)).status).toBe(400)
     expect(
       (
         await payload.find({
@@ -273,6 +304,10 @@ describe('cycle applications and approval', () => {
     const reused = await trackApplicant(again)
     expect(reused.enrollments.map((e) => e.course).sort()).toEqual([writing.id, film.id].sort())
     expect(reused.person).toBe(result.person)
+    expect(reused.decided.choices?.map(({ decision }) => decision)).toEqual([
+      'accepted',
+      'accepted',
+    ])
     expect(reused.decided.result?.enrollment_outcomes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -287,6 +322,72 @@ describe('cycle applications and approval', () => {
     )
     const bothMail = vi.mocked(payload.sendEmail).mock.calls.at(-1)![0]
     expect(bothMail.text).toContain(film.title)
+  })
+
+  it('refuses every course decision endpoint to a non-admin and changes nothing', async () => {
+    const fellow: User = { ...admin, roles: ['fellow'] }
+    const submission = await submit({ submissionData: identity(uniqEmail('forbidden')) })
+    for (const action of ['accept', 'reject', 'reopen', 'resend'] as const)
+      for (const user of [fellow, null])
+        expect((await post(action, submission.id, writing.id, user)).status).toBe(403)
+    const after = await payload.findByID({
+      collection: 'form-submissions',
+      id: submission.id,
+      depth: 0,
+    })
+    expect(after.choices?.map(({ decision }) => decision)).toEqual(['pending', 'pending'])
+  })
+
+  const programmeApplication = async () => {
+    const programme = track(
+      'programmes',
+      await payload.create({
+        collection: 'programmes',
+        data: {
+          title: uniq('Decided programme'),
+          slug: uniq('decided-programme'),
+          kind: 'residency',
+          registration: { method: 'form', form: form.id },
+        },
+      }),
+    )
+    return track(
+      'form-submissions',
+      await payload.create({
+        collection: 'form-submissions',
+        data: {
+          form: form.id,
+          target: { relationTo: 'programmes', value: programme.id },
+          submissionData: identity(uniqEmail('programme-applicant')),
+        },
+        depth: 0,
+      }),
+    )
+  }
+  const unchanged = { ok: true, emailed: null, decided: null }
+
+  it('accepts a programme application once and then refuses to reject or reopen it', async () => {
+    const { id } = await programmeApplication()
+    vi.mocked(payload.sendEmail).mockClear()
+    expect(await (await decideProgramme('accept', id)).json()).toMatchObject({ emailed: true })
+    const { decided } = await trackApplicant({ id } as FormSubmission)
+    track('memberships', relId(decided.result?.membership)!)
+    expect(await (await decideProgramme('accept', id)).json()).toEqual(unchanged)
+    expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    for (const action of ['reject', 'reopen'] as const)
+      expect((await decideProgramme(action, id)).status).toBe(400)
+  })
+
+  it('rejects a programme application once, and accepts it only after a reopen', async () => {
+    const { id } = await programmeApplication()
+    vi.mocked(payload.sendEmail).mockClear()
+    expect(await (await decideProgramme('reject', id)).json()).toMatchObject({ emailed: true })
+    expect(await (await decideProgramme('reject', id)).json()).toEqual(unchanged)
+    expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    expect((await decideProgramme('accept', id)).status).toBe(400)
+    expect((await decideProgramme('reopen', id)).status).toBe(200)
+    const reopened = await payload.findByID({ collection: 'form-submissions', id, depth: 0 })
+    expect(reopened.status).toBe('new')
   })
 
   it('refuses invalid choices through the create hook', async () => {

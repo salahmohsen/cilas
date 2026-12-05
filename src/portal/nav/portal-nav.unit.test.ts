@@ -13,9 +13,15 @@ describe('portalNav', () => {
     [[], ['home', 'inbox', 'calendar']],
     [['member'], ['home', 'inbox', 'calendar', 'articles']],
     [['non_degree_seeking'], ['home', 'inbox', 'calendar', 'articles']],
-    [['fellow'], ['home', 'inbox', 'calendar', 'articles', 'courses']],
-    [['admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'openDashboard']],
-    [['super_admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'openDashboard']],
+    [['fellow'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants']],
+    [
+      ['admin'],
+      ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants', 'openDashboard'],
+    ],
+    [
+      ['super_admin'],
+      ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants', 'openDashboard'],
+    ],
   ] as const)('roles %j see %j', (roles, keys) => {
     expect(portalNav({ roles: [...roles] }).map((item) => item.key)).toEqual(keys)
   })
@@ -101,6 +107,20 @@ describe('portalNav', () => {
         external: false,
       },
     ])
+  })
+
+  it.each([
+    ['fellow', 'teaching'],
+    ['admin', 'admin'],
+  ] as const)('Applicants is a portal page for the %s, in the %s group', (role, group) => {
+    expect(portalNav({ roles: [role] }).find((item) => item.key === 'applicants')).toEqual({
+      key: 'applicants',
+      labelKey: 'nav.applicants',
+      group,
+      href: '/tower/applicants',
+      icon: 'applicants',
+      external: false,
+    })
   })
 
   it('every label key exists in both languages', () => {

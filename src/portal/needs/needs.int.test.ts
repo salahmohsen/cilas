@@ -2,7 +2,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { GET as getCounts } from '@/app/(frontend)/api/portal/counts/route'
-import { waitingApplicantChoices } from '@/forms/applicants'
+import { countWaitingApplicants, waitingApplicantChoices } from '@/forms/applicants'
 import { LIVE_COPY } from '@/lib/review-status'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -268,7 +268,7 @@ describe('needs', () => {
         )
       const applicants = result.rows.filter((row) => row.kind === 'applicants')
       expect(applicants).toHaveLength(1)
-      expect(applicants[0]).toMatchObject({ href: '/admin/applicants', collection: null })
+      expect(applicants[0]).toMatchObject({ href: '/en/tower/applicants', collection: null })
       const fixtureApplications = new Set(Object.values(world.applications))
       const waitingFixture = (await waitingApplicantChoices(payload, admin)).filter(
         ({ submission }) => fixtureApplications.has(submission),
@@ -280,8 +280,36 @@ describe('needs', () => {
           { submission: world.applications.course, course: world.fellowCourses.published_removal },
         ]),
       )
-      expect(applicants[0]!.count).toBeGreaterThanOrEqual(waitingFixture.length)
+      expect(applicants[0]!.count).toBeGreaterThanOrEqual(waitingFixture.length + 1)
+      const fellow = await userOf(portal.accounts.fellow)
+      expect((await countWaitingApplicants(payload, fellow)).total).toBe(
+        (await waitingApplicantChoices(payload, fellow)).length,
+      )
     })
+
+    it.each(['admin', 'fellow'] as const)(
+      'the course list of the %s counts the applicants that wait on each course',
+      async (role) => {
+        const user = await userOf(portal.accounts[role])
+        const { groups } = await loadList(
+          payload,
+          user,
+          {
+            collection: 'courses',
+            search: null,
+            only: null,
+            pages: { published: 20, closed: 20, teachingNow: 20 },
+          },
+          'en',
+        )
+        const rows = groups.flatMap((group) => group.rows)
+        const waiting = await waitingApplicantChoices(payload, user)
+        const id = world.fellowCourses.published_removal
+        const expected = waiting.filter(({ course }) => course === id).length
+        expect(expected).toBeGreaterThanOrEqual(1)
+        expect(rows.find((row) => row.id === id)?.course?.waitingApplicants).toBe(expected)
+      },
+    )
 
     it('names the owner of an article whose person is hidden', async () => {
       const admin = await userOf(portal.accounts.admin)

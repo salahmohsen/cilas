@@ -10,6 +10,14 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+/* Portal patch: a count inside a line of text takes that text's font and color. */
+.counter[data-size='inherit'] {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .label {
   margin-bottom: var(--space-2);
   color: var(--text-muted);
@@ -19,8 +27,11 @@
   letter-spacing: var(--tracking-body);
   line-height: var(--leading-body);
 }
-/* Each digit is a clipped wheel; separators clip sideways only so a comma keeps its tail. */
+/* Each digit is a clipped wheel; separators clip sideways only so a comma keeps its tail.
+   Portal patch: the wheels are flex items, so a right-to-left page would reverse them (12 would read 21). */
 .value {
+  direction: ltr;
+  unicode-bidi: isolate;
   display: inline-flex;
   align-items: flex-start;
   white-space: nowrap;

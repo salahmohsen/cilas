@@ -8186,6 +8186,107 @@
     }
   },
   {
+    "entity": "collection:applicant-comments",
+    "field": "*",
+    "rules": {
+      "create": "applicantCommentWriters#2b353f4c",
+      "read": "applicantCommentReaders#d3d36d79",
+      "update": "ownReadableApplicantComments#4f1e4201",
+      "delete": "ownReadableApplicantComments#4f1e4201",
+      "unlock": "payload:defaultUnlock"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "application",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "choice",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "author",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "parent",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "body",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "mentions",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "edited_at",
+    "rules": {
+      "create": "nobody#c75af6b3",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "deleted_at",
+    "rules": {
+      "create": "nobody#c75af6b3",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "updatedAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "createdAt",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
     "entity": "collection:push-subscriptions",
     "field": "*",
     "rules": {

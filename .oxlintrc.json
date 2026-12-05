@@ -138,7 +138,7 @@
         "patterns": [
           {
             "group": ["@ui-sdk/*", "@ui-sdk/**"],
-            "message": "Only src/components/calendar/ui/ and src/components/sdk/ import ui-sdk (ADR 0011, ADR 0012). Import the wrapper from src/components/sdk/."
+            "message": "Only src/components/calendar/ui/, src/components/board/ui/ and src/components/sdk/ import ui-sdk (ADR 0011, ADR 0012). Import the wrapper from src/components/sdk/."
           }
         ]
       }
@@ -200,7 +200,13 @@
   },
   "overrides": [
     {
-      "files": ["src/components/calendar/ui/**", "src/components/sdk/**", "tests/unit/calendar/**"],
+      "files": [
+        "src/components/calendar/ui/**",
+        "src/components/board/ui/**",
+        "src/components/sdk/**",
+        "tests/unit/calendar/**",
+        "tests/unit/board/**"
+      ],
       "rules": {
         "no-restricted-imports": "off"
       }

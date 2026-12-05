@@ -4,7 +4,7 @@ import type { Payload } from 'payload'
 import { personOf } from '@/access'
 import { otherLocale, type Locale } from '@/i18n/routing'
 import type { User } from '@/payload-types'
-import { PortalPageHeader } from '@/portal/lists/page-header'
+import { GreetingHeading } from './greeting-heading'
 
 export async function Greeting({
   payload,
@@ -35,8 +35,8 @@ export async function Greeting({
         ).docs[0]?.name
   const first = name?.trim().split(/\s+/u, 1)[0]
   return (
-    <PortalPageHeader
-      title={
+    <GreetingHeading
+      greeting={
         first
           ? t.rich('greetingName', { name: first, person: (text) => <bdi>{text}</bdi> })
           : t('greeting')

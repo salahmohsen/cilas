@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Locale } from '@/i18n/routing'
 import { STATUS_KEYS, nextAction, statusBadge, type StatusKey } from '@/lib/review-status'
 
-import { messagesOf } from '../../../testing/intl.test-utils'
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
 import { emptyStateOf, titleKeyOf } from './empty-states'
 import type { ListCollection, ListKind } from './groups'
@@ -37,7 +37,14 @@ const COURSE = {
   ...BASE,
   collection: 'courses' as const,
   tier: null,
-  course: { type: 'CORE' as const, season: 'spring' as const, year: 2026, held: 5, total: 12 },
+  course: {
+    type: 'CORE' as const,
+    season: 'spring' as const,
+    year: 2026,
+    held: 5,
+    total: 12,
+    waitingApplicants: 0,
+  },
 }
 
 const lookup = (locale: Locale, key: string) =>
@@ -271,9 +278,27 @@ describe('ListRowBody', () => {
   it('a course with no cycle and no type keeps only its sessions', () => {
     const meta = renderRow({
       ...COURSE,
-      course: { type: null, season: null, year: null, held: 0, total: 3 },
+      course: { type: null, season: null, year: null, held: 0, total: 3, waitingApplicants: 0 },
     }).querySelector('[data-meta]')!.textContent
     expect(meta).toBe('0 of 3 held')
+  })
+
+  it.each([
+    ['en', 'owner', 1, '1 applicant waits. View list'],
+    ['en', 'admin', 3, '3 applicants wait. View list'],
+    ['ar', 'owner', 3, '٣ متقدمين ينتظرون. عرض القائمة'],
+  ] as const)(
+    'a course with applicants that wait links to them (%s, %s, %i)',
+    (locale, viewer, waitingApplicants, text) => {
+      const row = { ...COURSE, id: 8, course: { ...COURSE.course, waitingApplicants } }
+      const link = renderRow(row, { viewer, locale }).querySelector('[data-meta] a')!
+      expect(link.textContent).toBe(text)
+      expect(link.getAttribute('href')).toBe(`/${locale}/tower/applicants?course=8`)
+    },
+  )
+
+  it('a course with no applicants that wait has no applicants link', () => {
+    expect(renderRow(COURSE).querySelector('[data-meta] a')).toBeNull()
   })
 
   it('an Arabic row writes its numbers in Arabic digits', () => {
@@ -471,27 +496,29 @@ describe('resultOrFailed', () => {
   })
 })
 
-describe('PortalPageHeader', () => {
-  it('the header has one h1 and its subtitle, and the primary is a plain link', () => {
-    const page = doc(
+describe('PortalPageHeader (taste T-025: one header, the current crumb is the h1)', () => {
+  const header = (primary?: { label: string; href: string }) =>
+    doc(
       renderToStaticMarkup(
-        <PortalPageHeader
-          title="My articles"
-          subtitle="Everything you write"
-          primary={{ label: 'New article', href: '/admin/collections/articles/create' }}
-        />,
+        <IntlProvider locale="en">
+          <PortalPageHeader title="My articles" primary={primary} />
+        </IntlProvider>,
       ),
     )
+
+  it('has one h1, the current crumb under Pigeon Tower, and the primary is a plain link', () => {
+    const page = header({ label: 'New article', href: '/admin/collections/articles/create' })
     expect(page.querySelectorAll('h1')).toHaveLength(1)
     expect(page.querySelector('h1')!.textContent).toBe('My articles')
-    expect(page.body.textContent).toContain('Everything you write')
-    const link = page.querySelector('a')!
-    expect(link.textContent).toBe('New article')
-    expect(link.getAttribute('href')).toBe('/admin/collections/articles/create')
+    expect(page.querySelector('h1')!.getAttribute('aria-current')).toBe('page')
+    const [parent, primary] = [...page.querySelectorAll('a')]
+    expect(parent!.textContent).toBe('Pigeon Tower')
+    expect(parent!.getAttribute('href')).toBe('/en/tower')
+    expect(primary!.textContent).toBe('New article')
+    expect(primary!.getAttribute('href')).toBe('/admin/collections/articles/create')
   })
 
-  it('with no primary there is no link', () => {
-    const page = doc(renderToStaticMarkup(<PortalPageHeader title="All articles" />))
-    expect(page.querySelector('a')).toBeNull()
+  it('with no primary the only link is the parent crumb', () => {
+    expect([...header().querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Pigeon Tower'])
   })
 })

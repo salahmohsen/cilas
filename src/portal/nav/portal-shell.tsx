@@ -17,6 +17,7 @@ import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
 import styles from './shell.module.css'
+import { FoldBeforePaint } from './fold-before-paint'
 import { Sidebar } from './sidebar'
 import type { SpaceLink } from './space-links'
 
@@ -69,6 +70,7 @@ export async function PortalShell({
                 </div>
               </footer>
             </Rail>
+            <FoldBeforePaint />
             <main className={styles.main}>
               <div id="main" tabIndex={-1} className={`${styles.content} mx-auto w-full max-w-300`}>
                 {children}

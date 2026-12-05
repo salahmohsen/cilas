@@ -21,6 +21,8 @@ export interface DropdownItem {
   separatorBefore?: boolean
   /** Makes the row a choice of a group: a screen reader hears whether it is the current one. */
   checked?: boolean
+  /** With `checked`: one of several choices that can hold together. A pick leaves the menu open. */
+  multiple?: boolean
   /** A mark at the end of the row, such as an arrow on a row that leaves the page. */
   trailing?: ReactNode
   /** The element the row renders as, such as a link. The row's content becomes its children. */
@@ -82,8 +84,16 @@ function Row({ item, index }: { item: DropdownItem; index: number }) {
     'data-tone': item.destructive ? 'danger' : undefined,
     style: { '--i': index } as CSSProperties,
     disabled: item.disabled,
-    ...(item.checked === undefined ? {} : { role: 'menuitemradio', 'aria-checked': item.checked }),
-    onSelect: item.onSelect,
+    ...(item.checked === undefined
+      ? {}
+      : {
+          role: item.multiple ? 'menuitemcheckbox' : 'menuitemradio',
+          'aria-checked': item.checked,
+        }),
+    onSelect: (event: Event) => {
+      if (item.multiple) event.preventDefault()
+      item.onSelect?.()
+    },
     onFocus: item.onPreload,
     onPointerEnter: item.onPreload,
     onPointerDown: item.onPreload,

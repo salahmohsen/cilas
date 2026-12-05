@@ -19,7 +19,7 @@
   --foreground: var(--neutral-11);
   --text-secondary: var(--neutral-8);
   --text-muted: oklch(52% 0 0);
-  --border: oklch(93.5% 0 0);
+  --border: #e9e9e9;
   --border-subtle: oklch(96.5% 0 0);
   --border-strong: oklch(62% 0 0);
   --accent: oklch(33% 0 0);
@@ -42,9 +42,9 @@
   /* Pointer focus draws no ring (product decision). --focus-ring is the halo a few fields drew for any input method, so it stays transparent.
      Keyboard focus uses the outline at the end of this file; tune it with --focus-outline, --focus-outline-width and --focus-outline-offset. */
   --focus-ring: transparent;
-  --success: oklch(49% 0.19 150);
+  --success: #00774e;
   --warning: oklch(50% 0.12 75);
-  --danger: oklch(54% 0.21 25);
+  --danger: #bb2c54;
   /* Calendar tones: solid is the stripe and legend swatch, fill the block, line its edge, hatch the stripes of a cancelled one. */
   --calendar-yellow: #ffb71b;
   --calendar-yellow-fill: color-mix(in oklab, var(--calendar-yellow) 22%, var(--surface));
@@ -66,6 +66,14 @@
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
+  /* Category and state tones: the colour of an icon that means a project, a label or a status. Text on a chip stays --text-secondary. */
+  --tone-sky: #136d9e;
+  --tone-violet: #6850b9;
+  --tone-orchid: #943fa2;
+  --tone-green: #00774e;
+  --tone-amber: #9f6202;
+  --tone-rose: #bb2c54;
+  --tone-teal: #007467;
   --shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.035);
   --shadow-raised: 0 6px 18px oklch(0% 0 0 / 0.065), 0 1px 3px oklch(0% 0 0 / 0.035);
   --shadow-floating: 0 20px 48px oklch(0% 0 0 / 0.105), 0 3px 10px oklch(0% 0 0 / 0.045);
@@ -92,19 +100,25 @@
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
-  --radius-control: 1.125rem;
-  --radius-panel: 1.625rem;
-  --radius-surface: 2.125rem;
-  --radius-inner: 0.375rem;
+  /* The Arc kanban radii: chips 5, controls 8, cards of a board 10, panels and sheets 12, menus 14. */
+  --radius-inner: 5px;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-surface: 12px;
   --radius-pill: 9999px;
-  --control-height-sm: 2.25rem;
-  --control-height-md: 2.75rem;
-  --control-height-lg: 3.125rem;
+  /* 32px controls, a 40px main action and 40px segmented track. A coarse pointer raises all three to 44px, at the end of this block. */
+  --control-height-sm: 2rem;
+  --control-height-md: 2.5rem;
+  --control-height-lg: 2.75rem;
+  /* The least size of a hit area where a layout is for a finger, also under a fine pointer. */
+  --touch-target: 2.75rem;
   --font-display: var(--font-geist, 'Geist Variable'), sans-serif;
   --font-body: var(--font-inter, 'Inter Variable'), sans-serif;
+  /* 11px chips, 12px meta, 13px body and controls, 15px emphasis, 18px titles. */
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
@@ -165,6 +179,43 @@
   --duration-considered: 480ms;
   --duration-spring: 580ms;
 }
+/* Arabic reads one pixel larger at every step. Control heights and spacing stay, so both languages share one layout. */
+:root:lang(ar) {
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.8125rem;
+  --text-3xl: 2.3125rem;
+  --text-4xl: 3.3125rem;
+  --text-5xl: 4.5625rem;
+}
+
+/* A finger gets 44px controls. Fields take 16px text, because iOS Safari zooms the page when a smaller field takes focus.
+   A larger field names its own size in --field-font-size. */
+@media (pointer: coarse) {
+  :root {
+    --control-height-sm: 2.75rem;
+    --control-height-md: 2.75rem;
+    --control-height-lg: 2.75rem;
+  }
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='button'],
+    [type='submit'],
+    [type='reset']
+  ),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: max(1rem, var(--field-font-size, 1rem)) !important;
+  }
+}
+
 /* Tracking is a Latin refinement. WebKit applies it to Arabic too, where it pulls at the joins. */
 [lang='ar'] {
   --tracking-display: 0em;
@@ -198,9 +249,9 @@
   --control-fill: oklch(62% 0 0);
   --control-thumb-shadow:
     0 0 0 0.5px oklch(0% 0 0 / 0.3), 0 1px 2px oklch(0% 0 0 / 0.35), 0 2px 6px oklch(0% 0 0 / 0.2);
-  --success: oklch(78% 0.18 150);
-  --warning: oklch(83% 0.17 80);
-  --danger: oklch(76% 0.2 25);
+  --success: #55d69f;
+  --warning: #f2bd68;
+  --danger: #f0738f;
   --calendar-yellow: #ffc545;
   --calendar-yellow-fill: color-mix(in oklab, var(--calendar-yellow) 22%, var(--surface));
   --calendar-yellow-line: color-mix(in oklab, var(--calendar-yellow) 60%, var(--foreground));
@@ -221,6 +272,13 @@
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
+  --tone-sky: #7cc4f0;
+  --tone-violet: oklch(74% 0.125 290);
+  --tone-orchid: oklch(76% 0.15 322);
+  --tone-green: #55d69f;
+  --tone-amber: #f2bd68;
+  --tone-rose: #f0738f;
+  --tone-teal: #37d5c1;
   --shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.18);
   --shadow-raised: 0 8px 22px oklch(0% 0 0 / 0.22);
   --shadow-floating: 0 22px 55px oklch(0% 0 0 / 0.34);

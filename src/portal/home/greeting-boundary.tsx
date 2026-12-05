@@ -3,10 +3,10 @@
 import { catchError } from 'next/error'
 import { useTranslations } from 'next-intl'
 
-import { PortalPageHeader } from '@/portal/lists/page-header'
+import { GreetingHeading } from './greeting-heading'
 
-/** If the greeting's read fails, the page keeps its one `<h1>` ("Hello.") and the cards stay. */
+/** If the greeting's read fails, the page keeps its "Hello." and the cards stay. */
 export const GreetingBoundary = catchError(function GreetingFallback() {
   const t = useTranslations('Portal.home')
-  return <PortalPageHeader title={t('greeting')} />
+  return <GreetingHeading greeting={t('greeting')} />
 })

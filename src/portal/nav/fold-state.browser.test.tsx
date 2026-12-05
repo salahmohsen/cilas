@@ -126,6 +126,18 @@ describe('FoldProvider', () => {
     await waitFor(() => expect(tooltip.textContent).toBe(`${label} Ctrl\\`))
   })
 
+  it('starts folded in a narrow window, and an unfold there leaves the cookie alone', async () => {
+    await page.viewport(768, 800)
+    renderFold()
+    await waitFor(() => expect(sidebar()).toHaveAttribute('data-folded'))
+    expect(fold()).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(fold())
+    expect(fold()).toHaveAttribute('aria-expanded', 'true')
+    expect(document.cookie).not.toContain('portal-folded-7')
+    await page.viewport(1440, 800)
+    await waitFor(() => expect(fold()).toHaveAttribute('aria-expanded', 'true'))
+  })
+
   it('the key does nothing in the phone layout', async () => {
     await page.viewport(390, 800)
     renderFold()

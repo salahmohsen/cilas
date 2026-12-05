@@ -79,7 +79,7 @@ export async function applicantsFor(
   const programmeIds = [
     ...new Set(
       submissions.flatMap((s) =>
-        s.target?.relationTo === 'programmes' ? [Number(relId(s.target.value))] : [],
+        admin && s.target?.relationTo === 'programmes' ? [Number(relId(s.target.value))] : [],
       ),
     ),
   ]
@@ -135,13 +135,15 @@ export async function applicantsFor(
           cycle: cycle ? { id: cycle.id, title: cycle.title } : null,
           fields: withRetired(course.applicant_questions ?? [], answers),
           answers,
-          // Contributions are for admins: a fellow's view has no amounts to show.
-          contribution: admin ? courseRegistration(course, cycle).price : null,
-          ...(admin ? { amount: c.amount, need_reduction: c.need_reduction } : {}),
+          contribution: courseRegistration(course, cycle).price,
+          amount: c.amount,
+          need_reduction: c.need_reduction,
         }
       })
     const programme =
-      s.target?.relationTo === 'programmes' ? programmes.get(Number(relId(s.target.value))) : null
+      admin && s.target?.relationTo === 'programmes'
+        ? programmes.get(Number(relId(s.target.value)))
+        : null
     if (!choices.length && !programme) return []
     const formFields = forms.get(Number(relId(s.form))) ?? []
     const answers = (s.submissionData ?? []).map((a) => {
@@ -175,7 +177,7 @@ export async function applicantsFor(
               id: programme.id,
               title: programme.title,
               cover: mediaImage(typeof programme.cover === 'object' ? programme.cover : null),
-              decision: (s.status === 'new' || !s.status ? 'pending' : s.status) as ChoiceDecision,
+              decision: programmeDecision(s.status),
               decided: s.decided_at ?? null,
               emailFailed: s.email_failed === true,
             }
@@ -201,17 +203,18 @@ export type WaitingChoice = { submission: number; course: number }
 
 /**
  * The choices that wait on a decision, in the courses the viewer reviews: an admin every
- * course, a fellow the courses they teach. The count is the length of this list, so a
- * test can read the same rule for its own rows.
+ * course, a fellow the courses they teach. `among` narrows the read to those course ids.
+ * The count is the length of this list, so a test can read the same rule for its own rows.
  */
 export async function waitingApplicantChoices(
   payload: Payload,
   user: TypedUser | User | null | undefined,
+  among?: number[],
 ): Promise<WaitingChoice[]> {
   const viewer = applicantViewer(user)
   if (!viewer) return []
   // A choice's foreign key already limits admins to courses that exist. Only fellows need an ID list.
-  let courseIds: Set<number> | null = null
+  let courseIds = among ? new Set(among) : null
   if (viewer.kind === 'fellow') {
     const { docs: courses } = await payload.find({
       collection: 'courses',
@@ -221,9 +224,10 @@ export async function waitingApplicantChoices(
       pagination: false,
       overrideAccess: true,
     })
-    courseIds = new Set(courses.map((course) => course.id))
-    if (courseIds.size === 0) return []
+    const taught = courses.map((course) => course.id)
+    courseIds = new Set(among ? taught.filter((id) => among.includes(id)) : taught)
   }
+  if (courseIds?.size === 0) return []
   const { docs } = await payload.find({
     collection: 'form-submissions',
     where: {
@@ -254,15 +258,70 @@ export async function waitingApplicantChoices(
 }
 
 /**
- * Count the viewer's course choices with no decision or a pending decision.
- * A programme application contributes zero. Return only the total for the Inbox and nav.
+ * What waits on a decision for the viewer: their waiting course choices and, for
+ * an admin, the programme applications that are still new. `courses` names the
+ * courses of the waiting choices. Return only totals for Home and the nav.
  */
 export async function countWaitingApplicants(
   payload: Payload,
   user: TypedUser | User | null | undefined,
 ): Promise<{ total: number; courses: number[] }> {
-  const waiting = await waitingApplicantChoices(payload, user)
-  return { total: waiting.length, courses: [...new Set(waiting.map((choice) => choice.course))] }
+  const [waiting, programmes] = await Promise.all([
+    waitingApplicantChoices(payload, user),
+    applicantViewer(user)?.kind === 'admin' ? countWaitingProgrammes(payload) : 0,
+  ])
+  return {
+    total: waiting.length + programmes,
+    courses: [...new Set(waiting.map((choice) => choice.course))],
+  }
+}
+
+/** A programme application waits while it is new. `WAITING_PROGRAMMES` is the same rule as a query. */
+const programmeDecision = (status: string | null | undefined) =>
+  (!status || status === 'new' ? 'pending' : status) as ChoiceDecision
+
+/** The programme applications that wait on a decision. Only an admin decides them. */
+export const WAITING_PROGRAMMES: Where = {
+  and: [
+    { 'target.relationTo': { equals: 'programmes' } },
+    { or: [{ status: { equals: 'new' } }, { status: { exists: false } }] },
+  ],
+}
+
+const countWaitingProgrammes = async (payload: Payload) =>
+  (
+    await payload.count({
+      collection: 'form-submissions',
+      where: WAITING_PROGRAMMES,
+      overrideAccess: true,
+    })
+  ).totalDocs
+
+/**
+ * The cycle the board opens on: the latest one, by the calendar, that an application
+ * names. Null when none does.
+ */
+export async function activeCycleOf(
+  payload: Payload,
+  applications: ApplicantsData['applications'],
+): Promise<number | null> {
+  const named = [
+    ...new Set(applications.flatMap((a) => a.choices.flatMap((c) => c.cycle?.id ?? []))),
+  ]
+  if (!named.length) return null
+  const { docs } = await payload.find({
+    collection: 'cycles',
+    where: { id: { in: named } },
+    select: { season: true, start_year: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  // Within a year: winter is January, then spring, summer and fall.
+  const order = ['winter', 'spring', 'summer', 'fall']
+  const when = (cycle: (typeof docs)[number]) =>
+    cycle.start_year * order.length + order.indexOf(cycle.season)
+  return docs.toSorted((a, b) => when(b) - when(a))[0]?.id ?? null
 }
 
 export type ApplicantsData = Awaited<ReturnType<typeof applicantsFor>>

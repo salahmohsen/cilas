@@ -19,7 +19,7 @@ import { pathToFileURL } from 'node:url'
 import { getPayload, type Payload } from 'payload'
 
 import { isAdminUser } from '@/access'
-import { applicantsHref, documentHref } from '@/lib/document-href'
+import { documentHref } from '@/lib/document-href'
 import { latestVersionOf } from '@/lib/latest-version'
 import { relId } from '@/lib/relation'
 import { statusInputOf, statusOf, waitsOn, type ReviewedDoc } from '@/lib/review-status'
@@ -159,14 +159,8 @@ export const rewriteNotificationLinks = async (
   return result
 
   async function newLink(link: string, recipient: number | null) {
-    if (link.startsWith('/admin/applicants')) {
-      const query = new URLSearchParams(link.split('?')[1] ?? '')
-      const application = Number(query.get('application'))
-      const course = Number(query.get('course'))
-      if (application > 0) return applicantsHref({ application })
-      if (course > 0) return applicantsHref({ course })
-      return link
-    }
+    // The admin applicants page still opens every stored link to it.
+    if (link.startsWith('/admin/applicants')) return link
     const match = REVIEWED_LINK.exec(link)
     if (!match) return link
     const collection = match[1] as ReviewedCollection | 'users'

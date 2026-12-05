@@ -19,6 +19,8 @@ import { loadPrefs } from '@/lib/space-email-prefs'
 import { mode, spacesSettings } from '@/lib/spaces'
 import type { User } from '@/payload-types'
 
+import { PortalPageHeader } from '@/portal/lists/page-header'
+
 import styles from './account-page.module.css'
 import { SignInSection } from './sign-in-section'
 
@@ -91,9 +93,9 @@ export async function AccountPage({ user }: Props) {
 
   return (
     <div className={styles.page}>
+      <PortalPageHeader title={t('title')} share />
+      <p className={styles.intro}>{t('intro')}</p>
       <SettingsShell
-        title={t('title')}
-        intro={t('intro')}
         navLabel={t('navLabel')}
         // Each group's content sits in an element with the group's id, so `#profile` names a real element.
         sections={ACCOUNT_GROUPS.map((id) => ({

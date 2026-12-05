@@ -1,0 +1,37 @@
+.discussion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+
+.discussion h4 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.discussion header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.failed p,
+.error {
+  margin: 0;
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}

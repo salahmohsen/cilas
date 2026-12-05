@@ -176,12 +176,21 @@ describe('adminCreateHref', () => {
 })
 
 describe('applicantsHref', () => {
-  it('opens an individual application', () => {
-    expect(applicantsHref({ application: 4 })).toBe('/admin/applicants?application=4')
+  it('opens an individual application on the portal page', () => {
+    expect(applicantsHref({ application: 4 })).toBe('/tower/applicants?application=4')
   })
 
   it('opens applicants for a course', () => {
-    expect(applicantsHref({ course: 3 })).toBe('/admin/applicants?course=3')
+    expect(applicantsHref({ course: 3 })).toBe('/tower/applicants?course=3')
+  })
+
+  it.each(['en', 'ar'] as const)('a stored applicants link opens in %s', (locale) => {
+    const resolve = (link: string) => resolveNotificationLink({ kind: 'application', link }, locale)
+    for (const target of [{ application: 4 }, { course: 3 }])
+      expect(resolve(applicantsHref(target))).toBe(`/${locale}${applicantsHref(target)}`)
+    expect(resolve('/admin/applicants?application=4')).toBe(
+      `/${locale}/tower/applicants?application=4`,
+    )
   })
 })
 

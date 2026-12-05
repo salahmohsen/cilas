@@ -20,7 +20,7 @@
   --foreground: var(--neutral-11);
   --text-secondary: var(--neutral-8);
   --text-muted: oklch(52% 0 0);
-  --border: oklch(93.5% 0 0);
+  --border: #e9e9e9;
   --border-subtle: oklch(96.5% 0 0);
   --border-strong: oklch(62% 0 0);
   --accent: oklch(33% 0 0);
@@ -41,9 +41,9 @@
   --control-fill: var(--control-on);
 
   --focus-ring: transparent;
-  --success: oklch(49% 0.19 150);
+  --success: #00774e;
   --warning: oklch(50% 0.12 75);
-  --danger: oklch(54% 0.21 25);
+  --danger: #bb2c54;
 
   --calendar-yellow: #ffb71b;
   --calendar-yellow-fill: color-mix(in oklab, var(--calendar-yellow) 22%, var(--surface));
@@ -65,6 +65,14 @@
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
+
+  --tone-sky: #136d9e;
+  --tone-violet: #6850b9;
+  --tone-orchid: #943fa2;
+  --tone-green: #00774e;
+  --tone-amber: #9f6202;
+  --tone-rose: #bb2c54;
+  --tone-teal: #007467;
   --shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.035);
   --shadow-raised: 0 6px 18px oklch(0% 0 0 / 0.065), 0 1px 3px oklch(0% 0 0 / 0.035);
   --shadow-floating: 0 20px 48px oklch(0% 0 0 / 0.105), 0 3px 10px oklch(0% 0 0 / 0.045);
@@ -91,19 +99,25 @@
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
-  --radius-control: 1.125rem;
-  --radius-panel: 1.625rem;
-  --radius-surface: 2.125rem;
-  --radius-inner: 0.375rem;
+
+  --radius-inner: 5px;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-surface: 12px;
   --radius-pill: 9999px;
-  --control-height-sm: 2.25rem;
-  --control-height-md: 2.75rem;
-  --control-height-lg: 3.125rem;
+
+  --control-height-sm: 2rem;
+  --control-height-md: 2.5rem;
+  --control-height-lg: 2.75rem;
+
+  --touch-target: 2.75rem;
   --font-display: var(--font-geist, 'Geist Variable'), sans-serif;
   --font-body: var(--font-inter, 'Inter Variable'), sans-serif;
+
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
@@ -164,6 +178,25 @@
   --duration-considered: 480ms;
   --duration-spring: 580ms;
 }
+.arc-scope:lang(ar) {
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.8125rem;
+  --text-3xl: 2.3125rem;
+  --text-4xl: 3.3125rem;
+  --text-5xl: 4.5625rem;
+}
+@media (pointer: coarse) {
+  .arc-scope {
+    --control-height-sm: 2.75rem;
+    --control-height-md: 2.75rem;
+    --control-height-lg: 2.75rem;
+  }
+}
 [data-theme='dark'] .arc-scope {
   color-scheme: dark;
   --background: oklch(19% 0 0);
@@ -191,9 +224,9 @@
   --control-fill: oklch(62% 0 0);
   --control-thumb-shadow:
     0 0 0 0.5px oklch(0% 0 0 / 0.3), 0 1px 2px oklch(0% 0 0 / 0.35), 0 2px 6px oklch(0% 0 0 / 0.2);
-  --success: oklch(78% 0.18 150);
-  --warning: oklch(83% 0.17 80);
-  --danger: oklch(76% 0.2 25);
+  --success: #55d69f;
+  --warning: #f2bd68;
+  --danger: #f0738f;
   --calendar-yellow: #ffc545;
   --calendar-yellow-fill: color-mix(in oklab, var(--calendar-yellow) 22%, var(--surface));
   --calendar-yellow-line: color-mix(in oklab, var(--calendar-yellow) 60%, var(--foreground));
@@ -214,6 +247,13 @@
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
+  --tone-sky: #7cc4f0;
+  --tone-violet: oklch(74% 0.125 290);
+  --tone-orchid: oklch(76% 0.15 322);
+  --tone-green: #55d69f;
+  --tone-amber: #f2bd68;
+  --tone-rose: #f0738f;
+  --tone-teal: #37d5c1;
   --shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.18);
   --shadow-raised: 0 8px 22px oklch(0% 0 0 / 0.22);
   --shadow-floating: 0 22px 55px oklch(0% 0 0 / 0.34);

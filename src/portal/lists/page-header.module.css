@@ -1,0 +1,190 @@
+/* The header of a Pigeon Tower page, measured from the Arc kanban screen: a 52px path row and a toolbar row
+   on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter. */
+.bar {
+  margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--space-4);
+  margin-inline: calc(-1 * var(--portal-gutter, 0px));
+  border-block-end: 1px solid var(--border-subtle);
+  --header-inset: 20px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* The shell sets --portal-brand-room and -row where its brand shares this row. */
+  min-block-size: var(--portal-brand-row, 52px);
+  padding: 10px var(--header-inset);
+  padding-inline-start: calc(var(--header-inset) + var(--portal-brand-room, 0px));
+}
+
+.path {
+  min-inline-size: 0;
+}
+
+.path ol {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.path li {
+  min-inline-size: 0;
+}
+
+.path li > :is(a, h1, span) {
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The longest title gives way last: the current crumb takes the largest share. */
+.path li:not(:last-child) {
+  flex-shrink: 3;
+}
+
+.path a {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+@media (pointer: coarse) {
+  .path li > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--touch-target);
+  }
+}
+
+.path [aria-current='page'] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.path li > svg {
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.path li > svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.meta {
+  flex: none;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-body);
+  white-space: nowrap;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.end:empty {
+  display: none;
+}
+
+/* Arc's header actions: 32px, 8px radius, regular weight. A finger gets the 44px control height. */
+.end .action,
+.end > a,
+.end > button {
+  gap: 8px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.toggle,
+.back {
+  display: none;
+  flex: none;
+  place-items: center;
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toggle:hover,
+  .back:hover {
+    background: var(--portal-row-hover);
+    color: var(--foreground);
+  }
+}
+
+.back:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+
+/* The rail starts folded in this band (NARROW in nav/breakpoint.ts). */
+@media (700px <= width < 900px) {
+  .toggle {
+    display: grid;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 48px;
+  min-inline-size: 0;
+  padding: 0 var(--header-inset) var(--space-2);
+}
+
+.toolbar > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* As Arc below 600px: the current crumb alone, no count, and actions as icons that keep their names. */
+@media (width < 600px) {
+  .bar {
+    --header-inset: var(--space-4);
+  }
+
+  .back {
+    display: grid;
+  }
+
+  .path li:not(:last-child),
+  .path li > svg,
+  .meta {
+    display: none;
+  }
+
+  .actionLabel {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .end .action,
+  .end > a:has(.actionLabel) {
+    justify-content: center;
+    min-inline-size: var(--control-height-sm);
+    padding-inline: 0;
+  }
+}

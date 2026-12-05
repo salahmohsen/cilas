@@ -5,7 +5,10 @@ import type { AbstractIntlMessages } from 'next-intl'
  * and the page gives them to its own provider, so a visitor of another page does
  * not download them. Each entry is the path of a message group.
  */
-const SCOPED_PATHS = [['Portal', 'oneInbox']] as const
+const SCOPED_PATHS = [
+  ['Portal', 'oneInbox'],
+  ['Portal', 'applicants'],
+] as const
 
 const isGroup = (value: unknown): value is AbstractIntlMessages =>
   typeof value === 'object' && value !== null
@@ -31,3 +34,15 @@ export function scopedMessages(
 }
 
 export const INBOX_MESSAGES = SCOPED_PATHS[0]
+export const APPLICANTS_MESSAGES = SCOPED_PATHS[1]
+
+/**
+ * A page's own provider replaces the root's `Portal` words, so the words of what
+ * every portal page draws come along: the page header, the sidebar toggle and the
+ * pending toasts.
+ */
+export function portalShellMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const portal = messages.Portal as AbstractIntlMessages
+  const { header, fold, pending } = portal
+  return { header, fold, pending } as AbstractIntlMessages
+}

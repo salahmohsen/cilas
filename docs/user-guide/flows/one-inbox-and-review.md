@@ -2,7 +2,7 @@
 
 ## Who this guide is for
 
-- Admin: deciding on Articles, courses, Publications and applicants.
+- Admin: deciding on Articles, courses and Publications, and finding the applicants who wait.
 - Fellow and Student: following your own work, answering the admins, or reviewing someone else's work when asked.
 
 The Inbox holds everything in one place: work in review, the conversation about it, and updates for you.
@@ -11,7 +11,7 @@ The Inbox holds everything in one place: work in review, the conversation about 
 
 - Inbox: https://cilas.salahmohsen.com/en/tower/inbox and https://cilas.salahmohsen.com/ar/tower/inbox
 - Reviews waiting (admins): https://cilas.salahmohsen.com/admin/reviews
-- Applicants: https://cilas.salahmohsen.com/admin/applicants
+- Applicants: https://cilas.salahmohsen.com/en/tower/applicants and https://cilas.salahmohsen.com/ar/tower/applicants
 
 ## Read the Inbox
 
@@ -23,7 +23,11 @@ The Inbox holds everything in one place: work in review, the conversation about 
 
 Rows sit under **Open** (Arabic: **مفتوح**), **Closed this week** (Arabic: **أُغلق هذا الأسبوع**), **Closed earlier** (Arabic: **أُغلق قبل ذلك**) and **Updates** (Arabic: **تحديثات**).
 
-The number beside **Inbox** (Arabic: **الوارد**) in the menu counts what is unread or waiting for you. A dot means there are only unread updates.
+The number beside **Inbox** (Arabic: **الوارد**) in the menu counts what is unread or waiting for you. It does not count applicants. For admins, they have their own number beside **Applicants** (Arabic: **المتقدّمون**). A dot means there are only unread updates.
+
+## Applicants who wait (admins)
+
+The Inbox has one row for all applicants who wait for a decision, on courses and on programmes. Open it to see how many wait for each one, then choose **Open the applicants page** (Arabic: **افتح صفحة المتقدمين**). You decide there, not in the Inbox. See [Registration and Enrollments](registration-and-enrollments.md#decide-on-applications-admins).
 
 ## Statuses
 

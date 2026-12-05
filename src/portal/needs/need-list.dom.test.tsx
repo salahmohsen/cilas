@@ -62,7 +62,7 @@ describe('NeedList', () => {
             verbKey: 'needs.applicants',
             label: null,
             count: 3,
-            href: '/admin/applicants',
+            href: '/en/tower/applicants',
             collection: null,
             courses: ['Seeing the Unseen', 'Egypt vs Masr'],
           }),
@@ -95,7 +95,7 @@ describe('NeedList', () => {
             verbKey: 'needs.applicants',
             label: null,
             count: 4,
-            href: '/admin/applicants',
+            href: '/en/tower/applicants',
             collection: null,
           }),
         ])}
@@ -107,7 +107,7 @@ describe('NeedList', () => {
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByRole('link', { name: 'Decide on 4 applicants' })).toHaveAttribute(
       'href',
-      '/admin/applicants',
+      '/en/tower/applicants',
     )
   })
 
@@ -147,7 +147,7 @@ describe('NeedList', () => {
             verbKey: 'needs.applicants',
             label: null,
             count: 3,
-            href: '/admin/applicants',
+            href: '/en/tower/applicants',
             collection: null,
           }),
         ])}
@@ -163,7 +163,7 @@ describe('NeedList', () => {
     )
     expect(screen.getByRole('link', { name: 'Decide on 3 applicants' })).toHaveAttribute(
       'href',
-      '/admin/applicants',
+      '/en/tower/applicants',
     )
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })

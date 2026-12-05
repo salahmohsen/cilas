@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import type { ReviewedCollection } from '../src/lib/reviewed-fields'
+import { applicantsHref } from '../src/lib/document-href'
 import { relId } from '../src/lib/relation'
 import { STATUS_KEYS, type StatusKey } from '../src/lib/review-status'
 import { type createTracker, uniq } from './payload.fixture'
@@ -286,7 +287,7 @@ export const needsWorld = async (payload: Payload, track: Track, world: PortalWo
     }
     await payload.delete({
       collection: 'notifications',
-      where: { link: { equals: `/admin/applicants?application=${id}` } },
+      where: { link: { equals: applicantsHref({ application: id }) } },
       overrideAccess: true,
     })
     return id

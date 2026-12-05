@@ -84,7 +84,8 @@
   position: relative;
   z-index: 60;
   min-width: min(12rem, var(--radix-dropdown-menu-content-available-width));
-  max-width: var(--radix-dropdown-menu-content-available-width);
+  /* A long label wraps; it is never cut and never stretches the menu across the page. */
+  max-width: min(20rem, var(--radix-dropdown-menu-content-available-width));
   padding: 5px;
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
@@ -143,10 +144,10 @@
 .item {
   position: relative;
   display: flex;
-  min-height: 36px;
+  min-height: var(--control-height-sm);
   align-items: center;
   gap: 10px;
-  padding: 0 11px;
+  padding: var(--space-1) 11px;
   border-radius: calc(var(--radius-panel) - 6px);
   color: var(--foreground);
   font-size: var(--text-sm);
@@ -185,7 +186,10 @@ a.item {
 .subChevron:dir(rtl) {
   scale: -1 1;
 }
-.item[data-state='open'] {
+.item[data-state='open'],
+/* The gliding highlight follows plain rows only, so a choice row lights itself. */
+.item[role='menuitemradio'][data-highlighted],
+.item[role='menuitemcheckbox'][data-highlighted] {
   background: var(--surface-muted);
 }
 /* A submenu's rows light themselves; the gliding highlight stays in the menu that opened it. */

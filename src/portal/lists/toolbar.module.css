@@ -1,0 +1,106 @@
+/* One look for every portal filter bar, measured from the Arc kanban toolbar: search with a leading icon and
+   a "/" keycap, filter buttons with an icon and a label and no chevron, and the grouping at the end. */
+.toolbar {
+  --control-height-md: var(--control-height-sm);
+}
+
+.toolbar div:has(> input[type='search']) {
+  gap: 8px;
+  min-block-size: var(--control-height-sm);
+  padding-block: 0;
+  padding-inline: 10px 4px;
+  border-color: var(--border);
+}
+
+.toolbar div:has(> input[type='search']):focus-within {
+  border-color: var(--border-strong);
+}
+
+.toolbar div:has(> input[type='search']) > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.toolbar kbd {
+  display: inline-grid;
+  min-inline-size: 18px;
+  block-size: 18px;
+  place-items: center;
+  padding: 0 4px;
+  border: 1px solid var(--control-track);
+  border-radius: var(--radius-inner);
+  background: var(--surface-raised);
+  box-shadow: 0 1px 0 oklch(0% 0 0 / 0.12);
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+}
+
+:global(:root[data-theme='dark']) .toolbar kbd {
+  box-shadow: 0 1px 0 oklch(0% 0 0 / 0.5);
+}
+
+/* A filter: a button (or a chip, or a link in a bar of links) with `data-toolbar-filter`. */
+.toolbar [data-toolbar-filter] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: var(--control-height-sm);
+  min-inline-size: var(--control-height-sm);
+  padding-block: 0;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.toolbar [data-toolbar-filter] > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toolbar [data-toolbar-filter]:hover {
+    background: var(--portal-row-hover);
+    color: var(--foreground);
+  }
+}
+
+/* A held filter: the accent's wash and a stronger edge. */
+.toolbar [data-toolbar-filter]:is([data-active], [aria-current='true'], [aria-pressed='true']) {
+  border-color: color-mix(in oklab, var(--foreground) 38%, transparent);
+  background: color-mix(in oklab, var(--accent) 6%, transparent);
+  color: var(--foreground);
+}
+
+.toolbar [data-toolbar-filter][data-state='open'] {
+  background: var(--portal-row-hover);
+  color: var(--foreground);
+}
+
+.toolbar [role='radio'],
+.toolbar [role='tab'] {
+  font-weight: 400;
+}
+
+@media (forced-colors: active) {
+  .toolbar [data-toolbar-filter]:is([data-active], [aria-current='true'], [aria-pressed='true']) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

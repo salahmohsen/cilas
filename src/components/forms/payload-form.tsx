@@ -91,9 +91,7 @@ const reviewValues = (
   values[selectedKey] = review.choices.map((c) => String(c.course))
   for (const course of application.courses) {
     const choice = review.choices.find((c) => c.course === course.id)
-    values[amountKey(course.id)] = String(
-      choice?.amount ?? defaultAmountOf(course.contribution) ?? '',
-    )
+    values[amountKey(course.id)] = String(choice?.amount ?? '')
     values[reductionKey(course.id)] = Boolean(choice?.need_reduction)
     for (const q of course.questions)
       values[choiceField(course.id, q.name)] = deserialize(
@@ -450,7 +448,17 @@ export function PayloadForm({
               .filter((b) => !isQuestion(b) || (b.name !== 'name' && b.name !== 'email'))
               .map(renderBlock)}
             {chosen.map((c) => {
-              const amounts = amountsOf(c.contribution)
+              // A saved choice with no amount shows none: a default would read as the applicant's.
+              const unpaid =
+                review && review.choices.find((saved) => saved.course === c.id)?.amount == null
+              const amounts = unpaid ? [] : amountsOf(c.contribution)
+              // A card with nothing to fill in or read would be a cover over an empty box.
+              const hasBody =
+                c.questions.length > 0 ||
+                amounts.length > 0 ||
+                Boolean(c.contribution?.need_based_deductions) ||
+                Boolean(c.contribution?.note?.trim())
+              if (!hasBody) return null
               return (
                 <section
                   className="apply-course-card"

@@ -1736,6 +1736,7 @@
       "scroll": "Pages and spaces",
       "articles": "Articles",
       "courses": "Courses",
+      "applicants": "Applicants",
       "inbox": "Inbox",
       "count": "{count, plural, one {, {shown} task} other {, {shown} tasks}}",
       "countMany": ", more than {cap} tasks",
@@ -1873,7 +1874,8 @@
         "updated": "Updated {when}",
         "waiting": "Waiting {days, plural, one {{days, number, digits} day} other {{days, number, digits} days}}",
         "waitingToday": "Waiting since today",
-        "held": "{held, number, digits} of {total, number, digits} held"
+        "held": "{held, number, digits} of {total, number, digits} held",
+        "applicants": "{count, plural, one {{count, number, digits} applicant waits. View list} other {{count, number, digits} applicants wait. View list}}"
       },
       "tier": {
         "public": "Public",
@@ -1897,6 +1899,10 @@
           "title": "No courses yet",
           "body": "Courses show here when a fellow proposes one."
         }
+      },
+      "total": {
+        "articles": "{count, plural, one {{count, number, digits} article} other {{count, number, digits} articles}}",
+        "courses": "{count, plural, one {{count, number, digits} course} other {{count, number, digits} courses}}"
       }
     },
     "needs": {
@@ -2137,7 +2143,9 @@
         "produced_by": "Produced by",
         "license": "License",
         "print_edition_url": "Print edition link"
-      }
+      },
+      "articles": "Articles",
+      "courses": "Courses"
     },
     "oneInbox": {
       "metaTitle": "Inbox",
@@ -2515,7 +2523,157 @@
       },
       "internalNote": "Internal note",
       "internalPreview": "Internal note, <who>{name}</who>: {body}",
-      "internalPreviewBare": "Internal note: {body}"
+      "internalPreviewBare": "Internal note: {body}",
+      "headerMeta": "{open, number, digits} open · {unread, number, digits} unread"
+    },
+    "applicants": {
+      "metaTitle": "Applicants",
+      "title": "Applicants",
+      "fellowIntro": "Only admins decide. You see who applied to your courses.",
+      "boardLabel": "Applicants board",
+      "lane": {
+        "pending": "Waiting",
+        "accepted": "Accepted",
+        "rejected": "Declined"
+      },
+      "empty": {
+        "pending": "No one is waiting.",
+        "accepted": "No one is accepted yet.",
+        "rejected": "No one is declined.",
+        "search": "No applicant matches."
+      },
+      "search": {
+        "label": "Search applicants",
+        "placeholder": "Name or email",
+        "clear": "Clear search"
+      },
+      "view": {
+        "label": "Group by",
+        "status": "Status",
+        "course": "Course"
+      },
+      "filter": {
+        "label": "Filters",
+        "course": "Course",
+        "reduction": "Fee reduction",
+        "needs": "Needs reduction",
+        "full": "Full contribution",
+        "cycle": "Cycle",
+        "clearAll": "Clear",
+        "clearFilters": "Clear filters",
+        "selected": "{label}, {count, number, digits} selected"
+      },
+      "card": {
+        "move": "Move {name}",
+        "feeReduction": "Fee reduction · {amount}",
+        "courses": "{n, plural, one {{n, number, digits} course} other {{n, number, digits} courses}}",
+        "otherCourses": "Other courses of {name}",
+        "emailSent": "Email sent",
+        "emailFailed": "Email failed",
+        "sendAgain": "Send again",
+        "failedSendAgain": "Email failed · Send again",
+        "undo": "Undo",
+        "decided": "Decided",
+        "conflict": "Another admin decided first.",
+        "noName": "No name",
+        "programme": "Programme",
+        "tryAgain": "Try again"
+      },
+      "move": {
+        "accepted": "Accept",
+        "rejected": "Decline",
+        "pending": "Reopen (Waiting)",
+        "emailSent": "Email already sent"
+      },
+      "line": {
+        "accepted": "Accepting. Email in {n, number, digits} s",
+        "rejected": "Declining. Email in {n, number, digits} s",
+        "paused": "Paused. Email waits.",
+        "saving": "Saving the decision.",
+        "failed": "Not saved. Try again."
+      },
+      "ring": {
+        "accepted": "Accepting {name}",
+        "rejected": "Declining {name}"
+      },
+      "announce": {
+        "undone": "Undone. {name} is back in Waiting.",
+        "reopened": "Reopened. No email sent.",
+        "reopenFirst": "Reopen it first.",
+        "emailSent": "Email sent",
+        "emailFailed": "Email failed",
+        "decided": "Decided",
+        "notSaved": "Not saved. Try again.",
+        "membership": "Accepted programme applications have a membership. Remove it in Memberships."
+      },
+      "board": {
+        "instructions": "Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
+        "lift": "Picked up {name}. {where}, position {position, number, digits} of {total, number, digits}.",
+        "move": "{name}: {where}, position {position, number, digits} of {total, number, digits}.",
+        "drop": "Dropped {name}. {where}, position {position, number, digits} of {total, number, digits}.",
+        "cancel": "Move canceled. {name} is back in {column}.",
+        "refuse": "{name} can't move there. It stays in {column}."
+      },
+      "share": {
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "failed": "Not copied"
+      },
+      "comments": {
+        "title": "Discussion",
+        "note": "{kind, select, programme {Admins see this.} other {Admins and the Fellows of this course see this.}} The applicant does not.",
+        "loading": "Loading the discussion",
+        "loadFailed": "The discussion did not load.",
+        "retry": "Try again",
+        "saveFailed": "Your comment was not saved. Try again.",
+        "unnamed": "CILAS team",
+        "thread": "Discussion about the applicant",
+        "count": "{count, plural, one {{count, number, digits} comment} other {{count, number, digits} comments}}",
+        "empty": "No comments yet.",
+        "placeholder": "Write a comment, or @mention someone",
+        "now": "Just now",
+        "reply": "Reply",
+        "edit": "Edit",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "send": "Send",
+        "save": "Save",
+        "editComment": "Edit comment",
+        "edited": "edited",
+        "deleteConfirm": "Delete this comment?",
+        "deletedText": "Comment deleted",
+        "deletedComment": "Comment deleted",
+        "replyingTo": "Replying to {name}",
+        "cancelReply": "Cancel reply",
+        "showReplies": "{count, plural, one {Show {count, number, digits} reply} other {Show {count, number, digits} replies}}",
+        "hideReplies": "Hide replies",
+        "mentions": "People"
+      },
+      "panel": {
+        "close": "Close",
+        "previous": "Previous applicant",
+        "next": "Next applicant",
+        "position": "{position, number, digits} of {total, number, digits}",
+        "accept": "Accept",
+        "decline": "Decline",
+        "reopen": "Reopen",
+        "otherChoices": "Other choices in this application",
+        "answers": "Application",
+        "expand": "Expand sheet",
+        "collapse": "Collapse sheet",
+        "expanded": "Sheet expanded",
+        "collapsed": "Sheet collapsed",
+        "height": "Sheet at {percent, number, digits} percent height"
+      },
+      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting"
+    },
+    "header": {
+      "root": "Pigeon Tower",
+      "breadcrumb": "Breadcrumb",
+      "share": "Share",
+      "copied": "Link copied",
+      "failed": "Not copied",
+      "back": "Back to {to}"
     }
   }
 }

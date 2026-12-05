@@ -14,7 +14,7 @@
 .day {
   margin: 0 0 var(--space-1);
   color: var(--foreground);
-  font-size: 0.78125rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -71,20 +71,22 @@
 
 .time {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Details as a sheet, on one pane, or any touch screen: each row is a 44px touch target. */
-.touch .row {
-  align-items: center;
-  min-block-size: var(--control-height-md);
+/* Details as a sheet on a phone (below WIDE in portal/nav/breakpoint.ts) or beside any touch input: each row is a 44px touch target. A mouse alone keeps the compact row. */
+@media (width < 700px), (any-pointer: coarse) {
+  .touch .row {
+    align-items: center;
+    min-block-size: var(--touch-target);
+  }
 }
 
 @media (pointer: coarse) {
   .row {
     align-items: center;
-    min-block-size: var(--control-height-md);
+    min-block-size: var(--touch-target);
   }
 }

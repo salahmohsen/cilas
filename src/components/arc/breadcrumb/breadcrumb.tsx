@@ -14,9 +14,15 @@ export interface BreadcrumbItem {
 export interface BreadcrumbProps {
   items: BreadcrumbItem[]
   ariaLabel?: string
+  /** The current crumb is the page's `<h1>`. */
+  currentIsHeading?: boolean
 }
 /** Crumbs present on first render stay still; crumbs added later slide in from the path before them. */
-export function Breadcrumb({ items, ariaLabel = 'Breadcrumb' }: BreadcrumbProps) {
+export function Breadcrumb({
+  items,
+  ariaLabel = 'Breadcrumb',
+  currentIsHeading = false,
+}: BreadcrumbProps) {
   const reduced = useReducedMotion() ?? false
   const still = { duration: 0 }
   const path = items.map((item) => item.label).join('/')
@@ -26,6 +32,8 @@ export function Breadcrumb({ items, ariaLabel = 'Breadcrumb' }: BreadcrumbProps)
         <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item, index) => {
             const current = index === items.length - 1
+            const heading = current && currentIsHeading
+            const Text = heading ? 'h1' : 'span'
             return (
               <motion.li
                 key={`${item.label}-${index}`}
@@ -70,9 +78,13 @@ export function Breadcrumb({ items, ariaLabel = 'Breadcrumb' }: BreadcrumbProps)
                     {item.label}
                   </button>
                 ) : (
-                  <span aria-current={current ? 'page' : undefined} data-label={item.label}>
+                  <Text
+                    aria-current={current ? 'page' : undefined}
+                    data-label={item.label}
+                    dir={heading ? 'auto' : undefined}
+                  >
                     {item.label}
-                  </span>
+                  </Text>
                 )}
               </motion.li>
             )

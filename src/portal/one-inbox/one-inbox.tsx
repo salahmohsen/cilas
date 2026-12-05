@@ -641,6 +641,8 @@ export function OneInbox({
       <InboxHeader
         type={filter.type}
         counts={typeCounts}
+        open={all.open.length}
+        unread={counts.unread}
         onType={(type) => dispatch({ type: 'filter', filter: { type } })}
         onKeys={openKeys}
         onKeysIntent={KeysDialog.preload}

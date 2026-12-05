@@ -92,6 +92,7 @@ import { revalidateAfterChange, revalidateAfterDelete } from './lib/revalidate'
 import { ReviewEvents } from './collections/ReviewEvents'
 import { ThreadEvents } from './collections/ThreadEvents'
 import { ThreadReads } from './collections/ThreadReads'
+import { ApplicantComments } from './collections/ApplicantComments'
 import { ThreadReviewers } from './collections/ThreadReviewers'
 
 const filename = fileURLToPath(import.meta.url)
@@ -252,6 +253,7 @@ export const sourceConfig: Config = {
     ThreadEvents,
     ThreadReads,
     ThreadReviewers,
+    ApplicantComments,
     PushSubscriptions,
     Places,
     Spaces,

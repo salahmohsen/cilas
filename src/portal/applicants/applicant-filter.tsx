@@ -1,0 +1,98 @@
+import { Check } from 'lucide-react'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
+
+import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
+import { isRtl } from '@/i18n/routing'
+
+import styles from './applicants.module.css'
+
+export type FilterOption = {
+  value: string
+  label: string
+  /** A second line, such as that the row is a programme and not a course. */
+  note?: string
+  count: number
+}
+
+/**
+ * One field as one button: a click opens its values with their counts and each pick
+ * toggles one. The menu stays open. With one value held the button names it; with more
+ * it shows their number in place of its icon. A `single` filter holds at most one.
+ */
+export function ApplicantFilter({
+  label,
+  icon,
+  options,
+  values,
+  onChange,
+  single = false,
+}: {
+  label: string
+  icon: ReactNode
+  options: readonly FilterOption[]
+  values: readonly string[]
+  onChange: (values: string[]) => void
+  single?: boolean
+}): React.JSX.Element {
+  const format = useFormatter()
+  const t = useTranslations('Portal.applicants.filter')
+  const dir = isRtl(useLocale()) ? 'rtl' : 'ltr'
+  const chosen = options.filter((option) => values.includes(option.value))
+  const only = chosen.length === 1 ? chosen[0] : undefined
+  const many = chosen.length > 1
+  const toggle = (value: string) => {
+    if (values.includes(value)) return onChange(values.filter((held) => held !== value))
+    onChange(single ? [value] : [...values, value])
+  }
+  return (
+    <DropdownMenu
+      label={label}
+      dir={dir}
+      align="start"
+      items={options.map((option) => {
+        const checked = values.includes(option.value)
+        return {
+          label: option.label,
+          description: option.note,
+          checked,
+          multiple: !single,
+          icon: single ? (
+            <span className={styles.mark}>
+              {checked ? <Check size={16} strokeWidth={1.75} /> : null}
+            </span>
+          ) : (
+            <span className={styles.checkbox} data-checked={checked ? '' : undefined}>
+              {checked ? <Check size={11} strokeWidth={2.4} /> : null}
+            </span>
+          ),
+          trailing: format.number(option.count, 'digits'),
+          onSelect: () => toggle(option.value),
+        }
+      })}
+      trigger={
+        <button
+          type="button"
+          className={styles.filter}
+          data-toolbar-filter
+          data-active={chosen.length ? '' : undefined}
+          aria-label={many ? t('selected', { label, count: chosen.length }) : undefined}
+        >
+          {many ? (
+            <span className={styles.badge} aria-hidden>
+              {format.number(chosen.length, 'digits')}
+            </span>
+          ) : (
+            icon
+          )}
+          <span>{label}</span>
+          {only ? (
+            <bdi className={styles.filterValue} title={only.label}>
+              {only.label}
+            </bdi>
+          ) : null}
+        </button>
+      }
+    />
+  )
+}

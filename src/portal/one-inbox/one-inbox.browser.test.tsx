@@ -149,7 +149,7 @@ describe('the layout follows the room of the Inbox', () => {
     ]
     const heights = toolbar.map((part) => Math.round(box(part).height))
     expect(new Set(heights).size).toBe(1)
-    expect(heights[0]).toBeGreaterThanOrEqual(36)
+    expect(heights[0]).toBeGreaterThanOrEqual(32)
     expect(Math.max(...toolbar.map((part) => box(part).bottom))).toBeLessThan(box(heading()).top)
     expect(box(toolbar[0]!).left).toBeLessThan(box(toolbar[1]!).left)
     expect(box(toolbar[1]!).right).toBeLessThanOrEqual(box(toolbar[2]!).left)
@@ -235,11 +235,11 @@ describe('the list row', () => {
   }
 
   it.each(['en', 'ar'] as const)(
-    'has a 36 px tile at the start and four short lines (%s)',
+    'has a 28 px tile at the start and four short lines (%s)',
     async (locale) => {
       await show('docked', { locale })
       const { entry, tile } = lines(locale === 'en' ? /Materialities of Empire/ : /من يملكُ الخيل/)
-      expect([tile.width, tile.height]).toEqual([36, 36])
+      expect([tile.width, tile.height]).toEqual([28, 28])
       const row = box(entry)
       const fromStart = locale === 'en' ? tile.left - row.left : row.right - tile.right
       expect(fromStart).toBeLessThanOrEqual(16)
@@ -290,20 +290,18 @@ describe('the list header', () => {
     expect(await screen.findByRole('button', { name: /^Oldest/ })).toBeInTheDocument()
   })
 
-  it('filters a type from the chips of the header, which sit on one 52 px row with the Keys button', async () => {
+  it('filters a type from the chips of the header, which sit under the path row with its Keys button (taste T-025)', async () => {
     await show('docked')
-    const header = document.querySelector<HTMLElement>('header[class*="head"]')!
+    const header = document.querySelector<HTMLElement>('[data-portal-page-header]')!
     const row = box(header)
-    expect(row.height).toBeCloseTo(52, 0)
     const title = box(screen.getByRole('heading', { level: 1, name: 'Inbox' }))
     const types = box(screen.getByRole('group', { name: 'Type' }))
     const keys = box(screen.getByRole('button', { name: 'Keys' }))
-    expect(title.left - row.left).toBeCloseTo(20, 0)
+    expect(title.top).toBeLessThan(row.top + 52)
+    expect(Math.abs(title.top + title.height / 2 - (keys.top + keys.height / 2))).toBeLessThan(2)
+    expect(types.top).toBeGreaterThanOrEqual(row.top + 52)
     expect(title.height).toBeLessThan(30)
-    expect(types.left).toBeGreaterThanOrEqual(title.right)
-    expect(Math.abs(title.top + title.height / 2 - (types.top + types.height / 2))).toBeLessThan(2)
-    expect(row.right - keys.right).toBeCloseTo(12, 0)
-    expect(Math.abs(types.top + types.height / 2 - (keys.top + keys.height / 2))).toBeLessThan(2)
+    expect(row.right - keys.right).toBeCloseTo(20, 0)
     await userEvent.click(screen.getByRole('button', { name: /^Publication/ }))
     await waitFor(() => expect(titles()).toHaveLength(2))
     expect(screen.getByRole('button', { name: /^Publication/ })).toHaveAttribute(
@@ -330,7 +328,7 @@ describe('the list header', () => {
       b!.borderTopColor,
       b!.borderTopLeftRadius,
     ])
-    expect(b!.borderTopLeftRadius).toBe('14px')
+    expect(b!.borderTopLeftRadius).toBe('8px')
     expect(b!.fontWeight).toBe('400')
     expect(tabs.top).toBeGreaterThan(search!.bottom)
     expect(Math.abs(tabs.left - listBox.left - 16)).toBeLessThanOrEqual(1)
@@ -370,7 +368,7 @@ describe('the list header', () => {
 })
 
 describe('the thread', () => {
-  it('writes each entry flat: a 36 px mark, the name with the age at its end, the body in line with the name', async () => {
+  it('writes each entry flat: a 28 px mark, the name with the age at its end, the body in line with the name', async () => {
     await show('docked')
     await userEvent.click(option(/Materialities of Empire/))
     await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
@@ -381,7 +379,7 @@ describe('the thread', () => {
     const name = box(entry.querySelector('b')!)
     const body = box(entry.querySelector('p[dir="auto"]')!)
     const age = box(entry.querySelector('time')!)
-    expect([lead.width, lead.height]).toEqual([36, 36])
+    expect([lead.width, lead.height]).toEqual([28, 28])
     expect(Math.abs(body.left - name.left)).toBeLessThanOrEqual(1)
     expect(body.left).toBeGreaterThan(lead.right)
     expect(age.right).toBeGreaterThan(body.right - 4)
@@ -445,7 +443,7 @@ describe('inside the real portal surface', () => {
     await showInShell({ inline: 256 })
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(getComputedStyle(main()).padding).toBe('0px')
-    expect(box(surface()).width).toBe(box(main()).width)
+    expect(box(surface()).width).toBe(main().clientWidth)
     expect(box(surface()).bottom).toBeLessThanOrEqual(800)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(800)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280)
@@ -456,7 +454,7 @@ describe('inside the real portal surface', () => {
     await showInShell({ inline: 256 })
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(box(surface()).width).toBeGreaterThan(1500)
-    expect(box(surface()).width).toBe(box(main()).width)
+    expect(box(surface()).width).toBe(main().clientWidth)
   })
 
   it('on a phone, under a header and over the bottom bar, keeps the composer card in view', async () => {
@@ -874,6 +872,17 @@ describe('on a phone', () => {
     const rows = await within(dialog).findAllByRole('button', { name: /sent version/ })
     expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) expect(high(row)).toBeGreaterThanOrEqual(MIN_TOUCH)
+  })
+
+  it('keeps the compact buttons on one pane in a window wider than a phone', async () => {
+    await page.viewport(800, 800)
+    document.documentElement.dir = 'ltr'
+    await renderInbox({ width: 560 })
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    for (const name of ['Back to the list', 'Previous item', 'Send'])
+      expect(high(screen.getByRole('button', { name }))).toBeLessThan(MIN_TOUCH)
   })
 
   it('shows no key hint beside Send on a phone, and shows it where a keyboard is likely', async () => {

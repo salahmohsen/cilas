@@ -25,7 +25,12 @@
   stroke-width: 1.75;
 }
 /* Each crumb reserves the width of its medium weight label, so becoming the current page never shifts the path. */
+.list h1 {
+  margin: 0;
+  font: inherit;
+}
 .list a,
+.list li > h1,
 .list li > span,
 .list li > button {
   display: inline-flex;
@@ -34,6 +39,7 @@
   padding: 4px 2px;
 }
 .list a::after,
+.list li > h1::after,
 .list li > span::after,
 .list li > button::after {
   height: 0;

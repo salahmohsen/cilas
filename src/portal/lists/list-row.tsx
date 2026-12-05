@@ -5,7 +5,7 @@ import { Badge } from '@/components/arc/badge/badge'
 import { courseTypeKey } from '@/fields/course-type'
 import type { Locale } from '@/i18n/routing'
 import { localDigits, numberingSystemOf } from '@/lib/digits'
-import { documentHref, localizedLink } from '@/lib/document-href'
+import { applicantsHref, documentHref, localizedLink } from '@/lib/document-href'
 import { nextAction, statusBadge, waitsOn } from '@/lib/review-status'
 
 import styles from './lists.module.css'
@@ -56,10 +56,11 @@ const courseMeta = (course: NonNullable<ListRow['course']>, intl: RowIntl): stri
 }
 
 /**
- * One row of a portal list: the 40x40 slot, the title (the row's one
- * link, to the admin page), the meta line, the badges and, when the row
- * waits on the viewer or the owner has a line, the next action. A course
- * row has no applicant or Participants link (their pages ship later).
+ * One row of a portal list: the 40x40 slot, the title link, the meta
+ * line, the badges and, when the row waits on the viewer or the owner has
+ * a line, the next action. A course with applicants that wait links to
+ * them at the end of its meta line. A course row has no Participants link
+ * (its page ships later).
  */
 export function ListRowBody({
   row,
@@ -77,6 +78,7 @@ export function ListRowBody({
   })
   const meta = row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
   const next = nextAction(row.key, viewer)
+  const waiting = row.course?.waitingApplicants ?? 0
   return (
     <li className={styles.row}>
       <span className={styles.slot} data-slot>
@@ -88,9 +90,20 @@ export function ListRowBody({
             <bdi>{title}</bdi>
           </span>
         </a>
-        {meta.length > 0 && (
+        {(meta.length > 0 || waiting > 0) && (
           <p className={styles.meta} data-meta>
             {meta.join(' · ')}
+            {waiting > 0 && (
+              <>
+                {meta.length > 0 && ' · '}
+                <a
+                  href={localizedLink(applicantsHref({ course: row.id }), locale)}
+                  className={styles.applicants}
+                >
+                  {t('lists.meta.applicants', { count: waiting })}
+                </a>
+              </>
+            )}
           </p>
         )}
         <div className={styles.badges}>

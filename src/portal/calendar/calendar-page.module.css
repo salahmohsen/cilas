@@ -1,0 +1,4 @@
+/* The tower's sizes on the public calendar: 32px selects, 44px under a finger. */
+.page {
+  --control-height-md: var(--control-height-sm);
+}

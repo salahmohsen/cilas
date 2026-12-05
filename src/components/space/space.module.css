@@ -990,7 +990,7 @@
 
 .bylineText {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -1586,7 +1586,7 @@
  * card only.
  */
 .event {
-  --event-radius: calc(var(--radius-surface) - var(--space-4));
+  --event-radius: var(--radius-inner);
   --event-photo: 66.667cqi;
   position: relative;
   isolation: isolate;
@@ -2183,6 +2183,10 @@
 
 /* The post date: a link that opens the post in a dialog; the text looks like the plain date until pointed at. */
 .dateLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-control);
@@ -3060,7 +3064,7 @@ button.rsvpCell {
   place-items: center;
   min-inline-size: 32px;
   block-size: 32px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   text-shadow: none;
 }
@@ -3129,7 +3133,7 @@ button.rsvpCell {
   background: transparent;
   color: var(--foreground);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-base);
   text-align: start;
   text-decoration: none;
   cursor: pointer;

@@ -47,11 +47,14 @@ const scoped = (rule, indent = '') => {
   if (selector === ':root') return `${indent}.arc-scope {${rule.body}}`
   if (selector === ":root[data-theme='dark']")
     return `${indent}[data-theme='dark'] .arc-scope {${rule.body}}`
+  // A scoped token would hide the root's Arabic value, so the Arabic scale is scoped too.
+  if (selector === ':root:lang(ar)') return `${indent}.arc-scope:lang(ar) {${rule.body}}`
   if (selector === '@media (prefers-contrast: more)') {
     const inner = topLevelRules(rule.body).map(scopeContrast).filter(Boolean)
     return inner.length ? `${indent}${selector} {\n${inner.join('\n')}\n${indent}}` : null
   }
-  if (selector.startsWith('@supports')) {
+  // A scoped token would hide the root's coarse value, so the finger heights are scoped too.
+  if (selector.startsWith('@supports') || selector === '@media (pointer: coarse)') {
     const inner = topLevelRules(rule.body)
       .map((child) => scoped(child, indent + '  '))
       .filter(Boolean)

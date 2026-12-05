@@ -5,6 +5,7 @@ import {
   House,
   Inbox,
   LayoutDashboard,
+  UserCheck,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,4 +20,5 @@ export const NAV_ICONS: Record<PortalNavIcon, LucideIcon> = {
   profile: UserRound,
   articles: FileText,
   courses: BookOpen,
+  applicants: UserCheck,
 }

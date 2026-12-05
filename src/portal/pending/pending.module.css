@@ -19,7 +19,7 @@
 .copy {
   min-inline-size: 0;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .copy p {

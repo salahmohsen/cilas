@@ -1,8 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { applicantsFor, applicantViewer, countWaitingApplicants } from '@/forms/applicants'
+import {
+  applicantsFor,
+  applicantViewer,
+  countWaitingApplicants,
+  waitingApplicantChoices,
+} from '@/forms/applicants'
 import { applicationFixture, removeApplicationFixture } from '../../testing/application.fixture'
 import { recordingPayload } from '../../testing/needs.fixture'
-import { handleEndpoints, type TypedUser } from 'payload'
+import { handleEndpoints, type TypedUser, type Where } from 'payload'
 
 let f: Awaited<ReturnType<typeof applicationFixture>>
 let fellow: TypedUser
@@ -136,6 +141,7 @@ describe('fellow applicants projection', () => {
     for (const a of result.applications) {
       for (const c of a.choices) {
         expect(Object.keys(c).sort()).toEqual([
+          'amount',
           'answers',
           'contribution',
           'course',
@@ -145,6 +151,7 @@ describe('fellow applicants projection', () => {
           'decision',
           'emailFailed',
           'fields',
+          'need_reduction',
           'title',
         ])
         expect(c.course).toBe(f.courses[0].id)
@@ -155,6 +162,20 @@ describe('fellow applicants projection', () => {
       label: 'Why writing?',
       value: 'Legacy own answer',
     })
+    expect(JSON.stringify(result)).not.toContain('Foreign private answer')
+  })
+  it('gives a fellow the money fields of their own course, the same as an admin', async () => {
+    const choiceFor = async (user: TypedUser) =>
+      (await applicantsFor(f.payload, applicantViewer(user))).applications
+        .find((a) => a.id === mixed)!
+        .choices.find((c) => c.course === f.courses[0].id)!
+    const mine = await choiceFor(fellow)
+    expect(mine).toMatchObject({
+      amount: 900,
+      need_reduction: true,
+      contribution: { options: expect.arrayContaining([expect.objectContaining({ amount: 900 })]) },
+    })
+    expect(mine).toEqual(await choiceFor(admin))
   })
   it('gives admins all courses, choices and financial fields', async () => {
     const result = await applicantsFor(f.payload, applicantViewer(admin))
@@ -301,13 +322,16 @@ describe('countWaitingApplicants', () => {
       const { payload, calls } = recordingPayload(f.payload)
       const { total } = await countWaitingApplicants(payload, admin)
       expect(total).toBeGreaterThanOrEqual(2)
-      expect(calls.map((call) => call.args.collection)).toEqual(['form-submissions'])
+      expect(calls.map((call) => call.args.collection)).toEqual([
+        'form-submissions',
+        'form-submissions',
+      ])
     } finally {
       for (const id of submissions) await f.payload.delete({ collection: 'form-submissions', id })
     }
   })
 
-  it('counts 0 for a programme application', async () => {
+  it('counts a new programme application for admins and not for fellows', async () => {
     const programme = await f.payload.create({
       collection: 'programmes',
       data: {
@@ -329,11 +353,54 @@ describe('countWaitingApplicants', () => {
         ],
       },
     })
+    const ownCounted = async () => {
+      const { payload, calls } = recordingPayload(f.payload)
+      await countWaitingApplicants(payload, admin)
+      const { where } = calls.find((call) => call.method === 'count')!.args as { where: Where }
+      return (
+        await f.payload.count({
+          collection: 'form-submissions',
+          where: { and: [where, { id: { equals: submission.id } }] },
+        })
+      ).totalDocs
+    }
     try {
-      expect(await waiting(teacher)).toBe(before)
+      const { payload, calls } = recordingPayload(f.payload)
+      expect((await countWaitingApplicants(payload, teacher)).total).toBe(before)
+      expect(calls.filter((call) => call.method === 'count')).toHaveLength(0)
+      expect(await ownCounted()).toBe(1)
+      const boardOf = async (user: TypedUser) =>
+        (await applicantsFor(f.payload, applicantViewer(user))).applications.find(
+          (a) => a.id === submission.id,
+        )
+      expect(await boardOf(admin)).toMatchObject({
+        programme: { id: programme.id, decision: 'pending' },
+        choices: [],
+      })
+      expect(await boardOf(teacher)).toBeUndefined()
+      await f.payload.update({
+        collection: 'form-submissions',
+        id: submission.id,
+        data: { status: 'rejected' },
+      })
+      expect(await ownCounted()).toBe(0)
     } finally {
       await f.payload.delete({ collection: 'form-submissions', id: submission.id })
       await f.payload.delete({ collection: 'programmes', id: programme.id })
+    }
+  })
+
+  it('reads only the waiting choices of the courses it is asked about', async () => {
+    const among = [f.courses[1].id]
+    const submission = await applyTo([
+      { course: f.courses[0].id, decision: 'pending' },
+      { course: f.courses[1].id, decision: 'pending' },
+    ])
+    for (const user of [admin, teacher]) {
+      const waits = await waitingApplicantChoices(f.payload, user, among)
+      expect(waits).toContainEqual({ submission, course: f.courses[1].id })
+      expect(waits.every((choice) => choice.course === f.courses[1].id)).toBe(true)
+      expect(await waitingApplicantChoices(f.payload, user, [])).toEqual([])
     }
   })
 

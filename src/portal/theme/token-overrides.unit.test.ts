@@ -19,7 +19,19 @@ const cssFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
 
 const GUARDED = /^--(text-muted|border-strong|warning|focus-outline|radius-.+)$/
 const SHADCN_RADIUS = /^--radius-(sm|md|lg|xl|2xl|3xl|4xl)$/
-const SCALE = new Set(['8px', '12px', '16px', '24px', '6px', '18px', '14px'])
+const SCALE = new Set([
+  '5px',
+  '6px',
+  '7px',
+  '8px',
+  '9px',
+  '10px',
+  '12px',
+  '14px',
+  '16px',
+  '18px',
+  '24px',
+])
 
 const PAPER = new Map([
   ['--text-muted', 'var(--paper-text-muted)'],
@@ -104,6 +116,12 @@ describe('local token overrides', () => {
       })
     }
     expect(found).toEqual([])
+  })
+
+  it('keeps the Arabic type scale inside arc-scope', () => {
+    expect(readFileSync(join(ROOT, ARC_SCOPE), 'utf8')).toMatch(
+      /\.arc-scope:lang\(ar\) \{[^}]*--text-sm: 0\.875rem;/,
+    )
   })
 
   it('has an arc-scope.css that matches foundation.css', () => {

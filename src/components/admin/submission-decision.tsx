@@ -36,17 +36,25 @@ export function SubmissionDecision() {
   })
 
   if (!id || !target || !isAdminUser(user)) return null
+  const applicants = `/admin/applicants?application=${id}`
   // A course application is decided course by course, in Applicants.
   if (target.relationTo !== 'programmes') {
     return (
       <p className="field-description">
-        Decide each course in <Link href="/admin/applicants">Applicants</Link>. This status follows
-        from those decisions.
+        Decide each course in <Link href={applicants}>Applicants</Link>. This status follows from
+        those decisions.
       </p>
     )
   }
   if (status === 'accepted') {
     return <p className="field-description">Accepted. See the result below.</p>
+  }
+  if (status === 'rejected') {
+    return (
+      <p className="field-description">
+        Rejected. To accept it, reopen it in <Link href={applicants}>Applicants</Link> first.
+      </p>
+    )
   }
 
   const slug = (action: string) => `submission-${action}-${id}`

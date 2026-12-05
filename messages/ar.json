@@ -1736,6 +1736,7 @@
       "scroll": "الصفحات والمساحات",
       "articles": "المقالات",
       "courses": "المقررات",
+      "applicants": "المتقدّمون",
       "inbox": "الوارد",
       "count": "{count, plural, zero {، لا مهام} one {، مهمة واحدة} two {، مهمتان} few {، {shown} مهام} many {، {shown} مهمة} other {، {shown} مهمة}}",
       "countMany": "، أكثر من {cap} مهام",
@@ -1873,7 +1874,8 @@
         "updated": "حُدِّث {when}",
         "waiting": "ينتظر منذ {days, plural, one {يوم واحد} two {يومين} few {{days, number, digits} أيام} many {{days, number, digits} يومًا} other {{days, number, digits} يوم}}",
         "waitingToday": "ينتظر منذ اليوم",
-        "held": "عُقدت {held, number, digits} من {total, number, digits}"
+        "held": "عُقدت {held, number, digits} من {total, number, digits}",
+        "applicants": "{count, plural, zero {لا متقدمين ينتظرون. عرض القائمة} one {متقدم واحد ينتظر. عرض القائمة} two {متقدمان ينتظران. عرض القائمة} few {{count, number, digits} متقدمين ينتظرون. عرض القائمة} many {{count, number, digits} متقدمًا ينتظرون. عرض القائمة} other {{count, number, digits} متقدم ينتظرون. عرض القائمة}}"
       },
       "tier": {
         "public": "عام",
@@ -1897,6 +1899,10 @@
           "title": "لا مقررات بعد",
           "body": "تظهر المقررات هنا حين يقترحها زميل."
         }
+      },
+      "total": {
+        "articles": "{count, plural, zero {لا مقالات} one {مقال واحد} two {مقالان} few {{count, number, digits} مقالات} many {{count, number, digits} مقالًا} other {{count, number, digits} مقال}}",
+        "courses": "{count, plural, zero {لا مقررات} one {مقرر واحد} two {مقرران} few {{count, number, digits} مقررات} many {{count, number, digits} مقررًا} other {{count, number, digits} مقرر}}"
       }
     },
     "needs": {
@@ -2137,7 +2143,9 @@
         "produced_by": "إنتاج",
         "license": "الترخيص",
         "print_edition_url": "رابط الطبعة المطبوعة"
-      }
+      },
+      "articles": "المقالات",
+      "courses": "المقررات"
     },
     "oneInbox": {
       "metaTitle": "الوارد",
@@ -2515,7 +2523,157 @@
       },
       "internalNote": "ملاحظة داخلية",
       "internalPreview": "ملاحظة داخلية، <who>{name}</who>: {body}",
-      "internalPreviewBare": "ملاحظة داخلية: {body}"
+      "internalPreviewBare": "ملاحظة داخلية: {body}",
+      "headerMeta": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة"
+    },
+    "applicants": {
+      "metaTitle": "المتقدّمون",
+      "title": "المتقدّمون",
+      "fellowIntro": "القرار للمشرفين وحدهم. تظهر لك طلبات الالتحاق بمقرراتك.",
+      "boardLabel": "لوحة المتقدّمين",
+      "lane": {
+        "pending": "قيد الانتظار",
+        "accepted": "مقبول",
+        "rejected": "مرفوض"
+      },
+      "empty": {
+        "pending": "لا أحد في الانتظار.",
+        "accepted": "لم يُقبل أحد بعد.",
+        "rejected": "لم يُرفض أحد.",
+        "search": "لا يوجد متقدّم مطابق."
+      },
+      "search": {
+        "label": "ابحث في المتقدّمين",
+        "placeholder": "الاسم أو البريد",
+        "clear": "مسح البحث"
+      },
+      "view": {
+        "label": "التجميع حسب",
+        "status": "الحالة",
+        "course": "المقرر"
+      },
+      "filter": {
+        "label": "التصفية",
+        "course": "المقرر",
+        "reduction": "تخفيض المساهمة",
+        "needs": "يحتاج إلى تخفيض",
+        "full": "المساهمة كاملة",
+        "cycle": "الدورة",
+        "clearAll": "مسح",
+        "clearFilters": "مسح التصفية",
+        "selected": "{label}، المحدّد: {count, number, digits}"
+      },
+      "card": {
+        "move": "نقل {name}",
+        "feeReduction": "مساهمة مخفّضة · {amount}",
+        "courses": "{n, plural, one {مقرر واحد} two {مقرران} few {{n, number, digits} مقررات} many {{n, number, digits} مقررًا} other {{n, number, digits} مقرر}}",
+        "otherCourses": "المقررات الأخرى لدى {name}",
+        "emailSent": "تم إرسال البريد",
+        "emailFailed": "تعذّر إرسال البريد",
+        "sendAgain": "إعادة الإرسال",
+        "failedSendAgain": "تعذّر إرسال البريد · إعادة الإرسال",
+        "undo": "تراجع",
+        "decided": "تم اتخاذ القرار",
+        "conflict": "سبقك مشرف آخر إلى القرار.",
+        "noName": "بلا اسم",
+        "programme": "برنامج",
+        "tryAgain": "إعادة المحاولة"
+      },
+      "move": {
+        "accepted": "قبول",
+        "rejected": "رفض",
+        "pending": "إعادة الفتح (قيد الانتظار)",
+        "emailSent": "أُرسل البريد من قبل"
+      },
+      "line": {
+        "accepted": "جارٍ القبول. يُرسل البريد خلال {n, number, digits} ث",
+        "rejected": "جارٍ الرفض. يُرسل البريد خلال {n, number, digits} ث",
+        "paused": "المؤقّت متوقّف. البريد بانتظار الإرسال.",
+        "saving": "جارٍ حفظ القرار.",
+        "failed": "لم يتم الحفظ. حاول مرة أخرى."
+      },
+      "ring": {
+        "accepted": "قبول {name}",
+        "rejected": "رفض {name}"
+      },
+      "announce": {
+        "undone": "تم التراجع. عاد {name} إلى قائمة الانتظار.",
+        "reopened": "أُعيد فتح الطلب. لم يُرسل أي بريد.",
+        "reopenFirst": "أعد فتح الطلب أولًا.",
+        "emailSent": "تم إرسال البريد",
+        "emailFailed": "تعذّر إرسال البريد",
+        "decided": "تم اتخاذ القرار",
+        "notSaved": "لم يتم الحفظ. حاول مرة أخرى.",
+        "membership": "لطلبات البرامج المقبولة عضوية. أزلها من العضويات."
+      },
+      "board": {
+        "instructions": "اضغط المسافة لحمل البطاقة. حرّكها بمفاتيح الأسهم، وأفلتها بالمسافة، وألغِ بمفتاح Escape.",
+        "lift": "حُملت بطاقة {name}. {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "move": "{name}: {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "drop": "أُفلتت بطاقة {name}. {where}، الموضع {position, number, digits} من {total, number, digits}.",
+        "cancel": "أُلغي النقل. عادت بطاقة {name} إلى {column}.",
+        "refuse": "لا يمكن نقل {name} إلى هناك. تبقى البطاقة في {column}."
+      },
+      "share": {
+        "copy": "انسخ الرابط",
+        "copied": "نُسخ الرابط",
+        "failed": "لم يُنسخ"
+      },
+      "comments": {
+        "title": "النقاش",
+        "note": "{kind, select, programme {يقرأ هذا المشرفون.} other {يقرأ هذا المشرفون وزملاء هذا المقرر.}} المتقدّم لا يراه.",
+        "loading": "يُحمَّل النقاش",
+        "loadFailed": "لم يُحمَّل النقاش.",
+        "retry": "حاول مجددًا",
+        "saveFailed": "لم يُحفظ تعليقك. حاول مجددًا.",
+        "unnamed": "فريق CILAS",
+        "thread": "نقاش حول المتقدّم",
+        "count": "{count, plural, zero {لا تعليقات} one {تعليق واحد} two {تعليقان} few {{count, number, digits} تعليقات} many {{count, number, digits} تعليقًا} other {{count, number, digits} تعليق}}",
+        "empty": "لا تعليقات بعد.",
+        "placeholder": "اكتب تعليقًا، أو اذكر أحدًا بـ @",
+        "now": "الآن",
+        "reply": "رد",
+        "edit": "عدّل",
+        "delete": "احذف",
+        "cancel": "إلغاء",
+        "send": "أرسل",
+        "save": "احفظ",
+        "editComment": "عدّل التعليق",
+        "edited": "معدّل",
+        "deleteConfirm": "أتحذف هذا التعليق؟",
+        "deletedText": "تم حذف التعليق",
+        "deletedComment": "تم حذف التعليق",
+        "replyingTo": "ترد على {name}",
+        "cancelReply": "ألغِ الرد",
+        "showReplies": "{count, plural, one {اعرض ردًا واحدًا} two {اعرض ردين} few {اعرض {count, number, digits} ردود} many {اعرض {count, number, digits} ردًا} other {اعرض {count, number, digits} رد}}",
+        "hideReplies": "أخفِ الردود",
+        "mentions": "الأشخاص"
+      },
+      "panel": {
+        "close": "إغلاق",
+        "previous": "المتقدّم السابق",
+        "next": "المتقدّم التالي",
+        "position": "{position, number, digits} من {total, number, digits}",
+        "accept": "قبول",
+        "decline": "رفض",
+        "reopen": "إعادة الفتح",
+        "otherChoices": "اختيارات أخرى في هذا الطلب",
+        "answers": "الطلب",
+        "expand": "توسيع اللوحة",
+        "collapse": "طي اللوحة",
+        "expanded": "اللوحة موسّعة",
+        "collapsed": "اللوحة مطوية",
+        "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
+      },
+      "headerMeta": "{total, plural, zero {لا متقدمين} one {متقدّم واحد} two {متقدّمان} few {{total, number, digits} متقدّمين} many {{total, number, digits} متقدّمًا} other {{total, number, digits} متقدّم}} · {waiting, number, digits} في الانتظار"
+    },
+    "header": {
+      "root": "برج الحمام",
+      "breadcrumb": "مسار الصفحة",
+      "share": "مشاركة",
+      "copied": "نُسخ الرابط",
+      "failed": "لم يُنسخ",
+      "back": "العودة إلى {to}"
     }
   }
 }

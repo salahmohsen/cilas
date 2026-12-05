@@ -32,6 +32,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
+  --field-font-size: var(--text-lg);
   color: transparent;
   caret-color: var(--accent);
   font: inherit;

@@ -3,8 +3,6 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  /* In a drawer or a sheet it is outside the page surface, which sets this step. */
-  --text-sm: 0.8125rem;
 }
 
 .decision,

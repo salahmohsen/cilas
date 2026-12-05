@@ -20,6 +20,7 @@ import { CardBoundary, HomeBoard } from './card-boundary'
 import { ConnectedSpacePanels } from './connected-space-panels'
 import { Greeting } from './greeting'
 import { GreetingBoundary } from './greeting-boundary'
+import { GreetingHeading } from './greeting-heading'
 import { LatestCard } from './latest-card'
 import { NeedsCard } from './needs-card'
 import { nextSession, roomsOf } from './next-session'
@@ -107,13 +108,18 @@ async function ThisWeek({ payload, user, locale }: CardProps) {
 }
 
 export async function HomePage({ user, locale }: ReaderProps) {
-  const [payload, t] = await Promise.all([getPayload({ config }), getTranslations('Portal.home')])
+  const [payload, t, tHeader] = await Promise.all([
+    getPayload({ config }),
+    getTranslations('Portal.home'),
+    getTranslations('Portal.header'),
+  ])
   const props = { payload, user, locale }
   return (
     <>
       <RefreshOnWork />
+      <PortalPageHeader title={tHeader('root')} home />
       <GreetingBoundary>
-        <Suspense fallback={<PortalPageHeader title={t('greeting')} />}>
+        <Suspense fallback={<GreetingHeading greeting={t('greeting')} />}>
           <Greeting {...props} />
         </Suspense>
       </GreetingBoundary>

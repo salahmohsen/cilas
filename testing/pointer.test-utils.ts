@@ -57,3 +57,20 @@ export const visibleCenterOf = (element: Element) => {
   }
   return { x: (left + right) / 2, y: (Math.max(top, 0) + bottom) / 2 }
 }
+
+const sendTouch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: Point) => {
+  const offset = frameOffset()
+  return cdp().send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: point
+      ? [{ x: point.x * offset.scale + offset.x, y: point.y * offset.scale + offset.y, id: 1 }]
+      : [],
+  })
+}
+
+/** Real touches, so the browser may pan and cancel the pointer as it would on a phone. */
+export const touch = {
+  start: (point: Point) => sendTouch('touchStart', point),
+  move: (point: Point) => sendTouch('touchMove', point),
+  end: () => sendTouch('touchEnd'),
+}

@@ -65,8 +65,6 @@ type SettingsSectionDef = {
 }
 
 type Props = {
-  title: string
-  intro?: string
   navLabel: string
   sections: SettingsSectionDef[]
 }
@@ -98,7 +96,7 @@ type Status =
  * them all, and Cmd or Ctrl+S saves. The nav is a row of tabs below 720px,
  * a column above, and the arrow keys move along either.
  */
-export function SettingsShell({ title, intro, navLabel, sections }: Props) {
+export function SettingsShell({ navLabel, sections }: Props) {
   const t = useTranslations('Settings')
   const locale = useLocale()
   const reduceMotion = useReducedMotion()
@@ -210,11 +208,6 @@ export function SettingsShell({ title, intro, navLabel, sections }: Props) {
   return (
     <RegistryContext.Provider value={registry}>
       <div className={styles.shell}>
-        <header className={styles.header}>
-          <h1 className={styles.title}>{title}</h1>
-          {intro ? <p className={styles.intro}>{intro}</p> : null}
-        </header>
-
         <div className={styles.layout}>
           <div
             role="tablist"

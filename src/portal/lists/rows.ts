@@ -4,6 +4,7 @@ import type { Payload, Where } from 'payload'
 
 import { adminViewOf, ownsViaAuthors, ownsViaFellows } from '@/access'
 import type { CourseType } from '@/fields/course-type'
+import { waitingApplicantChoices } from '@/forms/applicants'
 import type { Locale } from '@/i18n/routing'
 import type { Season } from '@/lib/cycle'
 import { mediaPopulate, mediaThumbnail } from '@/lib/media-image'
@@ -54,6 +55,7 @@ export type ListRow = {
     year: number | null
     held: number
     total: number
+    waitingApplicants: number
   } | null
 }
 
@@ -144,13 +146,14 @@ const namesOf = (people: unknown) =>
 /**
  * What a row shows beyond its keys, in one gated read of the shown rows at
  * depth 1: an admin sees the owners' names, a course has its type and cycle,
- * and a course has its session counts from one more read, grouped by course.
+ * and a course has its session counts from one more read, grouped by course,
+ * and the number of its applicants that wait, in the courses the reader reviews.
  */
 const detailsOf = async (ctx: Ctx, ids: number[]) => {
   const details = new Map<number, Details>()
   const isCourses = ctx.collection === 'courses'
   if (ids.length === 0 || (!isCourses && ctx.kind !== 'admin')) return details
-  const [rows, sessions] = await Promise.all([
+  const [rows, sessions, waiting] = await Promise.all([
     findMain(ctx, {
       where: { and: [ctx.base, { id: { in: ids } }] },
       select: isCourses ? { course_type: true, cycle: true, fellows: true } : { authors: true },
@@ -167,7 +170,10 @@ const detailsOf = async (ctx: Ctx, ids: number[]) => {
           ...gate(ctx),
         })
       : null,
+    isCourses ? waitingApplicantChoices(ctx.payload, ctx.user, ids) : [],
   ])
+  const waitingOf = new Map<number, number>()
+  for (const { course } of waiting) waitingOf.set(course, (waitingOf.get(course) ?? 0) + 1)
   const sessionsOf = new Map<number, NonNullable<typeof sessions>['docs']>()
   for (const session of sessions?.docs ?? []) {
     const course = relId(session.course) as number
@@ -184,6 +190,7 @@ const detailsOf = async (ctx: Ctx, ids: number[]) => {
             season: (cycle?.season as Season | undefined) ?? null,
             year: (cycle?.start_year as number | undefined) ?? null,
             ...heldCount(sessionsOf.get(doc.id) ?? [], now),
+            waitingApplicants: waitingOf.get(doc.id) ?? 0,
           }
         : null,
     })
@@ -363,7 +370,8 @@ const NOTHING: ListResult = { groups: [], total: 0 }
 
 /**
  * The list of one reader, or nothing when the account may open no list of
- * this collection (`listKindOf`). Every read is gated. The ownership `where`
+ * this collection (`listKindOf`). Every read is gated, but for the waiting
+ * applicants, which `waitingApplicantChoices` scopes to the reader. The ownership `where`
  * is in the base `where` of an owner list; a version read adds none, because
  * version access keeps an owner to the versions that name them. The work set
  * is rebuilt on every call: it is bounded by the rows the reader may read.
