@@ -674,18 +674,20 @@
   opacity: 0;
 }
 
-/* The heading's line closes with the rail: one line that never wraps, gone when the rail rests folded. */
-.heading {
-  --heading-line: 22px;
+/* The sidebar's heading line closes with the rail: one line that never wraps, gone when the rail rests folded. */
+.sidebar .heading {
   flex: none;
-  block-size: calc(var(--heading-line) * (1 - var(--cover-fold, 0)));
+  block-size: calc(1lh * (1 - var(--cover-fold)));
   overflow: hidden;
   white-space: nowrap;
+}
+
+.heading {
   margin: var(--space-2) 0 var(--space-1);
   padding-inline: 12px;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  line-height: var(--heading-line);
+  line-height: 22px;
 }
 
 .row {
