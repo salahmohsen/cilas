@@ -413,7 +413,7 @@ export const Courses: CollectionConfig = {
               localized: true,
               admin: {
                 description:
-                  'Only when languages mix, e.g. “Readings in Arabic, discussion in either.”',
+                  'Only when languages mix, e.g. “Readings in Arabic, discussion in either.” Shows on the public course page.',
                 placeholder: 'Readings in Arabic, discussion in either',
               },
             },
@@ -459,7 +459,7 @@ export const Courses: CollectionConfig = {
                   localized: true,
                   admin: {
                     description:
-                      'The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.”',
+                      'The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.” Shows on the public course page.',
                   },
                 },
                 {
@@ -468,7 +468,7 @@ export const Courses: CollectionConfig = {
                   localized: true,
                   admin: {
                     description:
-                      'Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.”',
+                      'Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.” Shows on the public course page.',
                   },
                 },
               ],

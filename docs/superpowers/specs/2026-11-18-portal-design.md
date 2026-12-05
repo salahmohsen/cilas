@@ -1203,7 +1203,7 @@ The owner approved D1 to D18, except D16, which D19 later closed. This spec also
 - **Programme applications stay in `/admin`.** The board holds course choices only.
 - **The Sign-in group** holds the account email and **Change password** through the existing reset email. Email changes stay with admins.
 - **No Enrollments nav item.** Admins open enrollments in `/admin` from **Open dashboard**. Fellows reach the enrollments of each course from its Participants page (D18).
-- **Students have no enrollments page.** A student sees the courses they take as spaces and on the calendar. The enrollment record (status, source) is for admins and for the course's fellows. Today the admin shows a student their own enrollments (`src/plugins/role-nav.ts:21-27`, `readEnrollments` in `src/access.ts:198-204`), and after phase 7 it does not.
+- **Students have no enrollments page.** A student sees the courses they take as spaces and on the calendar. The enrollment record (status, source) is for admins and for the course's fellows. The admin still shows a student their own enrollments (`src/plugins/role-nav.ts`, `readEnrollments` in `src/access.ts`), because `/admin` stays open to students (D19). The portal adds no page for them.
 - **Reopen has no Undo.** It sends no email, and a new decision is one **Move to** away. An Undo would be a second accept, which sends an email.
 - **No success check on the first view of published work.** It would need a stored "seen" fact. The bell cannot stand in, because it marks a row read when the reader opens it (`src/components/site-notifications.tsx:168`).
 - **One checklist per account.** The Home checklist replaces the per-space checklist, and its click-only steps go.
