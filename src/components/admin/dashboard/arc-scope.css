@@ -28,6 +28,8 @@
   --accent-subtle: oklch(33% 0 0 / 0.1);
   --accent-foreground: var(--background);
 
+  --mention: oklch(0.5 0.17 255);
+
   --control-on: oklch(23% 0 0);
   --control-glyph: oklch(100% 0 0);
   --control-track: oklch(89.5% 0 0);
@@ -212,6 +214,7 @@
   --border-strong: oklch(56% 0 0);
   --focus-ring: transparent;
   --accent: oklch(80% 0 0);
+  --mention: oklch(0.78 0.11 255);
   --accent-strong: oklch(91% 0 0);
   --accent-subtle: oklch(80% 0 0 / 0.13);
 
