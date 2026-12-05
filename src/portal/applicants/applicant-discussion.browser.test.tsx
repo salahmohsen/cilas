@@ -185,7 +185,8 @@ describe('applicant discussion', () => {
     const { words, field } = await setup()
     await screen.findByText('Saved')
     await write(field, 'Not yet saved')
-    expect(await screen.findByText('Not yet saved')).toBeVisible()
+    const unsaved = await screen.findByText('Not yet saved')
+    await waitFor(() => expect(unsaved).toBeVisible())
     expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(1)
     release()
     await waitFor(() =>

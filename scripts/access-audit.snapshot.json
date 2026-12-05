@@ -8189,10 +8189,10 @@
     "entity": "collection:applicant-comments",
     "field": "*",
     "rules": {
-      "create": "applicantCommentWriters#1f2b2734",
-      "read": "applicantCommentReaders#9015da15",
-      "update": "ownReadableApplicantComments#f9b7b7f4",
-      "delete": "ownReadableApplicantComments#f9b7b7f4",
+      "create": "applicantCommentWriters#9b6f6bed",
+      "read": "applicantCommentReaders#33572d0f",
+      "update": "ownReadableApplicantComments#79132307",
+      "delete": "ownReadableApplicantComments#79132307",
       "unlock": "payload:defaultUnlock"
     }
   },
