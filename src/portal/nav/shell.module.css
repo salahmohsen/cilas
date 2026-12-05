@@ -888,19 +888,6 @@
   background: transparent;
 }
 
-/* The counts and dots take their folded places only at rest, so they fade in there instead of popping. */
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar[data-folded] :is(.count, .navCount) {
-    animation: badge-in var(--duration-fast) var(--ease-standard);
-  }
-}
-
-@keyframes badge-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (forced-colors: active) {
   .navCount[data-nav-dot]::after {
     background: CanvasText;

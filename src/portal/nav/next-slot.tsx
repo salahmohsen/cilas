@@ -17,15 +17,14 @@ const GONE_AT = 0.75
 export function NextSlot({ children }: { children: ReactNode }) {
   const { folded, progress } = useFold()
   const slot = useRef<HTMLDivElement>(null)
-  // Read once on the way out of the open end: the card keeps its open width, so its height holds for the fold.
+  // WARNING: read once per fold, never per frame: the card keeps its open width, so its height holds.
   const cardHeight = useRef(0)
   const gone = useTransform(progress, [0, GONE_AT], [0, 1])
   const height = useTransform(gone, (share) => {
-    if (share === 0) {
+    if (share === 0 || share === 1) {
       cardHeight.current = 0
-      return 'auto'
+      return share ? '0px' : 'auto'
     }
-    if (share === 1) return '0px'
     cardHeight.current ||=
       (slot.current?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0
     return `${(1 - share) * cardHeight.current}px`
