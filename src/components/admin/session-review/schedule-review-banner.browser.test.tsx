@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
@@ -61,5 +61,13 @@ describe('the banner of a finished course', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(button('Withdraw all')).toHaveFocus(), { timeout: 15_000 })
     expect(onWithdrawAll).not.toHaveBeenCalled()
+  })
+
+  it('withdraws all once when confirmed, and hands focus to the host', async () => {
+    const { onWithdrawAll, returnFocus } = show({ state: 'waiting' })
+    const dialog = await asks()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Withdraw all' }))
+    await waitFor(() => expect(returnFocus).toHaveBeenCalled(), { timeout: 15_000 })
+    expect(onWithdrawAll).toHaveBeenCalledTimes(1)
   })
 })
