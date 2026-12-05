@@ -329,7 +329,7 @@ Sources used below:
 - Confidence: high (use icons), medium (sizes)
 - Status: live
 
-### T-034: One comment look across the portal
+### T-036: One comment look across the portal
 
 - Rule: Every discussion (space threads, the applicant panel) uses the same comment thread: one level of replies, buttons inside the field, the six reactions with their icons, names and @mentions that open the person's card. A thread adds only what its place needs, such as who can read it. Its placeholder is short ("Write a comment") and shows in full on a 360px phone at touch size; a hint like "@mention" goes elsewhere, never into a longer placeholder or a smaller font.
 - Why: The operator wants the applicant discussion to look and work like space comments, reactions included.
@@ -338,7 +338,7 @@ Sources used below:
 - Confidence: high
 - Status: live
 
-### T-035: Panel stepping is arrows in the header
+### T-037: Panel stepping is arrows in the header
 
 - Rule: An item panel that steps through a list shows previous and next arrow buttons in its header, beside Copy link, with no visible "n of m". Screen readers still hear the position. The title truncates before the controls wrap, and the row mirrors in Arabic.
 - Why: The operator wants a cleaner panel.
@@ -347,7 +347,7 @@ Sources used below:
 - Confidence: high
 - Status: live
 
-### T-036: Emails fit a phone without the stylesheet
+### T-038: Emails fit a phone without the stylesheet
 
 - Rule: An email's inline styles are the phone layout: small side padding (8px frame, 20px panel) and a 24px title, so a long course name does not wrap a word or two per line. Wider screens get the desktop spacing and title size from a min-width rule. A mail app that drops the stylesheet still shows a comfortable phone layout, and a desktop client without it shows the same layout at 640px.
 - Why: The operator saw a course acceptance email on an iPhone (Gmail app) with wide side padding and a heading that wrapped one or two words per line.
@@ -356,12 +356,33 @@ Sources used below:
 - Confidence: high (padding, title), medium (exact values)
 - Status: live
 
+## Sidebar
+
+### T-034: The folded rail is filled and centred
+
+- Rule: The page card starts at the sidebar's edge, so the sidebar's own padding is the only gap and each folded item sits in the middle of the room beside the card. The nav list runs down to the account row; a part hidden by the fold holds no room.
+- Why: The operator wants the folded icons to use the whole sidebar, centred.
+- Evidence: "When portal sidebar is closed the spaces icons doesn't reach the end of the sidebar, this should be fixed" and "The sidebar itself when opened has a small space after the scroll bar and before the portal card, this small space need to be removed so the sidebar items when it's closed is centered right in the available space" (2026-12-05, sidebar rail fixes).
+- Scope: portal sidebar, and any rail beside a content card
+- Confidence: high
+- Status: live
+
+### T-035: The sidebar account trigger is Arc's
+
+- Rule: The account trigger is a row as wide as the nav rows, 44px high: 10px corners like the area menu, a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
+- Why: The operator wants it the same as the account trigger on Arc's product listing screen.
+- Evidence: "the user menu trigger is not right, check how it's rendered in product arc page and fix it to be the same, icon and filling the sidebar should be fixed" (2026-12-05, sidebar rail fixes). Sizes: measured on https://uiarc.dev/components/screens/product-listing.
+- Scope: portal sidebar
+- Confidence: high (same as Arc, full width, icon), medium (sizes)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
 - 2026-12-04: T-001 refine. Scale scope widened from the portal to the whole site. T-002 new (Arabic step). T-005 new (radii stay).
 - 2026-12-04: T-008 reinforce. Concise-labels note matches the earlier "Edit" rename.
 - 2026-12-04: T-005 superseded by T-024 (Arc radii). T-025, T-027 new (one page header, one toolbar). T-028, T-029 new (Arc colors, borders, shadows). T-030 to T-033 new (column and card, multi-select filters, card motion, icons). T-007, T-009, T-010 refine. T-026 new at low confidence (list group heading), to be confirmed.
-- 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-034 new (one comment look, with reactions). T-035 new (arrows in the panel header, no "n of m") (PR #115).
-- 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-034 refine (short placeholder, in full at 360px) (PR #115).
-- 2026-12-05: T-036 new (emails fit a phone without the stylesheet) (PR #115).
+- 2026-12-05: T-034, T-035 new (filled and centred folded rail, Arc account row).
+- 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-036 new (one comment look, with reactions). T-037 new (arrows in the panel header, no "n of m") (PR #115).
+- 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-036 refine (short placeholder, in full at 360px) (PR #115).
+- 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).

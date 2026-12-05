@@ -50,7 +50,7 @@ function Account() {
       </NextSlot>
       <div className={styles.tools}>
         <div className={styles.account}>
-          <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
+          <UserMenu user={{ name: 'Nour Hassan' }} sidebar showName={!restingFolded} />
         </div>
       </div>
     </footer>
@@ -311,7 +311,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   const drop = () => new DOMMatrix(getComputedStyle(card()).transform).m42
   const cardOpacity = () => Number(getComputedStyle(card()).opacity)
 
-  it('slides the Next session card down and fades it as the rail folds, with no resize of the sidebar', async () => {
+  it('slides the Next session card away, and gives its room to the list once the rail rests', async () => {
     renderShell(language)
     const height = sidebar().getBoundingClientRect().height
     expect(listEndsAboveCard()).toBe(true)
@@ -321,8 +321,8 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(sidebar().getBoundingClientRect().height).toBe(height)
     expect(card().closest('[inert]')).not.toBeNull()
     await settled(FOLDED)
-    expect(sidebar().getBoundingClientRect().height).toBe(height)
-    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    expect(sidebar().getBoundingClientRect().height).toBeGreaterThan(height)
+    expect(card().checkVisibility()).toBe(false)
     card().focus()
     expect(card()).not.toHaveFocus()
   })
@@ -365,7 +365,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     await userEvent.click(tab())
     await frame()
-    expect(getComputedStyle(card()).visibility).toBe('hidden')
+    expect(card().checkVisibility()).toBe(false)
     expect(getComputedStyle(card()).transform).toBe('none')
   })
 
