@@ -1213,7 +1213,7 @@ export interface Course {
    */
   teaching_languages?: ('ar' | 'en')[] | null;
   /**
-   * Only when languages mix, e.g. “Readings in Arabic, discussion in either.”
+   * Only when languages mix, e.g. “Readings in Arabic, discussion in either.” Shows on the public course page.
    */
   language_note?: string | null;
   syllabus?: {
@@ -1237,11 +1237,11 @@ export interface Course {
       }[]
     | null;
   /**
-   * The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.”
+   * The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.” Shows on the public course page.
    */
   facilitator_note?: string | null;
   /**
-   * Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.”
+   * Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.” Shows on the public course page.
    */
   content_warning?: string | null;
   /**

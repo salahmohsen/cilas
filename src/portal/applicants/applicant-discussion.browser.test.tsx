@@ -9,6 +9,10 @@ import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import type { Locale } from '@/i18n/routing'
 
+import type { AbstractIntlMessages } from 'next-intl'
+
+import { applicantsPageMessages } from '@/i18n/scoped-messages'
+
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 import { ApplicantDiscussion } from './applicant-discussion'
@@ -109,7 +113,10 @@ const setup = async (locale: Locale = 'en') => {
   await page.viewport(390, 844)
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
   render(
-    <IntlProvider locale={locale}>
+    <IntlProvider
+      locale={locale}
+      messages={applicantsPageMessages(messagesOf[locale] as unknown as AbstractIntlMessages)}
+    >
       <ApplicantDiscussion application={101} choice="course:2" />
     </IntlProvider>,
   )
