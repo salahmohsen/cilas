@@ -33870,10 +33870,16 @@
           "name": "body",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "edited_at": {
           "name": "edited_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
@@ -34028,7 +34034,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -43040,6 +43046,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4c3af131-759b-4301-8370-39e79c407c07",
+  "id": "86b55c4c-414e-4158-83a2-5f8c2b0cfd0b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

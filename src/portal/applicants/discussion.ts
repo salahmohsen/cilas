@@ -34,6 +34,8 @@ export type DiscussionComment = {
   mentions: number[]
   createdAt: string
   edited: boolean
+  /** Deleted, and kept for its replies: it has no author and no text. */
+  deleted: boolean
 }
 
 export type Discussion = {
@@ -149,10 +151,11 @@ export const discussionOf = async (
     id: doc.id,
     parent: relId(doc.parent) ?? null,
     author: relId(doc.author) ?? null,
-    body: doc.body,
+    body: doc.body ?? '',
     mentions: relIds(doc.mentions),
     createdAt: doc.createdAt,
     edited: Boolean(doc.edited_at),
+    deleted: Boolean(doc.deleted_at),
   }))
   // A former Fellow or admin stays named on what they wrote.
   const mentionable = new Set(participants.map(({ id }) => id))

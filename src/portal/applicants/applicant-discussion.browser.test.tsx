@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -34,6 +34,7 @@ const comment = (id: number, author: number, body: string) =>
     mentions: [],
     createdAt: new Date().toISOString(),
     edited: false,
+    deleted: false,
   }) satisfies DiscussionComment
 
 const thread = () =>
@@ -53,6 +54,11 @@ mockNetwork(
   http.get('/api/applicant-comments/thread', ({ request }) => {
     asked.push(new URL(request.url).searchParams.get('choice'))
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
+  }),
+  http.post('/api/applicant-comments/:id/remove', ({ request }) => {
+    sent.push({ method: 'POST', path: new URL(request.url).pathname, body: null })
+    comments = []
+    return HttpResponse.json({ id: 1 })
   }),
   http.post('/api/applicant-comments', async ({ request }) => {
     const body = (await request.json()) as { body: string; mentions: number[] }
@@ -115,6 +121,44 @@ describe('applicant discussion', () => {
     expect(screen.getAllByRole('button', { name: words.edit })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /reaction/i })).toBeNull()
+  })
+
+  it.each(['en', 'ar'] as const)(
+    'shows “Comment deleted” in muted text over its replies, with nothing to do on it (%s)',
+    async (locale) => {
+      comments = [
+        { ...comment(1, ADMIN, ''), author: null, deleted: true },
+        { ...comment(2, ADMIN, 'Still answered'), parent: 1 },
+      ]
+      const { words } = await setup(locale)
+      const said = locale === 'en' ? 'Comment deleted' : 'تم حذف التعليق'
+      const line = await screen.findByText(said)
+      const gone = screen.getByRole('article', { name: said })
+      expect(screen.getByText('Still answered')).toBeVisible()
+      expect(getComputedStyle(line).color).not.toBe(
+        getComputedStyle(screen.getByText('Still answered')).color,
+      )
+      expect(gone).not.toHaveTextContent(words.unnamed)
+      expect(gone).not.toHaveTextContent('Mona Admin')
+      expect(
+        within(gone)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual([words.hideReplies])
+      expect(screen.queryByRole('button', { name: words.reply })).toBeNull()
+      expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
+    },
+  )
+
+  it('asks to remove a comment', async () => {
+    comments = [comment(1, ADMIN, 'Mine')]
+    const { words } = await setup()
+    await userEvent.click(await screen.findByRole('button', { name: words.delete }))
+    const prompt = (await screen.findByText(words.deleteConfirm)).parentElement!
+    await userEvent.click(within(prompt).getByRole('button', { name: words.delete }))
+    await waitFor(() =>
+      expect(sent).toMatchObject([{ method: 'POST', path: '/api/applicant-comments/1/remove' }]),
+    )
   })
 
   it('says a comment was not saved, drops it, and keeps its text in the field', async () => {

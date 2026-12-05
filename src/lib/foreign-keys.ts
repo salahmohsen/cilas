@@ -16,7 +16,6 @@ type RawTable = Parameters<SchemaHook>[0]['adapter']['rawTables'][string]
  */
 const CASCADE = new Set([
   'applicant_comments.application_id',
-  'applicant_comments.parent_id',
   'notifications.recipient_id',
   'payload_mcp_api_keys.user_id',
   'push_subscriptions.user_id',

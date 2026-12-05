@@ -8,8 +8,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"choice" varchar NOT NULL,
   	"author_id" integer,
   	"parent_id" integer,
-  	"body" varchar NOT NULL,
+  	"body" varchar,
   	"edited_at" timestamp(3) with time zone,
+  	"deleted_at" timestamp(3) with time zone,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
@@ -25,7 +26,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "applicant_comments_id" integer;
   ALTER TABLE "applicant_comments" ADD CONSTRAINT "applicant_comments_application_id_form_submissions_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."form_submissions"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "applicant_comments" ADD CONSTRAINT "applicant_comments_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "applicant_comments" ADD CONSTRAINT "applicant_comments_parent_id_applicant_comments_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."applicant_comments"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "applicant_comments" ADD CONSTRAINT "applicant_comments_parent_id_applicant_comments_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."applicant_comments"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "applicant_comments_rels" ADD CONSTRAINT "applicant_comments_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."applicant_comments"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "applicant_comments_rels" ADD CONSTRAINT "applicant_comments_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "applicant_comments_application_idx" ON "applicant_comments" USING btree ("application_id");

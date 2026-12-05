@@ -2,10 +2,15 @@ import {
   APIError,
   type Access,
   type CollectionAfterChangeHook,
+  type CollectionAfterDeleteHook,
   type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
   type CollectionConfig,
+  type PayloadHandler,
+  type PayloadRequest,
   type Where,
 } from 'payload'
+import { textarea } from 'payload/shared'
 
 import { nobody, personOf } from '@/access'
 import { applicantsHref } from '@/lib/document-href'
@@ -21,6 +26,19 @@ import {
 
 /** A `Subject.key` of the applicants board: one course or one programme of the application. */
 const CHOICE = /^(course|programme):\d+$/
+
+/** The request context that turns an update into the removal of a comment's content. */
+const ERASE = 'eraseApplicantComment'
+
+const repliesTo = async (req: PayloadRequest, comment: number | string) =>
+  (
+    await req.payload.count({
+      collection: 'applicant-comments',
+      where: { parent: { equals: comment } },
+      overrideAccess: true,
+      req,
+    })
+  ).totalDocs
 
 /** Every comment for an admin; for a Fellow, those on the choices of their courses. */
 const applicantCommentReaders: Access = async ({ req }) => {
@@ -50,27 +68,41 @@ const ownReadableApplicantComments: Access = async ({ req }) => {
 
 /**
  * The server sets the author and the edit time. A mention of an account that may not read
- * the thread is dropped. A reply to a comment that is gone, or of another thread, is refused.
+ * the thread is dropped. A reply to a comment that is deleted, gone or of another thread is
+ * refused. A removal leaves nothing of what was written, nor of who wrote it.
  */
 const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   const choice = (data.choice ?? originalDoc?.choice) as string
+  if (req.context[ERASE])
+    return {
+      ...data,
+      author: null,
+      body: null,
+      mentions: [],
+      edited_at: null,
+      deleted_at: new Date().toISOString(),
+    }
   if (operation === 'create') {
     if (req.user) data.author = req.user.id
     data.edited_at = null
+    data.deleted_at = null
     const parent = relId(data.parent)
     if (typeof parent === 'number') {
       const found = await req.payload.findByID({
         collection: 'applicant-comments',
         id: parent,
         depth: 0,
-        select: { application: true, choice: true },
+        select: { application: true, choice: true, deleted_at: true },
         disableErrors: true,
         overrideAccess: true,
         req,
       })
-      const sameThread =
-        relId(found?.application) === relId(data.application) && found?.choice === choice
-      if (!sameThread) throw new APIError('The comment you reply to is not there.', 400)
+      const answerable =
+        found &&
+        !found.deleted_at &&
+        relId(found.application) === relId(data.application) &&
+        found.choice === choice
+      if (!answerable) throw new APIError('The comment you reply to is not there.', 400)
     }
   } else {
     data.edited_at =
@@ -83,6 +115,55 @@ const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, ope
     data.mentions = relIds(data.mentions).filter((id) => may.has(id))
   }
   return data
+}
+
+/** A comment with replies is never deleted: `/:id/remove` empties it in place. */
+const keepAnsweredComments: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  if (await repliesTo(req, id)) throw new APIError('This comment has replies.', 409)
+}
+
+/** An emptied comment goes with its last reply. */
+const dropEmptiedComment: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  const parent = relId(doc.parent)
+  if (typeof parent !== 'number') return
+  const found = await req.payload.findByID({
+    collection: 'applicant-comments',
+    id: parent,
+    depth: 0,
+    select: { deleted_at: true },
+    disableErrors: true,
+    overrideAccess: true,
+    req,
+  })
+  if (!found?.deleted_at || (await repliesTo(req, parent))) return
+  await req.payload.delete({
+    collection: 'applicant-comments',
+    id: parent,
+    overrideAccess: true,
+    req,
+  })
+}
+
+/**
+ * `POST /api/applicant-comments/:id/remove`: a comment with replies stays as an empty
+ * line, one without is deleted. The collection's own rules decide who may.
+ */
+export const removeComment: PayloadHandler = async (req) => {
+  if (!req.user) return Response.json({ error: 'Sign in first.' }, { status: 401 })
+  const id = Number(req.routeParams?.id)
+  if (!Number.isInteger(id)) return Response.json({ error: 'Not found.' }, { status: 404 })
+  const asUser = {
+    collection: 'applicant-comments' as const,
+    id,
+    depth: 0,
+    overrideAccess: false,
+    user: req.user,
+    req,
+  }
+  if (await repliesTo(req, id))
+    await req.payload.update({ ...asUser, data: {}, context: { [ERASE]: true } })
+  else await req.payload.delete(asUser)
+  return Response.json({ id })
 }
 
 /** A newly mentioned account gets one Inbox update that opens the applicant. */
@@ -131,8 +212,16 @@ export const ApplicantComments: CollectionConfig = {
     update: ownReadableApplicantComments,
     delete: ownReadableApplicantComments,
   },
-  endpoints: [{ path: '/thread', method: 'get', handler: discussionEndpoint }],
-  hooks: { beforeChange: [stampComment], afterChange: [notifyMentioned] },
+  endpoints: [
+    { path: '/thread', method: 'get', handler: discussionEndpoint },
+    { path: '/:id/remove', method: 'post', handler: removeComment },
+  ],
+  hooks: {
+    beforeChange: [stampComment],
+    afterChange: [notifyMentioned],
+    beforeDelete: [keepAnsweredComments],
+    afterDelete: [dropEmptiedComment],
+  },
   fields: [
     {
       // The comments go with the application (src/lib/foreign-keys.ts).
@@ -151,7 +240,7 @@ export const ApplicantComments: CollectionConfig = {
       validate: (value: unknown) => CHOICE.test(String(value)) || 'Not a choice.',
       access: { update: nobody },
     },
-    // Not required: a deleted account leaves its comments, with no author.
+    // Not required: a deleted account leaves its comments, and a deleted comment has none.
     {
       name: 'author',
       type: 'relationship',
@@ -160,14 +249,25 @@ export const ApplicantComments: CollectionConfig = {
       access: { update: nobody },
     },
     {
-      // A reply goes with the comment it answers (src/lib/foreign-keys.ts).
       name: 'parent',
       type: 'relationship',
       relationTo: 'applicant-comments',
       access: { update: nobody },
     },
-    { name: 'body', type: 'textarea', required: true, maxLength: MESSAGE_MAX_LENGTH },
+    {
+      name: 'body',
+      type: 'textarea',
+      maxLength: MESSAGE_MAX_LENGTH,
+      // Required until the comment is deleted.
+      validate: (value, options) =>
+        textarea(value, {
+          ...options,
+          required: !(options.siblingData as { deleted_at?: string | null }).deleted_at,
+        }),
+    },
     { name: 'mentions', type: 'relationship', relationTo: 'users', hasMany: true },
     { name: 'edited_at', type: 'date', access: { create: nobody, update: nobody } },
+    // Set on a deleted comment that has replies: an empty line that holds them.
+    { name: 'deleted_at', type: 'date', access: { create: nobody, update: nobody } },
   ],
 }

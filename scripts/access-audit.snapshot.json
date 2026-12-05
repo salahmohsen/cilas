@@ -8189,10 +8189,10 @@
     "entity": "collection:applicant-comments",
     "field": "*",
     "rules": {
-      "create": "applicantCommentWriters#9b6f6bed",
-      "read": "applicantCommentReaders#33572d0f",
-      "update": "ownReadableApplicantComments#79132307",
-      "delete": "ownReadableApplicantComments#79132307",
+      "create": "applicantCommentWriters#2b353f4c",
+      "read": "applicantCommentReaders#d3d36d79",
+      "update": "ownReadableApplicantComments#4f1e4201",
+      "delete": "ownReadableApplicantComments#4f1e4201",
       "unlock": "payload:defaultUnlock"
     }
   },
@@ -8253,6 +8253,15 @@
   {
     "entity": "collection:applicant-comments",
     "field": "edited_at",
+    "rules": {
+      "create": "nobody#c75af6b3",
+      "read": "open",
+      "update": "nobody#c75af6b3"
+    }
+  },
+  {
+    "entity": "collection:applicant-comments",
+    "field": "deleted_at",
     "rules": {
       "create": "nobody#c75af6b3",
       "read": "open",

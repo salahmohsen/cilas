@@ -121,6 +121,7 @@ export function ApplicantDiscussion({
         mentions: comment.mentions.map(authorOf),
         createdAt: format.relativeTime(new Date(comment.createdAt), data.at),
         edited: comment.edited,
+        deleted: comment.deleted,
         replies: threadOf(comment.id),
       }))
 
@@ -152,7 +153,7 @@ export function ApplicantDiscussion({
           mentions: mentionsIn(event.body, event.mentions),
         })
       case 'delete':
-        return send(`/${event.id}?depth=0`, 'DELETE')
+        return send(`/${event.id}/remove`, 'POST')
       case 'react':
         return null
     }
@@ -160,6 +161,12 @@ export function ApplicantDiscussion({
 
   const saved = (comment: ThreadComment) => /^\d+$/.test(comment.id)
   const mine = (comment: ThreadComment) => saved(comment) && comment.author.id === me.id
+  // The thread is one level deep, so a reply to a reply answers its parent: none under a deleted one.
+  const answerable = (comment: ThreadComment) => {
+    if (!saved(comment)) return false
+    const parent = data.comments.find((one) => String(one.id) === comment.id)?.parent
+    return !data.comments.some((one) => one.id === parent && one.deleted)
+  }
 
   return (
     <section className={styles.discussion} aria-label={t('title')}>
@@ -176,7 +183,7 @@ export function ApplicantDiscussion({
         comments={draft ?? threadOf(null)}
         currentUser={me}
         people={mentionable}
-        canReplyTo={saved}
+        canReplyTo={answerable}
         canEdit={mine}
         canDelete={mine}
         placeholder={t('placeholder')}

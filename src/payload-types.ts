@@ -2866,9 +2866,10 @@ export interface ApplicantComment {
   choice: string;
   author?: (number | null) | User;
   parent?: (number | null) | ApplicantComment;
-  body: string;
+  body?: string | null;
   mentions?: (number | User)[] | null;
   edited_at?: string | null;
+  deleted_at?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4956,6 +4957,7 @@ export interface ApplicantCommentsSelect<T extends boolean = true> {
   body?: T;
   mentions?: T;
   edited_at?: T;
+  deleted_at?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,10 +1,12 @@
-import { createLocalReq, type TypedUser } from 'payload'
+import { createLocalReq, handleEndpoints, type TypedUser } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ApplicantComment } from '@/payload-types'
 import { updateNotes } from '@/portal/one-inbox/payload-source'
 
 import { applicationFixture, removeApplicationFixture } from '../../../testing/application.fixture'
+import { removeComment } from '@/collections/ApplicantComments'
+
 import { type Discussion, discussionEndpoint } from './discussion'
 
 let f: Awaited<ReturnType<typeof applicationFixture>>
@@ -116,6 +118,12 @@ const thread = async (user: TypedUser, application: number, choice = choiceOf(0)
   return discussionEndpoint(req)
 }
 
+const remove = async (user: TypedUser, id: number) => {
+  const req = await createLocalReq({ user }, f.payload)
+  Object.assign(req, { routeParams: { id: String(id) } })
+  return removeComment(req)
+}
+
 const mentionable = async (user: TypedUser, application: number, choice: string) => {
   const { people } = (await (await thread(user, application, choice)).json()) as Discussion
   return people.filter((one) => one.mentionable).map((one) => one.id)
@@ -162,17 +170,88 @@ describe('applicant comments: who may', () => {
     expect((await thread(accounts.admin, single, choiceOf(1))).status).toBe(404)
   })
 
-  it('deletes the replies with the comment they answer', async () => {
-    const parent = await write(accounts.fellow, single)
-    const reply = await write(accounts.admin, single, { parent: parent.id })
-    expect(reply.parent).toBe(parent.id)
-    await f.payload.delete({
+  it('keeps the replies of a deleted comment, and none of what it said', async () => {
+    const parent = await write(accounts.fellow, single, {
+      body: 'Private words',
+      mentions: [accounts.admin.id],
+    })
+    const reply = await write(accounts.admin, single, { parent: parent.id, body: 'My answer' })
+    await remove(accounts.fellow, parent.id)
+    const found = await f.payload.findByID({
       collection: 'applicant-comments',
       id: parent.id,
-      ...as(accounts.fellow),
+      ...as(accounts.admin),
     })
-    expect(await read(accounts.admin, single)).not.toContain(reply.id)
+    expect(found).toMatchObject({ body: null, author: null, mentions: [], edited_at: null })
+    expect(found.deleted_at).toBeTruthy()
+    const response = await thread(accounts.admin, single)
+    const text = await response.text()
+    expect(text).not.toContain('Private words')
+    const shown = (JSON.parse(text) as Discussion).comments
+    expect(shown.find((one) => one.id === parent.id)).toMatchObject({
+      deleted: true,
+      author: null,
+      body: '',
+    })
+    expect(shown.find((one) => one.id === reply.id)).toMatchObject({
+      parent: parent.id,
+      body: 'My answer',
+    })
     await expect(write(accounts.admin, single, { parent: parent.id })).rejects.toThrow()
+    await expect(remove(accounts.fellow, parent.id)).rejects.toThrow()
+    await remove(accounts.admin, reply.id)
+    const left = await read(accounts.admin, single)
+    expect(left).not.toContain(reply.id)
+    expect(left).not.toContain(parent.id)
+  })
+
+  it('removes a comment without replies, and refuses a reply to it', async () => {
+    const alone = await write(accounts.fellow, single)
+    await remove(accounts.fellow, alone.id)
+    expect(await read(accounts.admin, single)).not.toContain(alone.id)
+    await expect(write(accounts.admin, single, { parent: alone.id })).rejects.toThrow()
+  })
+
+  it('lets nobody delete the comment of another, with or without replies', async () => {
+    const parent = await write(accounts.fellow, single)
+    const reply = await write(accounts.fellow, single, { parent: parent.id })
+    for (const user of [accounts.admin, accounts.other])
+      for (const id of [parent.id, reply.id]) await expect(remove(user, id)).rejects.toThrow()
+    await expect(
+      f.payload.delete({ collection: 'applicant-comments', id: parent.id, ...as(accounts.fellow) }),
+    ).rejects.toThrow()
+    expect(await read(accounts.admin, single)).toEqual(
+      expect.arrayContaining([parent.id, reply.id]),
+    )
+  })
+
+  it('answers on the removal route over HTTP', async () => {
+    const response = await handleEndpoints({
+      config: f.payload.config,
+      request: new Request('http://localhost/api/applicant-comments/1/remove', { method: 'POST' }),
+    })
+    expect(response.status).toBe(401)
+  })
+
+  it('takes no deleted date from a client', async () => {
+    const deleted_at = new Date().toISOString()
+    const mine = await write(accounts.fellow, single, { deleted_at })
+    expect(mine.deleted_at).toBeFalsy()
+    const edited = (await f.payload.update({
+      collection: 'applicant-comments',
+      id: mine.id,
+      data: { deleted_at },
+      ...as(accounts.fellow),
+    })) as ApplicantComment
+    expect(edited.deleted_at).toBeFalsy()
+    await expect(
+      f.payload.update({
+        collection: 'applicant-comments',
+        id: mine.id,
+        data: { body: '' },
+        ...as(accounts.fellow),
+      }),
+    ).rejects.toThrow()
   })
 
   it('refuses a Fellow of another course, a member and a visitor', async () => {
