@@ -15,6 +15,19 @@
   transform: none;
 }
 
+/* 700px: keep in step with WIDE in breakpoint.ts. A phone header has no free corner, so the link shows above the bottom bar. */
+@media (width < 700px) {
+  .skip {
+    --skip-lift: calc(var(--portal-bottom-inset) + var(--space-2));
+    position: fixed;
+    inset-block: auto var(--skip-lift);
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    transform: translateY(calc(100% + var(--skip-lift)));
+  }
+}
+
 /*
  * `--rail-fold` is how far the sidebar is folded: 0 open, 1 folded. FoldShell
  * writes it from the one motion value (fold-state.tsx), and everything that
