@@ -95,10 +95,11 @@ fixtures 14s, containers 12s, browser 11s, install and setup about 25s.
 ## Safety of the docs-only skip
 
 - "Docs-only" means every changed file (and every old name of a renamed file) is under
-  `docs/` or `todos/`, or is a `*.md` file at any depth. Two exceptions hold data that code
-  reads: `*.json` under `docs/` and `todos/` (a unit test reads `docs/research/`), and
-  `migration/review/people.md` (`migration/normalise-people.ts`). Anything else, including
-  `.github/`, `src/` code and `package.json`, runs everything.
+  `docs/` or `todos/`, or is a `*.md` file at any depth. Files that code reads are
+  not: `*.json` and `*.svg` under `docs/` and `todos/` (a unit test reads `docs/research/`,
+  `video/` imports `docs/assets/`), and `migration/review/people.md`
+  (`migration/normalise-people.ts`). Anything else, including `.github/`, `src/` code and
+  `package.json`, runs everything.
 - A pull request skips when the whole pull request is docs-only. A later push to a code pull
   request skips when the head differs in docs only from a commit that passed `security`,
   `production-smoke` and `int-e2e` in one workflow run. The search starts at the previous

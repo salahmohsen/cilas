@@ -15,10 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 # Paths that hold only documentation: the docs folders and Markdown at any depth.
-# Not data that code reads: JSON in the docs folders (a unit test reads
-# docs/research/) and migration/review/people.md (migration/normalise-people.ts).
+# Not files that code reads: JSON and SVG in the docs folders (a unit test reads
+# docs/research/, video/ imports docs/assets/) and migration/review/people.md
+# (migration/normalise-people.ts).
 env:
-  DOCS_PATHS: '^(docs|todos)/(?!.*\.json$)|^(?!migration/review/people\.md$).*\.md$'
+  DOCS_PATHS: '^(docs|todos)/(?!.*\.(json|svg)$)|^(?!migration/review/people\.md$).*\.md$'
 
 jobs:
   # Runs that change only documentation skip the slow jobs; commit-quality
