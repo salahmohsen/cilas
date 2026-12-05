@@ -18,6 +18,13 @@ const paths = [
   '/en/login',
 ]
 
+test('a trailing slash redirects once, to the address without it', async ({ request }) => {
+  const redirect = await request.get('/en/?x=1', { maxRedirects: 0 })
+  expect(redirect.status()).toBe(308)
+  expect(redirect.headers().location).toBe('/en?x=1')
+  expect((await request.get('/en/')).status()).toBe(200)
+})
+
 for (const path of paths) {
   test(`production JavaScript renders ${path}`, async ({ page }) => {
     const errors: string[] = []

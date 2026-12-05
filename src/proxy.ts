@@ -92,7 +92,8 @@ export default function proxy(request: NextRequest) {
   // next.config.ts turns Next's trailing-slash redirect off (PostHog needs
   // that); this keeps it for the site's pages: /en/about/ is /en/about.
   if (pathname.length > 1 && pathname.endsWith('/')) {
-    const url = request.nextUrl.clone()
+    // WARNING: not request.nextUrl.clone(); NextURL writes the slash back and the redirect loops.
+    const url = new URL(request.url)
     url.pathname = pathname.replace(/\/+$/, '')
     return NextResponse.redirect(url, 308)
   }

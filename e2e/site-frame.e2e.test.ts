@@ -193,6 +193,52 @@ test.describe('site frame', () => {
       })
 
   for (const locale of LOCALES)
+    test(`the article list fits a phone, also with an unbroken title (${locale})`, async ({
+      browser,
+    }) => {
+      await inContext(browser, { viewport: WIDTHS.phone }, async (page) => {
+        await page.goto(`/${locale}/articles`)
+        const title = page.locator('main a[data-post] h3').first()
+        await expect(title).toBeVisible()
+        const word = locale === 'ar' ? 'العربية' : 'Unbroken'
+        const overflow = await title.evaluate((heading, longTitle) => {
+          const root = document.documentElement
+          const asPublished = root.scrollWidth - root.clientWidth
+          heading.textContent = longTitle
+          return { asPublished, unbroken: root.scrollWidth - root.clientWidth }
+        }, word.repeat(40))
+        expect(overflow).toEqual({ asPublished: 0, unbroken: 0 })
+      })
+    })
+
+  for (const locale of LOCALES)
+    for (const viewport of Object.values(WIDTHS))
+      test(`the article reader holds a body image that failed to load (${locale} ${viewport.width})`, async ({
+        browser,
+      }) => {
+        await inContext(browser, { viewport }, async (page) => {
+          await page.goto(articles[locale])
+          await page.locator('#article-text').evaluate((text) => {
+            text.insertAdjacentHTML(
+              'beforeend',
+              '<div class="article-prose" id="e2e-broken"><picture><img src="/e2e-missing.png" width="1414" height="966" alt="A figure that never loads"></picture></div>',
+            )
+          })
+          const image = page.locator('#e2e-broken img')
+          await expect(image).toHaveJSProperty('complete', true)
+          const edges = await image.evaluate((img) => {
+            const box = img.getBoundingClientRect()
+            return {
+              left: box.left,
+              pastRight: box.right - document.documentElement.clientWidth,
+            }
+          })
+          expect(edges.left).toBeGreaterThanOrEqual(0)
+          expect(edges.pastRight).toBeLessThanOrEqual(0)
+        })
+      })
+
+  for (const locale of LOCALES)
     for (const viewport of Object.values(WIDTHS))
       test(`the article reader wraps an unbroken title (${locale} ${viewport.width})`, async ({
         browser,
