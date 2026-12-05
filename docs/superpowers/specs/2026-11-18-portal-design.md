@@ -2,7 +2,7 @@
 
 Accepted design, 2026-11-18. Nothing in the repo implements it yet. The phases at the end say in which order it is built.
 
-The owner approved the decisions D1 to D18 on 2026-11-18, except D16, which D19 later closed. The [Decisions log](#decisions-log) lists each one. On 2026-12-05 the owner dropped the portal editors ([D19](#decisions-log)). D19 wins over any section below that still describes them. Where an earlier source (the critique ledgers, the tech plan, U-sessions) says something different, this spec wins.
+The owner approved the decisions D1 to D18 on 2026-11-18, except D16, which D19 later closed. The [Decisions log](#decisions-log) lists each one. On 2026-12-05 the owner dropped the portal editors ([D19](#decisions-log)). D19 wins over any section below that still describes them. The same day the owner decided that session changes on a finished course wait for an admin ([D20](#decisions-log)). D20 wins over any line below that says a live course's sessions never need review. Where an earlier source (the critique ledgers, the tech plan, U-sessions) says something different, this spec wins.
 
 ## Context
 
@@ -653,7 +653,7 @@ The hook writes `note` only when the actor is an admin and the move is a decisio
 - For a document that is not live, the base is the `version` stored on the latest `review-events` row whose `to` is `changes_requested`.
 - For a live document, the base is always the live row.
 
-The diff lists each changed reviewed field (see [Status model](#status-model-statusof)) with the old and the new value. A text field shows both values. A rich text field shows the changed paragraphs as plain text, old above new. `fellows` shows the names added and removed. Sessions are not in the diff, because sessions have no review (ADR 0011).
+The diff lists each changed reviewed field (see [Status model](#status-model-statusof)) with the old and the new value. A text field shows both values. A rich text field shows the changed paragraphs as plain text, old above new. `fellows` shows the names added and removed. Sessions are not in the diff, because sessions have no review (ADR 0011), except on a finished course, where they wait in their own request (D20).
 
 ### Document links
 
@@ -780,9 +780,9 @@ The gate is one function, `courseSubmitGaps` in `src/lib/course-submit-gate.ts`.
 | `published_edits_returned`, `published_edits_declined` | open          | live        | **Submit changes for review**. **Discard my changes** in the header menu |
 | `published_removal_kept`                               | open          | live        | none. **Request removal** in the header menu                             |
 
-On a live course, one line with the `globe` icon sits next to the Save schedule bar: "Session changes go live when you save. They do not need review." On a course that is not live, the line does not show.
+On a live course that has not finished, one line with the `globe` icon sits next to the Save schedule bar: "Session changes go live when you save. They do not need review." On a finished course the line says that changes wait for an admin's review (D20). On a course that is not live, the line does not show.
 
-**Sessions lock on a proposal with an admin (D2).** On a course that is not live, a non-admin may not create, update or delete its sessions while the course's `review.status` is `submitted` or `rejected`. The rule is one constraint in the sessions access (`createSession` and the `update` and `delete` rules at `src/collections/Sessions.ts:98-108`), not in the UI. On a live course, the course's fellows edit its sessions with no review, as ADR 0011 decides.
+**Sessions lock on a proposal with an admin (D2).** On a course that is not live, a non-admin may not create, update or delete its sessions while the course's `review.status` is `submitted` or `rejected`. The rule is one constraint in the sessions access (`createSession` and the `update` and `delete` rules at `src/collections/Sessions.ts:98-108`), not in the UI. On a live course, the course's fellows edit its sessions with no review, as ADR 0011 decides, until the course has finished. After that, their changes wait for an admin (D20).
 
 **The calendar.** The Sessions section embeds the shared site schedule host. `SpaceCalendarEditor` (`src/components/space/space-calendar-editor.tsx`) moves to `src/components/space/schedule-host.tsx` and takes a calendar parent: a course or a space. The space Calendar tab and the course form both use it. It brings `useScheduleDrafts`, `useScheduleSave`, the session form, the leave guard and the announcement offer. The course form adds no calendar behavior of its own.
 
@@ -800,7 +800,7 @@ What the reader gets, as ADR 0011 and its decision log define it:
 
 Two points differ from U-sessions, and ADR 0011 wins on both, because its decision log is newer and built: the drawer's **Apply** stages changes (U-sessions saved each session from its drawer), and one **Save schedule** sends all of them.
 
-**Telling the space (D1).** After **Save schedule** on a live course that has a space, the host offers the prefilled announcement of ADR 0011 ("Saving and telling people"): the text of the changes and one schedule block, with **Publish to space** or **Skip**. On a course that is not live, no offer opens, because its sessions are visible only to its fellows and admins. Nothing is sent automatically.
+**Telling the space (D1).** After **Save schedule** on a live course that has a space, when the changes went live (not held for review, D20), the host offers the prefilled announcement of ADR 0011 ("Saving and telling people"): the text of the changes and one schedule block, with **Publish to space** or **Skip**. On a course that is not live, no offer opens, because its sessions are visible only to its fellows and admins. Nothing is sent automatically.
 
 **Delete.** **Delete** on a declined proposal calls the course delete endpoint (see [Lists](#lists)).
 
@@ -1028,6 +1028,7 @@ The owner creates each migration with `migrate:create` and reviews it before it 
 | M1  | New `review-events` collection: `article`, `course` and `publication` as nullable foreign keys with `ON DELETE CASCADE` (one index each, and a CHECK that exactly one is set), `version` as a number, `actor` nullable with `ON DELETE SET NULL`, and the `payload_locked_documents_rels` column that `migrate:create` adds | 2     |
 | M2  | `space-preferences.checklist_hidden_at`, and the drop of the four unused step columns of `space-visits`                                                                                                                                                                                                                     | 6     |
 | M3  | Notification kind enum adds `withdrawn`                                                                                                                                                                                                                                                                                     | 2     |
+| M4  | D20: `session-change-requests` and three notification kinds ([plan](../plans/2026-12-05-finished-course-session-review.md))                                                                                                                                                                                                 | D20   |
 
 No migration: the phase 0 access fixes, `users.access.admin`, the course `onApprove`, the route groups, the session lock (D2), the fellow projection (D12), the `withdraw` move (D3), the `request` and Discard changes, and the Participants page (D18).
 
@@ -1167,8 +1168,8 @@ Review: ux-auditor and better-interface on every portal page in Arabic.
 
 The owner approved each decision on 2026-11-18, except D16, which D19 closed. Each entry gives the answer and the section that holds the rule.
 
-- **D1. Session change notice.** No automatic notice. After **Save schedule** on a live course, the host offers the prefilled space announcement, which the fellow may publish or skip. No notification kind exists for a session change. See [Course form](#course-form-and-the-sessions-calendar).
-- **D2. Sessions of a proposal.** A live course's sessions stay live with no review (ADR 0011). On a course that is not live, a non-admin may not change its sessions while the course is `submitted` or `rejected`. See [Course form](#course-form-and-the-sessions-calendar).
+- **D1. Session change notice.** No automatic notice. After **Save schedule** on a live course, the host offers the prefilled space announcement, which the fellow may publish or skip. No notification kind exists for a session change that goes live. A session change that waits for review on a finished course has its own notices (D20). See [Course form](#course-form-and-the-sessions-calendar).
+- **D2. Sessions of a proposal.** A live course's sessions stay live with no review (ADR 0011), until the course has finished (D20). On a course that is not live, a non-admin may not change its sessions while the course is `submitted` or `rejected`. See [Course form](#course-form-and-the-sessions-calendar).
 - **D3. Withdraw.** An owner may withdraw: `submitted` goes back to `draft`. Admins get `withdrawn`, and the queue row leaves. See [Review and history](#review-and-history).
 - **D4. Minimum to submit a course.** A title and a description in the same language, at least one session, and the course type. Other gaps are a warning list. See [Course form](#course-form-and-the-sessions-calendar).
 - **D5. Profile and settings.** Inside the portal shell in phase 1, one page with three groups: profile, sign-in, notifications. See [Profile and settings](#profile-and-settings-d5).
@@ -1186,6 +1187,14 @@ The owner approved each decision on 2026-11-18, except D16, which D19 closed. Ea
 - **D17. Editor blocks.** Our own Lexical editor with the same JSON. Authors insert text, links, images, galleries, footnotes and mentions. CardStack, Columns, Related content, Person profile and Movie are admin-only to insert and round-trip untouched. A server hook enforces it. See [Article editor](#article-editor).
 - **D18. Assessments in the portal.** Fellows write assessments on a per-course Participants page, under the existing Enrollments access rules. Phase 7 depends on it. See [Participants](#participants-and-assessments-d18).
 - **D19. No portal editors (2026-12-05).** Fellows and students keep writing in `/admin`: courses (the whole form, with dates and sessions), articles, publications and assessments. Reason: the editors are too much work. This drops the editor spike and phases 4a, 4d, 4e, 5 and 5b, and replaces D14, D17 and D18. Phases 4b and 4c stay, because their server rules also apply in `/admin`. Phase 7 keeps only the Arabic pass.
+- **D20. Session changes on a finished course (2026-12-05).** Owner's words: "sessions should be editable while course is ongoing and didn't finish yet, once it's finished, changes need to be reviewed by admin first", then "I wanna a real review step, and no review while the course is ongoing". The rule:
+  - A course is finished 14 days after its last session that is not cancelled (`last_day`). The end date is always computed, never set by hand (owner: "end date is calculated from the last session and it shouldn't submit manually"). A course with no dated session is not finished. `last_day` counts approved sessions only, so a waiting change never moves it, and a fellow cannot reopen a finished course by adding or moving a session. The rule applies to live courses only. A course that was never published goes through its own review (D2).
+  - On a finished course, every session change by a fellow waits for an admin: add, edit, cancel, delete, and the session's materials. Admin changes never wait, with one exception (2026-12-06): a session change that an admin's AI assistant makes through MCP on a finished course waits in the Inbox for an admin's approval. A running published course stays refused to assistants.
+  - One rule everywhere. Owner's words: "the whole app should follows the same rules, if edit is open in calendar it should also open in the dashboard". So a fellow edits a finished course's sessions in the course calendar and in the dashboard's Sessions list, edit view and the course's Sessions join, and each change waits for review with a clear message and a visible waiting state. The dashboard edit view sends its changes to the same save path as the calendar. A new session that waits has no row yet, so until approval it shows only in the course calendar, and the Sessions list names it in a notice. A few bulk and menu actions that Payload cannot hold (bulk edit, bulk delete, Duplicate, Copy to locale) are refused with a message that says where to send the change. A plain REST or GraphQL write is refused the same way, and the REST schedule endpoints send a held change. An archived space is read-only, so its Calendar tab shows no Edit. A reopened space does not restore direct editing: its saves wait too.
+  - All waiting changes to one course form one request. Readers keep the old sessions until it is approved. The fellows can withdraw one change or the whole request. An admin decides in the Inbox, with a before and after comparison, and approves or declines the whole request. A decline needs a note. An admin's direct edit of a session in the request turns Approve off. A new request notifies admins in the app and by push, with no email. The fellows are told the result.
+  - Delivery: its own PRs after #115 merges. The screens come first, with realistic English and Arabic sample data, and the owner approves them before the data model and the API are built. The owner tests before merge.
+
+  See the [D20 plan](../plans/2026-12-05-finished-course-session-review.md), which holds the design, the write paths, the operator's answers and the PR split.
 
 ## Calls this spec makes that no decision covers
 
