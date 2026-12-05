@@ -118,6 +118,19 @@ describe('applicant discussion', () => {
     expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
+  it('keeps the first key typed right after a mention picked by mouse', async () => {
+    const { field } = await setup()
+    await userEvent.click(field)
+    await userEvent.keyboard('@Far')
+    const option = await screen.findByRole('option', { name: /Farid Fellow/ })
+    option.click()
+    await Promise.resolve()
+    document.execCommand('insertText', false, 'o')
+    await new Promise((frame) => requestAnimationFrame(frame))
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(field).toHaveValue('@Farid Fellow ok'))
+  })
+
   it('offers edit and delete on the reader’s own comment only, and no reaction', async () => {
     comments = [comment(1, ADMIN, 'Mine'), comment(2, FELLOW, 'Theirs')]
     const { words } = await setup()

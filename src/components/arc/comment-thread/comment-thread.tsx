@@ -713,19 +713,26 @@ function Composer({
     setActive(0)
   }
 
+  // Set in the commit of the inserted text, before the next key can land at the old caret.
+  const caretAfterInsert = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const at = caretAfterInsert.current
+    const node = field.current
+    if (at === null || !node) return
+    caretAfterInsert.current = null
+    node.focus()
+    node.setSelectionRange(at, at)
+  }, [text])
+
   const insert = (choice: CommentAuthor | (CommentTopic & { topic: true })) => {
     const node = field.current
     if (!node || !query) return
     const caret = node.selectionStart ?? text.length
     if ('topic' in choice) {
       const next = `${text.slice(0, query.start)}#${choice.name} ${text.slice(caret)}`
-      const at = query.start + choice.name.length + 2
+      caretAfterInsert.current = query.start + choice.name.length + 2
       setText(next)
       setQuery(null)
-      requestAnimationFrame(() => {
-        node.focus()
-        node.setSelectionRange(at, at)
-      })
       return
     }
     const person = choice
@@ -734,13 +741,9 @@ function Composer({
     const kept = matchedPicks(text, picked)
     setPicked([...kept.slice(0, ahead), person, ...kept.slice(ahead)])
     const next = `${before}@${person.name} ${text.slice(caret)}`
-    const at = query.start + person.name.length + 2
+    caretAfterInsert.current = query.start + person.name.length + 2
     setText(next)
     setQuery(null)
-    requestAnimationFrame(() => {
-      node.focus()
-      node.setSelectionRange(at, at)
-    })
   }
 
   const send = () => {
