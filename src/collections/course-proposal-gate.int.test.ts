@@ -298,8 +298,9 @@ const checkDescription = async (
   const field = descriptionField()
   const req = await createLocalReq({ user, locale: 'en' }, payload)
   const data = await payload.findByID({ collection: 'courses', id, depth: 0, draft: true, req })
+  // WARNING: a save passes no field props to the check (Payload's beforeChange); the form does.
   return field.validate!(written ? data.description : undefined, {
-    ...field,
+    ...(event === 'onChange' ? field : {}),
     id,
     data,
     siblingData: data,

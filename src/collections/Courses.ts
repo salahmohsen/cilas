@@ -221,7 +221,8 @@ const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async (
  * refuses a fellow's submit, a draft skips validation, and an admin may publish.
  */
 const describedForSubmit: RichTextFieldValidation = async (value, options) => {
-  const own = await richText(value, options)
+  // WARNING: a save passes no field props to a custom check, so the editor comes from the config.
+  const own = await richText(value, { editor: options.req.payload.config.editor, ...options })
   const { event, id, req } = options
   if (own !== true || event !== 'onChange' || typeof id !== 'number') return own
   if (!req.user || isAdminUser(req.user)) return true
