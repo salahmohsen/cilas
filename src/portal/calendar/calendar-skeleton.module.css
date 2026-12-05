@@ -1,0 +1,91 @@
+.jump {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.jump .month {
+  inline-size: 7rem;
+}
+
+.year {
+  inline-size: 5.25rem;
+}
+
+/* The calendar's card: a hairline frame with its own heading row. */
+.frame {
+  margin-block-start: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--border);
+}
+
+.title {
+  inline-size: 10rem;
+}
+
+.views {
+  inline-size: min(16rem, 40%);
+  block-size: var(--control-height-md);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+}
+
+/* Seven days a week, five weeks, under a row of day names. */
+.body .month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 107px;
+  padding-block-start: 30px;
+  border-block-start: 0;
+}
+
+.day {
+  border-block-start: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
+}
+
+.details {
+  padding: var(--space-6) var(--space-4);
+}
+
+.agenda {
+  display: none;
+}
+
+@media (width < 1080px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .details {
+    display: none;
+  }
+}
+
+/* A phone shows the agenda: a day per row. */
+@media (width < 600px) {
+  .body .month {
+    display: none;
+  }
+
+  .agenda {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-6) var(--space-4);
+  }
+}
