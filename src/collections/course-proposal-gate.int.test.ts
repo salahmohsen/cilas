@@ -7,6 +7,7 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { submitGapOf } from '@/lib/course-submit-check'
 import { ownerMove } from '@/lib/owner-moves'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -357,5 +358,25 @@ describe('course-proposal: the description check after a refused submit', () => 
       ...as(fellow),
     })
     expect(await checkDescription(id, fellow)).toBe(true)
+  })
+})
+
+const sessionGapOf = async (id: number, user: User) =>
+  submitGapOf('syllabus', id, {}, await createLocalReq({ user, locale: 'en' }, payload))
+
+describe('course-proposal: the Sessions message after a refused submit', () => {
+  it("names the missing session of a fellow's draft", async () => {
+    const id = await draftCourse({ en: { title: 'No session', description: 'About' }, sessions: 0 })
+    expect(await sessionGapOf(id, fellow)).toBe('Add at least one session.')
+  })
+
+  it('is empty once the course has a session', async () => {
+    const id = await draftCourse({ en: { title: 'One session', description: 'About' } })
+    expect(await sessionGapOf(id, fellow)).toBeNull()
+  })
+
+  it("is empty for an admin's form", async () => {
+    const id = await draftCourse({ en: { title: 'Admin', description: 'About' }, sessions: 0 })
+    expect(await sessionGapOf(id, admin)).toBeNull()
   })
 })

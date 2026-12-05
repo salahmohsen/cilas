@@ -53,9 +53,8 @@ import type {
 } from 'payload'
 import { ValidationError } from 'payload'
 import { richText } from 'payload/shared'
-import { routing, type Locale } from '@/i18n/routing'
-import { courseSubmitGaps, type CourseAllLocales } from '@/lib/course-submit-gate'
-import { LATEST_VERSION_SORT } from '@/lib/latest-version'
+import { routing } from '@/i18n/routing'
+import { courseSubmitGapsOf, storedCourse, submitGapOf } from '@/lib/course-submit-check'
 import type { Course } from '@/payload-types'
 import { importFields } from '@/fields/import'
 import { deleteOwnedSpaces } from '@/lib/space-delete'
@@ -133,25 +132,6 @@ const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
   return { tier: tier && tier !== 'owner' ? tier : 'public' }
 }
-/** The latest stored version of a course, in every language. */
-const storedCourse = async (
-  req: PayloadRequest,
-  id: number | string | null | undefined,
-): Promise<CourseAllLocales> => {
-  if (id == null) return {}
-  // The adapter reads, not `payload.findVersions`: a local read with `locale: 'all'`
-  // would set `req.locale` for the rest of this save.
-  const { docs } = await req.payload.db.findVersions({
-    collection: 'courses',
-    where: { parent: { equals: id }, latest: { equals: true } },
-    sort: LATEST_VERSION_SORT,
-    limit: 1,
-    locale: 'all',
-    req,
-  })
-  return (docs[0]?.version as CourseAllLocales | undefined) ?? {}
-}
-
 /**
  * A course needs a title in one language (D4), so a full save in the other one, such as a
  * submit or a withdraw, keeps an Arabic-only course valid. Drafts skip validation.
@@ -163,41 +143,6 @@ const titledInOneLanguage: TextFieldSingleValidation = async (value, { id, req }
     (locale) => locale !== req.locale && Boolean(stored.title?.[locale]?.trim()),
   )
   return other || 'Add a title in English or Arabic.'
-}
-
-/**
- * What a fellow's submit of a course that is not live still needs (D4): a title
- * and a description in one language, a course type and a session. The stored
- * draft gives every language; the write or the form overlays the language it sends.
- */
-const courseSubmitGapsOf = async (
-  id: number | null,
-  data: { title?: unknown; description?: unknown; course_type?: unknown },
-  req: PayloadRequest,
-) => {
-  const stored = await storedCourse(req, id)
-  const sessions =
-    id === null
-      ? 0
-      : (
-          await req.payload.db.count({
-            collection: 'sessions',
-            where: { course: { equals: id } },
-            req,
-          })
-        ).totalDocs
-  const locale = routing.locales.find((code) => code === req.locale)
-  const overlay = <V>(all: Partial<Record<Locale, V>> | null | undefined, sent: unknown) =>
-    locale && sent !== undefined ? { ...all, [locale]: sent as V } : all
-  return courseSubmitGaps(
-    {
-      title: overlay(stored.title, data.title),
-      description: overlay(stored.description, data.description),
-      course_type:
-        data.course_type === undefined ? stored.course_type : (data.course_type as string | null),
-    },
-    sessions,
-  )
 }
 
 const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
@@ -225,15 +170,8 @@ const describedForSubmit: RichTextFieldValidation = async (value, options) => {
   const own = await richText(value, { editor: options.req.payload.config.editor, ...options })
   const { event, id, req } = options
   if (own !== true || event !== 'onChange' || typeof id !== 'number') return own
-  if (!req.user || isAdminUser(req.user)) return true
-  const row = await req.payload.db.findOne<{ id: number; _status?: string }>({
-    collection: 'courses',
-    where: { id: { equals: id } },
-    req,
-  })
-  if (row?._status === 'published') return true
-  const gaps = await courseSubmitGapsOf(id, { ...options.data, description: value }, req)
-  return gaps.find(({ field }) => field === 'description')?.message ?? true
+  const gap = await submitGapOf('description', id, { ...options.data, description: value }, req)
+  return gap ?? true
 }
 
 const courseReview = reviewHooks(courseNoun, {
