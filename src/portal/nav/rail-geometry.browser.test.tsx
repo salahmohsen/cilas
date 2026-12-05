@@ -338,7 +338,11 @@ describe.each(LANGUAGES)('a fold in motion ($locale)', (language) => {
     const short = 2.5 * Math.abs(frames[rest]!.layout[2]! - last.layout[2]!)
     for (const read of frames.slice(rest))
       expect(furthest(read.layout, last.layout)).toBeLessThanOrEqual(1 + short)
-    for (const read of frames) expect(read.heading).toBe(frames[0]!.heading)
+    const closes = folded ? -1 : 1
+    for (const [index, read] of frames.entries())
+      if (index > 0)
+        expect((frames[index - 1]!.heading - read.heading) * closes).toBeGreaterThanOrEqual(-0.5)
+    expect(frames.at(-1)!.heading).toBe(folded ? 22 : 0)
   })
 
   it.each([

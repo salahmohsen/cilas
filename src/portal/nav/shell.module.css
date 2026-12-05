@@ -660,11 +660,6 @@
   scroll-padding-block-end: clamp(var(--space-2), var(--toast-stack-height, 0px), 50%);
 }
 
-/* The scroller's parts keep their own height: a long list would otherwise squeeze the heading to nothing. */
-.navViewport > * {
-  flex: none;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -674,13 +669,14 @@
   list-style: none;
 }
 
-/* Folded, the heading keeps its line, so no row below it moves down or up when the rail starts to move. */
 .sidebar[data-folded] .heading {
   opacity: 0;
 }
 
-/* One line at every width of the rail, or it wraps as the rail narrows and pushes the spaces down. */
+/* The heading's line closes with the rail: one line that never wraps, gone when the rail rests folded. */
 .heading {
+  flex: none;
+  block-size: calc(22px * (1 - var(--cover-fold, 0)));
   overflow: hidden;
   white-space: nowrap;
   margin: var(--space-2) 0 var(--space-1);
