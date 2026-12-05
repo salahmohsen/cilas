@@ -39,6 +39,7 @@ export function AccountMenu(): React.JSX.Element | null {
   return (
     <UserMenu
       user={user}
+      sidebar
       showName={!restingFolded}
       nameTooltip={isRtl(locale) ? 'left' : 'right'}
       align="center"

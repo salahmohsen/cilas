@@ -231,8 +231,8 @@
 
 /*
  * The card goes down behind the account menu as the rail folds, gone at three quarters of the way, and comes
- * back the same way. The slot keeps its height folded too, so the list above never moves. It clips the card,
- * with 4px around it for its focus ring.
+ * back the same way. A folded rail at rest has no slot, so the list above runs down to the account menu. The slot
+ * clips the card, with 4px around it for its focus ring.
  */
 .nextSlot {
   --next-exit: clamp(0, calc(var(--rail-fold, 0) / 0.75), 1);
@@ -246,7 +246,7 @@
 }
 
 .shell:has(.sidebar[data-folded]) .nextSlot {
-  visibility: hidden;
+  display: none;
 }
 
 .shell[data-fold-moving] .nextCard {
@@ -381,22 +381,9 @@
 }
 
 .account {
+  --user-menu-row-ground: var(--portal-row-hover);
+  flex: 1;
   min-inline-size: 0;
-}
-
-.account > span,
-.account button[aria-haspopup='menu'] {
-  max-inline-size: 100%;
-}
-
-/* The start padding puts the avatar in the middle of the folded rail, in the rows' icon column, open or folded. */
-.account button[aria-haspopup='menu'] {
-  padding-inline: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
-}
-
-.shell:has(.sidebar[data-folded]) .account button[aria-haspopup='menu'] {
-  padding-inline-end: var(--space-1);
 }
 
 .main {
@@ -404,8 +391,9 @@
   --portal-gutter: var(--space-6);
 
   min-inline-size: 0;
-  /* The fold tab crosses this gap, so it starts at the page edge. */
   margin: var(--space-2);
+  /* No margin toward the rail: its own padding is the gap, so its items sit in the middle of that room. */
+  margin-inline-start: 0;
   padding: var(--portal-gutter);
   padding-block-end: calc(var(--portal-gutter) + var(--pending-bar-block-size, 0px));
   border: 1px solid var(--border);
@@ -559,7 +547,7 @@
   }
 }
 
-/* The rail edge drags too: a strip across the gap, for pointers only. */
+/* The rail edge drags too: a strip over the page card's start edge, for pointers only. */
 .railEdge {
   position: absolute;
   inset-block: 0;
@@ -1000,17 +988,9 @@
   }
 }
 
-/*
- * The account takes its new place as the fold is asked for, not when the rail comes to rest, so it does not
- * jump at the end. On the way open it keeps the open row's width, which the rail uncovers.
- */
+/* On the way open the account row keeps its open width, which the rail uncovers. A close shrinks it with the rail. */
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width >= 700px) {
-  .shell[data-fold-to='folded'] .tools {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
   .shell[data-fold-moving]:not([data-fold-to]) .tools {
     inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   }

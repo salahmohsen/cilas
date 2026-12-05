@@ -6,9 +6,9 @@ import { useFold } from './fold-state'
 import styles from './shell.module.css'
 
 /**
- * The room of the Next session card at the top of the rail's footer. It keeps
- * its height folded too, so folding never resizes the list above it, and the
- * card in it takes no pointer and no focus there.
+ * The room of the Next session card at the top of the rail's footer. The card
+ * takes no pointer and no focus while the rail folds; at rest folded the room
+ * goes to the list above.
  */
 export function NextSlot({ children }: { children: ReactNode }) {
   const { folded } = useFold()
