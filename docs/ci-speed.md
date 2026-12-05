@@ -110,7 +110,6 @@ fixtures 14s, containers 12s, browser 11s, install and setup about 25s.
   If the `changes` job itself fails, `security` and `production-smoke` still run
   (`!cancelled()` and `!= 'true'`).
 - A skipped job reports success, so a required check cannot hang on a docs-only PR.
-  (Branch protection is not available on this private plan today, so nothing is required yet.)
 - `commit-quality` always runs and still checks formatting of the docs.
 
 ## Minutes trade-off
