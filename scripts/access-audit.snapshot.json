@@ -4205,15 +4205,6 @@
   },
   {
     "entity": "collection:cycles",
-    "field": "legacy_url",
-    "rules": {
-      "create": "adminOnlyField#e1eb4a50",
-      "read": "open",
-      "update": "adminOnlyField#e1eb4a50"
-    }
-  },
-  {
-    "entity": "collection:cycles",
     "field": "meta",
     "rules": {
       "create": "open",
@@ -4246,6 +4237,15 @@
       "create": "open",
       "read": "open",
       "update": "open"
+    }
+  },
+  {
+    "entity": "collection:cycles",
+    "field": "legacy_url",
+    "rules": {
+      "create": "adminOnlyField#e1eb4a50",
+      "read": "open",
+      "update": "adminOnlyField#e1eb4a50"
     }
   },
   {

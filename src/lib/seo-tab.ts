@@ -28,7 +28,7 @@ export const withSeoTab = (collection: CollectionConfig): CollectionConfig => {
                 ...tabs.tabs,
                 // The tab says "SEO", so the group needs no heading of its own.
                 {
-                  label: 'SEO',
+                  label: { en: 'SEO', ar: 'تحسين محركات البحث' },
                   fields: [{ ...meta, label: false, admin: { ...meta.admin, hideGutter: true } }],
                 },
               ],

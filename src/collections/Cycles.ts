@@ -90,79 +90,89 @@ export const Cycles: CollectionConfig = {
       admin: { readOnly: true, position: 'sidebar' },
     },
     {
-      type: 'row',
-      fields: [
+      type: 'tabs',
+      tabs: [
         {
-          name: 'season',
-          type: 'select',
-          required: true,
-          options: SEASONS.map((value) => ({
-            label: value.charAt(0).toUpperCase() + value.slice(1),
-            value,
-          })),
-          admin: { width: '33%' },
-        },
-        {
-          name: 'start_year',
-          type: 'number',
-          required: true,
-          min: 2012,
-          max: 2100,
-          admin: {
-            description:
-              'The year it starts in. A winter cycle counts by its January: Dec 2025–Feb 2026 is 2026.',
-            width: '33%',
-          },
-        },
-        {
-          name: 'place',
-          type: 'relationship',
-          relationTo: 'places',
-          required: true,
-          admin: { width: '34%' },
+          label: { en: 'Overview', ar: 'نظرة عامة' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'season',
+                  type: 'select',
+                  required: true,
+                  options: SEASONS.map((value) => ({
+                    label: value.charAt(0).toUpperCase() + value.slice(1),
+                    value,
+                  })),
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'start_year',
+                  type: 'number',
+                  required: true,
+                  min: 2012,
+                  max: 2100,
+                  admin: {
+                    description:
+                      'The year it starts in. A winter cycle counts by its January: Dec 2025–Feb 2026 is 2026.',
+                    width: '33%',
+                  },
+                },
+                {
+                  name: 'place',
+                  type: 'relationship',
+                  relationTo: 'places',
+                  required: true,
+                  admin: { width: '34%' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'start_date',
+                  type: 'date',
+                  admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } },
+                },
+                {
+                  name: 'academic_year',
+                  type: 'text',
+                  index: true,
+                  admin: { width: '50%', readOnly: true },
+                },
+              ],
+            },
+            registrationField(templateFormHelp('cycle template')),
+            {
+              name: 'pricing',
+              label: 'Contributions',
+              type: 'array',
+              admin: { description: 'Contribution options for each group of course types.' },
+              fields: [
+                {
+                  name: 'course_types',
+                  type: 'select',
+                  hasMany: true,
+                  required: true,
+                  options: [...COURSE_TYPE_OPTIONS],
+                  admin: { description: 'Course types that share these contribution options.' },
+                },
+                contributionField({ dbName: 'cycle_price' }),
+              ],
+            },
+            {
+              name: 'courses',
+              type: 'join',
+              collection: 'courses',
+              on: 'cycle',
+              admin: { allowCreate: false, defaultColumns: ['title', 'course_type', 'fellows'] },
+            },
+          ],
         },
       ],
-    },
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'start_date',
-          type: 'date',
-          admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } },
-        },
-        {
-          name: 'academic_year',
-          type: 'text',
-          index: true,
-          admin: { width: '50%', readOnly: true },
-        },
-      ],
-    },
-    registrationField(templateFormHelp('cycle template')),
-    {
-      name: 'pricing',
-      label: 'Contributions',
-      type: 'array',
-      admin: { description: 'Contribution options for each group of course types.' },
-      fields: [
-        {
-          name: 'course_types',
-          type: 'select',
-          hasMany: true,
-          required: true,
-          options: [...COURSE_TYPE_OPTIONS],
-          admin: { description: 'Course types that share these contribution options.' },
-        },
-        contributionField({ dbName: 'cycle_price' }),
-      ],
-    },
-    {
-      name: 'courses',
-      type: 'join',
-      collection: 'courses',
-      on: 'cycle',
-      admin: { allowCreate: false, defaultColumns: ['title', 'course_type', 'fellows'] },
     },
     ...importFields(),
   ],
