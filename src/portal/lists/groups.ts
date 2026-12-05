@@ -118,13 +118,6 @@ export const groupOf = (key: StatusKey, kind: ListKind, row: { hasSpace: boolean
 export const workKeys = (kind: ListKind): readonly StatusKey[] =>
   STATUS_KEYS.filter((key) => !PAGED.has(groupOf(key, kind, { hasSpace: false })))
 
-/** The filter chips, in the order the page shows them after All. */
-export const CHIPS = ['needsYou', 'drafts', 'published'] as const
-export type Chip = (typeof CHIPS)[number]
-
-/** The group each filter chip shows (Deviation 6). */
-export const chipGroup: Record<ListKind, Record<Chip, GroupId>> = {
-  ownerArticles: { needsYou: 'needsYou', drafts: 'inProgress', published: 'published' },
-  fellowCourses: { needsYou: 'needsYou', drafts: 'proposals', published: 'teachingNow' },
-  admin: { needsYou: 'needsYou', drafts: 'inProgress', published: 'published' },
-}
+/** A tab of a list: one of its own groups, read from a URL value. Null for any other value. */
+export const groupOfKind = (kind: ListKind, value: string | undefined): GroupId | null =>
+  GROUPS[kind].find((id) => id === value) ?? null

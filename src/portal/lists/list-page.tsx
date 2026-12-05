@@ -6,6 +6,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
+import { numberingSystemOf } from '@/lib/digits'
+import { readOwnedDocument } from '@/portal/document/document-page'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -14,15 +16,11 @@ import { PortalEmptyState } from '@/portal/feedback/empty-state'
 
 import { createActionOf, headerCreateOf } from './create-action'
 import { emptyStateOf, titleKeyOf } from './empty-states'
-import {
-  chipGroup,
-  MAX_PAGES,
-  PAGE_SIZE,
-  pagedOf,
-  type ListCollection,
-  type ListKind,
-} from './groups'
-import { ListChips } from './list-chips'
+import { GROUPS, MAX_PAGES, PAGE_SIZE, pagedOf, type ListCollection, type ListKind } from './groups'
+import { ListTabs, ViewSwitch } from './list-controls'
+import { ListMotion } from './list-motion'
+import { ListPanel } from './list-panel'
+import { ListPanelBody } from './list-panel-body'
 import {
   controlsShown,
   DEFAULT_PARAMS,
@@ -122,6 +120,7 @@ async function ListView({
       result={result}
       viewer={kind === 'admin' ? 'admin' : 'owner'}
       query={{ q: params.q, show: params.show }}
+      view={params.view}
       hrefs={{
         retry: href({}),
         clearSearch: href({ q: null }),
@@ -152,10 +151,23 @@ async function ListView({
 }
 
 /**
- * A portal list page: the header, the chips and the search when they
- * show, then the list. The page reads the reader itself, and a reader
- * with no list of this collection (a student on Courses) gets not found,
- * with no streaming boundary above the check.
+ * The reader and their list of this collection, or null when signed out (the
+ * page sends them to log in). A reader with no such list (a student on
+ * Courses) gets not found. The list's segment layout calls this before the
+ * loading skeleton streams, so that status is a real 404; the call is cached
+ * per request, as `currentReader` is.
+ */
+export const listGate = async (collection: ListCollection) => {
+  const user = await currentReader()
+  if (!user) return null
+  const kind = listKindOf(user, collection)
+  if (!kind) notFound()
+  return { user, kind }
+}
+
+/**
+ * A portal list page: the header with the tabs, the search and the view
+ * switch when they show, then the list and its side panel.
  */
 export async function ListPage({
   collection,
@@ -167,35 +179,46 @@ export async function ListPage({
   searchParams: SearchParams
 }): Promise<React.JSX.Element> {
   const path = pathOf(collection)
-  const user = await currentReader()
-  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${path}`)}`)
-  const kind = listKindOf(user, collection)
-  if (!kind) notFound()
-  const params = parseListParams(searchParams)
-  const [t, payload] = await Promise.all([getTranslations('Portal'), getPayload({ config })])
-  const result = await resultOrFailed(
-    () =>
-      loadList(
-        payload,
-        user,
-        {
-          collection,
-          search: params.q,
-          only: params.show && chipGroup[kind][params.show],
-          pages: params.pages,
-        },
-        locale,
-      ),
-    (error) => console.error('[portal-lists]', failureOf(error)),
-  )
+  const reader = await listGate(collection)
+  if (!reader) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${path}`)}`)
+  const { user, kind } = reader
+  const params = parseListParams(searchParams, kind)
+  const [t, format, payload] = await Promise.all([
+    getTranslations('Portal'),
+    getFormatter(),
+    getPayload({ config }),
+  ])
+  const [result, opened] = await Promise.all([
+    resultOrFailed(
+      () =>
+        loadList(
+          payload,
+          user,
+          { collection, search: params.q, only: params.show, pages: params.pages },
+          locale,
+        ),
+      (error) => console.error('[portal-lists]', failureOf(error)),
+    ),
+    params.open === null
+      ? null
+      : readOwnedDocument(payload, user, collection, params.open, locale).catch((error) => {
+          console.error('[portal-lists] panel', failureOf(error))
+          return null
+        }),
+  ])
   const create = createActionOf(collection, user)
   const headerCreate = headerCreateOf(
     create,
     emptyStateOf(collection, kind, create?.href ?? null),
     result === 'failed' ? null : result.total,
   )
+  const href = (next: Partial<ListParams>) => hrefOf(path, { ...params, ...next }, locale)
+  const digits = { numberingSystem: numberingSystemOf(locale) }
+  const rows = result === 'failed' ? [] : result.groups.flatMap((group) => group.rows)
+  const untitled = t(collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse')
+  const openTitle = opened ? opened.latest.title || untitled : null
   return (
-    <>
+    <ListMotion>
       <PortalPageHeader
         title={t(titleKeyOf(collection, kind))}
         meta={
@@ -216,15 +239,46 @@ export async function ListPage({
         toolbar={
           result !== 'failed' && controlsShown(result.total, params) ? (
             <div className={styles.controls}>
-              <ListChips params={params} path={path} locale={locale} />
-              <ListSearch
-                key={params.q ?? ''}
-                q={params.q}
-                show={params.show}
-                action={hrefOf(path, DEFAULT_PARAMS, locale)}
-                label={t('lists.search')}
-                clearLabel={t('lists.clearSearch')}
+              <ListTabs
+                label={t('lists.tabs.label')}
+                value={params.show ?? 'all'}
+                options={[
+                  {
+                    value: 'all',
+                    label: t('lists.tabs.all'),
+                    count: format.number(result.total, digits),
+                    href: href({ show: null, pages: {}, focus: null, open: null }),
+                  },
+                  ...GROUPS[kind].map((id) => ({
+                    value: id,
+                    label: t(`lists.group.${id}`),
+                    count: format.number(
+                      result.counts.find((count) => count.id === id)?.count ?? 0,
+                      digits,
+                    ),
+                    href: href({ show: id, pages: {}, focus: null, open: null }),
+                  })),
+                ]}
               />
+              <div className={styles.controlsEnd}>
+                <ListSearch
+                  key={params.q ?? ''}
+                  q={params.q}
+                  keep={{ show: params.show, view: params.view === 'list' ? null : params.view }}
+                  action={hrefOf(path, DEFAULT_PARAMS, locale)}
+                  label={t('lists.search')}
+                  clearLabel={t('lists.clearSearch')}
+                />
+                <ViewSwitch
+                  label={t('lists.view.label')}
+                  value={params.view}
+                  options={(['list', 'grid'] as const).map((view) => ({
+                    value: view,
+                    label: t(`lists.view.${view}`),
+                    href: href({ view, focus: null }),
+                  }))}
+                />
+              </div>
             </div>
           ) : undefined
         }
@@ -237,6 +291,23 @@ export async function ListPage({
         user={user}
         locale={locale}
       />
-    </>
+      <ListPanel
+        open={opened && params.open !== null ? { id: params.open, title: openTitle! } : null}
+        ids={rows.map((row) => row.id)}
+        titles={Object.fromEntries(rows.map((row) => [row.id, row.title ?? untitled]))}
+        body={
+          opened && params.open !== null ? (
+            <ListPanelBody
+              collection={collection}
+              id={params.open}
+              read={opened}
+              row={rows.find((row) => row.id === params.open) ?? null}
+              viewer={kind === 'admin' ? 'admin' : 'owner'}
+              locale={locale}
+            />
+          ) : null
+        }
+      />
+    </ListMotion>
   )
 }

@@ -1,0 +1,32 @@
+.drawer[data-side] {
+  --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
+}
+
+/* 613px: the width where a board is one column. The panel is a sheet there, as wide as the window. */
+@media (width <= 613px) {
+  :global([role='dialog']):has(.body) {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.body {
+  min-inline-size: 0;
+}
+
+/* Previous, next and Copy link in the panel's header, beside its close button. */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
+.nav > button[aria-disabled='true'],
+.nav > button[aria-disabled='true']:is(:hover, :active) {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}

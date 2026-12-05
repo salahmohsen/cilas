@@ -1,24 +1,42 @@
 import type { Locale } from '@/i18n/routing'
+import { recordIdOf } from '@/lib/record-id'
 
 import {
-  CHIPS,
   clampPage,
+  groupOfKind,
   MAX_PAGES,
   PAGED_GROUPS,
   searchTermOf,
-  type Chip,
+  type GroupId,
+  type ListKind,
   type PagedGroup,
 } from './groups'
 
-/** What a list URL holds: the search, the chip, the page count of each paged group, and the Show more focus. */
+export const LIST_VIEWS = ['list', 'grid'] as const
+export type ListViewMode = (typeof LIST_VIEWS)[number]
+
+/**
+ * What a list URL holds: the search, the tab (one of the list's own groups),
+ * list or grid, the document open in the side panel, the page count of each
+ * paged group, and the Show more focus.
+ */
 export type ListParams = {
   q: string | null
-  show: Chip | null
+  show: GroupId | null
+  view: ListViewMode
+  open: number | null
   pages: Partial<Record<PagedGroup, number>>
   focus: PagedGroup | null
 }
 
-export const DEFAULT_PARAMS: ListParams = { q: null, show: null, pages: {}, focus: null }
+export const DEFAULT_PARAMS: ListParams = {
+  q: null,
+  show: null,
+  view: 'list',
+  open: null,
+  pages: {},
+  focus: null,
+}
 
 /** The URL name of each paged group's page count, in the order a URL writes them. */
 const PAGE_PARAM: Record<PagedGroup, string> = {
@@ -46,9 +64,9 @@ const pageOfParam = (value: string | undefined) => {
 const printable = (raw: string | undefined) =>
   (raw ?? '').replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '')
 
-/** The list params of a request, each parsed to a fixed value set. `q` is the term the search runs on (`searchTermOf`), so the field shows what was searched. */
-export const parseListParams = (searchParams: SearchParams): ListParams => {
-  const show = first(searchParams.show)
+/** The list params of a request, each parsed to a fixed value set. `q` is the term the search runs on (`searchTermOf`), so the field shows what was searched. A tab is one of the groups of the reader's list kind. */
+export const parseListParams = (searchParams: SearchParams, kind: ListKind): ListParams => {
+  const view = first(searchParams.view)
   const pages: ListParams['pages'] = {}
   for (const group of PAGED_GROUPS) {
     const page = pageOfParam(first(searchParams[PAGE_PARAM[group]]))
@@ -56,7 +74,9 @@ export const parseListParams = (searchParams: SearchParams): ListParams => {
   }
   return {
     q: searchTermOf(printable(first(searchParams.q))),
-    show: CHIPS.find((chip) => chip === show) ?? null,
+    show: groupOfKind(kind, first(searchParams.show)),
+    view: LIST_VIEWS.find((mode) => mode === view) ?? 'list',
+    open: recordIdOf(first(searchParams.open) ?? ''),
     pages,
     focus: groupOfParam(first(searchParams.focus)),
   }
@@ -70,16 +90,18 @@ export const hrefOf = (path: string, params: ListParams, locale: Locale): string
   const query = new URLSearchParams()
   if (params.q !== null) query.set('q', params.q)
   if (params.show !== null) query.set('show', params.show)
+  if (params.view !== 'list') query.set('view', params.view)
   for (const group of PAGED_GROUPS) {
     const page = params.pages[group]
     if (page && page > 1) query.set(PAGE_PARAM[group], String(page))
   }
   if (params.focus !== null) query.set('focus', PAGE_PARAM[params.focus])
+  if (params.open !== null) query.set('open', String(params.open))
   const search = query.toString()
   return `/${locale}${path}${search ? `?${search}` : ''}`
 }
 
-/** Chips and search show above 6 rows, and also under a search or a chip so the reader can go back (Deviation 18). */
+/** Tabs and search show above 6 rows, and also under a search or a tab so the reader can go back (Deviation 18). */
 export const controlsShown = (total: number, params: ListParams): boolean =>
   total > 6 || (total > 0 && (params.q !== null || params.show !== null))
 

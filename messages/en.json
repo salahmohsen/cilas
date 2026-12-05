@@ -1781,7 +1781,8 @@
     },
     "calendar": {
       "yourCourses": "Your courses",
-      "otherCourses": "Other courses"
+      "otherCourses": "Other courses",
+      "loading": "Loading the calendar"
     },
     "shell": {
       "skip": "Skip to content"
@@ -1886,12 +1887,29 @@
         "waitingOnAuthor": "Waiting on the author"
       },
       "groupCount": "{name}, {count, plural, one {{count, number, digits} item} other {{count, number, digits} items}}",
-      "chips": {
-        "label": "Filter",
-        "all": "All",
-        "needsYou": "Needs you",
-        "drafts": "Drafts",
-        "published": "Published"
+      "tabs": {
+        "label": "Status",
+        "all": "All"
+      },
+      "view": {
+        "label": "View",
+        "list": "List",
+        "grid": "Grid"
+      },
+      "panel": {
+        "previous": "Previous item",
+        "next": "Next item",
+        "position": "{position, number, digits} of {total, number, digits}",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "failed": "Not copied",
+        "open": "Open",
+        "preview": "Preview",
+        "actions": "Actions",
+        "sections": "Sections",
+        "details": "Details",
+        "history": "History",
+        "noDetails": "No more details in this view."
       },
       "search": "Search",
       "noResults": "No results for \"<bdi>{query}</bdi>\".",
@@ -1940,6 +1958,10 @@
       "total": {
         "articles": "{count, plural, one {{count, number, digits} article} other {{count, number, digits} articles}}",
         "courses": "{count, plural, one {{count, number, digits} course} other {{count, number, digits} courses}}"
+      },
+      "loading": {
+        "articles": "Loading articles",
+        "courses": "Loading courses"
       }
     },
     "needs": {
@@ -2741,7 +2763,6 @@
         "mentions": "People"
       },
       "panel": {
-        "close": "Close",
         "previous": "Previous applicant",
         "next": "Next applicant",
         "position": "{position, number, digits} of {total, number, digits}",
@@ -2749,14 +2770,10 @@
         "decline": "Decline",
         "reopen": "Reopen",
         "otherChoices": "Other choices in this application",
-        "answers": "Application",
-        "expand": "Expand sheet",
-        "collapse": "Collapse sheet",
-        "expanded": "Sheet expanded",
-        "collapsed": "Sheet collapsed",
-        "height": "Sheet at {percent, number, digits} percent height"
+        "answers": "Application"
       },
-      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting"
+      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting",
+      "loading": "Loading applicants"
     },
     "header": {
       "root": "Pigeon Tower",
@@ -2765,6 +2782,14 @@
       "copied": "Link copied",
       "failed": "Not copied",
       "back": "Back to {to}"
+    },
+    "panel": {
+      "close": "Close",
+      "expand": "Expand sheet",
+      "collapse": "Collapse sheet",
+      "expanded": "Sheet expanded",
+      "collapsed": "Sheet collapsed",
+      "height": "Sheet at {percent, number, digits} percent height"
     }
   }
 }

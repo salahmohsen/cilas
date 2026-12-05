@@ -143,7 +143,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The chips and the search, above the list. */
+/* The tabs, then the search and the view switch at the end. On a phone the tabs take their own row. */
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -152,15 +152,38 @@
   gap: 6px;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* The track scrolls sideways when the tabs do not fit; the selected tab scrolls into view. */
+.tabs {
+  flex: 0 1 auto;
 }
 
-/* The look is the shared toolbar's (toolbar.module.css); this is the hook a finger's size uses. */
-.chip {
-  box-sizing: border-box;
+.tabCount {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.controlsEnd {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+@media (width < 600px) {
+  .tabs {
+    flex-basis: 100%;
+  }
+
+  .controlsEnd {
+    flex: 1 1 100%;
+  }
+
+  .controlsEnd .search {
+    flex: 1 1 auto;
+  }
 }
 
 .search {
@@ -181,14 +204,113 @@
 }
 
 @media (pointer: coarse) {
-  .chip,
   .more,
   .title,
   .applicants {
     min-block-size: 44px;
   }
+}
 
-  .chip {
-    min-inline-size: 44px;
+/* The motion wrapper of a list page draws no box of its own. */
+.motion {
+  display: contents;
+}
+
+/* Grid: the same groups, each row a card with its cover on top. One column on a phone. */
+.groups[data-view='grid'] .rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.groups[data-view='grid'] .row {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 6px 6px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-resting);
+}
+
+.groups[data-view='grid'] .slot {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+}
+
+.groups[data-view='grid'] .body {
+  padding-inline: 6px;
+}
+
+/* The side panel's body: status and actions, then Details and History. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block-end: var(--space-4);
+}
+
+.panelStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.panelSection {
+  padding-block-start: var(--space-3);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.panelSkeleton {
+  padding-block: var(--space-2);
+}
+
+/* The list while its page loads: the rows' own shape, so nothing moves when they arrive. */
+.skeletonHeading {
+  inline-size: 8rem;
+  block-size: var(--space-3);
+  margin-block: var(--space-1) var(--space-3);
+}
+
+.skeletonTabs {
+  inline-size: min(22rem, 100%);
+  block-size: var(--control-height-md);
+}
+
+.skeletonSearch {
+  inline-size: 232px;
+  max-inline-size: 100%;
+}
+
+.skeletonSwitch {
+  inline-size: 76px;
+  block-size: var(--control-height-md);
+}
+
+@media (width < 600px) {
+  .skeletonTabs {
+    inline-size: 100%;
+  }
+
+  .skeletonSearch {
+    flex: 1 1 auto;
+    inline-size: auto;
   }
 }

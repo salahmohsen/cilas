@@ -548,40 +548,11 @@
   gap: var(--space-3);
 }
 
-.drawer[data-side] {
-  --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
-}
-
-/* 613px: the width where the board is one column. The panel is a sheet there, as wide as the window. */
-@media (width <= 613px) {
-  :global([role='dialog']):has(.panel) {
-    inline-size: 100%;
-    max-inline-size: none;
-  }
-}
-
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   min-inline-size: 0;
-}
-
-/* Previous, next and Copy link in the panel's header, beside its close button. */
-.panelNav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
-.panelNav > button[aria-disabled='true'],
-.panelNav > button[aria-disabled='true']:is(:hover, :active) {
-  border-color: var(--border);
-  background: var(--surface-muted);
-  box-shadow: none;
-  color: var(--text-muted);
-  cursor: not-allowed;
 }
 
 .decision {
@@ -702,5 +673,78 @@
       background-color var(--duration-fast) var(--ease-standard),
       border-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard);
+  }
+}
+
+/* The board while its page loads: the columns' own sizes and wells, so nothing moves when the cards arrive. */
+.skeletonSearch {
+  flex: 1 1 8rem;
+  max-inline-size: 14.5rem;
+}
+
+.skeletonFilter {
+  inline-size: 5.5rem;
+}
+
+.skeletonGroup {
+  inline-size: 8.75rem;
+  block-size: var(--control-height-md);
+  margin-inline-start: auto;
+}
+
+.skeletonBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(16.5rem, 20rem));
+  column-gap: var(--space-3);
+  block-size: 100%;
+  overflow: hidden;
+  padding-inline: var(--board-inset, 0px);
+}
+
+.skeletonColumn {
+  display: grid;
+  grid-template-rows: 32px minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.skeletonHeading {
+  align-self: center;
+  inline-size: 7rem;
+  padding-inline: 10px;
+}
+
+.skeletonWell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 6px;
+  border-radius: var(--portal-radius-well, var(--radius-surface));
+  background: var(--portal-well, var(--surface-muted));
+}
+
+.skeletonCard {
+  padding: 10px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--portal-radius-card, var(--radius-control));
+  background: var(--portal-card, var(--surface-raised));
+}
+
+/* On a phone the search and the grouping share the first row, and the filters wrap below, as on the page. */
+@media (width < 600px) {
+  .tools:has(.skeletonSearch) {
+    flex-wrap: wrap;
+  }
+
+  .skeletonSearch {
+    flex: 1 1 0;
+    max-inline-size: none;
+  }
+
+  .skeletonGroup {
+    margin-inline-start: 0;
+  }
+
+  .skeletonFilter {
+    order: 1;
   }
 }

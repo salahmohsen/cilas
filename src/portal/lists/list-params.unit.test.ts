@@ -15,19 +15,50 @@ const params = (overrides: Partial<ListParams> = {}) => ({ ...DEFAULT_PARAMS, ..
 
 describe('parseListParams', () => {
   it('reads nothing as the defaults', () => {
-    expect(parseListParams({})).toEqual(DEFAULT_PARAMS)
-    expect(DEFAULT_PARAMS).toEqual({ q: null, show: null, pages: {}, focus: null })
+    expect(parseListParams({}, 'ownerArticles')).toEqual(DEFAULT_PARAMS)
+    expect(DEFAULT_PARAMS).toEqual({
+      q: null,
+      show: null,
+      view: 'list',
+      open: null,
+      pages: {},
+      focus: null,
+    })
   })
 
   it.each([
-    ['needsYou', 'needsYou'],
-    ['drafts', 'drafts'],
-    ['published', 'published'],
-    ['all', null],
-    ['NEEDSYOU', null],
-    ['', null],
-  ])('show takes only the three chips (%j)', (show, expected) => {
-    expect(parseListParams({ show }).show).toBe(expected)
+    ['ownerArticles', 'needsYou', 'needsYou'],
+    ['ownerArticles', 'withEditors', 'withEditors'],
+    ['ownerArticles', 'teachingNow', null],
+    ['fellowCourses', 'teachingNow', 'teachingNow'],
+    ['fellowCourses', 'inProgress', null],
+    ['admin', 'waitingOnAuthor', 'waitingOnAuthor'],
+    ['admin', 'drafts', null],
+    ['admin', 'all', null],
+    ['admin', 'NEEDSYOU', null],
+    ['admin', '', null],
+  ] as const)('a %s list takes only its own groups as tabs (%j)', (kind, show, expected) => {
+    expect(parseListParams({ show }, kind).show).toBe(expected)
+  })
+
+  it.each([
+    ['grid', 'grid'],
+    ['list', 'list'],
+    ['table', 'list'],
+    [undefined, 'list'],
+  ])('view is list or grid (%j)', (view, expected) => {
+    expect(parseListParams({ view }, 'admin').view).toBe(expected)
+  })
+
+  it.each([
+    ['12', 12],
+    ['0', null],
+    ['-1', null],
+    ['1.5', null],
+    ['abc', null],
+    ['99999999999', null],
+  ])('open is a document id (%j)', (open, expected) => {
+    expect(parseListParams({ open }, 'admin').open).toBe(expected)
   })
 
   it.each([
@@ -41,11 +72,13 @@ describe('parseListParams', () => {
     ['abc', undefined],
     ['', undefined],
   ])('a page count is an integer from 1 to MAX_PAGES (%j), else 1', (value, expected) => {
-    expect(parseListParams({ published: value }).pages.published).toBe(expected)
+    expect(parseListParams({ published: value }, 'ownerArticles').pages.published).toBe(expected)
   })
 
   it('each paged group has its own count, and teaching names Teaching now', () => {
-    expect(parseListParams({ published: '3', teaching: '4', closed: '5' }).pages).toEqual({
+    expect(
+      parseListParams({ published: '3', teaching: '4', closed: '5' }, 'ownerArticles').pages,
+    ).toEqual({
       published: 3,
       teachingNow: 4,
       closed: 5,
@@ -53,26 +86,28 @@ describe('parseListParams', () => {
   })
 
   it('q is trimmed, cut to 100 characters, and empty is null', () => {
-    expect(parseListParams({ q: '  hello  ' }).q).toBe('hello')
-    expect(parseListParams({ q: 'x'.repeat(150) }).q).toHaveLength(MAX_SEARCH_CHARS)
-    expect(parseListParams({ q: '   ' }).q).toBeNull()
-    expect(parseListParams({ q: ['first', 'second'] }).q).toBe('first')
+    expect(parseListParams({ q: '  hello  ' }, 'ownerArticles').q).toBe('hello')
+    expect(parseListParams({ q: 'x'.repeat(150) }, 'ownerArticles').q).toHaveLength(
+      MAX_SEARCH_CHARS,
+    )
+    expect(parseListParams({ q: '   ' }, 'ownerArticles').q).toBeNull()
+    expect(parseListParams({ q: ['first', 'second'] }, 'ownerArticles').q).toBe('first')
   })
 
   it('q is the searched term: two characters at least, the first five words, one space between', () => {
-    expect(parseListParams({ q: 'a' }).q).toBeNull()
-    expect(parseListParams({ q: ' a ' }).q).toBeNull()
-    expect(parseListParams({ q: 'ab' }).q).toBe('ab')
-    expect(parseListParams({ q: 'one  two\tthree four five six seven' }).q).toBe(
+    expect(parseListParams({ q: 'a' }, 'ownerArticles').q).toBeNull()
+    expect(parseListParams({ q: ' a ' }, 'ownerArticles').q).toBeNull()
+    expect(parseListParams({ q: 'ab' }, 'ownerArticles').q).toBe('ab')
+    expect(parseListParams({ q: 'one  two\tthree four five six seven' }, 'ownerArticles').q).toBe(
       'one two three four five',
     )
   })
 
   it('q drops control characters, a null byte among them', () => {
-    expect(parseListParams({ q: 'he\0llo' }).q).toBe('hello')
-    expect(parseListParams({ q: '\u0007\u001b[0m' }).q).toBe('[0m')
-    expect(parseListParams({ q: '\0\0' }).q).toBeNull()
-    expect(parseListParams({ q: 'a\u007fb\u0085c' }).q).toBe('abc')
+    expect(parseListParams({ q: 'he\0llo' }, 'ownerArticles').q).toBe('hello')
+    expect(parseListParams({ q: '\u0007\u001b[0m' }, 'ownerArticles').q).toBe('[0m')
+    expect(parseListParams({ q: '\0\0' }, 'ownerArticles').q).toBeNull()
+    expect(parseListParams({ q: 'a\u007fb\u0085c' }, 'ownerArticles').q).toBe('abc')
   })
 
   it.each([
@@ -82,7 +117,7 @@ describe('parseListParams', () => {
     ['teachingNow', null],
     ['needsYou', null],
   ])('focus takes only the three paged groups (%j)', (focus, expected) => {
-    expect(parseListParams({ focus }).focus).toBe(expected)
+    expect(parseListParams({ focus }, 'ownerArticles').focus).toBe(expected)
   })
 })
 
@@ -97,25 +132,31 @@ describe('hrefOf', () => {
           params({
             focus: 'teachingNow',
             pages: { closed: 2, teachingNow: 3 },
-            show: 'published',
+            show: 'teachingNow',
+            view: 'grid',
+            open: 7,
             q: 'a b',
           }),
           locale,
         ),
-      ).toBe(`/${locale}/tower/courses?q=a+b&show=published&teaching=3&closed=2&focus=teaching`)
+      ).toBe(
+        `/${locale}/tower/courses?q=a+b&show=teachingNow&view=grid&teaching=3&closed=2&focus=teaching&open=7`,
+      )
     },
   )
 
   it('hrefOf gives back what parseListParams reads', () => {
     const value = params({
       q: 'café & co',
-      show: 'drafts',
+      show: 'inProgress',
+      view: 'grid',
+      open: 42,
       pages: { published: 4 },
       focus: 'published',
     })
     const href = hrefOf('/tower/articles', value, 'en')
     const query = Object.fromEntries(new URL(href, 'http://x').searchParams)
-    expect(parseListParams(query)).toEqual(value)
+    expect(parseListParams(query, 'ownerArticles')).toEqual(value)
   })
 })
 

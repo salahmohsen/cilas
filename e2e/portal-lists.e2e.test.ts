@@ -60,8 +60,12 @@ const translator = (locale: Locale) =>
     namespace: 'Portal',
     formats: formatsOf(locale),
   })
-const chipsNav = (page: Page, locale: Locale) =>
-  page.getByRole('navigation', { name: MESSAGES[locale].Portal.lists.chips.label, exact: true })
+const tabsGroup = (page: Page, locale: Locale) =>
+  page.getByRole('group', { name: MESSAGES[locale].Portal.lists.tabs.label, exact: true })
+const tabOf = (page: Page, locale: Locale, label: string) =>
+  tabsGroup(page, locale).getByRole('button', {
+    name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s`),
+  })
 const searchBox = (page: Page, locale: Locale) =>
   page.getByRole('search').getByRole('searchbox', { name: MESSAGES[locale].Portal.lists.search })
 const showMoreIn = (page: Page, locale: Locale, group: GroupId) =>
@@ -300,7 +304,7 @@ test.describe('portal lists', () => {
     }
   })
 
-  test.describe('chips, search and Show more', () => {
+  test.describe('tabs, search and Show more', () => {
     for (const locale of LOCALES)
       for (const viewport of Object.values(WIDTHS)) {
         const at = `${locale} ${viewport.width}`
@@ -316,23 +320,22 @@ test.describe('portal lists', () => {
           })
         })
 
-        test(`filter chips and search show above 6 rows and stay under a filter (${at})`, async ({
+        test(`status tabs and search show above 6 rows and stay under a tab (${at})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport, reader: 'student' }, async (page) => {
             await page.goto(listPath(ARTICLES, locale))
-            await expect(chipsNav(page, locale)).toBeVisible()
+            await expect(tabsGroup(page, locale)).toBeVisible()
             await expect(searchBox(page, locale)).toBeVisible()
-            const chip = (name: string) =>
-              chipsNav(page, locale).getByRole('link', { name, exact: true })
-            await expect(chip(t.chips.all)).toHaveAttribute('aria-current', 'true')
-            await chip(t.chips.needsYou).click()
+            const tab = (label: string) => tabOf(page, locale, label)
+            await expect(tab(t.tabs.all)).toHaveAttribute('aria-pressed', 'true')
+            await tab(t.group.needsYou).click()
             await page.waitForURL((url) => url.searchParams.get('show') === 'needsYou')
-            await expect(chip(t.chips.needsYou)).toHaveAttribute('aria-current', 'true')
-            await expect(chip(t.chips.all)).not.toHaveAttribute('aria-current', 'true')
+            await expect(tab(t.group.needsYou)).toHaveAttribute('aria-pressed', 'true')
+            await expect(tab(t.tabs.all)).toHaveAttribute('aria-pressed', 'false')
             await expect(page.locator('section[data-list-group] li')).toHaveCount(2)
             await expect(searchBox(page, locale)).toBeVisible()
-            await chip(t.chips.all).click()
+            await tab(t.tabs.all).click()
             await page.waitForURL((url) => !url.searchParams.has('show'))
             await expect(sectionOf(page, 'published')).toBeVisible()
 
@@ -340,7 +343,7 @@ test.describe('portal lists', () => {
             await searchBox(page, locale).press('Enter')
             await page.waitForURL((url) => url.searchParams.get('q') === lists.titles.beta)
             await expect(page.locator('section[data-list-group] li')).toHaveCount(1)
-            await expect(chipsNav(page, locale)).toBeVisible()
+            await expect(tabsGroup(page, locale)).toBeVisible()
             await expect(searchBox(page, locale)).toHaveValue(lists.titles.beta)
 
             const none = 'zq nothing matches this'
@@ -355,11 +358,11 @@ test.describe('portal lists', () => {
           })
         })
 
-        test(`a small list has no chips and no search (${at})`, async ({ browser }) => {
+        test(`a small list has no tabs and no search (${at})`, async ({ browser }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
             await page.goto(listPath(COURSES, locale))
             await expect(page.locator('section[data-list-group]').first()).toBeVisible()
-            await expect(chipsNav(page, locale)).toHaveCount(0)
+            await expect(tabsGroup(page, locale)).toHaveCount(0)
             await expect(page.getByRole('search')).toHaveCount(0)
           })
         })
@@ -457,8 +460,8 @@ test.describe('portal lists', () => {
                           ? 'primary'
                           : el.closest('[role="search"]')
                             ? 'search'
-                            : el.closest('main nav')
-                              ? 'chips'
+                            : el.closest('main [data-portal-page-header] [role="group"]')
+                              ? 'controls'
                               : el.closest('section[data-list-group] li')
                                 ? 'row'
                                 : el.closest('section[data-list-group]')
@@ -483,7 +486,7 @@ test.describe('portal lists', () => {
               'header',
               ...(phone ? [] : ['sidebar', 'footer']),
               'primary',
-              ...(shownControls ? ['chips', 'search'] : []),
+              ...(shownControls ? ['controls', 'search', 'controls'] : []),
               ...inPageOrder,
               ...(phone ? ['bar'] : []),
             ]
@@ -513,7 +516,7 @@ test.describe('portal lists', () => {
     const targets = (page: Page) =>
       page
         .locator(
-          'section[data-list-group] li a, main nav[aria-label] a, section[data-list-group] > a',
+          'section[data-list-group] li a, main [data-portal-page-header] [role="group"] button, section[data-list-group] > a',
         )
         .filter({ visible: true })
         .evaluateAll((els) =>
@@ -525,7 +528,7 @@ test.describe('portal lists', () => {
     const small = (list: { w: number; h: number }[], min: number) =>
       list.filter((box) => box.w < min || box.h < min)
 
-    test('the row link, each chip and Show more are at least 24x24 (en 1440)', async ({
+    test('the row link, each tab and Show more are at least 24x24 (en 1440)', async ({
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
@@ -537,7 +540,7 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('the row link, each chip and Show more are 44x44 under a coarse pointer (en)', async ({
+    test('the row link, each tab and Show more are 44x44 under a coarse pointer (en)', async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -712,15 +715,14 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a chip link keeps the search and drops the page counts (en)', async ({ browser }) => {
+    test('a tab drops the page counts (en)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en', '?published=2'))
         await expect(sectionOf(page, 'published').locator('li').nth(50)).toBeVisible()
-        const hrefs = await chipsNav(page, 'en')
-          .getByRole('link')
-          .evaluateAll((links) => links.map((a) => a.getAttribute('href')!))
-        expect(hrefs).toHaveLength(4)
-        for (const href of hrefs) expect(href).not.toContain('published=')
+        await expect(tabsGroup(page, 'en').getByRole('button')).toHaveCount(4)
+        await tabOf(page, 'en', MESSAGES.en.Portal.lists.group.published).click()
+        await page.waitForURL((url) => url.searchParams.get('show') === 'published')
+        expect(page.url()).not.toContain('published=')
       })
     })
 

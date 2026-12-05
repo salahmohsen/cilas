@@ -72,7 +72,7 @@ const renderRow = (
   doc(
     renderToStaticMarkup(
       <ul>
-        <ListRowBody row={row} viewer={viewer} {...intl(locale)} />
+        <ListRowBody row={row} viewer={viewer} view="list" {...intl(locale)} />
       </ul>,
     ),
   )
@@ -83,7 +83,7 @@ const group = (id: ListGroup['id'], rows: ListRow[], total = rows.length) =>
 const HREFS = { retry: '/en/x?retry', clearSearch: '/en/x?clear', showAll: '/en/x?all' }
 
 const renderView = (
-  result: ListResult | 'failed',
+  result: Omit<ListResult, 'counts'> | 'failed',
   {
     query = { q: null, show: null },
     locale = 'en',
@@ -92,9 +92,10 @@ const renderView = (
   doc(
     renderToStaticMarkup(
       <ListViewBody
-        result={result}
+        result={result === 'failed' ? result : { ...result, counts: [] }}
         viewer="owner"
         query={query}
+        view="list"
         hrefs={HREFS}
         empty={<p data-empty-slot>empty</p>}
         moreOf={(g) => <span data-more={g.id} />}
@@ -484,7 +485,7 @@ describe('resultOrFailed', () => {
   })
 
   it('a load that resolves gives its result', async () => {
-    const result: ListResult = { total: 0, groups: [] }
+    const result: ListResult = { total: 0, groups: [], counts: [] }
     const logged: unknown[] = []
     expect(
       await resultOrFailed(

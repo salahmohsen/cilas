@@ -15,6 +15,7 @@ import { numberingSystemOf } from '@/lib/digits'
 import { preloadable } from '@/lib/preloadable'
 import { announce } from '@/portal/feedback/announce'
 import { PortalPageHeader } from '@/portal/lists/page-header'
+import { useWide } from '@/portal/panel/use-wide'
 
 import { ApplicantCardView, useApplicantName } from './applicant-card'
 import styles from './applicants.module.css'
@@ -44,15 +45,6 @@ const ApplicantPanel = preloadable(() => import('./applicant-panel').then((m) =>
 
 const LANE_ICONS = { pending: Clock3, accepted: CircleCheck, rejected: CircleMinus }
 
-/** Wider than this the board has columns side by side and the panel stands beside them; board.module.css and
- *  applicants.module.css break at the same 613px. */
-const WIDE = '(width > 613px)'
-const subscribeWide = (change: () => void) => {
-  const media = matchMedia(WIDE)
-  media.addEventListener('change', change)
-  return () => media.removeEventListener('change', change)
-}
-const isWide = () => matchMedia(WIDE).matches
 const noSubscription = () => () => {}
 const yes = () => true
 const no = () => false
@@ -86,7 +78,7 @@ export function ApplicantsBoard({
   const nameOf = useApplicantName()
   const locale = useLocale()
   const dir = isRtl(locale) ? 'rtl' : 'ltr'
-  const wide = useSyncExternalStore(subscribeWide, isWide, yes)
+  const wide = useWide()
   const mounted = useSyncExternalStore(noSubscription, yes, no)
   const board = useRef<BoardHandle>(null)
   const focus = useReturnFocus(board)
@@ -414,7 +406,6 @@ export function ApplicantsBoard({
       {mounted && panelCard ? (
         <ApplicantPanel
           open={openKey !== null}
-          wide={wide}
           card={panelCard}
           others={siblingsOf(panelCard)}
           admin={admin}

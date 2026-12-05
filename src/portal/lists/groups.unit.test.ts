@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { STATUS_KEYS, waitsOn, type StatusKey } from '@/lib/review-status'
 
 import {
-  chipGroup,
   clampPage,
   GROUPS,
   groupOf,
+  groupOfKind,
   MAX_PAGES,
   MAX_SEARCH_CHARS,
   MAX_SEARCH_PARENTS,
@@ -16,7 +16,6 @@ import {
   PAGED,
   searchTermOf,
   workKeys,
-  type Chip,
   type GroupId,
   type ListKind,
 } from './groups'
@@ -173,23 +172,17 @@ describe('workKeys', () => {
   })
 })
 
-describe('chipGroup', () => {
-  const chips: Chip[] = ['needsYou', 'drafts', 'published']
-
-  it.each(kinds)('each chip names a group of the %s list', (kind) => {
-    chips.forEach((chip) => expect(GROUPS[kind]).toContain(chipGroup[kind][chip]))
+describe('groupOfKind', () => {
+  it.each(kinds)('every group of the %s list is one of its tabs, and nothing else is', (kind) => {
+    GROUPS[kind].forEach((id) => expect(groupOfKind(kind, id)).toBe(id))
+    expect(groupOfKind(kind, 'drafts')).toBeNull()
+    expect(groupOfKind(kind, undefined)).toBeNull()
   })
 
-  it('Drafts is In progress, and Proposals on the fellow courses list', () => {
-    expect(chipGroup.ownerArticles.drafts).toBe('inProgress')
-    expect(chipGroup.admin.drafts).toBe('inProgress')
-    expect(chipGroup.fellowCourses.drafts).toBe('proposals')
-  })
-
-  it('Published is Published, and Teaching now on the fellow courses list', () => {
-    expect(chipGroup.ownerArticles.published).toBe('published')
-    expect(chipGroup.admin.published).toBe('published')
-    expect(chipGroup.fellowCourses.published).toBe('teachingNow')
+  it('a group of another list is not a tab of this one', () => {
+    expect(groupOfKind('ownerArticles', 'teachingNow')).toBeNull()
+    expect(groupOfKind('fellowCourses', 'withEditors')).toBeNull()
+    expect(groupOfKind('admin', 'proposals')).toBeNull()
   })
 })
 

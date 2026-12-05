@@ -257,7 +257,7 @@ describe('applicants: board layout', () => {
     expect(overflow()).toBeLessThanOrEqual(0)
     await openCard(salmaMasr)
     const sheet = await dialog(SALMA)
-    const labels = messagesOf[locale].Portal.applicants.panel
+    const labels = messagesOf[locale].Portal.panel
     expect(within(sheet).getByRole('button', { name: labels.collapse })).toBeVisible()
     expect(overflow()).toBeLessThanOrEqual(0)
   })

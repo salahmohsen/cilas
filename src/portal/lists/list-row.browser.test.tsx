@@ -56,7 +56,7 @@ const renderRow = (locale: 'en' | 'ar', row: ListRow = ROW) => {
   document.documentElement.setAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
   const view = render(
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      <ListRowBody row={row} viewer="admin" {...intlOf(locale)} />
+      <ListRowBody row={row} viewer="admin" view="list" {...intlOf(locale)} />
     </ol>,
   )
   return view.container.querySelector('li')!

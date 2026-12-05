@@ -1781,7 +1781,8 @@
     },
     "calendar": {
       "yourCourses": "مقرراتك",
-      "otherCourses": "مقررات أخرى"
+      "otherCourses": "مقررات أخرى",
+      "loading": "جارٍ تحميل التقويم"
     },
     "shell": {
       "skip": "الانتقال إلى المحتوى"
@@ -1886,12 +1887,29 @@
         "waitingOnAuthor": "بانتظار المؤلف"
       },
       "groupCount": "{name}، {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {{count, number, digits} عناصر} many {{count, number, digits} عنصرًا} other {{count, number, digits} عنصر}}",
-      "chips": {
-        "label": "تصفية",
-        "all": "الكل",
-        "needsYou": "بانتظارك",
-        "drafts": "المسودات",
-        "published": "المنشورة"
+      "tabs": {
+        "label": "الحالة",
+        "all": "الكل"
+      },
+      "view": {
+        "label": "العرض",
+        "list": "قائمة",
+        "grid": "شبكة"
+      },
+      "panel": {
+        "previous": "العنصر السابق",
+        "next": "العنصر التالي",
+        "position": "{position, number, digits} من {total, number, digits}",
+        "copy": "انسخ الرابط",
+        "copied": "نُسخ الرابط",
+        "failed": "لم يُنسخ",
+        "open": "افتح",
+        "preview": "معاينة",
+        "actions": "الإجراءات",
+        "sections": "الأقسام",
+        "details": "التفاصيل",
+        "history": "السجل",
+        "noDetails": "لا تفاصيل أخرى في هذا العرض."
       },
       "search": "بحث",
       "noResults": "لا نتائج لـ \"<bdi>{query}</bdi>\".",
@@ -1940,6 +1958,10 @@
       "total": {
         "articles": "{count, plural, zero {لا مقالات} one {مقال واحد} two {مقالان} few {{count, number, digits} مقالات} many {{count, number, digits} مقالًا} other {{count, number, digits} مقال}}",
         "courses": "{count, plural, zero {لا مقررات} one {مقرر واحد} two {مقرران} few {{count, number, digits} مقررات} many {{count, number, digits} مقررًا} other {{count, number, digits} مقرر}}"
+      },
+      "loading": {
+        "articles": "جارٍ تحميل المقالات",
+        "courses": "جارٍ تحميل المقررات"
       }
     },
     "needs": {
@@ -2741,7 +2763,6 @@
         "mentions": "الأشخاص"
       },
       "panel": {
-        "close": "إغلاق",
         "previous": "المتقدّم السابق",
         "next": "المتقدّم التالي",
         "position": "{position, number, digits} من {total, number, digits}",
@@ -2749,14 +2770,10 @@
         "decline": "رفض",
         "reopen": "إعادة الفتح",
         "otherChoices": "اختيارات أخرى في هذا الطلب",
-        "answers": "الطلب",
-        "expand": "توسيع اللوحة",
-        "collapse": "طي اللوحة",
-        "expanded": "اللوحة موسّعة",
-        "collapsed": "اللوحة مطوية",
-        "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
+        "answers": "الطلب"
       },
-      "headerMeta": "{total, plural, zero {لا متقدمين} one {متقدّم واحد} two {متقدّمان} few {{total, number, digits} متقدّمين} many {{total, number, digits} متقدّمًا} other {{total, number, digits} متقدّم}} · {waiting, number, digits} في الانتظار"
+      "headerMeta": "{total, plural, zero {لا متقدمين} one {متقدّم واحد} two {متقدّمان} few {{total, number, digits} متقدّمين} many {{total, number, digits} متقدّمًا} other {{total, number, digits} متقدّم}} · {waiting, number, digits} في الانتظار",
+      "loading": "جارٍ تحميل المتقدّمين"
     },
     "header": {
       "root": "برج الحمام",
@@ -2765,6 +2782,14 @@
       "copied": "نُسخ الرابط",
       "failed": "لم يُنسخ",
       "back": "العودة إلى {to}"
+    },
+    "panel": {
+      "close": "إغلاق",
+      "expand": "توسيع اللوحة",
+      "collapse": "طي اللوحة",
+      "expanded": "اللوحة موسّعة",
+      "collapsed": "اللوحة مطوية",
+      "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
     }
   }
 }

@@ -55,8 +55,12 @@ const courseMeta = (course: NonNullable<ListRow['course']>, intl: RowIntl): stri
   ].filter((part): part is string => Boolean(part))
 }
 
+/** The facts a row shows under its title: when, tier, owners and waiting time for an article; type, cycle and sessions for a course. */
+export const rowMetaOf = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] =>
+  row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
+
 /**
- * One row of a portal list: the 40x40 slot, the title link, the meta
+ * One row of a portal list (a card in the grid): the cover slot, the title link, the meta
  * line, the badges and, when the row waits on the viewer or the owner has
  * a line, the next action. A course with applicants that wait links to
  * them at the end of its meta line. A course row has no Participants link
@@ -65,8 +69,13 @@ const courseMeta = (course: NonNullable<ListRow['course']>, intl: RowIntl): stri
 export function ListRowBody({
   row,
   viewer,
+  view,
   ...intl
-}: { row: ListRow; viewer: 'owner' | 'admin' } & RowIntl): React.JSX.Element {
+}: {
+  row: ListRow
+  viewer: 'owner' | 'admin'
+  view: 'list' | 'grid'
+} & RowIntl): React.JSX.Element {
   const { t, locale } = intl
   const title =
     row.title ?? t(row.collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse')
@@ -76,16 +85,24 @@ export function ListRowBody({
     viewer,
     waiting: waitsOn(row.key) === 'admin',
   })
-  const meta = row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
+  const meta = rowMetaOf(row, viewer, intl)
   const next = nextAction(row.key, viewer)
   const waiting = row.course?.waitingApplicants ?? 0
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-glide-id={`row-${row.id}`}>
       <span className={styles.slot} data-slot>
-        {row.cover && <Image src={row.cover} alt="" fill sizes="40px" />}
+        {row.cover && (
+          <Image
+            src={row.cover}
+            alt=""
+            fill
+            sizes={view === 'grid' ? '(width <= 613px) 100vw, 320px' : '40px'}
+          />
+        )}
       </span>
       <div className={styles.body}>
-        <a href={localizedLink(href, locale)} className={styles.title}>
+        {/* A plain click opens the side panel (`ListPanel`); the link still goes to the page. */}
+        <a href={localizedLink(href, locale)} className={styles.title} data-open-id={row.id}>
           <span className={styles.titleText}>
             <bdi>{title}</bdi>
           </span>

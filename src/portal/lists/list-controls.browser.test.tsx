@@ -1,0 +1,213 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import { useState } from 'react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+
+import '../../components/arc/foundation.css'
+import '../theme/tokens.css'
+import type { Locale } from '@/i18n/routing'
+import { glideSnapshot } from '@/lib/glide'
+import { LiveRegion } from '@/portal/feedback/announce'
+
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { emulateMedia } from '../../../testing/media.test-utils'
+import { ListTabs, ViewSwitch } from './list-controls'
+import { ListMotion } from './list-motion'
+import { ListPanel } from './list-panel'
+import styles from './lists.module.css'
+
+const PATH = '/en/tower/articles'
+const ROWS = [
+  { id: 1, title: 'The night school' },
+  { id: 2, title: 'Who keeps the stairwell' },
+  { id: 3, title: 'Key edits' },
+]
+const GROUPS = ['needsYou', 'inProgress', 'withEditors', 'published', 'closed'] as const
+
+const words = (locale: Locale) => messagesOf[locale].Portal.lists
+
+function Harness({ locale, show }: { locale: Locale; show?: string }) {
+  const [href, setHref] = useState(() =>
+    show ? `${PATH}?show=${show}` : `${window.location.pathname}${window.location.search}`,
+  )
+  const url = new URL(href, window.location.origin)
+  const openId = Number(url.searchParams.get('open')) || null
+  const opened = ROWS.find((row) => row.id === openId) ?? null
+  const router = {
+    back: () => {},
+    forward: () => {},
+    refresh: () => {},
+    prefetch: () => {},
+    push: (next: string) => setHref(next),
+    replace: (next: string) => {
+      window.history.replaceState(null, '', next)
+      setHref(next)
+    },
+    bfcacheId: 'test',
+  }
+  const t = words(locale)
+  const count = (n: number) =>
+    new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en', {
+      numberingSystem: locale === 'ar' ? 'arab' : 'latn',
+    }).format(n)
+  return (
+    <AppRouterContext.Provider value={router}>
+      <IntlProvider locale={locale}>
+        <LiveRegion />
+        <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+          <ListMotion>
+            <div className={styles.controls}>
+              <ListTabs
+                label={t.tabs.label}
+                value={url.searchParams.get('show') ?? 'all'}
+                options={[
+                  { value: 'all', label: t.tabs.all, count: count(214), href: PATH },
+                  ...GROUPS.map((id, index) => ({
+                    value: id,
+                    label: t.group[id],
+                    count: count(index * 41),
+                    href: `${PATH}?show=${id}`,
+                  })),
+                ]}
+              />
+              <div className={styles.controlsEnd}>
+                <ViewSwitch
+                  label={t.view.label}
+                  value={url.searchParams.get('view') === 'grid' ? 'grid' : 'list'}
+                  options={[
+                    { value: 'list', label: t.view.list, href: PATH },
+                    { value: 'grid', label: t.view.grid, href: `${PATH}?view=grid` },
+                  ]}
+                />
+              </div>
+            </div>
+            <ul data-view="list">
+              {ROWS.map((row) => (
+                <li key={row.id} data-glide-id={`row-${row.id}`}>
+                  <a href={`${PATH}/${row.id}`} data-open-id={row.id}>
+                    {row.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <ListPanel
+              open={opened}
+              ids={ROWS.map((row) => row.id)}
+              titles={Object.fromEntries(ROWS.map((row) => [row.id, row.title]))}
+              body={opened ? <p>Body of {opened.title}</p> : null}
+            />
+          </ListMotion>
+        </main>
+      </IntlProvider>
+    </AppRouterContext.Provider>
+  )
+}
+
+const tabsOf = (locale: Locale) => screen.getByRole('group', { name: words(locale).tabs.label })
+const tab = (locale: Locale, label: string) =>
+  within(tabsOf(locale)).getByRole('button', { name: new RegExp(`^${label}`) })
+
+afterEach(async () => {
+  cleanup()
+  window.history.replaceState(null, '', '/')
+  await emulateMedia({})
+  await page.viewport(1280, 800)
+})
+
+describe('list tabs', () => {
+  it('arrow keys move the tab, and the address follows', async () => {
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    const t = words('en')
+    const all = tab('en', t.tabs.all)
+    expect(all).toHaveAttribute('aria-pressed', 'true')
+    all.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(tab('en', t.group.needsYou)).toHaveAttribute('aria-pressed', 'true'))
+    expect(window.location.search).toBe('?show=needsYou')
+    expect(tab('en', t.group.needsYou)).toHaveFocus()
+  })
+
+  it('each tab shows its count after its name', () => {
+    render(<Harness locale="en" />)
+    expect(tab('en', words('en').group.published)).toHaveAccessibleName(
+      `${words('en').group.published} 123`,
+    )
+  })
+
+  it('Arabic counts are Arabic digits, and the last tab shows whole at 390px', async () => {
+    await page.viewport(390, 800)
+    document.documentElement.setAttribute('dir', 'rtl')
+    try {
+      render(<Harness locale="ar" show="closed" />)
+      const t = words('ar')
+      const last = tab('ar', t.group.closed)
+      expect(last).toHaveAttribute('aria-pressed', 'true')
+      expect(last.textContent).toContain('١٦٤')
+      const track = last.parentElement!.getBoundingClientRect()
+      await waitFor(() => {
+        const box = last.getBoundingClientRect()
+        expect(box.left).toBeGreaterThanOrEqual(track.left - 1)
+        expect(box.right).toBeLessThanOrEqual(track.right + 1)
+      })
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+    } finally {
+      document.documentElement.removeAttribute('dir')
+    }
+  })
+})
+
+describe('list panel', () => {
+  it('a plain click on a title opens the panel; Escape closes it and focus goes back to the title', async () => {
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    const title = screen.getByRole('link', { name: ROWS[1]!.title })
+    await userEvent.click(title)
+    const dialog = await screen.findByRole('dialog', { name: ROWS[1]!.title })
+    await within(dialog).findByText(`Body of ${ROWS[1]!.title}`)
+    expect(window.location.search).toBe('?open=2')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(window.location.search).toBe('')
+    expect(title).toHaveFocus()
+  })
+
+  it('J and K step through the rows, and not while typing', async () => {
+    window.history.replaceState(null, '', `${PATH}?open=1`)
+    render(<Harness locale="en" />)
+    const dialog = await screen.findByRole('dialog', { name: ROWS[0]!.title })
+    await within(dialog).findByText(`Body of ${ROWS[0]!.title}`)
+    await userEvent.keyboard('j')
+    await screen.findByRole('dialog', { name: ROWS[1]!.title })
+    expect(window.location.search).toBe('?open=2')
+    await userEvent.keyboard('k')
+    await screen.findByRole('dialog', { name: ROWS[0]!.title })
+    const previous = within(screen.getByRole('dialog')).getByRole('button', {
+      name: words('en').panel.previous,
+    })
+    expect(previous).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('opens from the inline end in Arabic: the drawer is on the left', async () => {
+    document.documentElement.setAttribute('dir', 'rtl')
+    try {
+      window.history.replaceState(null, '', `${PATH}?open=1`)
+      render(<Harness locale="ar" />)
+      const dialog = await screen.findByRole('dialog', { name: ROWS[0]!.title })
+      await waitFor(() => expect(dialog.getBoundingClientRect().left).toBeLessThan(2))
+    } finally {
+      document.documentElement.removeAttribute('dir')
+    }
+  })
+})
+
+describe('glide', () => {
+  it('takes no snapshot under reduced motion, so rows jump to their place', async () => {
+    const items = [['a', document.body] as const]
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    expect(glideSnapshot(items)).toBeNull()
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    expect(glideSnapshot(items)?.has('a')).toBe(true)
+  })
+})

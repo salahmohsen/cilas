@@ -3,7 +3,7 @@ import { ExternalLink, Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
-import { getPayload } from 'payload'
+import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
@@ -24,6 +24,7 @@ import { DocumentBody } from '@/portal/review/document-body'
 import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
 import { ReviewBanner } from '@/portal/review/review-banner'
 import { ReviewHistory } from '@/portal/review/review-history'
+import type { User } from '@/payload-types'
 
 import { backLinkFor } from './back-link'
 import { ownerMoveAction } from './owner-actions'
@@ -42,18 +43,24 @@ const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonSty
  */
 const shownCopy = <C extends DocumentCollection>(read: ReviewedRead<C>) => read.latest
 
-/** The document for a request, read once for the metadata and the page. */
-const load = cache(async (collection: DocumentCollection, rawId: string, locale: Locale) => {
-  const id = recordIdOf(rawId)
-  const user = await currentReader()
-  if (id === null || !user) return { user, id: null, read: null }
+/**
+ * The document as this reader may see it in the portal, or null: an owner
+ * (or an admin) of an article, a fellow or an admin for a course. An assigned
+ * reviewer may read the latest copy too, but in the Inbox only: the portal
+ * page and the list panel are the owner's.
+ */
+export const readOwnedDocument = async <C extends DocumentCollection>(
+  payload: Payload,
+  user: User,
+  collection: C,
+  id: number,
+  locale: Locale,
+): Promise<ReviewedRead<C> | null> => {
   if (collection === 'courses') {
     const view = adminViewOf(user)
-    if (view !== 'fellow' && view !== 'admin') return { user, id, read: null }
+    if (view !== 'fellow' && view !== 'admin') return null
   }
-  const payload = await getPayload({ config })
   const read = await readDocument(payload, user, { collection, id }, locale)
-  // An assigned reviewer may read the latest copy too, but in the Inbox only: this page is the owner's.
   const person = personOf(user)
   const owns =
     read &&
@@ -61,7 +68,16 @@ const load = cache(async (collection: DocumentCollection, rawId: string, locale:
     relIds((read.latest as unknown as Record<string, unknown>)[OWNER_FIELD[collection]]).includes(
       person,
     )
-  return { user, id, read: isAdminUser(user) || owns ? read : null }
+  return isAdminUser(user) || owns ? read : null
+}
+
+/** The document for a request, read once for the metadata and the page. */
+const load = cache(async (collection: DocumentCollection, rawId: string, locale: Locale) => {
+  const id = recordIdOf(rawId)
+  const user = await currentReader()
+  if (id === null || !user) return { user, id: null, read: null }
+  const payload = await getPayload({ config })
+  return { user, id, read: await readOwnedDocument(payload, user, collection, id, locale) }
 })
 
 /** The page title: the document's name, then the site. Nothing when the reader may not open it. */

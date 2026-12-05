@@ -1,7 +1,7 @@
 import buttonStyles from '@/components/arc/button/button.module.css'
 
 import { groupSectionProps } from './group-section'
-import type { Chip } from './groups'
+import type { GroupId } from './groups'
 import { ListRowBody, type RowIntl } from './list-row'
 import styles from './lists.module.css'
 import type { ListGroup, ListResult } from './rows'
@@ -30,6 +30,7 @@ export function ListViewBody({
   result,
   viewer,
   query,
+  view,
   hrefs,
   empty,
   moreOf,
@@ -37,7 +38,8 @@ export function ListViewBody({
 }: {
   result: ListResult | 'failed'
   viewer: 'owner' | 'admin'
-  query: { q: string | null; show: Chip | null }
+  query: { q: string | null; show: GroupId | null }
+  view: 'list' | 'grid'
   hrefs: { retry: string; clearSearch: string; showAll: string }
   empty: React.ReactNode
   moreOf: (group: ListGroup) => React.ReactNode
@@ -69,17 +71,18 @@ export function ListViewBody({
     return <>{empty}</>
   }
   return (
-    <div className={styles.groups}>
+    // Keyed by the view: list and grid crossfade, their rows do not travel between them.
+    <div key={view} className={styles.groups} data-view={view}>
       {result.groups.map((group) => {
         const headingId = `list-group-${group.id}`
         return (
           <section key={group.id} aria-labelledby={headingId} {...groupSectionProps(group.id)}>
-            <h2 id={headingId} className={styles.groupHeading}>
+            <h2 id={headingId} className={styles.groupHeading} data-glide-id={`group-${group.id}`}>
               {t('lists.groupCount', { name: t(`lists.group.${group.id}`), count: group.total })}
             </h2>
             <ol className={styles.rows}>
               {group.rows.map((row) => (
-                <ListRowBody key={row.id} row={row} viewer={viewer} {...intl} />
+                <ListRowBody key={row.id} row={row} viewer={viewer} view={view} {...intl} />
               ))}
             </ol>
             {moreOf(group)}

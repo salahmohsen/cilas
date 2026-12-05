@@ -29,7 +29,7 @@ import {
   type PortalWorld,
 } from '../../../testing/portal.fixture'
 
-import { groupOf } from './groups'
+import { GROUPS, groupOf } from './groups'
 import { loadList, type ListGroup, type ListQuery } from './rows'
 
 mockNetwork(resendInbox().handler, ...localServices)
@@ -220,6 +220,7 @@ describe('list rows', () => {
       expect(await loadList(payload, nobody, ownerArticles(), 'en')).toEqual({
         groups: [],
         total: 0,
+        counts: [],
       })
     })
 
@@ -237,11 +238,20 @@ describe('list rows', () => {
       const student = await userOf(world.accounts.student)
       const none = { id: -2, roles: [], person: null } as unknown as User
       const courses = { collection: 'courses', search: null, only: null, pages: {} } as const
-      expect(await loadList(payload, student, courses, 'en')).toEqual({ groups: [], total: 0 })
-      expect(await loadList(payload, none, courses, 'en')).toEqual({ groups: [], total: 0 })
+      expect(await loadList(payload, student, courses, 'en')).toEqual({
+        groups: [],
+        total: 0,
+        counts: [],
+      })
+      expect(await loadList(payload, none, courses, 'en')).toEqual({
+        groups: [],
+        total: 0,
+        counts: [],
+      })
       expect(await loadList(payload, none, ownerArticles(), 'en')).toEqual({
         groups: [],
         total: 0,
+        counts: [],
       })
     })
   })
@@ -469,6 +479,29 @@ describe('list rows', () => {
           .map((row) => row.id)
           .filter((id) => mine.has(id)),
       ).toEqual([lists.articles.rejected])
+    })
+  })
+
+  describe('the tab counts', () => {
+    const studentList = async (overrides: Partial<ListQuery> = {}) =>
+      loadList(payload, await userOf(world.accounts.student), ownerArticles(overrides), 'en')
+
+    it("hold every group of the list in order, each its group's total", async () => {
+      const { counts, groups } = await studentList()
+      expect(counts.map((count) => count.id)).toEqual(GROUPS.ownerArticles)
+      for (const count of counts)
+        expect(count.count).toBe(groups.find((group) => group.id === count.id)?.total ?? 0)
+    })
+
+    it("add up to the total, the reader's own rows only", async () => {
+      const { counts, total } = await studentList()
+      expect(counts.reduce((sum, count) => sum + count.count, 0)).toBe(total)
+    })
+
+    it('do not change with the search or the tab', async () => {
+      const { counts } = await studentList()
+      expect((await studentList({ only: 'closed' })).counts).toEqual(counts)
+      expect((await studentList({ search: 'zq nothing matches this' })).counts).toEqual(counts)
     })
   })
 

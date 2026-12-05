@@ -78,7 +78,7 @@ test.describe('portal lists on the empty seed', () => {
             if (view === 'adminArticles') await expect(headerLinks).toHaveCount(1)
             await expect(page.locator('section[data-list-group]')).toHaveCount(0)
             await expect(
-              page.getByRole('navigation', { name: lists.chips.label, exact: true }),
+              page.getByRole('group', { name: lists.tabs.label, exact: true }),
             ).toHaveCount(0)
             await expect(page.getByRole('search')).toHaveCount(0)
             expect(await axeOver(page, {})).toEqual({})

@@ -2,7 +2,6 @@
 
 import { announce } from '@ui-sdk/core'
 import { createParts, usePart, usePrimitive } from '@ui-sdk/react/primitive'
-import { animate } from 'motion/react'
 import {
   Fragment,
   useEffect,
@@ -17,6 +16,7 @@ import {
 
 import { AnimatedCounter } from '@/components/arc/animated-counter/animated-counter'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
+import { glideFrom, glideSnapshot } from '@/lib/glide'
 
 import {
   boardCells,
@@ -65,9 +65,6 @@ export type BoardProps<Item extends BoardItem> = {
 
 const MOVE_DEBOUNCE_MS = 450
 
-/** Settles in about 0.6s with no overshoot, all cards together. */
-const GLIDE = { type: 'spring', stiffness: 300, damping: 35 } as const
-
 const cardsOf = (root: HTMLElement | null) =>
   [...(root?.querySelectorAll<HTMLElement>('[data-board-item]') ?? [])].map(
     (el) => [el.dataset.boardItem!, el] as const,
@@ -103,7 +100,7 @@ export function Board<Item extends BoardItem>({
 }: BoardProps<Item>): React.JSX.Element {
   const root = useRef<HTMLElement>(null)
   const instructionsId = useId()
-  const glideFrom = useRef<Map<string, DOMRect> | null>(null)
+  const glideStart = useRef<Map<string, DOMRect> | null>(null)
   const cells = useMemo(() => boardCells(columns, rows), [columns, rows])
   const lists = useMemo(() => cells.lists(items), [cells, items])
   const columnIds = useMemo(() => columns.map((column) => column.id), [columns])
@@ -155,26 +152,16 @@ export function Board<Item extends BoardItem>({
       focusColumn: (id, options) =>
         focus(`[data-board-column="${CSS.escape(id)}"][data-slot="board-heading"]`, options),
       glide: () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-        glideFrom.current = new Map(
-          cardsOf(root.current).map(([id, el]) => [id, el.getBoundingClientRect()]),
-        )
+        glideStart.current = glideSnapshot(cardsOf(root.current))
       },
     }
   }, [])
 
   useLayoutEffect(() => {
-    const from = glideFrom.current
+    const from = glideStart.current
     if (!from) return
-    glideFrom.current = null
-    for (const [id, el] of cardsOf(root.current)) {
-      const was = from.get(id)
-      if (!was) continue
-      const now = el.getBoundingClientRect()
-      const x = was.x - now.x
-      const y = was.y - now.y
-      if (x || y) animate(el, { x: [x, 0], y: [y, 0] }, GLIDE)
-    }
+    glideStart.current = null
+    glideFrom(from, cardsOf(root.current))
   })
 
   const list = (column: BoardColumn, row?: BoardRow) => (
