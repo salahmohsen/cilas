@@ -29,7 +29,7 @@ The **Next session** (Arabic: **الجلسة القادمة**) card on **Home** 
 1. Open **Courses**.
 2. Choose **Propose a course** (Arabic: **اقتراح مقرر**). The dashboard opens a new course.
 3. Fill in the **Overview**, then save. You can then add **Sessions**.
-4. Choose **Submit for review**. The dashboard shows this button in English. The course needs a title and a description in the same language, a course type and at least one Session. If one is missing, the dashboard names it and the course stays a draft.
+4. Choose **Submit for review**. The dashboard shows this button in English. The course needs a title and a description in the same language (English, Arabic or both), a course type and at least one Session. If one is missing, the dashboard names it and the course stays a draft.
 5. Watch your **Inbox** for questions and the decision.
 
 See [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).
@@ -46,7 +46,7 @@ See [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).
 1. Choose **Applicants** (Arabic: **المتقدّمون**) in the menu, or open https://cilas.salahmohsen.com/en/tower/applicants.
 2. Choose a card to read the whole application.
 
-You see only the courses you teach, including what each person will contribute and whether they asked to pay less. You can read, but only an admin accepts or declines. In **Courses**, a course with waiting applicants also has a link that counts them and opens their list. See [Read applications](../flows/registration-and-enrollments.md#read-applications-fellows).
+You see only the courses you teach, including what each person will contribute and whether they asked to pay less. You can read each application and write in its **Discussion** (Arabic: **النقاش**) with the admins and the other fellows of the course. Only an admin accepts or declines. In **Courses**, a course with waiting applicants also has a link that counts them and opens their list. See [Read applications](../flows/registration-and-enrollments.md#read-applications-fellows) and [Discuss an applicant](../flows/registration-and-enrollments.md#discuss-an-applicant).
 
 ## Review other people's work
 
@@ -64,7 +64,7 @@ See [Inbox and Review](../flows/one-inbox-and-review.md).
 - You can read the Enrollments of courses you teach and write the assessment for people in them. Only an admin creates an Enrollment or changes its status.
 - Your account must be linked to a person to propose a course, write, or see applicants.
 - Only an admin publishes a course, sets its Tier, assigns its Cycle and changes registration settings.
-- While your new proposal waits for review, or after it is declined, you cannot change its Sessions. Withdraw it first, or wait until an admin asks for changes.
+- While your new proposal waits for review, you cannot change its Sessions. Withdraw it first, or wait until an admin asks for changes. After an admin declines it, only an admin can change it.
 - After a course is published, your changes wait for review. The site keeps the approved version until an admin approves the change.
 - Your course Space becomes a read-only archive 14 days after the last meeting. As a moderator you can choose **Reopen this archive** (Arabic: **أعد فتح هذا الأرشيف**).
 

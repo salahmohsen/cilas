@@ -17,7 +17,7 @@ The site is at https://cilas.salahmohsen.com/en in English and https://cilas.sal
 
 | You want to                                              | Read                                                                    |
 | -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Apply, or decide on applications and Enrollments         | [Registration and Enrollments](flows/registration-and-enrollments.md)   |
+| Apply, discuss or decide on applications, Enrollments    | [Registration and Enrollments](flows/registration-and-enrollments.md)   |
 | Propose a course, plan Sessions, use study buttons       | [Courses and Sessions](flows/course-lifecycle-and-sessions.md)          |
 | Send work for review, answer messages, decide            | [Inbox and Review](flows/one-inbox-and-review.md)                       |
 | Read and write in Spaces                                 | [Pigeon Tower and Spaces](flows/pigeon-tower-and-spaces.md)             |

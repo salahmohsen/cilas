@@ -33,7 +33,7 @@ The link works once and expires in one hour.
 
 ## Open your account menu
 
-1. In Pigeon Tower, open your picture or name in the sidebar.
+1. In Pigeon Tower, open your account at the bottom of the sidebar. It shows your picture, with your name and email beside it. When the sidebar is folded, it shows only your picture. On a phone, choose **More** (Arabic: **المزيد**): your account is at the top.
 2. Choose **Profile and settings** (Arabic: **الملف الشخصي والإعدادات**).
 3. From the same menu you can switch language, change the **Theme** (Arabic: **المظهر**) to **Light** (Arabic: **فاتح**), **Dark** (Arabic: **داكن**) or **System** (Arabic: **حسب النظام**), or **Sign out** (Arabic: **تسجيل الخروج**).
 

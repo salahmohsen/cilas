@@ -32,13 +32,18 @@
 5. Open **Sessions** and add each Session on the calendar.
 6. Choose **Submit for review**.
 
-The site sends the course for review only when it has:
+When a fellow submits a new course, the site sends it for review only when it has:
 
-- a title and a description in the same language, English or Arabic,
+- a title and a description in the same language. English only, Arabic only or both are all fine.
 - a course type,
 - at least one Session. The Session does not need a meeting yet.
 
-If one is missing, the course stays a draft. The dashboard shows a message in English that names what is missing, for example "The following fields are invalid (2): Description, Sessions". Add what it names, then submit again.
+If one is missing, the course stays a draft. The dashboard shows a message in English that names what is missing, for example "The following fields are invalid: Description, Sessions". It also shows a line at each missing part, in English:
+
+- under the description: "Add a description in the language of the title."
+- above the Sessions calendar: "Add at least one session." If the site could not check the Sessions, the line says "The sessions could not be checked. Submit again to check them."
+
+Add what it names, then submit again. Admins can send a course for review without this check.
 
 ## Approve a course (admins)
 
@@ -62,7 +67,9 @@ A Session is one step of the course. It can have one or more meetings, plus mate
 7. If you edited from the course Space, you are asked **Announce this change?** (Arabic: **هل تريد إعلان هذا التغيير؟**). Choose **Publish to space** (Arabic: **انشر في المساحة**) or **Skip** (Arabic: **تخطّ**).
 8. Choose **Done** (Arabic: **تم**) to leave edit mode.
 
-While a new course proposal waits for review, or after it is declined, its fellows cannot add, change or remove its Sessions. Admins still can. If the fellow withdraws the proposal, or an admin asks for changes, the fellows can edit the Sessions again.
+While a new course proposal waits for review, its fellows cannot add, change or remove its Sessions. Admins still can. When the fellow withdraws the proposal, or an admin asks for changes, the fellows can edit the Sessions again.
+
+After an admin declines a new course proposal, only an admin can change it or its Sessions.
 
 ## Change or remove a published course
 
@@ -88,8 +95,8 @@ Fellows can switch the buttons off in their course Space with **Show the Study w
 - Fellows need an account linked to a person to propose a course. Admins need one too.
 - As an owner, you can delete only a course that was never published and is a draft, has changes requested or was declined. Admins can delete published courses too.
 - Published courses change only through review.
-- A course goes to review only with a title and a description in one language, a course type and at least one Session.
-- Fellows cannot change the Sessions of a new proposal that waits for review or was declined.
+- A fellow's new course goes to review only with a title and a description in one language, a course type and at least one Session. The check does not apply to admins.
+- Fellows cannot change the Sessions of a new proposal that waits for review. After a decline, only an admin can change the proposal.
 - Meeting times are shown in Cairo time.
 - The AI tools are outside services. CILAS does not control their answers.
 - Dashboard labels on this page without an Arabic form show in English.
