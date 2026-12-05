@@ -166,12 +166,65 @@ export const removeComment: PayloadHandler = async (req) => {
   return Response.json({ id })
 }
 
+type Thread = { application: number; choice: string }
+
+const threadOf = (doc: Record<string, unknown>): Thread => ({
+  application: relId(doc.application as number) as number,
+  choice: doc.choice as string,
+})
+
+/**
+ * A mention note opens the thread, not the comment, so it stays while a comment there
+ * still mentions the account. A push already sent stays sent.
+ */
+const withdrawMentionNotes = async (req: PayloadRequest, thread: Thread, accounts: number[]) => {
+  if (accounts.length === 0) return
+  const { docs } = await req.payload.find({
+    collection: 'applicant-comments',
+    where: {
+      application: { equals: thread.application },
+      choice: { equals: thread.choice },
+      mentions: { in: accounts },
+    },
+    select: { mentions: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  })
+  const still = new Set(docs.flatMap((comment) => relIds(comment.mentions)))
+  const unmentioned = accounts.filter((id) => !still.has(id))
+  if (unmentioned.length === 0) return
+  await req.payload.delete({
+    collection: 'notifications',
+    where: {
+      recipient: { in: unmentioned },
+      kind: { equals: 'mention' },
+      link: { equals: applicantsHref(thread) },
+    },
+    overrideAccess: true,
+    req,
+  })
+}
+
+/** An edit or a removal that drops a mention takes its note back. */
+const withdrawDroppedMentions: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  const after = new Set(relIds(doc.mentions))
+  const dropped = relIds(previousDoc?.mentions).filter((id) => !after.has(id))
+  await withdrawMentionNotes(req, threadOf(doc), dropped)
+  return doc
+}
+
+const withdrawDeletedMentions: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  await withdrawMentionNotes(req, threadOf(doc), relIds(doc.mentions))
+}
+
 /** A newly mentioned account gets one Inbox update that opens the applicant. */
 const notifyMentioned: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
   const before = new Set(relIds(previousDoc?.mentions))
   const added = relIds(doc.mentions).filter((id) => !before.has(id) && id !== req.user?.id)
   if (added.length === 0) return doc
-  const application = relId(doc.application) as number
+  const { application } = threadOf(doc)
   const [submission, actor] = await Promise.all([
     req.payload.findByID({
       collection: 'form-submissions',
@@ -218,9 +271,9 @@ export const ApplicantComments: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [stampComment],
-    afterChange: [notifyMentioned],
+    afterChange: [notifyMentioned, withdrawDroppedMentions],
     beforeDelete: [keepAnsweredComments],
-    afterDelete: [dropEmptiedComment],
+    afterDelete: [withdrawDeletedMentions, dropEmptiedComment],
   },
   fields: [
     {

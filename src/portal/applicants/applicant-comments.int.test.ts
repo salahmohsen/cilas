@@ -322,3 +322,45 @@ describe('applicant comments: who may', () => {
     expect(await inbox(accounts.member)).toEqual([])
   })
 })
+
+describe('applicant comments: mention notes', () => {
+  const mentionNotes = async (user: TypedUser, application: number) => {
+    const link = `/tower/applicants?${new URLSearchParams({ application: String(application), choice: choiceOf(0) })}`
+    return (await updateNotes(f.payload, user as never, [])).filter(
+      (note) => note.kind === 'mention' && note.link === link,
+    )
+  }
+  const deleteComment = (id: number) =>
+    f.payload.delete({ collection: 'applicant-comments', id, ...as(accounts.admin) })
+
+  it('removes the note with the last live comment that mentions the account', async () => {
+    const application = await apply([f.courses[0].id])
+    const first = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    const second = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    expect(await mentionNotes(accounts.fellow, application)).not.toEqual([])
+    await deleteComment(first.id)
+    expect(await mentionNotes(accounts.fellow, application)).not.toEqual([])
+    await deleteComment(second.id)
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+
+  it('removes the note when a comment with replies is emptied', async () => {
+    const application = await apply([f.courses[0].id])
+    const parent = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    await write(accounts.fellow, application, { parent: parent.id })
+    await remove(accounts.admin, parent.id)
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+
+  it('removes the note when an edit drops the mention', async () => {
+    const application = await apply([f.courses[0].id])
+    const comment = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    await f.payload.update({
+      collection: 'applicant-comments',
+      id: comment.id,
+      data: { mentions: [] },
+      ...as(accounts.admin),
+    })
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+})
