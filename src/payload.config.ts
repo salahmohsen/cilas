@@ -437,8 +437,8 @@ export const sourceConfig: Config = {
       generateImage,
       generateURL,
     }),
-    // The course form keeps its SEO settings in a tab of their own.
-    seoTabFor(['courses']),
+    // Every form with SEO settings keeps them in a tab of their own.
+    seoTabFor(SEO_COLLECTIONS),
     redirectsPlugin({
       collections: [
         'courses',

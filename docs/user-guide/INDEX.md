@@ -15,16 +15,16 @@ The site is at https://cilas.salahmohsen.com/en in English and https://cilas.sal
 
 ## Find what you want to do
 
-| You want to                                              | Read                                                                    |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Apply, discuss or decide on applications, Enrollments    | [Registration and Enrollments](flows/registration-and-enrollments.md)   |
-| Propose a course, plan Sessions, use study buttons       | [Courses and Sessions](flows/course-lifecycle-and-sessions.md)          |
-| Send work for review, answer messages, decide            | [Inbox and Review](flows/one-inbox-and-review.md)                       |
-| Read and write in Spaces                                 | [Pigeon Tower and Spaces](flows/pigeon-tower-and-spaces.md)             |
-| Write an Article or build a Publication                  | [Articles and Publications](flows/articles-and-publications.md)         |
-| See what is on, subscribe to the calendar, add an Event  | [Calendar and Events](flows/calendar-and-events.md)                     |
-| Sign in, reset a password, set your emails               | [Account and notifications](flows/account-profile-and-notifications.md) |
-| Invite people, send the newsletter, change site settings | [Dashboard and site settings](flows/dashboard-and-site-settings.md)     |
+| You want to                                                                  | Read                                                                    |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Apply, discuss or decide on applications, Enrollments                        | [Registration and Enrollments](flows/registration-and-enrollments.md)   |
+| Propose a course, plan Sessions, use study buttons                           | [Courses and Sessions](flows/course-lifecycle-and-sessions.md)          |
+| Send work for review, answer messages, decide                                | [Inbox and Review](flows/one-inbox-and-review.md)                       |
+| Read and write in Spaces                                                     | [Pigeon Tower and Spaces](flows/pigeon-tower-and-spaces.md)             |
+| Write an Article or build a Publication                                      | [Articles and Publications](flows/articles-and-publications.md)         |
+| See what is on, subscribe to the calendar, add an Event                      | [Calendar and Events](flows/calendar-and-events.md)                     |
+| Sign in, reset a password, set your emails                                   | [Account and notifications](flows/account-profile-and-notifications.md) |
+| Invite people, send the newsletter, change site settings, set search results | [Dashboard and site settings](flows/dashboard-and-site-settings.md)     |
 
 ## Quick addresses
 

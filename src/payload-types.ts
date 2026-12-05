@@ -1833,7 +1833,6 @@ export interface Cycle {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  legacy_url?: string | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -1842,6 +1841,7 @@ export interface Cycle {
      */
     image?: (number | null) | Media;
   };
+  legacy_url?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4327,7 +4327,6 @@ export interface CyclesSelect<T extends boolean = true> {
         id?: T;
       };
   courses?: T;
-  legacy_url?: T;
   meta?:
     | T
     | {
@@ -4335,6 +4334,7 @@ export interface CyclesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  legacy_url?: T;
   updatedAt?: T;
   createdAt?: T;
 }
