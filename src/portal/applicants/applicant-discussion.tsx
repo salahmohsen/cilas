@@ -10,7 +10,12 @@ import {
   type UnsentComment,
 } from '@/components/arc/comment-thread/comment-thread'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
-import { PeopleThread, arcReactions, reactionKindOf } from '@/components/comments/people-thread'
+import {
+  PeopleThread,
+  arcReactions,
+  isSaved,
+  reactionKindOf,
+} from '@/components/comments/people-thread'
 import type { PersonCard } from '@/lib/space-members'
 
 import type { Discussion } from './discussion'
@@ -30,6 +35,27 @@ const send = async (url: string, method: string, body?: unknown) => {
 }
 
 type Loaded = Discussion & { at: Date }
+
+const findComment = (list: ThreadComment[], id: string): ThreadComment | undefined => {
+  for (const comment of list) {
+    const found = comment.id === id ? comment : findComment(comment.replies ?? [], id)
+    if (found) return found
+  }
+}
+
+/** `before`'s text back on its comment, unless a later edit has replaced the `failed` one. */
+const withTextOf = (
+  list: ThreadComment[],
+  before: ThreadComment,
+  failed: string,
+): ThreadComment[] =>
+  list.map((comment) => ({
+    ...comment,
+    ...(comment.id === before.id && comment.body === failed
+      ? { body: before.body, mentions: before.mentions, edited: before.edited }
+      : {}),
+    replies: withTextOf(comment.replies ?? [], before, failed),
+  }))
 
 /**
  * What admins and the Fellows of one chosen course say about the applicant, with @mentions.
@@ -169,8 +195,6 @@ export function ApplicantDiscussion({
       case 'delete':
         return send(`${API}/${event.id}/remove`, 'POST')
       case 'react':
-        // A comment still on its way has no id the server knows.
-        if (!/^\d+$/.test(event.id)) return null
         return send(`${REACTIONS}/toggle`, 'POST', {
           comment: Number(event.id),
           reaction: reactionKindOf(event.emoji),
@@ -179,11 +203,10 @@ export function ApplicantDiscussion({
     }
   }
 
-  const saved = (comment: ThreadComment) => /^\d+$/.test(comment.id)
-  const mine = (comment: ThreadComment) => saved(comment) && comment.author.id === me.id
+  const mine = (comment: ThreadComment) => isSaved(comment) && comment.author.id === me.id
   // The thread is one level deep, so a reply to a reply answers its parent: none under a deleted one.
   const answerable = (comment: ThreadComment) => {
-    if (!saved(comment)) return false
+    if (!isSaved(comment)) return false
     const parent = data.comments.find((one) => String(one.id) === comment.id)?.parent
     return !data.comments.some((one) => one.id === parent && one.deleted)
   }
@@ -205,14 +228,18 @@ export function ApplicantDiscussion({
         canDelete={mine}
         unsent={returned[0] ?? null}
         onCommentsChange={(next, event) => {
+          const before =
+            event.type === 'edit' ? findComment(draft ?? threadOf(null), event.id) : undefined
           setFailed(null)
           setDraft(next)
           const sending = write(event)
-          if (!sending) return
           writing.current += 1
           void sending.then(async (res) => {
             writing.current -= 1
             if (!res) setFailed('save')
+            // The draft must not keep a text that did not save: its editor would call it unchanged.
+            if (!res && event.type === 'edit' && before)
+              setDraft((was) => was && withTextOf(was, before, event.body))
             // The read comes first, so the composer sees whether the comment replied to is still there.
             await load()
             if (!res && event.type === 'reply')

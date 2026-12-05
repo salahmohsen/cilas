@@ -4,7 +4,6 @@ import { ConnectedScheduleActions } from '@/components/space/connected-schedule-
 
 import { calendarAdminProps } from './calendar-admin-props'
 import { CourseCalendar } from './course-calendar'
-import { SessionsGap } from './sessions-gap'
 
 import './dashboard/arc-scope.css'
 import styles from './course-calendar.module.css'
@@ -18,7 +17,6 @@ export const CourseCalendarField: FieldServerComponent = ({ data, req }) => {
       dir={props.language === 'ar' ? 'rtl' : 'ltr'}
       lang={props.language}
     >
-      {typeof data.id === 'number' ? <SessionsGap courseId={data.id} /> : null}
       <ConnectedScheduleActions>
         <CourseCalendar courseId={data.id ? String(data.id) : null} {...props} />
       </ConnectedScheduleActions>

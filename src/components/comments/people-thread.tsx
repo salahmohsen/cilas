@@ -28,6 +28,9 @@ const KIND_OF = new Map(REACTION_KINDS.map((kind) => [EMOJI[kind], kind]))
 /** The reaction kind of an Arc reaction event. */
 export const reactionKindOf = (emoji: string): ReactionKind | undefined => KIND_OF.get(emoji)
 
+/** A comment the server has: one still on its way has a temporary id, so nothing can act on it. */
+export const isSaved = (comment: { id: string }) => /^\d+$/.test(comment.id)
+
 export type ReactionState = { counts: ReactionCounts; mine: ReactionKind[] }
 
 /**
@@ -102,6 +105,7 @@ export type PeopleThreadProps = Omit<
   | 'renderReaction'
   | 'renderName'
   | 'renderMention'
+  | 'canReactTo'
 > & {
   /** The card of each author and mentioned person, by `CommentAuthor.id`. */
   cards: ReadonlyMap<string, PersonCard>
@@ -131,6 +135,7 @@ export function PeopleThread({ cards, labels, ...props }: PeopleThreadProps) {
       placeholder={t('placeholder')}
       nowLabel={t('now')}
       reactions={REACTION_KINDS.map((kind) => EMOJI[kind])}
+      canReactTo={isSaved}
       renderReaction={(emoji) => {
         const Icon = REACTION_ICON[KIND_OF.get(emoji) ?? 'agree']
         return <Icon aria-hidden="true" />
