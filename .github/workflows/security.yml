@@ -15,9 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 # Paths that hold only documentation: the docs folders and Markdown at any depth.
-# Not migration/review/people.md: migration/normalise-people.ts reads it.
+# Not data that code reads: JSON in the docs folders (a unit test reads
+# docs/research/) and migration/review/people.md (migration/normalise-people.ts).
 env:
-  DOCS_PATHS: '^(docs|todos)/|^(?!migration/review/people\.md$).*\.md$'
+  DOCS_PATHS: '^(docs|todos)/(?!.*\.json$)|^(?!migration/review/people\.md$).*\.md$'
 
 jobs:
   # Runs that change only documentation skip the slow jobs; commit-quality
@@ -28,8 +29,9 @@ jobs:
   # - Pull request push: the head differs in docs only from a commit that passed
   #   security, production-smoke and int-e2e. The search starts at the previous
   #   head (`before`) and walks back, first parents, up to 30 commits. It goes past
-  #   a commit only when none of the three failed or is unfinished there: they
-  #   were skipped (a docs-only run) or never ran (not a pushed head).
+  #   a commit only when none of the three failed or is unfinished in any run
+  #   there: they were skipped (a docs-only run) or never ran (not a pushed head).
+  #   The three successes must come from one run of this workflow.
   #   This compares the branch, not main: as on every push, main may have moved
   #   since that commit was tested. The ruleset does not require an up-to-date
   #   branch (strict_required_status_checks_policy: false), so this adds no gap.
@@ -83,23 +85,30 @@ jobs:
               files=$(git diff --name-only --no-renames "$1" "$HEAD_SHA") &&
               only_docs "$files"
           }
-          # $1: a commit; the rest: job names. Reads the newest GitHub Actions
-          # check run of each job on the commit and prints "passed" when all
-          # succeeded, "untested" when each succeeded, was skipped or never ran,
-          # and "failed" for any other state.
+          # $1: a commit; the rest: job names. Reads the GitHub Actions check
+          # runs of those jobs on the commit. A commit can hold several check
+          # suites (one per workflow run), and results must not mix across
+          # them. Prints "passed" when every job succeeded in the suite of the
+          # last job's newest run; else "untested" when, in every suite, each
+          # job's newest run succeeded or was skipped, or there is no run; and
+          # "failed" for any other state.
           job_state() {
             local sha=$1 runs
             shift
             runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
               --jq '.check_runs[]') &&
-              jq -nr --args '[inputs | select(.app.slug == "github-actions")] as $runs
-                | [$ARGS.positional[] as $name
-                    | [$runs[] | select(.name == $name)] | max_by(.id)
-                    | if . == null then "absent"
-                      elif .status != "completed" then "unfinished"
-                      else .conclusion end]
-                | if all(. == "success") then "passed"
-                  elif all(. == "success" or . == "skipped" or . == "absent") then "untested"
+              jq -nr --args '$ARGS.positional as $names
+                | [inputs | select(.app.slug == "github-actions" and IN(.name; $names[]))] as $runs
+                | ([$runs[] | select(.name == $names[-1])] | max_by(.id) | .check_suite.id) as $suite
+                | [$names[] as $name
+                    | [$runs[] | select(.name == $name and .check_suite.id == $suite)] | max_by(.id)]
+                  as $together
+                | if $suite != null
+                    and all($together[]; .status == "completed" and .conclusion == "success")
+                  then "passed"
+                  elif all($runs | group_by([.check_suite.id, .name])[] | max_by(.id);
+                    .status == "completed" and (.conclusion | . == "success" or . == "skipped"))
+                  then "untested"
                   else "failed" end' "$@" <<< "$runs"
           }
           # $@: job names. True when HEAD_SHA differs in documentation only from
