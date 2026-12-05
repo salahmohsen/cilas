@@ -46,15 +46,6 @@ const draftCourse = async ({ en, ar, course_type = 'THEMATIC', sessions = 1 }: D
       ...as(fellow),
     }),
   ).id
-  if (!en?.title)
-    await payload.update({
-      collection: 'courses',
-      id,
-      data: { slug: uniq(`gate-arabic-${id}`) },
-      draft: true,
-      locale: 'en',
-      overrideAccess: true,
-    })
   if (ar)
     await payload.update({
       collection: 'courses',
@@ -178,11 +169,20 @@ describe('course-proposal: submit gate', () => {
     expect(await refusedPaths(submit(id, 'en'))).toEqual(['description'])
   })
 
-  it('accepts a title and description in Arabic and a session with no meeting', async () => {
-    const id = await draftCourse({ ar: { title: 'عنوان', description: 'وصف' } })
-    await submit(id, 'ar')
-    expect(await statusOf(id)).toBe('submitted')
-  })
+  it.each(['en', 'ar'] as const)(
+    'accepts a title and description in Arabic only, submitted in %s, and its withdraw',
+    async (locale) => {
+      const id = await draftCourse({ ar: { title: `عنوان ${locale}`, description: 'وصف' } })
+      await submit(id, locale)
+      expect(await statusOf(id)).toBe('submitted')
+      const { slug } = await payload.findByID({ collection: 'courses', id, overrideAccess: true })
+      expect(slug).toBe(`anwan-${locale}`)
+      expect(
+        await ownerMove(payload, fellow, { collection: 'courses', id }, { move: 'withdraw' }),
+      ).toEqual({ ok: true })
+      expect(await statusOf(id)).toBe('draft')
+    },
+  )
 
   it('refuses a REST submit the same way', async () => {
     const id = await draftCourse({ en: { title: 'Rest', description: 'About' }, sessions: 0 })

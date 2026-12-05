@@ -48,6 +48,7 @@ import type {
   Field,
   PayloadRequest,
   RequestContext,
+  TextFieldSingleValidation,
 } from 'payload'
 import { ValidationError } from 'payload'
 import { routing, type Locale } from '@/i18n/routing'
@@ -130,6 +131,38 @@ const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
   return { tier: tier && tier !== 'owner' ? tier : 'public' }
 }
+/** The latest stored version of a course, in every language. */
+const storedCourse = async (
+  req: PayloadRequest,
+  id: number | string | null | undefined,
+): Promise<CourseAllLocales> => {
+  if (id == null) return {}
+  // The adapter reads, not `payload.findVersions`: a local read with `locale: 'all'`
+  // would set `req.locale` for the rest of this save.
+  const { docs } = await req.payload.db.findVersions({
+    collection: 'courses',
+    where: { parent: { equals: id }, latest: { equals: true } },
+    sort: LATEST_VERSION_SORT,
+    limit: 1,
+    locale: 'all',
+    req,
+  })
+  return (docs[0]?.version as CourseAllLocales | undefined) ?? {}
+}
+
+/**
+ * A course needs a title in one language (D4), so a full save in the other one, such as a
+ * submit or a withdraw, keeps an Arabic-only course valid. Drafts skip validation.
+ */
+const titledInOneLanguage: TextFieldSingleValidation = async (value, { id, req }) => {
+  if (value?.trim()) return true
+  const stored = await storedCourse(req, id)
+  const other = routing.locales.some(
+    (locale) => locale !== req.locale && Boolean(stored.title?.[locale]?.trim()),
+  )
+  return other || 'Add a title in English or Arabic.'
+}
+
 /**
  * A fellow's submit of a course that is not live needs a title and a
  * description in one language, a course type and a session (D4). The stored
@@ -140,21 +173,7 @@ const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async (
   data,
   req,
 }) => {
-  // The adapter reads, not `payload.findVersions`: a local read with `locale: 'all'`
-  // would set `req.locale` for the rest of this save.
-  const stored: CourseAllLocales =
-    id === null
-      ? {}
-      : (((
-          await req.payload.db.findVersions({
-            collection: 'courses',
-            where: { parent: { equals: id }, latest: { equals: true } },
-            sort: LATEST_VERSION_SORT,
-            limit: 1,
-            locale: 'all',
-            req,
-          })
-        ).docs[0]?.version as CourseAllLocales | undefined) ?? {})
+  const stored = await storedCourse(req, id)
   const sessions =
     id === null
       ? 0
@@ -299,7 +318,13 @@ export const Courses: CollectionConfig = {
         position: 'sidebar',
       },
     },
-    { name: 'title', type: 'text', required: true, localized: true },
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+      localized: true,
+      validate: titledInOneLanguage,
+    },
     slugField(),
     ...importFields(),
     {
