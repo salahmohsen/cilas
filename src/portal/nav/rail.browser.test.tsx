@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
@@ -141,6 +141,35 @@ afterEach(async () => {
   clearCookies()
   document.documentElement.removeAttribute('dir')
   await resetPlatform()
+})
+
+describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
+  const overlap = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+  it.each([390, 700, 1280])(
+    'covers neither the logo nor the title when focused at %ipx',
+    async (width) => {
+      await page.viewport(width, 800)
+      render(
+        <a href="#main" className={styles.skip}>
+          Skip to content
+        </a>,
+      )
+      renderShell(language)
+      await userEvent.keyboard('{Tab}')
+      const skip = screen.getByRole('link', { name: 'Skip to content' })
+      expect(skip).toHaveFocus()
+      await waitFor(() => expect(getComputedStyle(skip).transform).toBe('none'))
+      const box = skip.getBoundingClientRect()
+      expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
+      for (const covered of [
+        document.querySelector('[data-portal-rail] > header')!,
+        screen.getByRole('heading', { level: 1 }),
+      ])
+        expect(overlap(box, covered.getBoundingClientRect())).toBe(false)
+    },
+  )
 })
 
 describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {

@@ -188,14 +188,13 @@ test.describe('portal shell', () => {
                 await page.keyboard.press('Tab')
                 const skip = page.getByRole('link', { name: portal.shell.skip })
                 await expect(skip).toBeFocused()
-                if (phone)
-                  for (const covered of [
-                    page.locator('[data-portal-rail] a[aria-label] svg').first(),
-                    page.getByRole('heading', { level: 1 }),
-                  ])
-                    expect(overlaps(await skip.boundingBox(), await covered.boundingBox())).toBe(
-                      false,
-                    )
+                for (const covered of [
+                  page.locator('[data-portal-rail] > header'),
+                  page.getByRole('heading', { level: 1 }),
+                ])
+                  expect(overlaps(await skip.boundingBox(), await covered.boundingBox())).toBe(
+                    false,
+                  )
                 await page.keyboard.press('Enter')
                 await expect(page.locator('main > #main')).toBeFocused()
                 await expect(page.getByRole('main')).toHaveCount(1)
