@@ -282,14 +282,15 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
   const drop = () => new DOMMatrix(getComputedStyle(card()).transform).m42
   const cardOpacity = () => Number(getComputedStyle(card()).opacity)
 
-  it('slides the Next session card away, and gives its room to the list once the rail rests', async () => {
+  it('slides the Next session card away, and gives its room to the list as it goes', async () => {
     renderShell(language)
     const height = sidebar().getBoundingClientRect().height
     expect(listEndsAboveCard()).toBe(true)
     expect(getComputedStyle(card()).transform).toBe('none')
     await userEvent.click(tab())
     await reaches(() => moving() === 'closing' && drop() > 0 && cardOpacity() < 1)
-    expect(sidebar().getBoundingClientRect().height).toBe(height)
+    expect(sidebar().getBoundingClientRect().height).toBeGreaterThan(height)
+    expect(listEndsAboveCard()).toBe(true)
     expect(card().closest('[inert]')).not.toBeNull()
     await settled(FOLDED)
     expect(sidebar().getBoundingClientRect().height).toBeGreaterThan(height)
