@@ -1,3 +1,4 @@
+import type { AbstractIntlMessages } from 'next-intl'
 import { act, render } from '@testing-library/react'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
@@ -9,7 +10,9 @@ import type { ClientNotificationEvent, ClientThreadEvent } from '@/lib/realtime/
 import { PendingProvider } from '@/portal/pending/pending-provider'
 
 import { createBrowserRouter } from '../../../testing/browser-navigation.test-utils'
-import { IntlProvider } from '../../../testing/intl.test-utils'
+import { inboxPageMessages } from '@/i18n/scoped-messages'
+
+import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { createFixtureSource, type FixtureScenario } from './fixture-source'
 import { OneInbox } from './one-inbox'
 import type { InboxData, ItemReviewer, Side } from './types'
@@ -142,7 +145,10 @@ export const renderInbox = async ({
   const tree = (shown: InboxData) => (
     <AppRouterContext.Provider value={router.router}>
       <SearchParamsContext.Provider value={search}>
-        <IntlProvider locale={locale}>
+        <IntlProvider
+          locale={locale}
+          messages={inboxPageMessages(messagesOf[locale] as unknown as AbstractIntlMessages)}
+        >
           <ToastStackProvider>
             <PendingProvider undoMs={undoMs} fetcher={fetcher}>
               <div dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
