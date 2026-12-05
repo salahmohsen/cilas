@@ -8,6 +8,8 @@ import { testEnv } from './testing/local-env'
 
 const ignored = ['**/node_modules/**', '.next/**']
 const browserTests = ['**/*.browser.test.{ts,tsx}']
+// WARNING: touch emulation sets `(pointer: coarse)` and `(hover: none)` for the whole page, so touch tests get their own browser.
+const touchTests = ['**/*.touch.browser.test.{ts,tsx}']
 const dotenv: Record<string, string> = {}
 readDotenv({ processEnv: dotenv })
 const browserEnv = {
@@ -66,13 +68,31 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: browserTests,
-          exclude: ignored,
+          exclude: [...ignored, ...touchTests],
           setupFiles: ['./vitest.browser.setup.ts'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium', viewport: { width: 1280, height: 800 } }],
+          },
+        },
+      },
+      {
+        extends: true,
+        define: { 'process.env': JSON.stringify({ ...browserEnv, NODE_ENV: 'test' }) },
+        optimizeDeps: { entries: touchTests, force: true },
+        publicDir: 'node_modules/msw/lib',
+        test: {
+          name: 'touch',
+          include: touchTests,
+          exclude: ignored,
+          setupFiles: ['./vitest.browser.setup.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({ contextOptions: { hasTouch: true } }),
+            instances: [{ browser: 'chromium', viewport: { width: 390, height: 844 } }],
           },
         },
       },

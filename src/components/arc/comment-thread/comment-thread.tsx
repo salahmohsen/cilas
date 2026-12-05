@@ -332,6 +332,27 @@ const pathTo = (list: ThreadComment[], id: string, trail: string[] = []): string
   }
   return null
 }
+/** The ids of the comments above one, outermost first; empty when it is not in the list. */
+const ancestorsOf = (list: ThreadComment[], id: string, above: string[] = []): string[] => {
+  for (const comment of list) {
+    if (comment.id === id) return above
+    const found = ancestorsOf(comment.replies ?? [], id, [...above, comment.id])
+    if (found.length) return found
+  }
+  return []
+}
+
+/** Ui with one comment's editor open, and its thread expanded so the editor shows. */
+const openEditor = (ui: Ui, list: ThreadComment[], id: string | null): Ui => ({
+  ...ui,
+  editing: id,
+  confirming: null,
+  picker: null,
+  collapsed: id
+    ? { ...ui.collapsed, ...Object.fromEntries(ancestorsOf(list, id).map((a) => [a, false])) }
+    : ui.collapsed,
+})
+
 const find = (list: ThreadComment[], id: string): ThreadComment | null => {
   for (const comment of list) {
     if (comment.id === id) return comment
@@ -644,10 +665,12 @@ function Composer({
   const [returned, setReturned] = useState(unsent)
   if (unsent !== returned) {
     setReturned(unsent)
-    // Whatever was typed since stays, after the text that comes back.
+    // Whatever was typed since stays, after the text that comes back. An untouched field
+    // takes the returned text alone.
     if (unsent) {
-      setText((now) => (now.trim() ? `${unsent.body}\n\n${now}` : unsent.body))
-      setPicked((now) => [...unsent.mentions, ...now])
+      const typed = text.trim() !== '' && text !== initial && text !== unsent.body
+      setText(typed ? `${unsent.body}\n\n${text}` : unsent.body)
+      setPicked(typed ? [...unsent.mentions, ...picked] : unsent.mentions)
     }
   }
   const { topics, label: topicsLabel } = useContext(TopicsContext)
@@ -983,17 +1006,18 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   } | null>(null)
   const [focusKey, setFocusKey] = useState(0)
   const [returned, setReturned] = useState<UnsentComment | null>(null)
-  const [unsentEdit, setUnsentEdit] = useState<UnsentEdit | null>(null)
+  // Each edit that did not save, by comment, until the reader saves or cancels it.
+  const [unsentEdits, setUnsentEdits] = useState<Record<string, UnsentEdit>>({})
   if (unsent !== returned) {
     setReturned(unsent)
     if (unsent && 'editId' in unsent) {
       // The edit opens again on its comment, with the text that did not save. While the reader
-      // edits another comment, it waits for that editor to close, so neither text is lost.
-      setUnsentEdit(unsent)
+      // edits another comment, it waits for that editor to close, so no text is lost.
+      setUnsentEdits((waiting) => ({ ...waiting, [unsent.editId]: unsent }))
       setUi((current) =>
         current.editing && current.editing !== unsent.editId
           ? current
-          : { ...current, editing: unsent.editId, confirming: null, picker: null },
+          : openEditor(current, list, unsent.editId),
       )
     } else {
       // The reply goes back under its comment, unless that comment is gone.
@@ -1089,9 +1113,9 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
 
   /** Closes the editor of one comment, and opens an edit that did not save on another. */
   const closeEditor = (id: string) => {
-    const waiting = unsentEdit && unsentEdit.editId !== id ? unsentEdit : null
-    setUnsentEdit(waiting)
-    setUi((current) => ({ ...current, editing: waiting?.editId ?? null }))
+    const { [id]: _closed, ...waiting } = unsentEdits
+    setUnsentEdits(waiting)
+    setUi((current) => openEditor(current, list, Object.keys(waiting)[0] ?? null))
   }
 
   const edit = (id: string, body: string, mentions: CommentAuthor[]) => {
@@ -1175,7 +1199,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     const editing = ui.editing === comment.id,
       confirming = ui.confirming === comment.id,
       picking = ui.picker === comment.id,
-      returnedEdit = unsentEdit?.editId === comment.id ? unsentEdit : null
+      returnedEdit = unsentEdits[comment.id] ?? null
     return (
       <motion.li key={comment.id} className={styles.item} {...grow}>
         <article

@@ -1,18 +1,4 @@
 import { expect } from 'vitest'
-import { cdp } from 'vitest/browser'
-
-/**
- * Makes the page match `(pointer: coarse)`, as a phone does, so fields take their touch
- * size (16px text, 44px controls). Returns the step that turns it off.
- */
-export const asTouchScreen = async () => {
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-  expect(matchMedia('(pointer: coarse)').matches).toBe(true)
-  return async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
-  }
-}
-
 const placeholderWidth = (field: HTMLTextAreaElement | HTMLInputElement) => {
   const style = getComputedStyle(field)
   const context = document.createElement('canvas').getContext('2d')!

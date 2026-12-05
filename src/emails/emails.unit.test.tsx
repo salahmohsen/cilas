@@ -535,7 +535,15 @@ describe('the layout’s brand', () => {
 })
 
 describe('the phone layout', () => {
-  const withoutStyle = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '')
+  const withoutStyle = (html: string) => {
+    let bare = html
+    for (let before = ''; before !== bare;) {
+      before = bare
+      bare = bare.replace(/<style[\s\S]*?<\/style\s*>/gi, '')
+    }
+    expect(bare).not.toMatch(/<style/i)
+    return bare
+  }
 
   it.each(['en', 'ar'] as const)(
     'is the inline default in %s, so a mail app that drops the stylesheet fits a phone',
