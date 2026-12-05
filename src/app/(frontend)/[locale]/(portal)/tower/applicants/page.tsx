@@ -1,13 +1,13 @@
 import config from '@payload-config'
 import type { Metadata } from 'next'
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
+import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { activeCycleOf, applicantsFor, applicantViewer } from '@/forms/applicants'
 import { localeOf } from '@/i18n/routing'
-import { APPLICANTS_MESSAGES, portalShellMessages, scopedMessages } from '@/i18n/scoped-messages'
+import { applicantsPageMessages } from '@/i18n/scoped-messages'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { currentReader } from '@/lib/reader'
 import { ApplicantsBoard } from '@/portal/applicants/applicants-board'
@@ -56,17 +56,9 @@ export default async function ApplicantsRoute(props: Props) {
   ])
   const data = await applicantsFor(payload, viewer, localeOf(locale))
   const asked = queryOf(query)
-  // A nested provider replaces the root's words, so the words of the pending ring and of
-  // the read-only application form come along.
-  const messages = {
-    Portal: {
-      ...(scopedMessages(all, APPLICANTS_MESSAGES).Portal as object),
-      ...(portalShellMessages(all) as object),
-    },
-    Forms: all.Forms as AbstractIntlMessages,
-  }
   return (
-    <NextIntlClientProvider messages={messages}>
+    // A nested provider replaces the root's words, so the page names every word it draws.
+    <NextIntlClientProvider messages={applicantsPageMessages(all)}>
       <ApplicantsBoard
         data={data}
         activeCycle={await activeCycleOf(payload, data.applications)}

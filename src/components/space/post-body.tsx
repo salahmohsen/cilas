@@ -6,7 +6,7 @@ import { SESSION_HREF, inlineBlocks, sessionIdsIn, splitBlocks } from '@/lib/ses
 import type { SessionRead } from '@/lib/spaces-data'
 
 import { TitledLink } from './titled-link'
-import { PersonHover } from './person-hover'
+import { PersonMention } from '@/components/comments/people-thread'
 import type { PersonCard } from '@/lib/space-members'
 import { ScheduleBlock } from './schedule-block'
 import { SessionBlock } from './session-block'
@@ -64,20 +64,7 @@ export const PostBody = ({ body, people, titles, sessions }: PostBodyProps) => {
           if (href?.startsWith('/people/')) {
             const person = people?.get(Number(href.split('/').pop()))
             const name = person?.name ?? `${children}`.replace(/^@/, '')
-            if (!person) return <span className={styles.mentionLink}>{name}</span>
-            return (
-              <PersonHover person={person}>
-                {person.href ? (
-                  <a href={person.href} className={styles.mentionLink}>
-                    {name}
-                  </a>
-                ) : (
-                  <button type="button" className={styles.mentionLink}>
-                    {name}
-                  </button>
-                )}
-              </PersonHover>
-            )
+            return <PersonMention person={person} text={name} />
           }
           if (href && typeof children === 'string' && children === href)
             return <TitledLink url={href} titles={titles} />

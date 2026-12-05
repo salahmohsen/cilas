@@ -10,6 +10,8 @@ import { isOpenStatus, sendCount, type StatusOutcome } from '@/lib/thread-state'
 
 import type { DecisionChoice } from './inbox-state'
 import type { AdminMove, PendingDecision, Refusal } from './pending-decisions'
+import { useMissingText, type OwnerProblem } from '@/portal/document/owner-problem'
+
 import { usePendingLabel } from './pending-line'
 import { approvesNewest, isNoteMove, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
 import type { Actor, ItemStatus, ItemThread, PublishTier, StatusEvent } from './types'
@@ -51,8 +53,6 @@ const MOVE_LABELS = {
   keep: 'keep',
   withdraw: 'withdraw',
 } as const satisfies Record<Move, string>
-
-export type OwnerProblem = 'refused' | 'busy' | 'decided'
 
 /** "Approved and published by Nadia, 2 Dec 2026": what was decided, by whom and when. */
 function DecidedLine({
@@ -227,6 +227,7 @@ export function ThreadDecision({
   onRetry: () => void
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
+  const missingText = useMissingText()
   const label = usePendingLabel()
   const draftId = useId()
   const cycleRef = useRef<HTMLButtonElement>(null)
@@ -402,7 +403,9 @@ export function ThreadDecision({
           )}
           {problem && (
             <p className={`${styles.line} ${styles.error}`} role="alert">
-              {t(`decision.owner.${problem}`)}
+              {problem.reason === 'incomplete'
+                ? missingText(problem)
+                : t(`decision.owner.${problem.reason}`)}
             </p>
           )}
           {thread.decision.canInitialApprove && isOpenStatus(status) && (

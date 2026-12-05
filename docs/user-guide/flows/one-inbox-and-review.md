@@ -138,6 +138,7 @@ While you type in a text box, the letter keys and `?` do not work. **Ctrl+Enter*
 - If you see **This changed while you reviewed it. Check the new version, then decide again.** (Arabic: **تغيّر هذا أثناء مراجعتك. راجع النسخة الجديدة ثم قرّر من جديد.**), read the new version first.
 - If the review is closed, admins and owners can still send messages, and admins can still add internal notes. A message does not open the review again. A reviewer of that review can only read.
 - **All done** (Arabic: **انتهى كل شيء**) means nothing is open or unread.
+- A **Mentioned you** (Arabic: **أُشير إليك**) note from an applicant discussion goes away when the comment that mentioned you is deleted or no longer mentions you.
 
 ## Screenshot hints (for Afroto)
 

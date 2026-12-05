@@ -13,7 +13,7 @@ import coverStyles from '@/components/cover.module.css'
 import { localeOf } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
 
-import { PersonHover } from './person-hover'
+import { PersonName } from '@/components/comments/people-thread'
 import type { PersonCard } from '@/lib/space-members'
 import styles from './space.module.css'
 
@@ -103,11 +103,7 @@ export function MembersPanel({
                     />
                     <span className={styles.rowText}>
                       <span className={styles.personName}>
-                        <PersonHover person={m}>
-                          <button type="button" className={styles.authorButton}>
-                            <bdi>{m.name}</bdi>
-                          </button>
-                        </PersonHover>
+                        <PersonName person={m} name={m.name} />
                         {m.id === viewerId && <span className={styles.meta}>{t('you')}</span>}
                       </span>
                       <span className={styles.meta}>{m.role}</span>

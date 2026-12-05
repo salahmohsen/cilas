@@ -1,8 +1,8 @@
+/** An open modal: an ARIA modal or a `<dialog>` opened with `showModal()`. */
+export const MODAL = ':is([aria-modal="true"], dialog:modal)'
+
 export function isModalOpen(doc = document): boolean {
-  return (
-    !!doc.querySelector(':is([aria-modal="true"], dialog:modal)') ||
-    doc.body.hasAttribute('data-scroll-locked')
-  )
+  return !!doc.querySelector(MODAL) || doc.body.hasAttribute('data-scroll-locked')
 }
 
 /** `onMutation` runs after every body change, so one observer serves a caller that also needs to see nodes leave. */

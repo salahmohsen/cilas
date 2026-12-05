@@ -11,7 +11,7 @@ import { isRtl, localeOf } from '@/i18n/routing'
 import { SORTS, shownTypes, type InboxView, type ListFilter, type RowType } from './thread-model'
 import styles from './inbox-list.module.css'
 import toolbarStyles from '../lists/toolbar.module.css'
-import { useSlashFocus } from '../lists/use-slash-focus'
+import { useSlashFocus } from '@/lib/use-slash-focus'
 
 const VIEWS: readonly InboxView[] = ['all', 'unread', 'needs']
 

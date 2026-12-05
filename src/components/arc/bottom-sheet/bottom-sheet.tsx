@@ -45,6 +45,8 @@ export interface BottomSheetProps {
   initialDetent?: number
   onDetentChange?: (index: number) => void
   closeLabel?: string
+  /** Controls beside the close button. The title then stays on one line and truncates before they wrap. */
+  actions?: ReactNode
   labels?: {
     expand: string
     collapse: string
@@ -160,6 +162,7 @@ function Sheet({
   initialDetent = 0,
   onDetentChange,
   closeLabel = 'Close',
+  actions,
   labels = {
     expand: 'Expand sheet',
     collapse: 'Collapse sheet',
@@ -674,7 +677,7 @@ function Sheet({
             {bare ? (
               <DialogPrimitive.Title className={styles.srOnly}>{title}</DialogPrimitive.Title>
             ) : (
-              <div className={styles.headRow}>
+              <div className={styles.headRow} data-actions={actions ? '' : undefined}>
                 <div className={styles.headText}>
                   <DialogPrimitive.Title className={styles.title}>{title}</DialogPrimitive.Title>
                   {description ? (
@@ -683,6 +686,7 @@ function Sheet({
                     </DialogPrimitive.Description>
                   ) : null}
                 </div>
+                {actions ? <div className={styles.actions}>{actions}</div> : null}
                 <DialogPrimitive.Close className={styles.close} aria-label={closeLabel}>
                   <X size={16} strokeWidth={1.75} aria-hidden="true" />
                 </DialogPrimitive.Close>

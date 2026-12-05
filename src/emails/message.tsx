@@ -1,6 +1,6 @@
-import { Button, Heading, Img, Section, Text } from 'react-email'
+import { Button, Img, Section, Text } from 'react-email'
 
-import { Box, EmailLayout } from './layout'
+import { Box, EmailLayout, Title } from './layout'
 import type { EmailSettings } from './settings'
 import { button as buttonStyle, colors, type } from './theme'
 
@@ -34,11 +34,7 @@ export function MessageEmail({
             height={48}
             style={{ display: 'block', margin: '0 auto 20px' }}
           />
-          {heading ? (
-            <Heading as="h1" style={{ ...type[28], margin: 0 }}>
-              {heading}
-            </Heading>
-          ) : null}
+          {heading ? <Title style={{ margin: 0 }}>{heading}</Title> : null}
         </Section>
         {paragraphs.map((p, i) => (
           <Text

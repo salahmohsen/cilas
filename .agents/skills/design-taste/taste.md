@@ -43,9 +43,9 @@ Sources used below:
 
 - Rule: On touch screens, every hit area is at least 44px, even where Arc stays at 32px, and text inputs use 16px text so iOS does not zoom.
 - Why: Compact looks must not cost touch accuracy.
-- Evidence: Operator decision on 44px touch hit areas (2026-12-04, PR #113). The 16px input detail is from the Arc study.
+- Evidence: Operator decision on 44px touch hit areas (2026-12-04, PR #113). The 16px input detail is from the Arc study. "Placeholder in comment composer need to be shorter or with smaller font size to render in full in mobile screen" (2026-12-05, PR #115): the fix shortened the words and kept 16px.
 - Scope: site-wide
-- Confidence: high (44px), medium (16px inputs)
+- Confidence: high (44px, 16px inputs)
 - Status: live
 
 ### T-005: Keep our radii
@@ -109,9 +109,9 @@ Sources used below:
 
 ### T-011: Share and discuss from the item
 
-- Rule: A record that people decide on has a "Copy link" action in its header that opens that exact record for those who may see it, and a place to discuss it.
+- Rule: A record that people decide on has a "Copy link" action in its header that opens that exact record for those who may see it, and a place to discuss it. In a panel, Copy link is an icon button (with a tooltip) beside the previous and next arrows.
 - Why: An admin and a fellow must know which record they talk about before they confirm or change its status.
-- Evidence: "i think i need the share option too in the header but i wanted to be able to chate the applicant, maybe i'm admin i want to discuss with a fellow about certain applican if i confirm or i change it's status, so admin and fellow need a link so theiy can tell which we're talking about." (2026-12-04, PR #113).
+- Evidence: "i think i need the share option too in the header but i wanted to be able to chate the applicant, maybe i'm admin i want to discuss with a fellow about certain applican if i confirm or i change it's status, so admin and fellow need a link so theiy can tell which we're talking about." (2026-12-04, PR #113). "keep link should be an icon only and move them to the application header instead for more clean ui" (2026-12-05, PR #115).
 - Scope: portal-wide
 - Confidence: high (applicants), medium (other records)
 - Status: live
@@ -329,6 +329,33 @@ Sources used below:
 - Confidence: high (use icons), medium (sizes)
 - Status: live
 
+### T-036: One comment look across the portal
+
+- Rule: Every discussion (space threads, the applicant panel) uses the same comment thread: one level of replies, buttons inside the field, the six reactions with their icons, names and @mentions that open the person's card. A thread adds only what its place needs, such as who can read it. Its placeholder is short ("Write a comment") and shows in full on a 360px phone at touch size; a hint like "@mention" goes elsewhere, never into a longer placeholder or a smaller font.
+- Why: The operator wants the applicant discussion to look and work like space comments, reactions included.
+- Evidence: "check comments in space and make discussion in applicant sidebar follow the same comments ui in spaces" and, on the proposal, "agree but add reactions too" (2026-12-05, PR #115).
+- Scope: portal-wide
+- Confidence: high
+- Status: live
+
+### T-037: Panel stepping is arrows in the header
+
+- Rule: An item panel that steps through a list shows previous and next arrow buttons in its header, beside Copy link, with no visible "n of m". Screen readers still hear the position. The title truncates before the controls wrap, and the row mirrors in Arabic.
+- Why: The operator wants a cleaner panel.
+- Evidence: "i think we need to remove 1 of 1 and just keep the arrow buttons, and keep link should be an icon only and move them to the application header instead for more clean ui" (2026-12-05, PR #115).
+- Scope: portal panels
+- Confidence: high
+- Status: live
+
+### T-038: Emails fit a phone without the stylesheet
+
+- Rule: An email's inline styles are the phone layout: small side padding (8px frame, 20px panel) and a 24px title, so a long course name does not wrap a word or two per line. Wider screens get the desktop spacing and title size from a min-width rule. A mail app that drops the stylesheet still shows a comfortable phone layout, and a desktop client without it shows the same layout at 640px.
+- Why: The operator saw a course acceptance email on an iPhone (Gmail app) with wide side padding and a heading that wrapped one or two words per line.
+- Evidence: "Emails need better padding to render better on mobile screen" (2026-12-05, PR #115).
+- Scope: every email (transactional, newsletter, space)
+- Confidence: high (padding, title), medium (exact values)
+- Status: live
+
 ## Sidebar
 
 ### T-034: The folded rail is filled and centred
@@ -356,3 +383,6 @@ Sources used below:
 - 2026-12-04: T-008 reinforce. Concise-labels note matches the earlier "Edit" rename.
 - 2026-12-04: T-005 superseded by T-024 (Arc radii). T-025, T-027 new (one page header, one toolbar). T-028, T-029 new (Arc colors, borders, shadows). T-030 to T-033 new (column and card, multi-select filters, card motion, icons). T-007, T-009, T-010 refine. T-026 new at low confidence (list group heading), to be confirmed.
 - 2026-12-05: T-034, T-035 new (filled and centred folded rail, Arc account row).
+- 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-036 new (one comment look, with reactions). T-037 new (arrows in the panel header, no "n of m") (PR #115).
+- 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-036 refine (short placeholder, in full at 360px) (PR #115).
+- 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).

@@ -15,6 +15,8 @@ type RawTable = Parameters<SchemaHook>[0]['adapter']['rawTables'][string]
  * stays `restrict` and the app deletes it first.
  */
 const CASCADE = new Set([
+  'applicant_comment_reactions.account_id',
+  'applicant_comment_reactions.comment_id',
   'applicant_comments.application_id',
   'notifications.recipient_id',
   'payload_mcp_api_keys.user_id',

@@ -9,6 +9,10 @@ import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import type { Locale } from '@/i18n/routing'
 
+import type { AbstractIntlMessages } from 'next-intl'
+
+import { applicantsPageMessages } from '@/i18n/scoped-messages'
+
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 import { ApplicantDiscussion } from './applicant-discussion'
@@ -35,25 +39,48 @@ const comment = (id: number, author: number, body: string) =>
     createdAt: new Date().toISOString(),
     edited: false,
     deleted: false,
+    reactions: { counts: {}, mine: [] },
   }) satisfies DiscussionComment
+
+const person = (id: number, name: string, role: 'team' | 'fellow') => ({
+  id,
+  profile: { id: id + 10, name, photo: null, bio: null, links: [], href: null },
+  role,
+  fallbackSeed: `seed-${id}`,
+  mentionable: true,
+})
 
 const thread = () =>
   ({
     me: ADMIN,
     people: [
-      { id: ADMIN, name: 'Mona Admin', photo: null, fallbackSeed: 'a', mentionable: true },
-      { id: FELLOW, name: 'Farid Fellow', photo: null, fallbackSeed: 'f', mentionable: true },
-      ...(namesakes
-        ? [{ id: 3, name: 'Farid Fellow', photo: null, fallbackSeed: 'g', mentionable: true }]
-        : []),
+      person(ADMIN, 'Mona Admin', 'team'),
+      person(FELLOW, 'Farid Fellow', 'fellow'),
+      ...(namesakes ? [person(3, 'Farid Fellow', 'fellow')] : []),
     ],
     comments,
   }) satisfies Discussion
 
 mockNetwork(
+  http.post('/api/applicant-comment-reactions/toggle', async ({ request }) => {
+    const body = (await request.json()) as { comment: number; reaction: 'agree'; on: boolean }
+    sent.push({ method: 'POST', path: new URL(request.url).pathname, body })
+    comments = comments.map((one) =>
+      one.id === body.comment
+        ? { ...one, reactions: { counts: { agree: 1 }, mine: ['agree'] } }
+        : one,
+    )
+    return HttpResponse.json(body)
+  }),
   http.get('/api/applicant-comments/thread', ({ request }) => {
     asked.push(new URL(request.url).searchParams.get('choice'))
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
+  }),
+  http.patch('/api/applicant-comments/:id', async ({ request }) => {
+    const body = (await request.json()) as { body: string }
+    sent.push({ method: 'PATCH', path: new URL(request.url).pathname, body })
+    await held.get(body.body)
+    return new HttpResponse(null, { status: 403 })
   }),
   http.post('/api/applicant-comments/:id/remove', ({ request }) => {
     sent.push({ method: 'POST', path: new URL(request.url).pathname, body: null })
@@ -86,11 +113,17 @@ const setup = async (locale: Locale = 'en') => {
   await page.viewport(390, 844)
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
   render(
-    <IntlProvider locale={locale}>
+    <IntlProvider
+      locale={locale}
+      messages={applicantsPageMessages(messagesOf[locale] as unknown as AbstractIntlMessages)}
+    >
       <ApplicantDiscussion application={101} choice="course:2" />
     </IntlProvider>,
   )
-  const words = messagesOf[locale].Portal.applicants.comments
+  const words = {
+    ...messagesOf[locale].Portal.applicants.comments,
+    ...messagesOf[locale].CommentThread,
+  }
   return { words, field: await screen.findByPlaceholderText(words.placeholder) }
 }
 
@@ -114,13 +147,43 @@ describe('applicant discussion', () => {
     expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
-  it('offers edit and delete on the reader’s own comment only, and no reaction', async () => {
+  it('reacts to a comment with the space reactions', async () => {
+    comments = [comment(1, FELLOW, 'Strong portfolio')]
+    await setup()
+    await userEvent.click(
+      await screen.findByRole('button', { name: messagesOf.en.CommentThread.addReaction }),
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+    )
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({
+      method: 'POST',
+      path: '/api/applicant-comment-reactions/toggle',
+      body: { comment: 1, reaction: 'agree', on: true },
+    })
+  })
+
+  it('keeps the first key typed right after a mention picked by mouse', async () => {
+    const { field } = await setup()
+    await userEvent.click(field)
+    await userEvent.keyboard('@Far')
+    const option = await screen.findByRole('option', { name: /Farid Fellow/ })
+    option.click()
+    await Promise.resolve()
+    document.execCommand('insertText', false, 'o')
+    await new Promise((frame) => requestAnimationFrame(frame))
+    await userEvent.keyboard('k')
+    await waitFor(() => expect(field).toHaveValue('@Farid Fellow ok'))
+  })
+
+  it('offers edit and delete on the reader’s own comment only, and a reaction on each', async () => {
     comments = [comment(1, ADMIN, 'Mine'), comment(2, FELLOW, 'Theirs')]
     const { words } = await setup()
     await screen.findByText('Theirs')
     expect(screen.getAllByRole('button', { name: words.edit })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /reaction/i })).toBeNull()
+    expect(screen.getAllByRole('button', { name: words.addReaction })).toHaveLength(2)
   })
 
   it.each(['en', 'ar'] as const)(
@@ -161,6 +224,42 @@ describe('applicant discussion', () => {
     )
   })
 
+  it('gives focus back to the button that opened the reactions or the delete prompt', async () => {
+    comments = [comment(1, ADMIN, 'Mine')]
+    const { words } = await setup()
+    const addReaction = async () => screen.findByRole('button', { name: words.addReaction })
+    const remove = async () => {
+      await waitFor(() => expect(screen.queryByText(words.deleteConfirm)).toBeNull())
+      return screen.findByRole('button', { name: words.delete })
+    }
+    ;(await addReaction()).focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+      ).toHaveFocus(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(async () => expect(await addReaction()).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+      ).toHaveFocus(),
+    )
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect(await addReaction()).toHaveFocus())
+    ;(await remove()).focus()
+    await userEvent.keyboard('{Enter}')
+    await screen.findByText(words.deleteConfirm)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(async () => expect(await remove()).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: words.cancel }))
+    await waitFor(async () => expect(await remove()).toHaveFocus())
+    expect(sent.filter((write) => write.path.endsWith('/remove'))).toEqual([])
+  })
+
   it('says a comment was not saved, drops it, and keeps its text in the field', async () => {
     refuse = true
     const { words, field } = await setup()
@@ -169,6 +268,164 @@ describe('applicant discussion', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
     await waitFor(() => expect(field).toHaveValue('Not for you'))
     expect(screen.queryByRole('article', { name: /Mona Admin/ })).toBeNull()
+  })
+
+  it('keeps the new text of an edit that did not save in its editor', async () => {
+    comments = [comment(1, ADMIN, 'First words')]
+    const { words } = await setup()
+    await userEvent.click(await screen.findByRole('button', { name: words.edit }))
+    const editor = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(editor)
+    await userEvent.type(editor, 'Second words')
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second words'),
+    )
+    expect(screen.getByRole('button', { name: words.save })).toBeEnabled()
+    expect(sent).toMatchObject([{ method: 'PATCH', body: { body: 'Second words' } }])
+  })
+
+  it('keeps the edit open on another comment when an earlier edit fails, then reopens that one', async () => {
+    comments = [comment(1, ADMIN, 'First words'), comment(2, ADMIN, 'Other words')]
+    let release = () => {}
+    held.set(
+      'First changed',
+      new Promise((done) => {
+        release = done
+      }),
+    )
+    const { words } = await setup()
+    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[0]!)
+    const first = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(first)
+    await userEvent.type(first, 'First changed')
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[1]!)
+    const second = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(second)
+    await userEvent.type(second, 'Second draft')
+    release()
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await new Promise((frame) => requestAnimationFrame(frame))
+    expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second draft')
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('First changed'),
+    )
+  })
+
+  it('keeps two failed edits while a third editor is open, and reopens each in turn', async () => {
+    comments = [comment(1, ADMIN, 'One'), comment(2, ADMIN, 'Two'), comment(3, ADMIN, 'Three')]
+    const release: Record<string, () => void> = {}
+    for (const text of ['One changed', 'Two changed'])
+      held.set(text, new Promise((done) => (release[text] = done)))
+    const { words } = await setup()
+    const change = async (index: number, text: string, save = true) => {
+      await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[index]!)
+      const article = document.querySelectorAll<HTMLElement>('[data-comment-id]')[index]!
+      const field = await within(article).findByPlaceholderText(words.editComment)
+      await userEvent.clear(field)
+      await userEvent.type(field, text)
+      if (save) await userEvent.click(screen.getByRole('button', { name: words.save }))
+    }
+    await change(0, 'One changed')
+    await change(1, 'Two changed')
+    await change(2, 'Third draft', false)
+    const reads = asked.length
+    release['One changed']!()
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() => expect(asked.length).toBe(reads + 1))
+    release['Two changed']!()
+    await waitFor(() => expect(asked.length).toBe(reads + 2))
+    await new Promise((frame) => requestAnimationFrame(frame))
+    const editor = () => screen.getByPlaceholderText(words.editComment)
+    expect(editor()).toHaveValue('Third draft')
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() => expect(editor()).toHaveValue('One changed'))
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() => expect(editor()).toHaveValue('Two changed'))
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() => expect(screen.queryByPlaceholderText(words.editComment)).toBeNull())
+  })
+
+  it('keeps two failed edits that come back at the same moment', async () => {
+    comments = [comment(1, ADMIN, 'One'), comment(2, ADMIN, 'Two'), comment(3, ADMIN, 'Three')]
+    const release: Record<string, () => void> = {}
+    for (const text of ['One changed', 'Two changed'])
+      held.set(text, new Promise((done) => (release[text] = done)))
+    const { words } = await setup()
+    const change = async (index: number, text: string, save = true) => {
+      await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[index]!)
+      const article = document.querySelectorAll<HTMLElement>('[data-comment-id]')[index]!
+      const field = await within(article).findByPlaceholderText(words.editComment)
+      await userEvent.clear(field)
+      await userEvent.type(field, text)
+      if (save) await userEvent.click(screen.getByRole('button', { name: words.save }))
+    }
+    await change(0, 'One changed')
+    await change(1, 'Two changed')
+    await change(2, 'Third draft', false)
+    const reads = asked.length
+    release['One changed']!()
+    release['Two changed']!()
+    await waitFor(() => expect(asked.length).toBe(reads + 2))
+    await new Promise((frame) => requestAnimationFrame(frame))
+    const editor = () => screen.getByPlaceholderText(words.editComment)
+    expect(editor()).toHaveValue('Third draft')
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() => expect(editor()).toHaveValue('One changed'))
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await waitFor(() => expect(editor()).toHaveValue('Two changed'))
+  })
+
+  it('skips a failed edit whose comment was deleted, and opens the next one', async () => {
+    comments = [comment(1, ADMIN, 'One'), comment(2, ADMIN, 'Two'), comment(3, ADMIN, 'Three')]
+    let release = () => {}
+    held.set('One changed', new Promise((done) => (release = done)))
+    const { words } = await setup()
+    const edit = async (id: number, text: string, save = true) => {
+      const article = document.querySelector<HTMLElement>(`[data-comment-id="${id}"]`)!
+      await userEvent.click(within(article).getByRole('button', { name: words.edit }))
+      const field = await within(article).findByPlaceholderText(words.editComment)
+      await userEvent.clear(field)
+      await userEvent.type(field, text)
+      if (save) await userEvent.click(within(article).getByRole('button', { name: words.save }))
+    }
+    await edit(1, 'One changed')
+    await edit(2, 'Two draft', false)
+    comments = comments.filter(({ id }) => id !== 1)
+    const reads = asked.length
+    release()
+    await waitFor(() => expect(asked.length).toBe(reads + 1))
+    await waitFor(() => expect(document.querySelector('[data-comment-id="1"]')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await edit(3, 'Three changed')
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Three changed'),
+    )
+  })
+
+  it('opens a failed edit when the comment being edited is deleted meanwhile', async () => {
+    comments = [comment(1, ADMIN, 'One'), comment(2, FELLOW, 'Two'), comment(3, ADMIN, 'Three')]
+    let release = () => {}
+    held.set('One changed', new Promise((done) => (release = done)))
+    const { words } = await setup()
+    const one = document.querySelector<HTMLElement>('[data-comment-id="1"]')!
+    await userEvent.click(within(one).getByRole('button', { name: words.edit }))
+    const field = await within(one).findByPlaceholderText(words.editComment)
+    await userEvent.clear(field)
+    await userEvent.type(field, 'One changed')
+    await userEvent.click(within(one).getByRole('button', { name: words.save }))
+    const three = document.querySelector<HTMLElement>('[data-comment-id="3"]')!
+    await userEvent.click(within(three).getByRole('button', { name: words.edit }))
+    await within(three).findByPlaceholderText(words.editComment)
+    comments = comments.filter(({ id }) => id !== 3)
+    release()
+    await waitFor(() => expect(document.querySelector('[data-comment-id="3"]')).toBeNull())
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('One changed'),
+    )
   })
 
   it('puts a reply that did not save back under its comment', async () => {
@@ -298,7 +555,7 @@ describe('applicant discussion', () => {
       await page.viewport(390, 844)
       const onOpenChange = vi.fn()
       render(<IntlProvider locale="en">{overlays[kind](onOpenChange)}</IntlProvider>)
-      const words = messagesOf.en.Portal.applicants.comments
+      const words = { ...messagesOf.en.Portal.applicants.comments, ...messagesOf.en.CommentThread }
       return { words, onOpenChange, field: await screen.findByPlaceholderText(words.placeholder) }
     }
 
@@ -320,6 +577,7 @@ describe('applicant discussion', () => {
       const { words, onOpenChange } = await open()
       await userEvent.click(await screen.findByRole('button', { name: words.reply }))
       const cancel = await screen.findByRole('button', { name: words.cancelReply })
+      await waitFor(() => expect(screen.getByPlaceholderText(words.placeholder)).toHaveFocus())
       await userEvent.keyboard('{Escape}')
       await waitFor(() => expect(cancel).not.toBeInTheDocument())
       expect(onOpenChange).not.toHaveBeenCalled()

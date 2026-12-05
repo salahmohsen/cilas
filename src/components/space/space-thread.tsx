@@ -7,7 +7,6 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 
 import {
-  CommentThread,
   type CommentAuthor,
   type CommentThreadEvent,
   type CommentTopic,
@@ -15,6 +14,7 @@ import {
   matchMentions,
   matchTopics,
 } from '@/components/arc/comment-thread/comment-thread'
+import { PeopleThread, arcReactions, reactionKindOf } from '@/components/comments/people-thread'
 import {
   commentCreateAction,
   commentEditAction,
@@ -23,28 +23,15 @@ import {
   type SpacesWriteState,
 } from '@/lib/space-actions'
 import type { NoticePart } from '@/lib/space-consent'
-import { REACTION_KINDS, type ReactionKind } from '@/lib/space-reactions'
 import type { ThreadComment, TopComment } from '@/lib/spaces-data'
-
-import { REACTION_ICON } from './reaction-icons'
 
 import { LinkedText } from './linked-text'
 import { saveErrorKey } from '@/lib/space-rules'
 import { ConsentSheet } from './consent-sheet'
-import { PersonHover } from './person-hover'
 import type { PersonCard } from '@/lib/space-members'
 import { SessionChip, useSessionName, useSessionWhen, type SessionLinks } from './session-chip'
 import styles from './space.module.css'
 
-const EMOJI: Record<ReactionKind, string> = {
-  agree: '👍',
-  thank_you: '❤️',
-  celebrate: '🎉',
-  insightful: '💡',
-  same_question: '❓',
-  rocket: '🚀',
-}
-const KIND_OF = new Map(REACTION_KINDS.map((k) => [EMOJI[k], k]))
 const STORED_MENTION = /\[@([^\]]*)\]\(\/people\/(\d+)\)/g
 const STORED_SESSION =
   /\[#?([^\]\n]*)\]\(session:([A-Za-z0-9_-]{1,64})\)|::session\[([A-Za-z0-9_-]{1,64})\]/g
@@ -108,7 +95,6 @@ export function SpaceThread({
 }) {
   const t = useTranslations('SpaceThread')
   const tp = useTranslations('SpacePost')
-  const tr = useTranslations('SpaceReactions')
   const format = useFormatter()
   const router = useRouter()
   const [, start] = useTransition()
@@ -118,6 +104,7 @@ export function SpaceThread({
   const [asking, setAsking] = useState<CommentThreadEvent | null>(null)
 
   const byId = useMemo(() => new Map(known.map((p) => [p.id, p])), [known])
+  const cards = useMemo(() => new Map(known.map((p) => [String(p.id), p])), [known])
   const me: CommentAuthor = {
     id: String(viewer.personId ?? 'me'),
     name: viewer.me.name,
@@ -186,13 +173,7 @@ export function SpaceThread({
       createdAt: format.relativeTime(new Date(c.createdAt), new Date(now)),
       edited: c.edited,
       deleted: c.deleted,
-      reactions: REACTION_KINDS.filter((k) => (c.reactions.counts[k] ?? 0) > 0).map((k) => {
-        const count = c.reactions.counts[k] ?? 0
-        const mine = c.reactions.mine.includes(k)
-        // Arc counts people; the space keeps names private, so the others are placeholders.
-        const others = Array.from({ length: count - (mine ? 1 : 0) }, (_, i) => `${k}-${i}`)
-        return { emoji: EMOJI[k], users: mine ? [me.id, ...others] : others }
-      }),
+      reactions: arcReactions(c.reactions, me.id),
       replies: replies?.map((r) => toArc(r)),
     }
   }
@@ -252,7 +233,7 @@ export function SpaceThread({
         form.set('comment', event.id)
         break
       case 'react': {
-        const kind = KIND_OF.get(event.emoji)
+        const kind = reactionKindOf(event.emoji)
         if (!kind) return
         action = reactionToggleAction
         form.set('comment', event.id)
@@ -289,8 +270,8 @@ export function SpaceThread({
 
   return (
     <div className={styles.threadWrap}>
-      <CommentThread
-        flush
+      <PeopleThread
+        cards={cards}
         comments={shown}
         showHeader={!preview && limit == null}
         listHeader={
@@ -314,46 +295,10 @@ export function SpaceThread({
         }}
         currentUser={me}
         people={authors}
-        reactions={REACTION_KINDS.map((k) => EMOJI[k])}
-        renderReaction={(emoji) => {
-          const Icon = REACTION_ICON[KIND_OF.get(emoji) ?? 'agree']
-          return <Icon aria-hidden="true" />
-        }}
-        maxDepth={1}
-        resolvable={false}
         canReply={canComment}
         canEdit={(c) => canComment && mine(c)}
         canDelete={(c) => /^\d+$/.test(c.id) && (mine(c) || viewer.moderator)}
-        placeholder={t('placeholder')}
-        nowLabel={t('now')}
         composerFocusKey={focusKey}
-        inlineActions
-        renderName={(author) => {
-          const person = byId.get(Number(author.id))
-          return person ? (
-            <PersonHover person={person}>
-              <button type="button" className={styles.authorButton}>
-                <bdi>{author.name}</bdi>
-              </button>
-            </PersonHover>
-          ) : (
-            <bdi>{author.name}</bdi>
-          )
-        }}
-        renderMention={(author, text) => {
-          const person = byId.get(Number(author.id))
-          if (!person) return text
-          const chip = person.href ? (
-            <a href={person.href} className={styles.mentionLink}>
-              <bdi>{text}</bdi>
-            </a>
-          ) : (
-            <button type="button" className={styles.mentionLink}>
-              <bdi>{text}</bdi>
-            </button>
-          )
-          return <PersonHover person={person}>{chip}</PersonHover>
-        }}
         renderText={(text) => <LinkedText text={text} titles={titles} />}
         topics={topics}
         renderTopic={(topic, text) => <SessionChip id={topic.id} links={sessions} label={text} />}
@@ -361,31 +306,9 @@ export function SpaceThread({
           thread: t('thread'),
           commentCount: (count) => t('count', { count }),
           empty: t('empty'),
-          reply: t('reply'),
-          edit: t('edit'),
-          delete: t('delete'),
-          cancel: t('cancel'),
-          send: t('send'),
-          save: t('save'),
-          editComment: t('editComment'),
-          edited: t('edited'),
-          deleteConfirm: t('deleteConfirm'),
           deletedText: t('deletedText'),
           deletedComment: t('deletedComment'),
-          replyingTo: (name) => t('replyingTo', { name }),
-          cancelReply: t('cancelReply'),
           showReplies: (count) => t('showReplies', { count }),
-          hideReplies: t('hideReplies'),
-          addReaction: t('addReaction'),
-          closeReactions: t('closeReactions'),
-          reactions: t('reactions'),
-          reactWith: (emoji) => tr(KIND_OF.get(emoji) ?? 'agree'),
-          reactionCount: (emoji, count, you) =>
-            t('reactionCount', {
-              reaction: tr(KIND_OF.get(emoji) ?? 'agree'),
-              count,
-              you: String(you),
-            }),
           mentions: t('mentions'),
           topics: t('sessions'),
         }}

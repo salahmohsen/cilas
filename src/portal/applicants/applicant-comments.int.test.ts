@@ -5,12 +5,17 @@ import type { ApplicantComment } from '@/payload-types'
 import { updateNotes } from '@/portal/one-inbox/payload-source'
 
 import { applicationFixture, removeApplicationFixture } from '../../../testing/application.fixture'
+import { rest } from '../../../testing/payload-rest.test-utils'
 import { removeComment } from '@/collections/ApplicantComments'
 
 import { type Discussion, discussionEndpoint } from './discussion'
 
 let f: Awaited<ReturnType<typeof applicationFixture>>
-const accounts = {} as Record<'admin' | 'fellow' | 'other' | 'member', TypedUser>
+const accounts = {} as Record<
+  'admin' | 'fellow' | 'peer' | 'other' | 'member' | 'student',
+  TypedUser
+>
+const passwords = new Map<number, string>()
 const people: number[] = []
 let single: number
 let mixed: number
@@ -25,15 +30,17 @@ const person = async (name: string) => {
 }
 
 const account = async (key: keyof typeof accounts, roles: string[], linked?: number) => {
+  const password = crypto.randomUUID()
   const user = await f.payload.create({
     collection: 'users',
     data: {
       email: `comments-${key}-${f.suffix}@cilas.test`,
-      password: crypto.randomUUID(),
+      password,
       roles,
       ...(linked ? { person: linked } : {}),
     } as never,
   })
+  passwords.set(user.id, password)
   accounts[key] = { ...user, collection: 'users' } as TypedUser
 }
 
@@ -61,11 +68,12 @@ const apply = async (courses: number[]) =>
 beforeAll(async () => {
   f = await applicationFixture()
   const teacher = await person('Comments teacher')
+  const colleague = await person('Comments colleague')
   const stranger = await person('Comments stranger')
   await f.payload.update({
     collection: 'courses',
     id: f.courses[0].id,
-    data: { fellows: [teacher] },
+    data: { fellows: [teacher, colleague] },
   })
   await f.payload.update({
     collection: 'courses',
@@ -74,9 +82,16 @@ beforeAll(async () => {
   })
   await account('admin', ['admin'])
   await account('fellow', ['fellow'], teacher)
+  await account('peer', ['fellow'], colleague)
   await account('other', ['fellow'], stranger)
   await account('member', ['member'])
+  await account('student', ['non_degree_seeking'])
   single = await apply([f.courses[0].id])
+  await f.payload.update({
+    collection: 'form-submissions',
+    id: single,
+    data: { result: { user: accounts.student.id } } as never,
+  })
   mixed = await apply([f.courses[0].id, f.courses[1].id])
 })
 
@@ -123,6 +138,32 @@ const remove = async (user: TypedUser, id: number) => {
   Object.assign(req, { routeParams: { id: String(id) } })
   return removeComment(req)
 }
+
+const tokenOf = async (user: TypedUser) =>
+  (
+    await f.payload.login({
+      collection: 'users',
+      data: { email: user.email!, password: passwords.get(user.id as number)! },
+    })
+  ).token
+
+const removeOverHttp = async (user: TypedUser, id: number) =>
+  rest('POST', `applicant-comments/${id}/remove`, { token: await tokenOf(user) })
+
+const react = async (user: TypedUser, comment: number, on = true, reaction = 'agree') =>
+  rest('POST', 'applicant-comment-reactions/toggle', {
+    token: await tokenOf(user),
+    json: { comment, reaction, on },
+  })
+
+const reactionsOn = async (comment: number) =>
+  (
+    await f.payload.find({
+      collection: 'applicant-comment-reactions',
+      where: { comment: { equals: comment } },
+      depth: 0,
+    })
+  ).docs.map((row) => ({ account: row.account, reaction: row.reaction }))
 
 const mentionable = async (user: TypedUser, application: number, choice: string) => {
   const { people } = (await (await thread(user, application, choice)).json()) as Discussion
@@ -198,7 +239,7 @@ describe('applicant comments: who may', () => {
       body: 'My answer',
     })
     await expect(write(accounts.admin, single, { parent: parent.id })).rejects.toThrow()
-    await expect(remove(accounts.fellow, parent.id)).rejects.toThrow()
+    expect((await remove(accounts.fellow, parent.id)).status).toBe(403)
     await remove(accounts.admin, reply.id)
     const left = await read(accounts.admin, single)
     expect(left).not.toContain(reply.id)
@@ -216,7 +257,8 @@ describe('applicant comments: who may', () => {
     const parent = await write(accounts.fellow, single)
     const reply = await write(accounts.fellow, single, { parent: parent.id })
     for (const user of [accounts.admin, accounts.other])
-      for (const id of [parent.id, reply.id]) await expect(remove(user, id)).rejects.toThrow()
+      for (const id of [parent.id, reply.id])
+        expect((await remove(user, id)).status).toBeGreaterThanOrEqual(403)
     await expect(
       f.payload.delete({ collection: 'applicant-comments', id: parent.id, ...as(accounts.fellow) }),
     ).rejects.toThrow()
@@ -231,6 +273,48 @@ describe('applicant comments: who may', () => {
       request: new Request('http://localhost/api/applicant-comments/1/remove', { method: 'POST' }),
     })
     expect(response.status).toBe(401)
+  })
+
+  it.each(['without', 'with'] as const)(
+    'lets only the author remove a comment %s replies over HTTP',
+    async (replies) => {
+      const comment = await write(accounts.fellow, single)
+      if (replies === 'with') await write(accounts.admin, single, { parent: comment.id })
+      const answer = async (response: Response) => ({
+        status: response.status,
+        body: (await response.json()) as unknown,
+      })
+      const madeUp = await answer(await removeOverHttp(accounts.other, 2_147_483_000))
+      expect(madeUp.status).toBe(404)
+      expect(await answer(await removeOverHttp(accounts.other, comment.id))).toEqual(madeUp)
+      expect(await answer(await removeOverHttp(accounts.student, comment.id))).toEqual(madeUp)
+      expect((await removeOverHttp(accounts.peer, comment.id)).status).toBe(403)
+      expect((await removeOverHttp(accounts.admin, comment.id)).status).toBe(403)
+      expect(await answer(await removeOverHttp(accounts.admin, 2_147_483_000))).toEqual(madeUp)
+      expect(await read(accounts.admin, single)).toContain(comment.id)
+      expect((await removeOverHttp(accounts.fellow, comment.id)).status).toBe(200)
+      const left = await f.payload.findByID({
+        collection: 'applicant-comments',
+        id: comment.id,
+        disableErrors: true,
+        ...as(accounts.admin),
+      })
+      if (replies === 'with') expect(left).toMatchObject({ body: null, author: null })
+      else expect(left).toBeNull()
+    },
+  )
+
+  it('refuses a comment that is only spaces, on create and on edit', async () => {
+    await expect(write(accounts.fellow, single, { body: '  \n ' })).rejects.toThrow()
+    const mine = await write(accounts.fellow, single)
+    await expect(
+      f.payload.update({
+        collection: 'applicant-comments',
+        id: mine.id,
+        data: { body: ' ' },
+        ...as(accounts.fellow),
+      }),
+    ).rejects.toThrow()
   })
 
   it('takes no deleted date from a client', async () => {
@@ -320,5 +404,160 @@ describe('applicant comments: who may', () => {
     expect(await inbox(accounts.fellow)).toMatchObject([{ kind: 'mention' }])
     expect(await inbox(accounts.other)).toEqual([])
     expect(await inbox(accounts.member)).toEqual([])
+  })
+})
+
+describe('applicant comments: mention notes', () => {
+  const mentionNotes = async (user: TypedUser, application: number) => {
+    const link = `/tower/applicants?${new URLSearchParams({ application: String(application), choice: choiceOf(0) })}`
+    return (await updateNotes(f.payload, user as never, [])).filter(
+      (note) => note.kind === 'mention' && note.link === link,
+    )
+  }
+  const deleteComment = (id: number) =>
+    f.payload.delete({ collection: 'applicant-comments', id, ...as(accounts.admin) })
+
+  it('removes the note with the last live comment that mentions the account', async () => {
+    const application = await apply([f.courses[0].id])
+    const first = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    const second = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    expect(await mentionNotes(accounts.fellow, application)).not.toEqual([])
+    await deleteComment(first.id)
+    expect(await mentionNotes(accounts.fellow, application)).not.toEqual([])
+    await deleteComment(second.id)
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+
+  it.each(['without', 'with'] as const)(
+    'removes the notes of two mentioned over HTTP %s replies, keeping a note another comment needs',
+    async (replies) => {
+      const application = await apply([f.courses[0].id])
+      const comment = await write(accounts.admin, application, {
+        mentions: [accounts.fellow.id, accounts.peer.id],
+      })
+      if (replies === 'with') await write(accounts.fellow, application, { parent: comment.id })
+      await write(accounts.fellow, application, { mentions: [accounts.peer.id] })
+      expect(await mentionNotes(accounts.fellow, application)).not.toEqual([])
+      expect(await mentionNotes(accounts.peer, application)).not.toEqual([])
+      expect((await removeOverHttp(accounts.admin, comment.id)).status).toBe(200)
+      expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+      expect(await mentionNotes(accounts.peer, application)).not.toEqual([])
+    },
+  )
+
+  it('removes the note when a comment with replies is emptied', async () => {
+    const application = await apply([f.courses[0].id])
+    const parent = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    await write(accounts.fellow, application, { parent: parent.id })
+    await remove(accounts.admin, parent.id)
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+
+  it('removes the note when an edit drops the mention', async () => {
+    const application = await apply([f.courses[0].id])
+    const comment = await write(accounts.admin, application, { mentions: [accounts.fellow.id] })
+    await f.payload.update({
+      collection: 'applicant-comments',
+      id: comment.id,
+      data: { mentions: [] },
+      ...as(accounts.admin),
+    })
+    expect(await mentionNotes(accounts.fellow, application)).toEqual([])
+  })
+})
+
+describe('applicant comments: reactions', () => {
+  it('answers two identical reactions sent at once with one row', async () => {
+    const comment = await write(accounts.fellow, single)
+    const answers = await Promise.all([1, 2, 3].map(() => react(accounts.admin, comment.id)))
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 200])
+    expect(await reactionsOn(comment.id)).toEqual([
+      { account: accounts.admin.id, reaction: 'agree' },
+    ])
+  })
+
+  it('counts one reaction per account and kind, and shows which are mine', async () => {
+    const comment = await write(accounts.fellow, single)
+    for (const user of [accounts.admin, accounts.fellow, accounts.fellow])
+      expect((await react(user, comment.id)).status).toBe(200)
+    expect((await react(accounts.peer, comment.id, true, 'rocket')).status).toBe(200)
+    const shown = (await (await thread(accounts.fellow, single)).json()) as Discussion
+    expect(shown.comments.find((one) => one.id === comment.id)?.reactions).toEqual({
+      counts: { agree: 2, rocket: 1 },
+      mine: ['agree'],
+    })
+    expect((await react(accounts.fellow, comment.id, false)).status).toBe(200)
+    expect((await react(accounts.fellow, comment.id, false)).status).toBe(200)
+    expect(await reactionsOn(comment.id)).toEqual(
+      expect.arrayContaining([
+        { account: accounts.admin.id, reaction: 'agree' },
+        { account: accounts.peer.id, reaction: 'rocket' },
+      ]),
+    )
+    expect(await reactionsOn(comment.id)).toHaveLength(2)
+  })
+
+  it('keeps the reactions of a thread from those who may not read it', async () => {
+    const comment = await write(accounts.admin, single)
+    await react(accounts.fellow, comment.id)
+    for (const user of [accounts.other, accounts.member, accounts.student]) {
+      expect((await react(user, comment.id)).status).toBeGreaterThanOrEqual(400)
+      const { docs } = await f.payload
+        .find({
+          collection: 'applicant-comment-reactions',
+          where: { comment: { equals: comment.id } },
+          ...as(user),
+        })
+        .catch(() => ({ docs: [] }))
+      expect(docs).toEqual([])
+    }
+    expect(await reactionsOn(comment.id)).toHaveLength(1)
+  })
+
+  it('sets the account on the server, and lets nobody take back the reaction of another', async () => {
+    const comment = await write(accounts.admin, single)
+    const made = await f.payload.create({
+      collection: 'applicant-comment-reactions',
+      data: { comment: comment.id, reaction: 'celebrate', account: accounts.admin.id },
+      ...as(accounts.fellow),
+    })
+    expect(made.account).toBe(accounts.fellow.id)
+    await f.payload.delete({
+      collection: 'applicant-comment-reactions',
+      where: { comment: { equals: comment.id } },
+      ...as(accounts.admin),
+    })
+    expect(await reactionsOn(comment.id)).toEqual([
+      { account: accounts.fellow.id, reaction: 'celebrate' },
+    ])
+    await expect(
+      f.payload.update({
+        collection: 'applicant-comment-reactions',
+        id: made.id,
+        data: { reaction: 'rocket' },
+        ...as(accounts.fellow),
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('drops the reactions when a comment is erased or deleted, and refuses one on a deleted comment', async () => {
+    const parent = await write(accounts.fellow, single)
+    await write(accounts.admin, single, { parent: parent.id })
+    const alone = await write(accounts.fellow, single)
+    for (const id of [parent.id, alone.id]) await react(accounts.admin, id)
+    for (const id of [parent.id, alone.id])
+      expect((await removeOverHttp(accounts.fellow, id)).status).toBe(200)
+    expect(await reactionsOn(parent.id)).toEqual([])
+    expect(await reactionsOn(alone.id)).toEqual([])
+    expect((await react(accounts.admin, parent.id)).status).toBeGreaterThanOrEqual(400)
+    expect(await reactionsOn(parent.id)).toEqual([])
+  })
+
+  it('goes with the application', async () => {
+    const application = await apply([f.courses[0].id])
+    const comment = await write(accounts.fellow, application)
+    await react(accounts.admin, comment.id)
+    await f.payload.delete({ collection: 'form-submissions', id: application })
+    expect(await reactionsOn(comment.id)).toEqual([])
   })
 })

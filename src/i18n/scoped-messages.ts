@@ -46,3 +46,39 @@ export function portalShellMessages(messages: AbstractIntlMessages): AbstractInt
   const { header, fold, pending } = portal
   return { header, fold, pending } as AbstractIntlMessages
 }
+
+/**
+ * The words of the applicants page's own provider: the board's scoped words, the portal
+ * shell, the read-only application form, and the comment thread of its discussion with
+ * the role names on a person's card.
+ */
+export function applicantsPageMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const spaces = messages.Spaces as AbstractIntlMessages
+  return {
+    Portal: {
+      ...(scopedMessages(messages, APPLICANTS_MESSAGES).Portal as object),
+      ...(portalShellMessages(messages) as object),
+    },
+    Forms: messages.Forms as AbstractIntlMessages,
+    CommentThread: messages.CommentThread as AbstractIntlMessages,
+    SpaceReactions: messages.SpaceReactions as AbstractIntlMessages,
+    Spaces: { team: spaces.team, fellow: spaces.fellow } as AbstractIntlMessages,
+  }
+}
+
+/**
+ * The words of the Inbox page's own provider: its scoped words, the portal shell, the
+ * kinds of notification, and the owner's "Not sent" line (`useMissingText`).
+ */
+export function inboxPageMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const portal = messages.Portal as AbstractIntlMessages
+  const { incomplete, missing } = portal.document as AbstractIntlMessages
+  return {
+    Portal: {
+      ...(scopedMessages(messages, INBOX_MESSAGES).Portal as object),
+      ...(portalShellMessages(messages) as object),
+      document: { incomplete, missing },
+    },
+    Notifications: { kinds: (messages.Notifications as AbstractIntlMessages).kinds },
+  } as AbstractIntlMessages
+}

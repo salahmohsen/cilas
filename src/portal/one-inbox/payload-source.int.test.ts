@@ -10,6 +10,7 @@ import { createTracker, uniq } from '../../../testing/payload.fixture'
 import { rest } from '../../../testing/payload-rest.test-utils'
 import { trustedWrites } from '../../../testing/portal-lists.fixture'
 import { account } from '../../../testing/portal.fixture'
+import { richText } from '../../../testing/rich-text.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
 import { ownerMove } from '@/lib/owner-moves'
 import { siteOrigin } from '@/lib/origin'
@@ -217,12 +218,21 @@ describe('the Payload Inbox source', () => {
       title: uniq('Source course'),
       slug: uniq('source-course'),
       course_type: 'THEMATIC',
+      description: richText('What we read.'),
       tier: 'owner',
       cycle,
       registration: { mode: 'closed' },
       fellows: [Number(fellow.person)],
       review: { status: 'draft' },
     })
+    track(
+      'sessions',
+      await payload.create({
+        collection: 'sessions',
+        data: { course: courseId, title: 'Source session' },
+        overrideAccess: true,
+      }),
+    )
     await move('courses', courseId, fellow, 'submitted')
     const course = key('courses', courseId)
 

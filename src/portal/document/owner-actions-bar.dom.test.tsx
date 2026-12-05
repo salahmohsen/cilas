@@ -76,6 +76,15 @@ describe('OwnerActionsBar', () => {
     expect(screen.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
   })
 
+  it('an incomplete send names what is missing', async () => {
+    setup('submitted', { ok: false, reason: 'incomplete', missing: ['description', 'syllabus'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
+    await act(async () => {})
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Not sent. Add a description and a session in the dashboard, then try again.',
+    )
+  })
+
   it('Discard shows the restore line and Restore them calls restore with restoreFrom', async () => {
     const { calls, again } = setup('published_unsent', { ok: true, restoreFrom: 41 })
     fireEvent.click(screen.getByRole('button', { name: 'Discard my changes' }))

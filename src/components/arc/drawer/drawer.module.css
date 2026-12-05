@@ -175,6 +175,27 @@
   font-size: var(--text-sm);
   line-height: var(--leading-body);
 }
+/* With actions the title keeps one line and gives way first, so the controls never wrap. */
+.header[data-actions] {
+  gap: var(--space-2);
+}
+.header[data-actions] > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-end: var(--space-3);
+}
+.header[data-actions] .title .swap {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: calc((var(--text-lg) * var(--leading-body) - var(--control-height-sm)) / 2);
+}
 /* Centered on the first line of the title rather than its top edge. */
 .close {
   display: grid;

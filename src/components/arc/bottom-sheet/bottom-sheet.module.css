@@ -119,6 +119,26 @@
 .headText {
   min-width: 0;
 }
+/* With actions the title keeps one line and gives way first, so the controls never wrap. */
+.headRow[data-actions] {
+  gap: var(--space-2);
+}
+.headRow[data-actions] .headText {
+  flex: 1 1 auto;
+  margin-inline-end: var(--space-2);
+}
+.headRow[data-actions] :is(.title, .description) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: calc((var(--text-lg) * var(--leading-body) - var(--control-height-sm)) / 2);
+}
 .title {
   margin: 0;
   font-family: var(--font-body);

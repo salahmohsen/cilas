@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from 'next'
 import config from '@payload-config'
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
+import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { localeOf } from '@/i18n/routing'
-import { INBOX_MESSAGES, portalShellMessages, scopedMessages } from '@/i18n/scoped-messages'
+import { inboxPageMessages } from '@/i18n/scoped-messages'
 import { currentReader } from '@/lib/reader'
 import { INBOX_PATH } from '@/lib/reviewed-collections'
 import { ownerMoveAction } from '@/portal/document/owner-actions'
@@ -27,18 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InboxRoute({ params }: Props) {
   const [{ locale }, user] = await Promise.all([params, currentReader()])
   if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${INBOX_PATH}`)}`)
-  // The words of this page reach the client only here (see `scoped-messages.ts`). A nested
-  // provider replaces the root's words, so the pending toasts' words come along.
-  const all = await getMessages()
-  const messages = {
-    Portal: {
-      ...(scopedMessages(all, INBOX_MESSAGES).Portal as object),
-      ...(portalShellMessages(all) as object),
-    },
-    Notifications: {
-      kinds: (all.Notifications as AbstractIntlMessages).kinds as AbstractIntlMessages,
-    },
-  }
+  // The words of this page reach the client only here (see `scoped-messages.ts`).
+  const messages = inboxPageMessages(await getMessages())
   const data = await createPayloadSource({
     payload: await getPayload({ config }),
     user,

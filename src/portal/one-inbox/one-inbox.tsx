@@ -27,7 +27,9 @@ import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
 import { ReviewerList } from './reviewer-list'
 import { ReadOnlyNote, ThreadComposer } from './thread-composer'
-import { ThreadDecision, type OwnerProblem } from './thread-decision'
+import type { OwnerProblem } from '@/portal/document/owner-problem'
+
+import { ThreadDecision } from './thread-decision'
 import { ThreadDetails, type DetailsTab } from './thread-details'
 import { eventElementId } from './thread-events'
 import {
@@ -402,7 +404,7 @@ export function OneInbox({
     }))
     setOwner(({ problems }) => ({
       busy: null,
-      problems: result.ok ? problems : { ...problems, [key]: result.reason },
+      problems: result.ok ? problems : { ...problems, [key]: result },
     }))
     // The action refreshes the page with its answer, so the new event shows by itself.
     if (!result.ok) return

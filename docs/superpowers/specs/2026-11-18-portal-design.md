@@ -2,7 +2,7 @@
 
 Accepted design, 2026-11-18. Nothing in the repo implements it yet. The phases at the end say in which order it is built.
 
-The owner approved the decisions D1 to D18 on 2026-11-18, except D16, which is open. The [Decisions log](#decisions-log) lists each one. Where an earlier source (the critique ledgers, the tech plan, U-sessions) says something different, this spec wins.
+The owner approved the decisions D1 to D18 on 2026-11-18, except D16, which D19 later closed. The [Decisions log](#decisions-log) lists each one. On 2026-12-05 the owner dropped the portal editors ([D19](#decisions-log)). D19 wins over any section below that still describes them. Where an earlier source (the critique ledgers, the tech plan, U-sessions) says something different, this spec wins.
 
 ## Context
 
@@ -24,17 +24,17 @@ The prototype that this spec follows is published at [CILAS portal prototype](ht
 
 Goals:
 
-- Fellows and students do all their work in the portal and never need `/admin`.
+- Fellows and students follow their work in the portal. They write and edit courses, articles, publications and assessments in `/admin` (D19).
 - Admins review, decide applicants and publish from the portal. They keep `/admin` for settings and for everything the portal does not cover.
 - One status model, one task list and one design language on every screen, so the portal needs no explanation.
 - Access rules guard every read and write. A field the portal does not show is not a guard.
 - The portal meets WCAG 2.2 AA (see [Accessibility baseline](#accessibility-baseline)).
-- After phase 7, `/admin` is closed to non-admins.
+- `/admin` stays open to fellows and students (D19).
 
 Non-goals:
 
 - The portal does not replace the admin for admins. Cycles, registration, pricing, forms, enrollments and site settings stay in `/admin`.
-- No seat limits on courses. No `.docx` upload. Authors write in the portal editor.
+- No seat limits on courses. No `.docx` upload. No editor in the portal (D19).
 - No guided tour. Onboarding is a short checklist and role-specific empty states.
 - No automatic notice when a session changes (D1).
 - No server-side timer for the undo windows. The browser holds them (D15).
@@ -739,6 +739,8 @@ The card reads `emailed` from the commit's `result` (see [Pending decisions](#pe
 
 ## Course form and the sessions calendar
 
+**Dropped (D19, 2026-12-05).** Not built. The dashboard does this work. The session lock (D2) and the submit gate (D4) below still apply.
+
 **Behavior.** `/spaces/courses/new` and `/spaces/courses/[id]`. The H1 is "Propose a course" (new), "Edit course" (own, editable) or "Course" (read-only, or any viewer who is not an owner). A back row reads "Courses / {title or Untitled course}". A section rail on the side lists: Basics, Teaching, Sessions, Notes, Review. A section with a blocking gap shows the `circle-dashed` icon in the rail. On a live course, the page header has the secondary button **Participants**.
 
 Fields the form shows, from `src/collections/Courses.ts`:
@@ -817,6 +819,8 @@ Two points differ from U-sessions, and ADR 0011 wins on both, because its decisi
 
 ## Article editor
 
+**Dropped (D19, 2026-12-05).** Not built. The dashboard does this work.
+
 **Behavior.** `/spaces/articles/new` and `/spaces/articles/[id]`. The H1 is the title field. Enter in the title moves focus to the body. Paste into the title inserts plain text.
 
 The body is our own Lexical editor, built on the portal rich-text core from phase 4d (`src/portal/rich-text/`, on `@lexical/react`), writing the same JSON as the admin's `articleBodyFeatures` (`src/collections/Articles.ts:124-129`, `src/lexical/article-body.ts:9-17`).
@@ -861,6 +865,8 @@ No-go means phases 4d, 5, 5b and 7 do not start. Then `guardRichText` does not s
 **Tests.** The round-trip script runs in CI on the bodies of published, public-tier articles only, plus hand-made fixtures for each node type. Drafts and private bodies never enter the repo. The full run over every body stays a local script on the prod clone, run in the spike and before the phase 5 release. Int `rich-text-guard`: a member's REST write that adds a CardStack node is refused, and a write that keeps an existing one passes. A CardStack nested inside Columns is refused. A mention of a target the author cannot read is refused. An Arabic-locale write is checked against the Arabic previous value. A fellow's `description` and `assessment` with a new Columns node are refused, and with a quote or an upload they pass. (CardStack is not in the default editor, so Payload's own validation refuses it there first.) A member's `bio` and a publication owner's `intro` with a new PersonProfile node are refused. E2E `portal-article-editor`: write, bold, add a footnote and an image, switch to Arabic, write, reload. Both locales are there, and the preview at `/api/preview` (`src/lib/preview-url.ts`) renders both.
 
 ## Participants and assessments (D18)
+
+**Dropped (D19, 2026-12-05).** Not built. The dashboard does this work.
 
 **Behavior.** `/spaces/courses/[id]/participants` lists the enrollments of one course: the student's name, the 40x40 photo slot, the enrollment status, and "Assessment written" or "No assessment yet". It is open to the course's fellows and to admins. The page and `participantsFor` first check that the reader is an admin or a person in `course.fellows`, and return not found otherwise (see [Data access rule](#data-access-rule)). The course list row and the course page header link to it. A row opens a sheet (`preloadable`) where the fellow writes the assessment narrative, in English or Arabic, with **Save assessment**. Fellows see who takes their course here, with spaces on or off. A person whom an admin enrolled with no application is on this list too.
 
@@ -1064,20 +1070,20 @@ Each phase ships alone and keeps the site working. Every phase ships its pages c
 
 A nav item, a button or a link that opens a portal page ships in the phase that ships that page. Before that phase it is not shown, or it opens the admin page that does the task today. No flag holds this: each phase's PR adds its own items and changes its own links.
 
-| Target                                                                | Before its phase                                                     | Phase |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------- | ----- |
-| Home (`/spaces`)                                                      | today's page, inside the new shell, with its shortcuts into `/admin` | 1c    |
-| Articles, Courses                                                     | not shown                                                            | 1b    |
-| Inbox                                                                 | not shown                                                            | 1c    |
-| Calendar                                                              | not shown                                                            | 1d    |
-| Home's **Open the calendar** (admin, no session)                      | not shown                                                            | 1d    |
-| Profile and settings in the account menu                              | `/settings`                                                          | 1d    |
-| To review, and an admin's `documentHref` for a waiting document       | `/admin/reviews` and the document's admin URL                        | 2     |
-| An owner's `documentHref`                                             | the document's admin URL                                             | 2     |
-| Applicants, "{n} applicants wait. View list", the `application` links | `/admin/applicants`                                                  | 3     |
-| **Propose a course**, course **Edit**                                 | the admin create and edit pages                                      | 4e    |
-| **New article**, article **Edit**                                     | the admin create and edit pages                                      | 5     |
-| "Participants"                                                        | not shown                                                            | 5b    |
+| Target                                                                | Before its phase                                                     | Phase      |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
+| Home (`/spaces`)                                                      | today's page, inside the new shell, with its shortcuts into `/admin` | 1c         |
+| Articles, Courses                                                     | not shown                                                            | 1b         |
+| Inbox                                                                 | not shown                                                            | 1c         |
+| Calendar                                                              | not shown                                                            | 1d         |
+| Home's **Open the calendar** (admin, no session)                      | not shown                                                            | 1d         |
+| Profile and settings in the account menu                              | `/settings`                                                          | 1d         |
+| To review, and an admin's `documentHref` for a waiting document       | `/admin/reviews` and the document's admin URL                        | 2          |
+| An owner's `documentHref`                                             | the document's admin URL                                             | 2          |
+| Applicants, "{n} applicants wait. View list", the `application` links | `/admin/applicants`                                                  | 3          |
+| **Propose a course**, course **Edit**                                 | the admin create and edit pages                                      | none (D19) |
+| **New article**, article **Edit**                                     | the admin create and edit pages                                      | none (D19) |
+| "Participants"                                                        | not shown                                                            | none (D19) |
 
 **Phase 0. Security baseline.**
 Scope: the [Security baseline](#security-baseline-phase-0). No visible change.
@@ -1085,11 +1091,7 @@ Ends when: `portal-access` passes, and the audit snapshot is committed.
 Depends on: nothing.
 Review: code-review, then security-review.
 
-**Spike. Editor round-trip.** Runs in parallel with phase 1.
-Scope: the seven checks in [Article editor](#article-editor), over article bodies, course descriptions and assessments.
-Ends when: the report gives go or no-go with the numbers.
-Depends on: the local prod clone.
-Review: code-review, then security-review.
+**Spike. Editor round-trip. Dropped (D19).**
 
 **Phase 1a. Frame and shell.**
 Scope: the `(site)` and `(portal)` route groups (D11), the `(rooms)` group with the one spaces-off check and the `@dialog` catch-all, `portalNav` with Home, the reader's spaces and, for admins, **Open dashboard**, the sidebar, the bottom bar (Home and More) and the More sheet, the account menu, the shared parts of the [Accessibility baseline](#accessibility-baseline) (skip link, landmarks, live region and `announce()`, focus ring token), the `ToastStack` edit that shows toasts above an open `<dialog>`, `SuccessCheck` with its text-only reduced-motion branch, the reduced-motion tokens, the empty-state component, the `empty` seed (`pnpm db:seed:empty`), and the contrast table. `/spaces` shows today's page inside the shell, and with spaces off that page skips `mySpaces` (see [Frame](#frame-d11)). The shell has no pending provider yet. Phase 2 mounts it and adds the **Sign out** flush.
@@ -1127,11 +1129,7 @@ Ends when: `portal-applicants`, `application-commit` and the extended `applicant
 Depends on: phase 2.
 Review: ux-auditor and better-interface on the board, then break-ui.
 
-**Phase 4a. Shared schedule host.**
-Scope: move `SpaceCalendarEditor` to `schedule-host.tsx` with a calendar parent, and add **Add session**.
-Ends when: the space calendar e2e passes, with a session created through **Add session** and placed through the drawer.
-Depends on: phase 1a.
-Review: ux-auditor and better-interface on the space Calendar tab, then break-ui.
+**Phase 4a. Shared schedule host. Dropped (D19).** It prepared the course form.
 
 **Phase 4b. Session lock.**
 Scope: the sessions access constraint for `submitted` and `rejected` proposals (D2).
@@ -1145,45 +1143,29 @@ Ends when: the gate cases of `course-proposal` pass.
 Depends on: phase 0.
 Review: code-review, then security-review.
 
-**Phase 4d. Rich-text core.**
-Scope: the portal Lexical editor core in `src/portal/rich-text/` that reads and writes the stored JSON, with one feature set per field. Authors insert paragraphs, headings, lists, links, bold and italic. Every other node that a stored value holds round-trips locked, as D17 says. The D17 server guard as one function, `guardRichText`, with `ADMIN_ONLY_BLOCKS`, applied to every owner-writable rich text field except the article `body` (see [Article editor](#article-editor)). Phase 5 applies it to the article `body`.
-Ends when: the round-trip script shows zero differences on every course description and assessment, and the `rich-text-guard` cases of every field except `body` pass.
-Depends on: a go from the spike, and phase 0.
-Review: code-review, then security-review of `guardRichText`.
+**Phase 4d. Rich-text core. Dropped (D19).** `guardRichText` does not ship.
 
-**Phase 4e. Course form.**
-Scope: the course form, proposals, `saveCourse` with its save states, the live-session line, the announcement offer (D1), the notes hints (D7), **Delete** and **Duplicate as a new draft**, and the **Propose a course** and course **Edit** links.
-Ends when: `portal-course-form` passes, and the space calendar e2e still passes.
-Depends on: phases 2, 4a, 4b, 4c and 4d. On a no-go from the spike, 4e ships without 4d: the Basics section shows the description read-only with **Edit description in the dashboard**, which opens the admin course editor. `/admin` stays open on a no-go, because phase 7 does not start.
-Review: ux-auditor and better-interface on the course form, then break-ui.
+**Phase 4e. Course form. Dropped (D19).**
 
-**Phase 5. Article editor.**
-Scope: the article feature set on the phase 4d core, per-locale autosave with the stale check, uploads with alt text, footnotes, mentions, the locked admin-only blocks, `guardRichText` on `body` (D14, D17), the version pin, **Delete** and **Duplicate as a new draft**, and the **New article** and article **Edit** links.
-Ends when: the round-trip script shows zero differences on every article, `portal-article-editor` and the `body` cases of `rich-text-guard` pass, and the editor chunk is under 150 KB gzip.
-Depends on: phases 2 and 4d.
-Review: ux-auditor and better-interface on the editor, then break-ui.
+**Phase 5. Article editor. Dropped (D19).**
 
-**Phase 5b. Participants and assessments (D18).**
-Scope: the [Participants](#participants-and-assessments-d18) page with `participantsFor`, the assessment sheet, and the "Participants" link on course rows and in the course page header.
-Ends when: `portal-participants` passes.
-Depends on: phase 4d (the editor that writes the assessment JSON) and phase 2 (the course page). It needs nothing of the course form or the article editor.
-Review: ux-auditor and better-interface on the page and the sheet, then break-ui.
+**Phase 5b. Participants and assessments (D18). Dropped (D19).** Fellows write assessments in `/admin`.
 
 **Phase 6. Palette and onboarding.**
 Scope: the palette and its entry points (the sidebar search button, the More sheet's Search row, the phone header Search button), `searchMyWork` and `searchApplicants`, the `scope` argument of `rateAllowed` with its budgets, and the checklist (M2) that replaces the space checklist.
 Ends when: `portal-palette` and `onboarding` pass.
-Depends on: phases 1a to 4e (the palette lists actions from every page), phases 5 and 5b when the spike is go, M2.
+Depends on: phases 1a to 3 and M2. The palette has no editor actions, and its create actions open `/admin` (D19).
 Review: ux-auditor and better-interface on the palette and the checklist, then break-ui.
 
-**Phase 7. Close the admin to non-admins, then the Arabic pass.**
-Scope: `access.admin` on `users` allows admin roles only. The proxy cannot do this: the token holds no roles (`roles` has no `saveToJWT`, `src/collections/Users.ts:238-245`), and the proxy only sees that the `payload-token` cookie exists (`src/proxy.ts:32`). With `access.admin` closed, Payload refuses the admin to other accounts and shows its unauthorized route (`admin.routes.unauthorized`, default `/unauthorized`). Task 1 of the phase proves a redirect from that route to `/{locale}/spaces`, through a custom admin view at that path. If no redirect works, the unauthorized view keeps Payload's page with a link to the portal. Check that `/api/preview` (`src/lib/preview-url.ts`) works for owners without admin access. Then one native-speaker pass over every `Portal` string (D8), as the last step.
-Ends when: `portal-admin-lock` passes, every phase 0 refusal still holds, preview works for owners, no `notifications.link` of a non-admin starts with `/admin`, and the Arabic pass is merged.
-Depends on: phases 3, 5, 5b and 6, and the publications decision (D16). If D16 picks a portal list and form for publications, a phase 5c (Publications) is added before phase 7, and phase 7 depends on it too.
-Review: ux-auditor and better-interface on every portal page in Arabic, then security-review of the admin lock.
+**Phase 7. Arabic pass.**
+Scope: one native-speaker pass over every `Portal` string (D8), as the last step. The admin lock is dropped (D19).
+Ends when: the Arabic pass is merged.
+Depends on: phase 6.
+Review: ux-auditor and better-interface on every portal page in Arabic.
 
 ## Decisions log
 
-The owner approved each decision on 2026-11-18, except D16. Each entry gives the answer and the section that holds the rule.
+The owner approved each decision on 2026-11-18, except D16, which D19 closed. Each entry gives the answer and the section that holds the rule.
 
 - **D1. Session change notice.** No automatic notice. After **Save schedule** on a live course, the host offers the prefilled space announcement, which the fellow may publish or skip. No notification kind exists for a session change. See [Course form](#course-form-and-the-sessions-calendar).
 - **D2. Sessions of a proposal.** A live course's sessions stay live with no review (ADR 0011). On a course that is not live, a non-admin may not change its sessions while the course is `submitted` or `rejected`. See [Course form](#course-form-and-the-sessions-calendar).
@@ -1200,13 +1182,14 @@ The owner approved each decision on 2026-11-18, except D16. Each entry gives the
 - **D13. ui-sdk for the board.** ADR 0011 is amended, if the phase 3 check passes, so that `src/components/board/ui/` may also import ui-sdk, and the lint rule and `AGENTS.md` allow that folder. See [Applicants board](#applicants-board).
 - **D14. Close `/admin` to non-admins.** Yes, in phase 7. This rules out Payload's `RenderLexical` on the site, because its server functions call `canAccessAdmin` (`@payloadcms/ui/dist/forms/fieldSchemasToFormState/serverFunctions/renderFieldServerFn.js:20-23`). See [Phases](#phases).
 - **D15. Undo window.** A browser timer of 5 s, for applicant decisions and for review decisions, through one pending provider. Undo is on the pending item, in the toast and in **Undo all**, and Esc undoes the focused item. There is no Cmd+Z and no setting for the timer length. A `keepalive` fetch on `pagehide`, on a hidden tab, on leaving the portal and on sign-out commits early. A crashed browser loses the pending decision. Other admins do not see pending decisions. See [Pending decisions](#pending-decisions-and-the-undo-window).
-- **D16. Publications.** Open. See [Open questions](#open-questions).
+- **D16. Publications.** Closed by D19: owners keep editing publications in `/admin`.
 - **D17. Editor blocks.** Our own Lexical editor with the same JSON. Authors insert text, links, images, galleries, footnotes and mentions. CardStack, Columns, Related content, Person profile and Movie are admin-only to insert and round-trip untouched. A server hook enforces it. See [Article editor](#article-editor).
 - **D18. Assessments in the portal.** Fellows write assessments on a per-course Participants page, under the existing Enrollments access rules. Phase 7 depends on it. See [Participants](#participants-and-assessments-d18).
+- **D19. No portal editors (2026-12-05).** Fellows and students keep writing in `/admin`: courses (the whole form, with dates and sessions), articles, publications and assessments. Reason: the editors are too much work. This drops the editor spike and phases 4a, 4d, 4e, 5 and 5b, and replaces D14, D17 and D18. Phases 4b and 4c stay, because their server rules also apply in `/admin`. Phase 7 keeps only the Arabic pass.
 
 ## Calls this spec makes that no decision covers
 
-The owner approved D1 to D18, except D16, which is open. This spec also makes the calls below, each forced by a decision or by the code. The owner reviews them with the spec.
+The owner approved D1 to D18, except D16, which D19 later closed. This spec also makes the calls below, each forced by a decision or by the code. The owner reviews them with the spec.
 
 - **No `decided` kind, and no fellow row "N accepted. See who".** No decision needs it. The board shows decisions to fellows.
 - **Declined items are not in Needs you.** A decline asks for no work. The bell, the email and the Closed group carry it.
@@ -1219,8 +1202,8 @@ The owner approved D1 to D18, except D16, which is open. This spec also makes th
 - **ADR 0011 wins over U-sessions.** The calendar look and the drawer's Apply and one Save come from the ADR 0011 decision log, which is newer than U-sessions and built.
 - **Programme applications stay in `/admin`.** The board holds course choices only.
 - **The Sign-in group** holds the account email and **Change password** through the existing reset email. Email changes stay with admins.
-- **No Enrollments nav item.** Admins open enrollments in `/admin` from **Open dashboard**. Fellows reach the enrollments of each course from its Participants page (D18).
-- **Students have no enrollments page.** A student sees the courses they take as spaces and on the calendar. The enrollment record (status, source) is for admins and for the course's fellows. Today the admin shows a student their own enrollments (`src/plugins/role-nav.ts:21-27`, `readEnrollments` in `src/access.ts:198-204`), and after phase 7 it does not.
+- **No Enrollments nav item.** Admins open enrollments in `/admin` from **Open dashboard**. Fellows read the enrollments of their courses in `/admin` too, because D19 dropped the Participants page (D18).
+- **Students have no enrollments page.** A student sees the courses they take as spaces and on the calendar. The enrollment record (status, source) is for admins and for the course's fellows. The admin still shows a student their own enrollments (`src/plugins/role-nav.ts`, `readEnrollments` in `src/access.ts`), because `/admin` stays open to students (D19). The portal adds no page for them.
 - **Reopen has no Undo.** It sends no email, and a new decision is one **Move to** away. An Undo would be a second accept, which sends an email.
 - **No success check on the first view of published work.** It would need a stored "seen" fact. The bell cannot stand in, because it marks a row read when the reader opens it (`src/components/site-notifications.tsx:168`).
 - **One checklist per account.** The Home checklist replaces the per-space checklist, and its click-only steps go.
@@ -1228,7 +1211,7 @@ The owner approved D1 to D18, except D16, which is open. This spec also makes th
 
 ## Open questions
 
-- **D16. Publications.** Publications go through review (`src/lib/reviewed-collections.ts`), and fellows and students can edit them in `/admin` today (`src/plugins/role-nav.ts`). After phase 7 they cannot. Before phase 7 the owner decides: a portal list and a simple form for publications, under the same status model, or publications become admin-only to edit. Until then the To review queue lists submitted publications (they are reviewed collections), and owners edit them in `/admin`. A portal list and form add a phase 5c before phase 7 (see [Phases](#phases)).
+None. D19 closed D16.
 
 ## Later (not in this spec)
 

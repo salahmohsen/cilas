@@ -48,8 +48,16 @@ import type {
   Field,
   PayloadRequest,
   RequestContext,
+  RichTextFieldValidation,
 } from 'payload'
 import { ValidationError } from 'payload'
+import { richText } from 'payload/shared'
+import {
+  courseSubmitGapsOf,
+  recordSentTitles,
+  submitGapOf,
+  titledInOneLanguage,
+} from '@/lib/course-submit-check'
 import type { Course } from '@/payload-types'
 import { importFields } from '@/fields/import'
 import { deleteOwnedSpaces } from '@/lib/space-delete'
@@ -127,7 +135,39 @@ const approveCourse: ReviewOptions['onApprove'] = ({ data, originalDoc }) => {
   const tier = (data.tier ?? originalDoc?.tier) as string | null | undefined
   return { tier: tier && tier !== 'owner' ? tier : 'public' }
 }
-const courseReview = reviewHooks(courseNoun, { onApprove: approveCourse })
+const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
+  id,
+  data,
+  req,
+}) => {
+  const gaps = await courseSubmitGapsOf(id, data, req)
+  if (gaps.length > 0)
+    throw new ValidationError({
+      collection: 'courses',
+      errors: gaps.map(({ field, label, message }) => ({ path: field, label, message })),
+    })
+}
+
+/**
+ * The form shows field errors only after a submit, and checks every field again
+ * on each change (`event: 'onChange'`). An error the submit gate throws would
+ * go at the next check, so the description repeats the gate's message there
+ * until it is written. A save (`event: 'submit'`) never runs it: the gate
+ * refuses a fellow's submit, a draft skips validation, and an admin may publish.
+ */
+const describedForSubmit: RichTextFieldValidation = async (value, options) => {
+  // WARNING: a save passes no field props to a custom check, so the editor comes from the config.
+  const own = await richText(value, { editor: options.req.payload.config.editor, ...options })
+  const { event, id, req } = options
+  if (own !== true || event !== 'onChange' || typeof id !== 'number') return own
+  const gap = await submitGapOf('description', id, { ...options.data, description: value }, req)
+  return gap ?? true
+}
+
+const courseReview = reviewHooks(courseNoun, {
+  onApprove: approveCourse,
+  gateSubmit: refuseCourseSubmitGaps,
+})
 
 const shownToAdmins = ((_, __, { user }) => isAdminUser(user)) satisfies Condition
 
@@ -239,7 +279,13 @@ export const Courses: CollectionConfig = {
         position: 'sidebar',
       },
     },
-    { name: 'title', type: 'text', required: true, localized: true },
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+      localized: true,
+      validate: titledInOneLanguage,
+    },
     slugField(),
     ...importFields(),
     {
@@ -275,7 +321,14 @@ export const Courses: CollectionConfig = {
             {
               label: 'Description',
               type: 'group',
-              fields: [{ name: 'description', type: 'richText', localized: true }],
+              fields: [
+                {
+                  name: 'description',
+                  type: 'richText',
+                  localized: true,
+                  validate: describedForSubmit,
+                },
+              ],
             },
             {
               name: 'fellows',
@@ -328,7 +381,7 @@ export const Courses: CollectionConfig = {
               localized: true,
               admin: {
                 description:
-                  'Only when languages mix, e.g. “Readings in Arabic, discussion in either.”',
+                  'Only when languages mix, e.g. “Readings in Arabic, discussion in either.” Shows on the public course page.',
                 placeholder: 'Readings in Arabic, discussion in either',
               },
             },
@@ -374,7 +427,7 @@ export const Courses: CollectionConfig = {
                   localized: true,
                   admin: {
                     description:
-                      'The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.”',
+                      'The fellow’s practical notes to participants: what to bring, how work is assessed, e.g. “Bring an apron; all chemicals are provided.” Shows on the public course page.',
                   },
                 },
                 {
@@ -383,7 +436,7 @@ export const Courses: CollectionConfig = {
                   localized: true,
                   admin: {
                     description:
-                      'Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.”',
+                      'Sensitive material participants should know about beforehand, e.g. “Discusses sexual violence.” Shows on the public course page.',
                   },
                 },
               ],
@@ -622,6 +675,7 @@ export const Courses: CollectionConfig = {
   hooks: {
     beforeOperation: [...courseReview.beforeOperation, recordRevalidationDraft],
     beforeValidate: [
+      recordSentTitles,
       addSelfAs(OWNER_FIELD.courses),
       copyRegistrationTemplate(
         'workshop_template',

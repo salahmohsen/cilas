@@ -834,6 +834,18 @@ describe("an owner's moves", () => {
     await press('Withdraw')
     expect(within(decision()).getByRole('alert')).toHaveTextContent('An admin decided this first.')
   })
+
+  it('names what a send still needs', async () => {
+    await renderInbox({
+      side: 'owner',
+      act: async () => ({ ok: false, reason: 'incomplete', missing: ['description', 'syllabus'] }),
+    })
+    await openRow('Walking through History')
+    await press('Send new version')
+    expect(within(decision()).getByRole('alert')).toHaveTextContent(
+      'Not sent. Add a description and a session in the dashboard, then try again.',
+    )
+  })
 })
 
 describe('messages', () => {
