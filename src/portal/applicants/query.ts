@@ -11,7 +11,7 @@ export function replaceQuery(changes: Record<string, string | null>) {
 }
 
 /** The names the board's filters take in the page's address. The course and programme ids are `DeepLink`'s. */
-const PARAM = { query: 'q', reduction: 'fee', cycle: 'cycle', group: 'group' } as const
+export const PARAM = { query: 'q', reduction: 'fee', cycle: 'cycle', group: 'group' } as const
 
 export type GroupBy = 'status' | 'course'
 

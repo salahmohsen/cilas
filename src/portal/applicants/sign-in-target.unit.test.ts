@@ -14,6 +14,15 @@ describe('the sign-in target of the applicants board', () => {
     ).toBe('/en/tower/applicants?application=4&course=7&programme=2&choice=course%3A7')
   })
 
+  it('keeps the filters of the board, read as the board reads them', () => {
+    expect(
+      target('/en/tower/applicants', 'q=salma+%26+co&fee=needs,free,full&cycle=3&group=course'),
+    ).toBe('/en/tower/applicants?q=salma+%26+co&fee=needs,full&cycle=3&group=course')
+    expect(target('/en/tower/applicants', 'q=&fee=free&cycle=3x&group=status')).toBe(
+      '/en/tower/applicants',
+    )
+  })
+
   it('drops a value of the wrong shape', () => {
     expect(target('/ar/tower/applicants', 'application=4abc&choice=https://evil.example')).toBe(
       '/ar/tower/applicants',

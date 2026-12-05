@@ -1120,6 +1120,8 @@
   /* On a page with its own header, the brand shares that header's first row. One Inbox hides its header while an item is open (data-pane), and the brand keeps its own bar there. */
   .shell:has(:not([data-pane='item']) > [data-portal-page-header]) {
     --portal-brand-room: 3rem;
+    /* One height with or without actions. */
+    --portal-brand-row: 4rem;
     position: relative;
     grid-template-rows: minmax(0, 1fr);
   }

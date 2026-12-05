@@ -8,6 +8,7 @@ import {
   type CommentAuthor,
   type CommentThreadEvent,
   type ThreadComment,
+  type UnsentComment,
 } from '@/components/arc/comment-thread/comment-thread'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
 
@@ -46,6 +47,7 @@ export function ApplicantDiscussion({
   const [data, setData] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState<'load' | 'save' | null>(null)
   const [draft, setDraft] = useState<ThreadComment[] | null>(null)
+  const [unsent, setUnsent] = useState<UnsentComment | null>(null)
   // Only the newest read may land: an older one would drop what was just written.
   const latest = useRef(0)
   // While a write is on its way, a read does not have it yet: the draft stays.
@@ -179,16 +181,24 @@ export function ApplicantDiscussion({
         canDelete={mine}
         placeholder={t('placeholder')}
         nowLabel={t('now')}
+        unsent={unsent}
         onCommentsChange={(next, event) => {
           setFailed(null)
           setDraft(next)
           const sending = write(event)
           if (!sending) return
           writing.current += 1
-          void sending.then((res) => {
+          void sending.then(async (res) => {
             writing.current -= 1
             if (!res) setFailed('save')
-            return load()
+            // The read comes first, so the composer sees whether the comment replied to is still there.
+            await load()
+            if (!res && event.type === 'reply')
+              setUnsent({
+                body: event.comment.body,
+                mentions: event.comment.mentions ?? [],
+                parentId: event.parentId,
+              })
           })
         }}
         labels={{

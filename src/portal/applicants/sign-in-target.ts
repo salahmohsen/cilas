@@ -5,6 +5,8 @@
  */
 import { PORTAL_PATH } from '@/lib/portal-path'
 
+import { filtersFromQuery, PARAM } from './query'
+
 /** The request header the proxy sets: a layout cannot read its address. */
 export const SIGN_IN_TARGET_HEADER = 'x-cilas-sign-in-target'
 
@@ -37,6 +39,13 @@ export const applicantsTarget = (pathname: string, query: URLSearchParams): stri
     const value = query.get(name)
     if (value && allowed.test(value)) kept.set(name, value)
   }
+  // The filters, as the board reads them. It checks the cycle against its own list later.
+  const cycle = Number(query.get(PARAM.cycle))
+  const filters = filtersFromQuery(query, Number.isInteger(cycle) && cycle > 0 ? [cycle] : [])
+  if (filters.query) kept.set(PARAM.query, filters.query)
+  if (filters.reductions.length) kept.set(PARAM.reduction, filters.reductions.join(','))
+  if (filters.cycle !== null) kept.set(PARAM.cycle, String(filters.cycle))
+  if (filters.group !== 'status') kept.set(PARAM.group, filters.group)
   const path = `/${locale}${PORTAL_PATH}/applicants`
   return kept.size ? `${path}?${kept.toString().replace(/%2C/g, ',')}` : path
 }

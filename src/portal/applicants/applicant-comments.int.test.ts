@@ -140,8 +140,7 @@ describe('applicant comments: who may', () => {
     expect(await read(accounts.other, mixed)).not.toContain(onA.id)
     await expect(write(accounts.fellow, mixed, { choice: choiceOf(1) })).rejects.toThrow()
     expect((await thread(accounts.fellow, mixed, choiceOf(1))).status).toBe(404)
-    const reply = await write(accounts.fellow, mixed, { parent: onB.id })
-    expect(reply.parent).toBeNull()
+    await expect(write(accounts.fellow, mixed, { parent: onB.id })).rejects.toThrow()
   })
 
   it('shows one choice per thread, and offers only that course’s Fellows', async () => {
@@ -173,6 +172,7 @@ describe('applicant comments: who may', () => {
       ...as(accounts.fellow),
     })
     expect(await read(accounts.admin, single)).not.toContain(reply.id)
+    await expect(write(accounts.admin, single, { parent: parent.id })).rejects.toThrow()
   })
 
   it('refuses a Fellow of another course, a member and a visitor', async () => {

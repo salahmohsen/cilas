@@ -1,9 +1,10 @@
-import type {
-  Access,
-  CollectionAfterChangeHook,
-  CollectionBeforeChangeHook,
-  CollectionConfig,
-  Where,
+import {
+  APIError,
+  type Access,
+  type CollectionAfterChangeHook,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  type Where,
 } from 'payload'
 
 import { nobody, personOf } from '@/access'
@@ -49,7 +50,7 @@ const ownReadableApplicantComments: Access = async ({ req }) => {
 
 /**
  * The server sets the author and the edit time. A mention of an account that may not read
- * the thread is dropped, and so is a parent from another thread.
+ * the thread is dropped. A reply to a comment that is gone, or of another thread, is refused.
  */
 const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   const choice = (data.choice ?? originalDoc?.choice) as string
@@ -69,7 +70,7 @@ const stampComment: CollectionBeforeChangeHook = async ({ data, originalDoc, ope
       })
       const sameThread =
         relId(found?.application) === relId(data.application) && found?.choice === choice
-      if (!sameThread) data.parent = null
+      if (!sameThread) throw new APIError('The comment you reply to is not there.', 400)
     }
   } else {
     data.edited_at =

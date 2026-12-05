@@ -117,13 +117,47 @@ describe('applicant discussion', () => {
     expect(screen.queryByRole('button', { name: /reaction/i })).toBeNull()
   })
 
-  it('says a comment was not saved, and drops it', async () => {
+  it('says a comment was not saved, drops it, and keeps its text in the field', async () => {
     refuse = true
     const { words, field } = await setup()
     await userEvent.click(field)
     await userEvent.keyboard('Not for you{Control>}{Enter}{/Control}')
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
-    await waitFor(() => expect(screen.queryByText('Not for you')).toBeNull())
+    await waitFor(() => expect(field).toHaveValue('Not for you'))
+    expect(screen.queryByRole('article', { name: /Mona Admin/ })).toBeNull()
+  })
+
+  it('puts a reply that did not save back under its comment', async () => {
+    comments = [comment(1, FELLOW, 'Still here')]
+    const { words, field } = await setup()
+    await screen.findByText('Still here')
+    await userEvent.click(screen.getByRole('button', { name: words.reply }))
+    refuse = true
+    await userEvent.click(field)
+    await userEvent.keyboard('Try me{Control>}{Enter}{/Control}')
+    await waitFor(() => expect((field as HTMLTextAreaElement).value).toContain('Try me'))
+    refuse = false
+    await userEvent.click(field)
+    await userEvent.keyboard('{Control>}{Enter}{/Control}')
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]!.body).toMatchObject({ parent: 1 })
+  })
+
+  it('keeps the text of a reply whose comment was deleted at the same moment', async () => {
+    comments = [comment(1, FELLOW, 'Soon gone')]
+    const { words, field } = await setup()
+    await screen.findByText('Soon gone')
+    await userEvent.click(screen.getByRole('button', { name: words.reply }))
+    refuse = true
+    comments = []
+    await userEvent.click(field)
+    await userEvent.keyboard('Too late{Control>}{Enter}{/Control}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() => expect((field as HTMLTextAreaElement).value).toContain('Too late'))
+    expect(screen.queryByText('Soon gone')).toBeNull()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: words.cancelReply })).toBeNull(),
+    )
   })
 
   const write = async (field: HTMLElement, body: string) => {
