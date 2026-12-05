@@ -230,15 +230,21 @@
 }
 
 /*
- * The card goes down behind the account menu as the rail folds, gone at three quarters of the way, and comes
- * back the same way. A folded rail at rest has no slot, so the list above runs down to the account menu. The slot
- * clips the card, with 4px around it for its focus ring.
+ * The card goes down behind the account menu as the rail folds, and comes back the same way. NextSlot writes
+ * `--next-exit` (0 whole, 1 gone) and the height left, so the list above runs down to the account menu as the
+ * card leaves. The card stays on the slot's bottom edge, and only its transform moves it. The slot clips the
+ * card, with 4px around it for its focus ring. All of that room goes with the card, so the folded rail at
+ * rest, which has no slot, looks the same as the last frame.
  */
 .nextSlot {
-  --next-exit: clamp(0, calc(var(--rail-fold, 0) / 0.75), 1);
+  --next-room: calc(1 - var(--next-exit, 0));
+  box-sizing: content-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: clip;
-  margin: -4px -4px calc(var(--space-2) - 4px);
-  padding: 4px;
+  margin: calc(-4px * var(--next-room)) -4px calc((var(--space-2) - 4px) * var(--next-room));
+  padding: calc(4px * var(--next-room)) 4px;
 }
 
 .nextSlot:empty {
@@ -273,6 +279,8 @@
   /* Its open width, also while the rail moves, so its words never reflow. */
   inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
   --cover-radius: var(--radius-inner);
+  /* A closing slot is shorter than the card, which keeps its height. */
+  flex: none;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -662,10 +670,15 @@
   list-style: none;
 }
 
-/* Folded, the heading keeps its line, so no row below it moves down or up when the rail starts to move. */
 .sidebar[data-folded] .heading {
-  overflow: hidden;
   opacity: 0;
+}
+
+/* The sidebar's heading line closes with the rail: one line that never wraps, gone when the rail rests folded. */
+.sidebar .heading {
+  flex: none;
+  block-size: calc(1lh * (1 - var(--cover-fold)));
+  overflow: hidden;
   white-space: nowrap;
 }
 
