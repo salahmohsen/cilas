@@ -2,7 +2,7 @@
 
 Brief for the builder. Branch: `portal/followups-no-editor`, which already holds the spec decision D19 and this brief. One PR to `main`.
 
-**Rules.** Use only pstack/poteto skills; never superpowers or caveman. No `LEFTHOOK=0` or `--no-verify`. Never read or copy the main `.env`. No migration. The PR changes screens, so **do not merge**: the operator tests it first. One Opus code and security review plus CodeRabbit, one fix round. Update `docs/user-guide/` as the last commit, after review and code CI pass.
+**Rules.** Use only pstack/poteto skills; never superpowers or caveman. No `LEFTHOOK=0` or `--no-verify`. Never read or copy the main `.env`. One migration only: `20261205_143204_applicant_comment_reactions` (see Added scope). The PR changes screens, so **do not merge**: the operator tests it first. One Opus code and security review plus CodeRabbit, one fix round. Update `docs/user-guide/` as the last commit, after review and code CI pass.
 
 **Open source check.** This PR adds no tool, library or service.
 
@@ -27,6 +27,17 @@ Reproduce each one before the fix. Each fix gets a test that fails without it. I
 8. **Mention pick by mouse.** One fast keystroke after the pick is lost.
 9. **"/" key.** `src/components/search-results.tsx` has its own copy of `useSlashFocus`. Keep one rule. Move the hook where public and portal code can both import it; public components must not import from `src/portal`.
 10. **`shortcut-spots`.** The en and ar cases of `src/components/shortcut-spots.browser.test.tsx` fail on the operator's Mac, also on the old base, while CI passes. Find the cause. Do not skip or loosen the test.
+
+## Added scope (2026-12-05)
+
+The operator added these on 2026-12-05, after the follow-ups above.
+
+- **A. One comment look.** The applicant discussion uses the space comment thread (`src/components/comments/people-thread.tsx`): one level of replies, buttons in the field, names and mentions that open the person's card. Space comments do not change. @mention and the visibility note stay.
+- **B. Reactions on applicant comments.** The six space reactions, in a new collection `applicant-comment-reactions` (one migration). One row per account, comment and kind. The server sets the account. Reactions go with the comment (delete or erase) and with the application. No reaction on a deleted comment, and no notification.
+- **C. Panel header.** No visible "n of m". Previous, next and an icon-only Copy link sit in the header of the drawer and the bottom sheet (`actions` slot). Screen readers still hear the position.
+- **D. Empty comments and the remove route.** A blank or whitespace-only comment is refused. HTTP tests cover the remove route, and two mentions where one note stays.
+- **E. Arabic-only courses.** A course with an Arabic title only submits and withdraws. No schema change and no URL change.
+- **CodeRabbit.** A failed edit does not replace another open editor. An owner send that the submit gate refuses names what is missing. The course note hints say the notes show publicly.
 
 ## Done
 
