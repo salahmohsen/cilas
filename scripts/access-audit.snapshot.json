@@ -3275,8 +3275,8 @@
       "create": "createSession#28b95dd8",
       "read": "throughRelation(course,reviewFiltersForOwners(orAssignedReviewer(courses,readTiers(ownsVia(fellows),drafts)),ownsVia(fellows)))#1af94745",
       "readVersions": "isAdmin#b15b4fe4",
-      "update": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
-      "delete": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow))#1af94745",
+      "update": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow,while={\"or\":[{\"_status\":{\"equals\":\"published\"}},{\"review.status\":{\"not_in\":[\"submitted\",\"rejected\"]}},{\"review.status\":{\"exists\":false}}]}))#1af94745",
+      "delete": "throughRelation(course,isAdminOrOwn(ownsVia(fellows),allow=fellow,while={\"or\":[{\"_status\":{\"equals\":\"published\"}},{\"review.status\":{\"not_in\":[\"submitted\",\"rejected\"]}},{\"review.status\":{\"exists\":false}}]}))#1af94745",
       "unlock": "payload:defaultUnlock"
     }
   },

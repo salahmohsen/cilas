@@ -1,5 +1,6 @@
 import type {
   Access,
+  Where,
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
   CollectionConfig,
@@ -22,11 +23,28 @@ import { LOCATION_OPTIONS } from '@/fields/course-options'
 import { meetingsField } from '@/fields/meetings'
 import { storeCourseDays } from '@/lib/course-days'
 import { relId } from '@/lib/relation'
+import { LIVE_MAIN } from '@/lib/review-status'
 import { revalidateDocument } from '@/lib/revalidate'
 import type { Session } from '@/payload-types'
 
-/** Admins, and the fellows of the session's course. */
-const editsCourse = isAdminOrOwn(ownsViaFellows, { allow: ['fellow'] })
+/** Review states in which a proposal is with an admin or was declined (D2). */
+const PROPOSAL_HELD = ['submitted', 'rejected'] as const
+
+/**
+ * Courses whose sessions their fellows may change: a live course (ADR 0011),
+ * or one that is not live and not held. `not_in` drops SQL nulls, so a course
+ * with no review status has its own branch.
+ */
+const SCHEDULE_OPEN: Where = {
+  or: [
+    LIVE_MAIN,
+    { 'review.status': { not_in: [...PROPOSAL_HELD] } },
+    { 'review.status': { exists: false } },
+  ],
+}
+
+/** Admins, and the fellows of the session's course while its schedule is open. */
+const editsCourse = isAdminOrOwn(ownsViaFellows, { allow: ['fellow'], while: SCHEDULE_OPEN })
 
 /**
  * Create has no stored session to query, so the course named in the new
