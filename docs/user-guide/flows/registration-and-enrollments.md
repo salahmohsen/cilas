@@ -92,6 +92,15 @@ Choose a card, or press Enter on it. A panel opens at the side, or from the bott
 - Use the arrows at the top, **Previous applicant** (Arabic: **المتقدّم السابق**) and **Next applicant** (Arabic: **المتقدّم التالي**), to move through the cards.
 - If the person chose more than one course, switch between them under **Other choices in this application** (Arabic: **اختيارات أخرى في هذا الطلب**).
 
+### Discuss an applicant
+
+The panel of an application has a **Discussion** (Arabic: **النقاش**). Admins and the fellows of the course can read it and write in it. The applicant cannot see it. Only admins see the discussion of a programme application.
+
+- Write a comment and choose **Send** (Arabic: **أرسل**). To mention someone, type @ and pick a name. They get a **Mentioned you** (Arabic: **أُشير إليك**) note in their Inbox.
+- To change your comment, choose **Edit** (Arabic: **عدّل**). To remove it, choose **Delete** (Arabic: **احذف**).
+- If you delete or edit the comment so the person is no longer mentioned, their **Mentioned you** note goes away. It stays when another comment on that applicant still mentions them.
+- If you see **Your comment was not saved. Try again.** (Arabic: **لم يُحفظ تعليقك. حاول مجددًا.**), your text stays in the box. Send or save it again.
+
 ### Change your mind
 
 You cannot move a card straight between **Accepted** and **Declined**. Reopen it first.
@@ -113,7 +122,7 @@ An accepted programme application cannot be reopened, because the person is alre
 1. Choose **Applicants** (Arabic: **المتقدّمون**) in the menu.
 2. Choose a card to read the person's answers.
 
-You see only the courses you teach, with what each person will contribute and whether they asked to pay less. You cannot move cards or decide. You do not see programme applications, a person's other courses or whether emails went out.
+You see only the courses you teach, with what each person will contribute and whether they asked to pay less. You can write in the **Discussion** (Arabic: **النقاش**) of an application. See [Discuss an applicant](#discuss-an-applicant). You cannot move cards or decide. You do not see programme applications, a person's other courses or whether emails went out.
 
 ## Manage Enrollments (admins)
 
