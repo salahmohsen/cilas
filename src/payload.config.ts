@@ -93,6 +93,7 @@ import { ReviewEvents } from './collections/ReviewEvents'
 import { ThreadEvents } from './collections/ThreadEvents'
 import { ThreadReads } from './collections/ThreadReads'
 import { ApplicantComments } from './collections/ApplicantComments'
+import { ApplicantCommentReactions } from './collections/ApplicantCommentReactions'
 import { ThreadReviewers } from './collections/ThreadReviewers'
 
 const filename = fileURLToPath(import.meta.url)
@@ -254,6 +255,7 @@ export const sourceConfig: Config = {
     ThreadReads,
     ThreadReviewers,
     ApplicantComments,
+    ApplicantCommentReactions,
     PushSubscriptions,
     Places,
     Spaces,

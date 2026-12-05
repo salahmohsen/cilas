@@ -1,15 +1,9 @@
 .page {
-  /* Mentions and links in posts read in one link colour. */
-  --mention: oklch(0.5 0.17 255);
   width: 100%;
   margin-inline: auto;
   padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-8)) var(--space-8);
   display: grid;
   gap: var(--space-6);
-}
-
-:global([data-theme='dark']) .page {
-  --mention: oklch(0.78 0.11 255);
 }
 
 .page > * {
@@ -867,16 +861,6 @@
   background: var(--surface-muted);
 }
 
-.authorButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 500;
-  color: var(--foreground);
-  cursor: pointer;
-}
-
 /* One status pill. Every name is in the text; the grid column clips it to nothing at rest. */
 .labelGroup {
   display: inline-flex;
@@ -1338,7 +1322,7 @@
   border-top: 1px solid var(--border);
 }
 
-.markdown a:not(.mentionLink, .sessionMention) {
+.markdown a:not([data-mention], .sessionMention) {
   color: var(--mention);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1399,23 +1383,6 @@
 /* A session block sits in the text's flow, between its paragraphs. */
 .sessionBlock {
   margin-block: 12px;
-}
-
-/* A mention reads as a link to the person, with their card on hover. */
-.mentionLink {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 500;
-  color: var(--mention);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.mentionLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* The thread under a post, from the feed or the post page. */

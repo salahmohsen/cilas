@@ -1,0 +1,27 @@
+/* A name that opens the person's card. */
+.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+/* A mention reads as a link to the person, with their card on hover. */
+.mention {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--mention);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mention:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -17,7 +17,7 @@ import { EventCard, eventDescription } from './event-card'
 import { Folded } from './folded'
 import { ConnectedVotePoll } from './connected-vote-poll'
 import { LinkPreviews } from './link-card'
-import { PersonHover } from './person-hover'
+import { PersonName } from '@/components/comments/people-thread'
 import type { PersonCard } from '@/lib/space-members'
 import { Attachments } from './attachments'
 import { PostActions, type EventEditMenu } from './post-actions'
@@ -74,11 +74,6 @@ export async function Byline({
   const person = personId != null ? context.people.get(personId) : undefined
   const shown = name ?? person?.name ?? t('bySystem')
   const fellow = personId != null && context.moderators.has(personId)
-  const label = (
-    <button type="button" id={labelId} className={styles.authorButton}>
-      <bdi>{shown}</bdi>
-    </button>
-  )
   return (
     <div className={styles.byline}>
       <Avatar
@@ -89,13 +84,7 @@ export async function Byline({
       />
       <div className={styles.bylineText}>
         <span className={styles.bylineName}>
-          {person ? (
-            <PersonHover person={{ ...person, name: shown }}>{label}</PersonHover>
-          ) : (
-            <span id={labelId} className={styles.authorButton}>
-              <bdi>{shown}</bdi>
-            </span>
-          )}
+          <PersonName person={person && { ...person, name: shown }} name={shown} id={labelId} />
           {fellow && <Badge size="sm">{ts('fellow')}</Badge>}
         </span>
         <span className={styles.meta}>{when}</span>

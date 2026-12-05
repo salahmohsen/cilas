@@ -10,7 +10,8 @@ import { ADMIN_ROLES, isAdminUser, isFellowUser, ownsViaFellows, personOf } from
 import type { Locale } from '@/i18n/routing'
 import { personAvatarSeed } from '@/lib/avatar'
 import { relId, relIds } from '@/lib/relation'
-import { peopleRows } from '@/lib/space-members'
+import { peopleRows, profileOf, type PersonProfile } from '@/lib/space-members'
+import type { ReactionCounts, ReactionKind } from '@/lib/space-reactions'
 import type { User } from '@/payload-types'
 
 import { subjectKey } from './model'
@@ -18,9 +19,10 @@ import { subjectKey } from './model'
 export type DiscussionPerson = {
   /** The account's id. */
   id: number
-  /** Null for an account with no person profile. */
-  name: string | null
-  photo: string | null
+  /** The person card, as in a space; null for an account with no person profile. */
+  profile: PersonProfile | null
+  /** The card's role: the CILAS team (an admin) or a Fellow. */
+  role: 'team' | 'fellow' | null
   fallbackSeed: string
   /** May be mentioned: an admin, or a Fellow of the thread's course. */
   mentionable: boolean
@@ -36,6 +38,7 @@ export type DiscussionComment = {
   edited: boolean
   /** Deleted, and kept for its replies: it has no author and no text. */
   deleted: boolean
+  reactions: { counts: ReactionCounts; mine: ReactionKind[] }
 }
 
 export type Discussion = {
@@ -59,6 +62,19 @@ export const discussableChoices = async (req: PayloadRequest): Promise<true | st
     req,
   })
   return docs.map((course) => subjectKey('course', course.id))
+}
+
+/**
+ * The rows about the choices the account may discuss, with `path` the row's choice: every
+ * row for an admin, none for one who discusses no choice.
+ */
+export const discussableWhere = async (
+  req: PayloadRequest,
+  path: 'choice' | 'comment.choice',
+): Promise<boolean | Where> => {
+  const mine = await discussableChoices(req)
+  if (mine === true) return true
+  return mine.length ? { [path]: { in: mine } } : false
 }
 
 /** The choices the application names: its courses, and the programme it applies to. */
@@ -91,11 +107,16 @@ export const mayDiscuss = async (req: PayloadRequest, application: number, choic
   )
 }
 
+type Account = { id: number; person: number | null; role: DiscussionPerson['role'] }
+
+const accountOf = (account: Pick<User, 'id' | 'person' | 'roles'>): Account => ({
+  id: account.id,
+  person: personOf(account),
+  role: isAdminUser(account) ? 'team' : isFellowUser(account) ? 'fellow' : null,
+})
+
 /** The accounts of every admin and of the Fellows who teach the choice's course. */
-export const participantsOf = async (
-  req: PayloadRequest,
-  choice: string,
-): Promise<{ id: number; person: number | null }[]> => {
+export const participantsOf = async (req: PayloadRequest, choice: string): Promise<Account[]> => {
   const [kind, id] = choice.split(':')
   const course =
     kind === 'course'
@@ -115,13 +136,13 @@ export const participantsOf = async (
   const { docs } = await req.payload.find({
     collection: 'users',
     where: fellows.length ? { or: [admins, teaching] } : admins,
-    select: { person: true },
+    select: { person: true, roles: true },
     depth: 0,
     pagination: false,
     overrideAccess: true,
     req,
   })
-  return docs.map((account) => ({ id: account.id, person: personOf(account) }))
+  return docs.map(accountOf)
 }
 
 /**
@@ -147,6 +168,25 @@ export const discussionOf = async (
     }),
     participantsOf(req, choice),
   ])
+  const { docs: reactions } = docs.length
+    ? await req.payload.find({
+        collection: 'applicant-comment-reactions',
+        where: { comment: { in: docs.map(({ id }) => id) } },
+        select: { comment: true, account: true, reaction: true },
+        depth: 0,
+        pagination: false,
+        overrideAccess: false,
+        user: req.user,
+        req,
+      })
+    : { docs: [] }
+  const reactionsOf = (comment: number): DiscussionComment['reactions'] => {
+    const on = reactions.filter((row) => relId(row.comment) === comment)
+    const counts: ReactionCounts = {}
+    for (const { reaction } of on) counts[reaction] = (counts[reaction] ?? 0) + 1
+    const mine = on.filter((row) => relId(row.account) === req.user!.id)
+    return { counts, mine: mine.map(({ reaction }) => reaction) }
+  }
   const comments: DiscussionComment[] = docs.map((doc) => ({
     id: doc.id,
     parent: relId(doc.parent) ?? null,
@@ -156,6 +196,7 @@ export const discussionOf = async (
     createdAt: doc.createdAt,
     edited: Boolean(doc.edited_at),
     deleted: Boolean(doc.deleted_at),
+    reactions: reactionsOf(doc.id),
   }))
   // A former Fellow or admin stays named on what they wrote.
   const mentionable = new Set(participants.map(({ id }) => id))
@@ -166,17 +207,14 @@ export const discussionOf = async (
     ? await req.payload.find({
         collection: 'users',
         where: { id: { in: former } },
-        select: { person: true },
+        select: { person: true, roles: true },
         depth: 0,
         pagination: false,
         overrideAccess: true,
         req,
       })
     : { docs: [] }
-  const accounts = [
-    ...participants,
-    ...others.map((account) => ({ id: account.id, person: personOf(account) })),
-  ]
+  const accounts = [...participants, ...others.map(accountOf)]
   const people = new Map(
     (
       await peopleRows(
@@ -189,12 +227,12 @@ export const discussionOf = async (
   return {
     me: req.user!.id as number,
     comments,
-    people: accounts.map(({ id, person }) => {
+    people: accounts.map(({ id, person, role }) => {
       const row = person === null ? undefined : people.get(person)
       return {
         id,
-        name: row?.name || null,
-        photo: row?.photo?.url ?? null,
+        profile: row?.name ? profileOf(row, locale) : null,
+        role,
         fallbackSeed: person === null ? `account-${id}` : personAvatarSeed(person),
         mentionable: mentionable.has(id),
       }

@@ -98,6 +98,7 @@ export interface Config {
     'thread-reads': ThreadRead;
     'thread-reviewers': ThreadReviewer;
     'applicant-comments': ApplicantComment;
+    'applicant-comment-reactions': ApplicantCommentReaction;
     'push-subscriptions': PushSubscription;
     'space-files': SpaceFile;
     'space-reactions': SpaceReaction;
@@ -169,6 +170,7 @@ export interface Config {
     'thread-reads': ThreadReadsSelect<false> | ThreadReadsSelect<true>;
     'thread-reviewers': ThreadReviewersSelect<false> | ThreadReviewersSelect<true>;
     'applicant-comments': ApplicantCommentsSelect<false> | ApplicantCommentsSelect<true>;
+    'applicant-comment-reactions': ApplicantCommentReactionsSelect<false> | ApplicantCommentReactionsSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'space-files': SpaceFilesSelect<false> | SpaceFilesSelect<true>;
     'space-reactions': SpaceReactionsSelect<false> | SpaceReactionsSelect<true>;
@@ -2875,6 +2877,18 @@ export interface ApplicantComment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applicant-comment-reactions".
+ */
+export interface ApplicantCommentReaction {
+  id: number;
+  comment: number | ApplicantComment;
+  account: number | User;
+  reaction: 'agree' | 'thank_you' | 'celebrate' | 'insightful' | 'same_question' | 'rocket';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "push-subscriptions".
  */
 export interface PushSubscription {
@@ -3495,6 +3509,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'applicant-comments';
         value: number | ApplicantComment;
+      } | null)
+    | ({
+        relationTo: 'applicant-comment-reactions';
+        value: number | ApplicantCommentReaction;
       } | null)
     | ({
         relationTo: 'push-subscriptions';
@@ -4963,6 +4981,17 @@ export interface ApplicantCommentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applicant-comment-reactions_select".
+ */
+export interface ApplicantCommentReactionsSelect<T extends boolean = true> {
+  comment?: T;
+  account?: T;
+  reaction?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "push-subscriptions_select".
  */
 export interface PushSubscriptionsSelect<T extends boolean = true> {
@@ -6184,6 +6213,7 @@ export interface TaskCreateCollectionExport {
       | 'thread-reads'
       | 'thread-reviewers'
       | 'applicant-comments'
+      | 'applicant-comment-reactions'
       | 'push-subscriptions'
       | 'places'
       | 'spaces'

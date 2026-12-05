@@ -35,22 +35,39 @@ const comment = (id: number, author: number, body: string) =>
     createdAt: new Date().toISOString(),
     edited: false,
     deleted: false,
+    reactions: { counts: {}, mine: [] },
   }) satisfies DiscussionComment
+
+const person = (id: number, name: string, role: 'team' | 'fellow') => ({
+  id,
+  profile: { id: id + 10, name, photo: null, bio: null, links: [], href: null },
+  role,
+  fallbackSeed: `seed-${id}`,
+  mentionable: true,
+})
 
 const thread = () =>
   ({
     me: ADMIN,
     people: [
-      { id: ADMIN, name: 'Mona Admin', photo: null, fallbackSeed: 'a', mentionable: true },
-      { id: FELLOW, name: 'Farid Fellow', photo: null, fallbackSeed: 'f', mentionable: true },
-      ...(namesakes
-        ? [{ id: 3, name: 'Farid Fellow', photo: null, fallbackSeed: 'g', mentionable: true }]
-        : []),
+      person(ADMIN, 'Mona Admin', 'team'),
+      person(FELLOW, 'Farid Fellow', 'fellow'),
+      ...(namesakes ? [person(3, 'Farid Fellow', 'fellow')] : []),
     ],
     comments,
   }) satisfies Discussion
 
 mockNetwork(
+  http.post('/api/applicant-comment-reactions/toggle', async ({ request }) => {
+    const body = (await request.json()) as { comment: number; reaction: 'agree'; on: boolean }
+    sent.push({ method: 'POST', path: new URL(request.url).pathname, body })
+    comments = comments.map((one) =>
+      one.id === body.comment
+        ? { ...one, reactions: { counts: { agree: 1 }, mine: ['agree'] } }
+        : one,
+    )
+    return HttpResponse.json(body)
+  }),
   http.get('/api/applicant-comments/thread', ({ request }) => {
     asked.push(new URL(request.url).searchParams.get('choice'))
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
@@ -94,7 +111,10 @@ const setup = async (locale: Locale = 'en') => {
       <ApplicantDiscussion application={101} choice="course:2" />
     </IntlProvider>,
   )
-  const words = messagesOf[locale].Portal.applicants.comments
+  const words = {
+    ...messagesOf[locale].Portal.applicants.comments,
+    ...messagesOf[locale].CommentThread,
+  }
   return { words, field: await screen.findByPlaceholderText(words.placeholder) }
 }
 
@@ -118,6 +138,23 @@ describe('applicant discussion', () => {
     expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
+  it('reacts to a comment with the space reactions', async () => {
+    comments = [comment(1, FELLOW, 'Strong portfolio')]
+    await setup()
+    await userEvent.click(
+      await screen.findByRole('button', { name: messagesOf.en.CommentThread.addReaction }),
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: messagesOf.en.SpaceReactions.agree }),
+    )
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({
+      method: 'POST',
+      path: '/api/applicant-comment-reactions/toggle',
+      body: { comment: 1, reaction: 'agree', on: true },
+    })
+  })
+
   it('keeps the first key typed right after a mention picked by mouse', async () => {
     const { field } = await setup()
     await userEvent.click(field)
@@ -131,13 +168,13 @@ describe('applicant discussion', () => {
     await waitFor(() => expect(field).toHaveValue('@Farid Fellow ok'))
   })
 
-  it('offers edit and delete on the reader’s own comment only, and no reaction', async () => {
+  it('offers edit and delete on the reader’s own comment only, and a reaction on each', async () => {
     comments = [comment(1, ADMIN, 'Mine'), comment(2, FELLOW, 'Theirs')]
     const { words } = await setup()
     await screen.findByText('Theirs')
     expect(screen.getAllByRole('button', { name: words.edit })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: words.delete })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: /reaction/i })).toBeNull()
+    expect(screen.getAllByRole('button', { name: words.addReaction })).toHaveLength(2)
   })
 
   it.each(['en', 'ar'] as const)(
@@ -331,7 +368,7 @@ describe('applicant discussion', () => {
       await page.viewport(390, 844)
       const onOpenChange = vi.fn()
       render(<IntlProvider locale="en">{overlays[kind](onOpenChange)}</IntlProvider>)
-      const words = messagesOf.en.Portal.applicants.comments
+      const words = { ...messagesOf.en.Portal.applicants.comments, ...messagesOf.en.CommentThread }
       return { words, onOpenChange, field: await screen.findByPlaceholderText(words.placeholder) }
     }
 

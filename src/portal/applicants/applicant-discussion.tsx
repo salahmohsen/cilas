@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import {
-  CommentThread,
   matchMentions,
   type CommentAuthor,
   type CommentThreadEvent,
@@ -11,14 +10,17 @@ import {
   type UnsentComment,
 } from '@/components/arc/comment-thread/comment-thread'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
+import { PeopleThread, arcReactions, reactionKindOf } from '@/components/comments/people-thread'
+import type { PersonCard } from '@/lib/space-members'
 
 import type { Discussion } from './discussion'
 import styles from './applicant-discussion.module.css'
 
 const API = '/api/applicant-comments'
+const REACTIONS = '/api/applicant-comment-reactions'
 
-const send = async (path: string, method: string, body?: unknown) => {
-  const res = await fetch(`${API}${path}`, {
+const send = async (url: string, method: string, body?: unknown) => {
+  const res = await fetch(url, {
     method,
     credentials: 'include',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -42,6 +44,7 @@ export function ApplicantDiscussion({
   choice: string
 }): React.JSX.Element {
   const t = useTranslations('Portal.applicants.comments')
+  const roles = useTranslations('Spaces')
   const locale = useLocale()
   const format = useFormatter()
   const [data, setData] = useState<Loaded | null>(null)
@@ -56,7 +59,7 @@ export function ApplicantDiscussion({
   const load = useCallback(async () => {
     const read = ++latest.current
     const query = new URLSearchParams({ application: String(application), choice, locale })
-    const res = await send(`/thread?${query}`, 'GET')
+    const res = await send(`${API}/thread?${query}`, 'GET')
     const found = res ? ((await res.json()) as Discussion) : null
     if (read !== latest.current) return
     if (found) {
@@ -101,14 +104,19 @@ export function ApplicantDiscussion({
     const person = data.people.find((one) => one.id === id)
     return {
       id: String(id ?? 'gone'),
-      name: person?.name ?? t('unnamed'),
-      avatar: person?.photo ?? undefined,
+      name: person?.profile?.name ?? t('unnamed'),
+      avatar: person?.profile?.photo ?? undefined,
       fallbackSeed: person?.fallbackSeed ?? 'former-account',
     }
   }
+  const cards = new Map<string, PersonCard>(
+    data.people.flatMap(({ id, profile, role }) =>
+      profile ? [[String(id), { ...profile, role: role ? roles(role) : '' }]] : [],
+    ),
+  )
   const me = authorOf(data.me)
   const mentionable = data.people
-    .filter((person) => person.mentionable && person.name && person.id !== data.me)
+    .filter((person) => person.mentionable && person.profile && person.id !== data.me)
     .map((person) => authorOf(person.id))
 
   const threadOf = (parent: number | null): ThreadComment[] =>
@@ -122,6 +130,7 @@ export function ApplicantDiscussion({
         createdAt: format.relativeTime(new Date(comment.createdAt), data.at),
         edited: comment.edited,
         deleted: comment.deleted,
+        reactions: arcReactions(comment.reactions, me.id),
         replies: threadOf(comment.id),
       }))
 
@@ -140,7 +149,7 @@ export function ApplicantDiscussion({
   const write = (event: CommentThreadEvent) => {
     switch (event.type) {
       case 'reply':
-        return send('?depth=0', 'POST', {
+        return send(`${API}?depth=0`, 'POST', {
           application,
           choice,
           parent: event.parentId ? Number(event.parentId) : null,
@@ -148,14 +157,20 @@ export function ApplicantDiscussion({
           mentions: mentionsIn(event.comment.body, event.comment.mentions ?? []),
         })
       case 'edit':
-        return send(`/${event.id}?depth=0`, 'PATCH', {
+        return send(`${API}/${event.id}?depth=0`, 'PATCH', {
           body: event.body,
           mentions: mentionsIn(event.body, event.mentions),
         })
       case 'delete':
-        return send(`/${event.id}/remove`, 'POST')
+        return send(`${API}/${event.id}/remove`, 'POST')
       case 'react':
-        return null
+        // A comment still on its way has no id the server knows.
+        if (!/^\d+$/.test(event.id)) return null
+        return send(`${REACTIONS}/toggle`, 'POST', {
+          comment: Number(event.id),
+          reaction: reactionKindOf(event.emoji),
+          on: event.added,
+        })
     }
   }
 
@@ -174,20 +189,15 @@ export function ApplicantDiscussion({
         <h4>{t('title')}</h4>
         <p>{t('note', { kind: choice.split(':')[0]! })}</p>
       </header>
-      <CommentThread
-        flush
+      <PeopleThread
+        cards={cards}
         showHeader={false}
-        resolvable={false}
-        reactions={[]}
-        maxDepth={1}
         comments={draft ?? threadOf(null)}
         currentUser={me}
         people={mentionable}
         canReplyTo={answerable}
         canEdit={mine}
         canDelete={mine}
-        placeholder={t('placeholder')}
-        nowLabel={t('now')}
         unsent={unsent}
         onCommentsChange={(next, event) => {
           setFailed(null)
@@ -214,21 +224,9 @@ export function ApplicantDiscussion({
           thread: t('thread'),
           commentCount: (count) => t('count', { count }),
           empty: t('empty'),
-          reply: t('reply'),
-          edit: t('edit'),
-          delete: t('delete'),
-          cancel: t('cancel'),
-          send: t('send'),
-          save: t('save'),
-          editComment: t('editComment'),
-          edited: t('edited'),
-          deleteConfirm: t('deleteConfirm'),
           deletedText: t('deletedText'),
           deletedComment: t('deletedComment'),
-          replyingTo: (name) => t('replyingTo', { name }),
-          cancelReply: t('cancelReply'),
           showReplies: (count) => t('showReplies', { count }),
-          hideReplies: t('hideReplies'),
           mentions: t('mentions'),
         }}
       />

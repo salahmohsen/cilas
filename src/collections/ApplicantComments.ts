@@ -19,7 +19,7 @@ import { MESSAGE_MAX_LENGTH } from '@/lib/message-length'
 import { actorOf, notify } from '@/lib/notify'
 import { relId, relIds } from '@/lib/relation'
 import {
-  discussableChoices,
+  discussableWhere,
   discussionEndpoint,
   mayDiscuss,
   participantsOf,
@@ -42,11 +42,7 @@ const repliesTo = async (req: PayloadRequest, comment: number | string) =>
   ).totalDocs
 
 /** Every comment for an admin; for a Fellow, those on the choices of their courses. */
-const applicantCommentReaders: Access = async ({ req }) => {
-  const mine = await discussableChoices(req)
-  if (mine === true) return true
-  return mine.length ? { choice: { in: mine } } : false
-}
+const applicantCommentReaders: Access = ({ req }) => discussableWhere(req, 'choice')
 
 /** An admin, or a Fellow of the named course. The application must name the choice. */
 const applicantCommentWriters: Access = async ({ req, data }) => {
@@ -61,10 +57,10 @@ const applicantCommentWriters: Access = async ({ req, data }) => {
 
 /** The author's own comments, while they may still read the choice's thread. */
 const ownReadableApplicantComments: Access = async ({ req }) => {
-  const mine = await discussableChoices(req)
-  if (!req.user || (mine !== true && !mine.length)) return false
+  const readable = await discussableWhere(req, 'choice')
+  if (!req.user || readable === false) return false
   const own: Where = { author: { equals: req.user.id } }
-  return mine === true ? own : { and: [own, { choice: { in: mine } }] }
+  return readable === true ? own : { and: [own, readable] }
 }
 
 /**
@@ -236,6 +232,18 @@ const withdrawDroppedMentions: CollectionAfterChangeHook = async ({ doc, previou
   return doc
 }
 
+/** An emptied comment keeps no reactions; a deleted one loses them with its row (foreign key). */
+const dropReactionsOfErased: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  if (!doc.deleted_at || previousDoc?.deleted_at) return doc
+  await req.payload.delete({
+    collection: 'applicant-comment-reactions',
+    where: { comment: { equals: doc.id } },
+    overrideAccess: true,
+    req,
+  })
+  return doc
+}
+
 const withdrawDeletedMentions: CollectionAfterDeleteHook = async ({ doc, req }) => {
   await withdrawMentionNotes(req, threadOf(doc), relIds(doc.mentions))
 }
@@ -292,7 +300,7 @@ export const ApplicantComments: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [stampComment],
-    afterChange: [notifyMentioned, withdrawDroppedMentions],
+    afterChange: [notifyMentioned, withdrawDroppedMentions, dropReactionsOfErased],
     beforeDelete: [keepAnsweredComments],
     afterDelete: [withdrawDeletedMentions, dropEmptiedComment],
   },
