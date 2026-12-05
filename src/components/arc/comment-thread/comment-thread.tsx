@@ -267,7 +267,7 @@ export interface CommentThreadProps {
   composerAttachments?: ReactNode
   /** Change it to move focus into the composer, such as from a Comment button outside the thread. */
   composerFocusKey?: number
-  /** A new comment that did not save. Each new object puts its text back into the composer. */
+  /** Text that did not save. Each new object puts it back: a new comment into the composer, an edit into its comment's editor. */
   unsent?: UnsentComment | null
   /** The new-comment composer's send and extra buttons float inside the field as icons, leaving the text the full width. */
   inlineActions?: boolean
@@ -548,11 +548,21 @@ function AutoHeight({
   )
 }
 
-export type UnsentComment = {
+/** A new comment that did not save. */
+export type UnsentReply = {
   body: string
   mentions: CommentAuthor[]
   parentId: string | null
 }
+
+/** An edit of comment `editId` that did not save. */
+export type UnsentEdit = {
+  body: string
+  mentions: CommentAuthor[]
+  editId: string
+}
+
+export type UnsentComment = UnsentReply | UnsentEdit
 
 interface ComposerProps {
   people: CommentAuthor[]
@@ -566,7 +576,8 @@ interface ComposerProps {
   initialMentions?: CommentAuthor[]
   /** Starts an empty field with "@Name". The text goes again if the person changes before anything else is typed. */
   prefill?: CommentAuthor | null
-  unsent?: UnsentComment | null
+  /** Text that did not save. Each new object puts it back, before what was typed since. */
+  unsent?: Pick<UnsentComment, 'body' | 'mentions'> | null
   onCancel?: () => void
   leading?: ReactNode
   trailing?: ReactNode
@@ -618,9 +629,9 @@ function Composer({
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
-  const [text, setText] = useState(initial)
+  const [text, setText] = useState(unsent?.body ?? initial)
   // Picked people, kept in the order their "@Name" appears in the text.
-  const [picked, setPicked] = useState<CommentAuthor[]>(initialMentions ?? [])
+  const [picked, setPicked] = useState<CommentAuthor[]>(unsent?.mentions ?? initialMentions ?? [])
   const [filled, setFilled] = useState(prefill)
   if (prefill !== filled) {
     setFilled(prefill)
@@ -630,7 +641,7 @@ function Composer({
       setPicked(prefill ? [prefill] : [])
     }
   }
-  const [returned, setReturned] = useState<UnsentComment | null>(null)
+  const [returned, setReturned] = useState(unsent)
   if (unsent !== returned) {
     setReturned(unsent)
     // Whatever was typed since stays, after the text that comes back.
@@ -969,13 +980,21 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
   } | null>(null)
   const [focusKey, setFocusKey] = useState(0)
   const [returned, setReturned] = useState<UnsentComment | null>(null)
+  const [unsentEdit, setUnsentEdit] = useState<UnsentEdit | null>(null)
   if (unsent !== returned) {
     setReturned(unsent)
-    // The reply goes back under its comment, unless that comment is gone.
-    const parent = unsent?.parentId ? find(list, unsent.parentId) : null
-    if (parent && !parent.deleted && !replyTo)
-      setReplyTo({ id: parent.id, name: parent.author.name })
+    if (unsent && 'editId' in unsent) {
+      // The edit opens again on its comment, with the text that did not save.
+      setUnsentEdit(unsent)
+      setUi((current) => ({ ...current, editing: unsent.editId, confirming: null, picker: null }))
+    } else {
+      // The reply goes back under its comment, unless that comment is gone.
+      const parent = unsent?.parentId ? find(list, unsent.parentId) : null
+      if (parent && !parent.deleted && !replyTo)
+        setReplyTo({ id: parent.id, name: parent.author.name })
+    }
   }
+  const unsentReply = unsent && 'parentId' in unsent ? unsent : null
   // By text, not id: a refresh gives the new comment its saved id while it is still marked.
   const [fresh, setFresh] = useState<string | null>(null)
   const freshTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -1066,6 +1085,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
       { type: 'edit', id, body, mentions },
     )
     setUi((current) => ({ ...current, editing: null }))
+    setUnsentEdit(null)
   }
 
   const remove = (id: string) => {
@@ -1140,7 +1160,8 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     const collapsed = !!ui.collapsed[comment.id]
     const editing = ui.editing === comment.id,
       confirming = ui.confirming === comment.id,
-      picking = ui.picker === comment.id
+      picking = ui.picker === comment.id,
+      returnedEdit = unsentEdit?.editId === comment.id ? unsentEdit : null
     return (
       <motion.li key={comment.id} className={styles.item} {...grow}>
         <article
@@ -1183,6 +1204,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                           people={mentionable}
                           initial={comment.body}
                           initialMentions={comment.mentions}
+                          unsent={returnedEdit}
                           placeholder={t.editComment}
                           submitLabel={t.save}
                           cancelLabel={t.cancel}
@@ -1190,7 +1212,10 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                           autoFocus
                           compact
                           onSubmit={(body, mentions) => edit(comment.id, body, mentions)}
-                          onCancel={() => setUi((current) => ({ ...current, editing: null }))}
+                          onCancel={() => {
+                            setUi((current) => ({ ...current, editing: null }))
+                            setUnsentEdit(null)
+                          }}
                         />
                       </motion.div>
                     ) : (
@@ -1623,7 +1648,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
                       focusKey={focusKey + (composerFocusKey ?? 0)}
                       onSubmit={addReply}
                       prefill={replyTo?.mention ?? null}
-                      unsent={unsent}
+                      unsent={unsentReply}
                       onCancel={replyTo ? () => setReplyTo(null) : undefined}
                       leading={<Avatar author={currentUser} />}
                       trailing={composerExtra}

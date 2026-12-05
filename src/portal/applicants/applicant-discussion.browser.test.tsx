@@ -55,6 +55,10 @@ mockNetwork(
     asked.push(new URL(request.url).searchParams.get('choice'))
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
   }),
+  http.patch('/api/applicant-comments/:id', async ({ request }) => {
+    sent.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() })
+    return new HttpResponse(null, { status: 403 })
+  }),
   http.post('/api/applicant-comments/:id/remove', ({ request }) => {
     sent.push({ method: 'POST', path: new URL(request.url).pathname, body: null })
     comments = []
@@ -169,6 +173,22 @@ describe('applicant discussion', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
     await waitFor(() => expect(field).toHaveValue('Not for you'))
     expect(screen.queryByRole('article', { name: /Mona Admin/ })).toBeNull()
+  })
+
+  it('keeps the new text of an edit that did not save in its editor', async () => {
+    comments = [comment(1, ADMIN, 'First words')]
+    const { words } = await setup()
+    await userEvent.click(await screen.findByRole('button', { name: words.edit }))
+    const editor = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(editor)
+    await userEvent.type(editor, 'Second words')
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second words'),
+    )
+    expect(screen.getByRole('button', { name: words.save })).toBeEnabled()
+    expect(sent).toMatchObject([{ method: 'PATCH', body: { body: 'Second words' } }])
   })
 
   it('puts a reply that did not save back under its comment', async () => {

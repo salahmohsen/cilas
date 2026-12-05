@@ -206,6 +206,8 @@ export function ApplicantDiscussion({
                 mentions: event.comment.mentions ?? [],
                 parentId: event.parentId,
               })
+            if (!res && event.type === 'edit')
+              setUnsent({ body: event.body, mentions: event.mentions, editId: event.id })
           })
         }}
         labels={{
