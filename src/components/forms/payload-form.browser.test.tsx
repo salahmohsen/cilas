@@ -421,3 +421,68 @@ describe('the payload form', () => {
     expect(screen.getByRole('textbox', { name: /Email/ })).toHaveValue('')
   })
 })
+
+const questionsIn = (labels: string[]) => {
+  const [text, textarea, select, phone, radio, group, checkbox, file] = labels
+  const options = [{ label: 'One', value: 'one' }]
+  return {
+    id: 8,
+    title: 'Direction probe',
+    fields: [
+      { blockType: 'text', name: 'a', label: text },
+      { blockType: 'textarea', name: 'b', label: textarea, required: true },
+      { blockType: 'select', name: 'c', label: select, required: true, options },
+      { blockType: 'phone', name: 'd', label: phone, required: true },
+      { blockType: 'radio', name: 'e', label: radio, required: true, options },
+      { blockType: 'checkboxGroup', name: 'f', label: group, required: true, options },
+      { blockType: 'checkbox', name: 'g', label: checkbox, required: true },
+      { blockType: 'fileUpload', name: 'h', label: file, required: true },
+    ],
+  } as never as Form
+}
+
+const markAfterWord = (label: string) => {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    const at = node.data.indexOf(label)
+    if (at < 0) continue
+    const boxOf = (index: number) => {
+      const range = document.createRange()
+      range.setStart(node, index)
+      range.setEnd(node, index + 1)
+      return range.getBoundingClientRect()
+    }
+    const mark = boxOf(at + label.length - 1)
+    if (mark.width === 0) continue
+    return mark.left > boxOf(at + label.length - 2).left ? 'right' : 'left'
+  }
+  return 'missing'
+}
+
+describe('a question written in the other language from the page', () => {
+  afterEach(() => {
+    cleanup()
+    document.documentElement.removeAttribute('dir')
+  })
+
+  const english = ['Why?', 'Story?', 'Track?', 'Phone?', 'Level?', 'Days?', 'Agree?', 'Proof?']
+  const arabic = ['لماذا؟', 'قصتك؟', 'مسارك؟', 'هاتفك؟', 'مستواك؟', 'أيامك؟', 'موافق؟', 'دليلك؟']
+
+  it.each([
+    { locale: 'ar', dir: 'rtl', labels: english, side: 'right' },
+    { locale: 'en', dir: 'ltr', labels: arabic, side: 'left' },
+  ] as const)(
+    'reads each label in its own direction on the $locale page',
+    async ({ locale, dir, labels, side }) => {
+      document.documentElement.dir = dir
+      renderWithIntl(<PayloadForm confirmation={null} form={questionsIn(labels)} preview />, {
+        locale,
+      })
+      await screen.findByRole('combobox', { name: new RegExp(labels[2]!.slice(0, -1)) })
+      await expect
+        .poll(() => Object.fromEntries(labels.map((label) => [label, markAfterWord(label)])))
+        .toEqual(Object.fromEntries(labels.map((label) => [label, side])))
+    },
+  )
+})

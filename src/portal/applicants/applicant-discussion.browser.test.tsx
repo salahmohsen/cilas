@@ -15,6 +15,7 @@ import { applicantsPageMessages } from '@/i18n/scoped-messages'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
+import { removed } from '../../../testing/removed.test-utils'
 import { ApplicantDiscussion } from './applicant-discussion'
 import type { Discussion, DiscussionComment } from './discussion'
 
@@ -286,6 +287,24 @@ describe('applicant discussion', () => {
     expect(sent).toMatchObject([{ method: 'PATCH', body: { body: 'Second words' } }])
   })
 
+  it('sends an unchanged edit again when both the save and the read after it fail', async () => {
+    comments = [comment(1, ADMIN, 'First words')]
+    const { words } = await setup()
+    await userEvent.click(await screen.findByRole('button', { name: words.edit }))
+    const editor = await screen.findByPlaceholderText(words.editComment)
+    await userEvent.clear(editor)
+    await userEvent.type(editor, 'Second words')
+    unreadable = true
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await screen.findByRole('button', { name: words.retry })
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second words'),
+    )
+    expect(screen.getByRole('button', { name: words.save })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+  })
+
   it('keeps the edit open on another comment when an earlier edit fails, then reopens that one', async () => {
     comments = [comment(1, ADMIN, 'First words'), comment(2, ADMIN, 'Other words')]
     let release = () => {}
@@ -480,7 +499,7 @@ describe('applicant discussion', () => {
     expect(sent[0]!.body).toMatchObject({ mentions: [] })
   })
 
-  it('offers Reply only on a saved comment', async () => {
+  it('offers Reply and a reaction only on a saved comment', async () => {
     comments = [comment(1, FELLOW, 'Saved')]
     const release = holdBack('Not yet saved')
     const { words, field } = await setup()
@@ -489,10 +508,12 @@ describe('applicant discussion', () => {
     const unsaved = await screen.findByText('Not yet saved')
     await waitFor(() => expect(unsaved).toBeVisible())
     expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: words.addReaction })).toHaveLength(1)
     release()
     await waitFor(() =>
       expect(screen.getAllByRole('button', { name: words.reply })).toHaveLength(2),
     )
+    expect(screen.getAllByRole('button', { name: words.addReaction })).toHaveLength(2)
   })
 
   it('offers Retry when the read after a write fails, and recovers', async () => {
@@ -579,7 +600,7 @@ describe('applicant discussion', () => {
       const cancel = await screen.findByRole('button', { name: words.cancelReply })
       await waitFor(() => expect(screen.getByPlaceholderText(words.placeholder)).toHaveFocus())
       await userEvent.keyboard('{Escape}')
-      await waitFor(() => expect(cancel).not.toBeInTheDocument())
+      await removed(cancel)
       expect(onOpenChange).not.toHaveBeenCalled()
     })
   })

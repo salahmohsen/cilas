@@ -14,6 +14,7 @@ import { BottomSheet } from '../bottom-sheet/bottom-sheet'
 import { Dialog, DialogContent } from '../dialog/dialog'
 import { Drawer, DrawerContent } from '../drawer/drawer'
 import { UserMenu } from '../user-menu/user-menu'
+import { removed } from '../../../../testing/removed.test-utils'
 import {
   ToastLayer,
   ToastStack,
@@ -603,7 +604,7 @@ describe.each(surfaces.filter((surface) => surface.name !== 'native dialog'))(
       observer.observe(document.body, { subtree: true, childList: true })
       await userEvent.keyboard('{Escape}')
       raise(into, copy)
-      await expect.poll(() => dialog.isConnected).toBe(false)
+      await removed(dialog)
       await expect.element(page.getByText(copy.saved)).toBeVisible()
       observer.disconnect()
       expect(mountedItems.size).toBe(1)
