@@ -51,6 +51,15 @@ We make the account and email a link to set a password. The link works for 7 day
 1. Open https://cilas.salahmohsen.com/admin/globals/email-settings.
 2. Edit **Brand**, **Newsletter** or **Emails**, then save.
 
+## Set how a page looks in search results
+
+1. Open a course, Article or Event in the dashboard.
+2. Choose the **SEO** (Arabic: **تحسين محركات البحث**) tab.
+3. Write the title and the description, and add an image. Search results and shared links use them.
+4. Save or publish as you do for the rest of the page.
+
+If you leave them empty, the site picks them from the page itself. Cycle, programme and Publication forms have the same tab, but the site does not use what you write there yet.
+
 ## Other settings
 
 - Registration defaults hold the **Cycle template**, **Bridge template** and **Workshop template**.
@@ -67,11 +76,12 @@ We make the account and email a link to set a password. The link works for 7 day
 
 ## Screenshot hints (for Afroto)
 
-| Screen          | Path                             | Role (`as_role`) | Viewport | Highlight                |
-| --------------- | -------------------------------- | ---------------- | -------- | ------------------------ |
-| Invite form     | `/admin/invite`                  | admin            | desktop  | "Send the invitation"    |
-| Newsletter list | `/admin/collections/newsletters` | admin            | desktop  | "Newsletters"            |
-| Subscribers     | `/admin/subscribers`             | admin            | desktop  | "Newsletter subscribers" |
-| Site settings   | `/admin/globals/site-settings`   | admin            | desktop  | "Home content"           |
-| Email settings  | `/admin/globals/email-settings`  | admin            | desktop  | "Brand"                  |
-| Study prompts   | `/admin/globals/study-prompts`   | admin            | desktop  | "Study prompts"          |
+| Screen                            | Path                                   | Role (`as_role`) | Viewport | Highlight                |
+| --------------------------------- | -------------------------------------- | ---------------- | -------- | ------------------------ |
+| Invite form                       | `/admin/invite`                        | admin            | desktop  | "Send the invitation"    |
+| Newsletter list                   | `/admin/collections/newsletters`       | admin            | desktop  | "Newsletters"            |
+| Subscribers                       | `/admin/subscribers`                   | admin            | desktop  | "Newsletter subscribers" |
+| Site settings                     | `/admin/globals/site-settings`         | admin            | desktop  | "Home content"           |
+| Email settings                    | `/admin/globals/email-settings`        | admin            | desktop  | "Brand"                  |
+| Study prompts                     | `/admin/globals/study-prompts`         | admin            | desktop  | "Study prompts"          |
+| SEO tab of an Article (needs one) | `/admin/collections/articles/<number>` | admin            | desktop  | "SEO"                    |
