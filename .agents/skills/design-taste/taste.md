@@ -347,6 +347,15 @@ Sources used below:
 - Confidence: high
 - Status: live
 
+### T-036: Emails fit a phone without the stylesheet
+
+- Rule: An email's inline styles are the phone layout: small side padding (8px frame, 20px panel) and a 24px title, so a long course name does not wrap a word or two per line. Wider screens get the desktop spacing and title size from a min-width rule. A mail app that drops the stylesheet still shows a comfortable phone layout, and a desktop client without it shows the same layout at 640px.
+- Why: The operator saw a course acceptance email on an iPhone (Gmail app) with wide side padding and a heading that wrapped one or two words per line.
+- Evidence: "Emails need better padding to render better on mobile screen" (2026-12-05, PR #115).
+- Scope: every email (transactional, newsletter, space)
+- Confidence: high (padding, title), medium (exact values)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -355,3 +364,4 @@ Sources used below:
 - 2026-12-04: T-005 superseded by T-024 (Arc radii). T-025, T-027 new (one page header, one toolbar). T-028, T-029 new (Arc colors, borders, shadows). T-030 to T-033 new (column and card, multi-select filters, card motion, icons). T-007, T-009, T-010 refine. T-026 new at low confidence (list group heading), to be confirmed.
 - 2026-12-05: T-011 refine (Copy link is an icon in the panel header). T-034 new (one comment look, with reactions). T-035 new (arrows in the panel header, no "n of m") (PR #115).
 - 2026-12-05: T-004 reinforce (16px touch text stays; shorten a placeholder instead). T-034 refine (short placeholder, in full at 360px) (PR #115).
+- 2026-12-05: T-036 new (emails fit a phone without the stylesheet) (PR #115).

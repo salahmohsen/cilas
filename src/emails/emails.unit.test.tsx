@@ -534,6 +534,38 @@ describe('the layout’s brand', () => {
   })
 })
 
+describe('the phone layout', () => {
+  const withoutStyle = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '')
+
+  it.each(['en', 'ar'] as const)(
+    'is the inline default in %s, so a mail app that drops the stylesheet fits a phone',
+    async (locale) => {
+      const settings = withDefaults({}, { locale })
+      const { html } = await renderEmail(
+        <MessageEmail settings={settings} preview="x" heading="A long title" paragraphs={['Hi']} />,
+      )
+      const bare = withoutStyle(html)
+      expect(bare).toContain('name="viewport" content="width=device-width, initial-scale=1"')
+      expect(bare).toContain('<td class="m-frame" style="padding:12px 8px">')
+      expect(bare).toContain('<td class="m-head" style="padding:0 8px">')
+      expect(bare).toContain('<td class="m-box" style="padding:40px 20px">')
+      expect(bare).toMatch(/<h1 class="m-title-28"[^>]*font-size:24px/)
+      expect(bare).not.toMatch(/padding:56px 44px|margin:32px auto/)
+    },
+  )
+
+  it('gives wider screens the desktop spacing and title sizes', async () => {
+    const { html } = await renderEmail(
+      <MessageEmail settings={withDefaults({})} preview="x" paragraphs={['Hi']} />,
+    )
+    const wide = /@media \(min-width: 601px\) \{([\s\S]*?)\n\}/.exec(html)?.[1] ?? ''
+    expect(wide).toContain('.m-box { padding: 56px 44px !important;')
+    expect(wide).toContain('.m-frame { padding: 16px 24px !important; }')
+    expect(wide).toContain('.m-title-28 { font-size: 28px !important; }')
+    expect(wide).toContain('.m-title-32 { font-size: 32px !important; }')
+  })
+})
+
 describe('the footer address', () => {
   it('comes from the chosen place, linked to its map', () => {
     const s = withDefaults({

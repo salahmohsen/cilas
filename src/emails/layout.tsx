@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import {
   Body,
   Column,
   Container,
   Font,
   Head,
+  Heading,
   Html,
   Img,
   Link,
@@ -15,26 +16,86 @@ import {
 } from 'react-email'
 
 import type { EmailSettings } from './settings'
-import { colors, font, link, mobileCss, type } from './theme'
+import { colors, font, link, PHONE_TITLE, responsiveCss, type } from './theme'
 
 const INTER = 'https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVu'
 const WEIGHTS = { 400: 'OKfMZg', 500: 'I6fMZg', 600: 'GKYMZg' } as const
 
+/**
+ * A one-cell table, like React Email's Section, but the class sits on the cell
+ * that holds the padding: a stylesheet rule on the table would add padding
+ * around the cell's own and never shrink it.
+ */
+function Panel({
+  cellClass,
+  tableClass,
+  style,
+  padding,
+  children,
+}: {
+  cellClass: string
+  tableClass?: string
+  style?: CSSProperties
+  padding: string
+  children: ReactNode
+}) {
+  return (
+    <table
+      align="center"
+      width="100%"
+      border={0}
+      cellPadding="0"
+      cellSpacing="0"
+      role="presentation"
+      className={tableClass}
+      style={style}
+    >
+      <tbody>
+        <tr>
+          <td className={cellClass} style={{ padding }}>
+            {children}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
 export function Box({ children, center = false }: { children: ReactNode; center?: boolean }) {
   return (
-    <Section
-      className="m-box"
+    <Panel
+      cellClass="m-box"
+      tableClass="m-box-gap"
+      padding="40px 20px"
       style={{
         backgroundColor: colors.bg2,
         borderRadius: '10px',
-        padding: '56px 44px',
-        marginBottom: '24px',
+        marginBottom: '8px',
         // No left alignment: each paragraph (dir="auto") aligns to its own start.
         ...(center ? { textAlign: 'center' as const } : {}),
       }}
     >
       {children}
-    </Section>
+    </Panel>
+  )
+}
+
+/**
+ * An email's title: smaller on a phone, so a long course name does not wrap a
+ * word or two per line; full size on a wider screen (`responsiveCss`).
+ */
+export function Title({
+  size = 28,
+  style,
+  ...props
+}: ComponentProps<typeof Heading> & { size?: 28 | 32 }) {
+  return (
+    <Heading
+      as="h1"
+      className={`m-title-${size}`}
+      {...props}
+      style={{ ...type[size], fontSize: PHONE_TITLE, ...style }}
+    />
   )
 }
 
@@ -74,17 +135,18 @@ export function EmailLayout({
             fontStyle="normal"
           />
         ))}
-        <style>{mobileCss}</style>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <style>{responsiveCss}</style>
       </Head>
       <Preview>{preview}</Preview>
       <Body style={{ backgroundColor: colors.bg2, margin: 0, fontFamily: font }}>
         <Container
           className="m-container"
-          style={{ maxWidth: '640px', width: '100%', margin: '32px auto' }}
+          style={{ maxWidth: '640px', width: '100%', margin: '0 auto' }}
         >
-          <Section className="m-frame" style={{ backgroundColor: colors.bg, padding: '16px 24px' }}>
+          <Panel cellClass="m-frame" padding="12px 8px" style={{ backgroundColor: colors.bg }}>
             {/* Header */}
-            <Section style={{ padding: '0 24px', marginBottom: '12px' }}>
+            <Panel cellClass="m-head" padding="0 8px" style={{ marginBottom: '12px' }}>
               <Row>
                 <Column style={{ width: '60%', verticalAlign: 'middle', padding: '7px 0' }}>
                   <Link href={settings.site} style={{ textDecoration: 'none' }}>
@@ -122,7 +184,7 @@ export function EmailLayout({
                   ) : null}
                 </Column>
               </Row>
-            </Section>
+            </Panel>
 
             {children}
 
@@ -185,7 +247,7 @@ export function EmailLayout({
                 </Text>
               ) : null}
             </Section>
-          </Section>
+          </Panel>
         </Container>
       </Body>
     </Html>

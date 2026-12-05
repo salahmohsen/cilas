@@ -37,6 +37,8 @@ The operator added these on 2026-12-05, after the follow-ups above.
 - **C. Panel header.** No visible "n of m". Previous, next and an icon-only Copy link sit in the header of the drawer and the bottom sheet (`actions` slot). Screen readers still hear the position.
 - **D. Empty comments and the remove route.** A blank or whitespace-only comment is refused. HTTP tests cover the remove route, and two mentions where one note stays.
 - **E. Arabic-only courses.** A course with an Arabic title only submits and withdraws. No schema change and no URL change.
+- **Placeholder on phones.** The composer placeholder is the short space one, and browser tests check it shows in full at 360 and 390px with touch sizes, in English and Arabic.
+- **F. Email padding on phones.** The inline styles are the phone layout, and a min-width rule gives wider screens the desktop spacing. The old phone rule sat on the table, not on the padded cell, so it never shrank the padding.
 - **CodeRabbit.** A failed edit does not replace another open editor. An owner send that the submit gate refuses names what is missing. The course note hints say the notes show publicly.
 
 ## Done

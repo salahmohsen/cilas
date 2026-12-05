@@ -3,15 +3,15 @@ import { emailRichTextHTML } from './rich-text'
 import type { RichTextReferences } from '@/lib/rich-text-references'
 import { env } from '@/env'
 import type { ReactNode } from 'react'
-import { Column, Heading, Img, Link, Row, Section, Text } from 'react-email'
+import { Column, Img, Link, Row, Section, Text } from 'react-email'
 
 import { cardOf, type Card, type Person } from './cards'
-import { Box, EmailLayout } from './layout'
+import { Box, EmailLayout, Title } from './layout'
 import { renderEmail } from './render'
 import { pickItemOf } from './pick-types'
 import type { EmailSettings } from './settings'
 import { editableIn, type Editable } from '@/lib/editable'
-import { colors, link, linkCss, type } from './theme'
+import { colors, link, linkCss, PHONE_TITLE, type } from './theme'
 
 type Media = { url?: string | null; alt?: string | null } | number | null | undefined
 
@@ -241,9 +241,9 @@ function Picks({ fields, settings }: BlockProps) {
   return (
     <Section>
       {heading ? (
-        <Heading as="h2" dir="auto" style={{ ...type[28], margin: '0 0 32px' }}>
+        <Title as="h2" dir="auto" style={{ margin: '0 0 32px' }}>
           {heading}
-        </Heading>
+        </Title>
       ) : null}
       {cards.map(({ card, id }, i) => (
         <StackedCard
@@ -338,8 +338,10 @@ function Quote({ fields }: BlockProps) {
     <Section style={{ textAlign: 'center' }}>
       <Text
         dir="auto"
+        className="m-title-28"
         style={{
           ...type[28],
+          fontSize: PHONE_TITLE,
           fontWeight: 500,
           margin: '0 auto',
           maxWidth: '460px',
@@ -494,9 +496,9 @@ export function NewsletterEmail({
               ) : null}
             </>
           ) : null}
-          <Heading as="h1" dir="auto" style={{ ...type[32], margin: '0 0 16px' }} {...pe('title')}>
+          <Title size={32} dir="auto" style={{ margin: '0 0 16px' }} {...pe('title')}>
             {issue.title}
-          </Heading>
+          </Title>
         </Box>
         <Section {...pe.container('sections')}>
           {(issue.sections ?? []).map((section, i) => {

@@ -1,6 +1,6 @@
 import { Button, Heading, Link, Section, Text } from 'react-email'
 
-import { Box, EmailLayout } from './layout'
+import { Box, EmailLayout, Title } from './layout'
 import { renderEmail } from './render'
 import { fill, type EmailSettings } from './settings'
 import { button as buttonStyle, colors, type } from './theme'
@@ -86,9 +86,7 @@ export const digestMail = async (settings: EmailSettings, data: DigestMailData) 
   const rendered = await renderEmail(
     <EmailLayout settings={settings} preview={subject} kicker={t.kicker} lang={settings.locale}>
       <Box>
-        <Heading as="h1" style={{ ...type[28], margin: '0 0 24px', textAlign: 'center' }}>
-          {t.digest_heading}
-        </Heading>
+        <Title style={{ margin: '0 0 24px', textAlign: 'center' }}>{t.digest_heading}</Title>
         <ItemList title={t.mentions} items={data.mentions} />
         <ItemList title={t.replies} items={data.replies} />
         <ItemList title={t.posts} items={data.posts} />
@@ -125,9 +123,9 @@ export const announcementMail = async (settings: EmailSettings, data: Announceme
   const rendered = await renderEmail(
     <EmailLayout settings={settings} preview={subject} kicker={t.kicker} lang={settings.locale}>
       <Box>
-        <Heading as="h1" style={{ ...type[28], margin: '0 0 24px', textAlign: 'center' }}>
+        <Title style={{ margin: '0 0 24px', textAlign: 'center' }}>
           {fill(t.announcement_heading, { space: data.space })}
-        </Heading>
+        </Title>
         <Text dir="auto" style={{ ...type[16], margin: '0 0 24px', whiteSpace: 'pre-line' }}>
           {data.text}
         </Text>
