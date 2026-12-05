@@ -1202,7 +1202,7 @@ The owner approved D1 to D18, except D16, which D19 later closed. This spec also
 - **ADR 0011 wins over U-sessions.** The calendar look and the drawer's Apply and one Save come from the ADR 0011 decision log, which is newer than U-sessions and built.
 - **Programme applications stay in `/admin`.** The board holds course choices only.
 - **The Sign-in group** holds the account email and **Change password** through the existing reset email. Email changes stay with admins.
-- **No Enrollments nav item.** Admins open enrollments in `/admin` from **Open dashboard**. Fellows reach the enrollments of each course from its Participants page (D18).
+- **No Enrollments nav item.** Admins open enrollments in `/admin` from **Open dashboard**. Fellows read the enrollments of their courses in `/admin` too, because D19 dropped the Participants page (D18).
 - **Students have no enrollments page.** A student sees the courses they take as spaces and on the calendar. The enrollment record (status, source) is for admins and for the course's fellows. The admin still shows a student their own enrollments (`src/plugins/role-nav.ts`, `readEnrollments` in `src/access.ts`), because `/admin` stays open to students (D19). The portal adds no page for them.
 - **Reopen has no Undo.** It sends no email, and a new decision is one **Move to** away. An Undo would be a second accept, which sends an email.
 - **No success check on the first view of published work.** It would need a stored "seen" fact. The bell cannot stand in, because it marks a row read when the reader opens it (`src/components/site-notifications.tsx:168`).

@@ -144,10 +144,11 @@ const dropEmptiedComment: CollectionAfterDeleteHook = async ({ doc, req }) => {
 /** The access rule lets the account act on this one comment. */
 const allows = async (rule: Access, req: PayloadRequest, id: number) => {
   const result = await rule({ req, id })
-  if (typeof result === 'boolean') return result
+  if (result === false) return false
+  // An open rule still needs the comment to exist.
   const { totalDocs } = await req.payload.count({
     collection: 'applicant-comments',
-    where: { and: [{ id: { equals: id } }, result] },
+    where: result === true ? { id: { equals: id } } : { and: [{ id: { equals: id } }, result] },
     overrideAccess: true,
     req,
   })

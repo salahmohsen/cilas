@@ -63,17 +63,22 @@ export const toggleReaction: PayloadHandler = async (req) => {
       { reaction: { equals: reaction } },
     ],
   }
+  const held = async () =>
+    (await req.payload.count({ collection: 'applicant-comment-reactions', where: mine, ...asUser }))
+      .totalDocs > 0
   if (!body.on)
     await req.payload.delete({ collection: 'applicant-comment-reactions', where: mine, ...asUser })
-  else if (
-    (await req.payload.count({ collection: 'applicant-comment-reactions', where: mine, ...asUser }))
-      .totalDocs === 0
-  )
-    await req.payload.create({
-      collection: 'applicant-comment-reactions',
-      data: { comment, reaction, account: req.user.id },
-      ...asUser,
-    })
+  else if (!(await held()))
+    await req.payload
+      .create({
+        collection: 'applicant-comment-reactions',
+        data: { comment, reaction, account: req.user.id },
+        ...asUser,
+      })
+      // Two requests at once: the unique index keeps one row, and both get what they asked for.
+      .catch(async (error: unknown) => {
+        if (!(await held())) throw error
+      })
   return Response.json({ comment, reaction, on: body.on })
 }
 

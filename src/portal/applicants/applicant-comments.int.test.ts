@@ -290,6 +290,7 @@ describe('applicant comments: who may', () => {
       expect(await answer(await removeOverHttp(accounts.student, comment.id))).toEqual(madeUp)
       expect((await removeOverHttp(accounts.peer, comment.id)).status).toBe(403)
       expect((await removeOverHttp(accounts.admin, comment.id)).status).toBe(403)
+      expect(await answer(await removeOverHttp(accounts.admin, 2_147_483_000))).toEqual(madeUp)
       expect(await read(accounts.admin, single)).toContain(comment.id)
       expect((await removeOverHttp(accounts.fellow, comment.id)).status).toBe(200)
       const left = await f.payload.findByID({
@@ -466,6 +467,15 @@ describe('applicant comments: mention notes', () => {
 })
 
 describe('applicant comments: reactions', () => {
+  it('answers two identical reactions sent at once with one row', async () => {
+    const comment = await write(accounts.fellow, single)
+    const answers = await Promise.all([1, 2, 3].map(() => react(accounts.admin, comment.id)))
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 200])
+    expect(await reactionsOn(comment.id)).toEqual([
+      { account: accounts.admin.id, reaction: 'agree' },
+    ])
+  })
+
   it('counts one reaction per account and kind, and shows which are mine', async () => {
     const comment = await write(accounts.fellow, single)
     for (const user of [accounts.admin, accounts.fellow, accounts.fellow])

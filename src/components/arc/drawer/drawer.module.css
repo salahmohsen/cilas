@@ -184,7 +184,7 @@
   min-width: 0;
   margin-inline-end: var(--space-3);
 }
-.header[data-actions] .swap {
+.header[data-actions] .title .swap {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
