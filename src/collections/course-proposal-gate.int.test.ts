@@ -1,4 +1,10 @@
-import { getPayload, type Payload, ValidationError } from 'payload'
+import {
+  createLocalReq,
+  getPayload,
+  type Payload,
+  type RichTextField,
+  ValidationError,
+} from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { ownerMove } from '@/lib/owner-moves'
@@ -273,5 +279,82 @@ describe('course-proposal: submit gate', () => {
       overrideAccess: true,
     })
     expect(await refusedPaths(submit(id, 'en'))).toEqual(['syllabus'])
+  })
+})
+
+const descriptionField = () =>
+  payload.collections.courses.config.flattenedFields.find(
+    (field): field is RichTextField => field.type === 'richText' && field.name === 'description',
+  )!
+
+const checkDescription = async (
+  id: number,
+  user: User,
+  {
+    event = 'onChange',
+    written = false,
+  }: { event?: 'onChange' | 'submit'; written?: boolean } = {},
+) => {
+  const field = descriptionField()
+  const req = await createLocalReq({ user, locale: 'en' }, payload)
+  const data = await payload.findByID({ collection: 'courses', id, depth: 0, draft: true, req })
+  return field.validate!(written ? data.description : undefined, {
+    ...field,
+    id,
+    data,
+    siblingData: data,
+    event,
+    operation: 'update',
+    req,
+    preferences: { fields: {} },
+  } as never)
+}
+
+describe('course-proposal: the description check after a refused submit', () => {
+  it("names the missing description while the form checks a fellow's draft", async () => {
+    const id = await draftCourse({ en: { title: 'No description yet' } })
+    expect(await checkDescription(id, fellow)).toBe(
+      'Add a description in the language of the title.',
+    )
+  })
+
+  it('passes once the description is written', async () => {
+    const id = await draftCourse({ en: { title: 'Described', description: 'About' } })
+    expect(await checkDescription(id, fellow, { written: true })).toBe(true)
+  })
+
+  it('leaves a save to the submit gate', async () => {
+    const id = await draftCourse({ en: { title: 'Saved' } })
+    expect(await checkDescription(id, fellow, { event: 'submit' })).toBe(true)
+  })
+
+  it("does not check an admin's form", async () => {
+    const id = await draftCourse({ en: { title: 'Admin form' } })
+    expect(await checkDescription(id, admin)).toBe(true)
+  })
+
+  it('does not check a live course', async () => {
+    const id = await draftCourse({ en: { title: 'Live', description: 'About' } })
+    await payload.update({
+      collection: 'courses',
+      id,
+      data: {
+        cycle,
+        registration: { mode: 'closed' },
+        _status: 'published',
+        review: { status: 'approved' },
+      },
+      locale: 'en',
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: 'courses',
+      id,
+      data: { description: null },
+      draft: true,
+      locale: 'en',
+      ...as(fellow),
+    })
+    expect(await checkDescription(id, fellow)).toBe(true)
   })
 })

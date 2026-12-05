@@ -48,9 +48,11 @@ import type {
   Field,
   PayloadRequest,
   RequestContext,
+  RichTextFieldValidation,
   TextFieldSingleValidation,
 } from 'payload'
 import { ValidationError } from 'payload'
+import { richText } from 'payload/shared'
 import { routing, type Locale } from '@/i18n/routing'
 import { courseSubmitGaps, type CourseAllLocales } from '@/lib/course-submit-gate'
 import { LATEST_VERSION_SORT } from '@/lib/latest-version'
@@ -164,15 +166,15 @@ const titledInOneLanguage: TextFieldSingleValidation = async (value, { id, req }
 }
 
 /**
- * A fellow's submit of a course that is not live needs a title and a
- * description in one language, a course type and a session (D4). The stored
- * draft gives every language; the write overlays the language it sends.
+ * What a fellow's submit of a course that is not live still needs (D4): a title
+ * and a description in one language, a course type and a session. The stored
+ * draft gives every language; the write or the form overlays the language it sends.
  */
-const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
-  id,
-  data,
-  req,
-}) => {
+const courseSubmitGapsOf = async (
+  id: number | null,
+  data: { title?: unknown; description?: unknown; course_type?: unknown },
+  req: PayloadRequest,
+) => {
   const stored = await storedCourse(req, id)
   const sessions =
     id === null
@@ -187,7 +189,7 @@ const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async (
   const locale = routing.locales.find((code) => code === req.locale)
   const overlay = <V>(all: Partial<Record<Locale, V>> | null | undefined, sent: unknown) =>
     locale && sent !== undefined ? { ...all, [locale]: sent as V } : all
-  const gaps = courseSubmitGaps(
+  return courseSubmitGaps(
     {
       title: overlay(stored.title, data.title),
       description: overlay(stored.description, data.description),
@@ -196,11 +198,41 @@ const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async (
     },
     sessions,
   )
+}
+
+const refuseCourseSubmitGaps: NonNullable<ReviewOptions['gateSubmit']> = async ({
+  id,
+  data,
+  req,
+}) => {
+  const gaps = await courseSubmitGapsOf(id, data, req)
   if (gaps.length > 0)
     throw new ValidationError({
       collection: 'courses',
       errors: gaps.map(({ field, label, message }) => ({ path: field, label, message })),
     })
+}
+
+/**
+ * The form shows field errors only after a submit, and checks every field again
+ * on each change (`event: 'onChange'`). An error the submit gate throws would
+ * go at the next check, so the description repeats the gate's message there
+ * until it is written. A save (`event: 'submit'`) never runs it: the gate
+ * refuses a fellow's submit, a draft skips validation, and an admin may publish.
+ */
+const describedForSubmit: RichTextFieldValidation = async (value, options) => {
+  const own = await richText(value, options)
+  const { event, id, req } = options
+  if (own !== true || event !== 'onChange' || typeof id !== 'number') return own
+  if (!req.user || isAdminUser(req.user)) return true
+  const row = await req.payload.db.findOne<{ id: number; _status?: string }>({
+    collection: 'courses',
+    where: { id: { equals: id } },
+    req,
+  })
+  if (row?._status === 'published') return true
+  const gaps = await courseSubmitGapsOf(id, { ...options.data, description: value }, req)
+  return gaps.find(({ field }) => field === 'description')?.message ?? true
 }
 
 const courseReview = reviewHooks(courseNoun, {
@@ -360,7 +392,14 @@ export const Courses: CollectionConfig = {
             {
               label: 'Description',
               type: 'group',
-              fields: [{ name: 'description', type: 'richText', localized: true }],
+              fields: [
+                {
+                  name: 'description',
+                  type: 'richText',
+                  localized: true,
+                  validate: describedForSubmit,
+                },
+              ],
             },
             {
               name: 'fellows',

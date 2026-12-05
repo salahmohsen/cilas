@@ -166,8 +166,11 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
       for (const covered of [
         document.querySelector('[data-portal-rail] > header')!,
         screen.getByRole('heading', { level: 1 }),
-      ])
-        expect(overlap(box, covered.getBoundingClientRect())).toBe(false)
+      ]) {
+        const target = covered.getBoundingClientRect()
+        expect(target.width * target.height).toBeGreaterThan(0)
+        expect(overlap(box, target)).toBe(false)
+      }
     },
   )
 })
