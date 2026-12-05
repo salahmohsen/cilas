@@ -10,7 +10,6 @@ import { renderWithBrowserNavigation } from '../../../testing/browser-navigation
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-utils'
-import { LiveRegion } from '../feedback/announce'
 import { FoldShell } from './fold-shell'
 import { FoldProvider, useFold } from './fold-state'
 import { NextSlot } from './next-slot'
@@ -62,15 +61,14 @@ function Footer() {
   )
 }
 
-const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean) => {
+const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean, spaces = SPACES) => {
   document.documentElement.dir = language.dir
   return renderWithBrowserNavigation(
     <IntlProvider locale={language.locale}>
-      <LiveRegion />
       <FoldProvider folded={folded} accountId={7}>
         <FoldShell>
           <Rail brand={<span />}>
-            <Sidebar items={ITEMS} spaces={SPACES} />
+            <Sidebar items={ITEMS} spaces={spaces} />
             <Footer />
           </Rail>
           <main className={styles.main}>
@@ -91,6 +89,39 @@ const face = () => account().firstElementChild!
 const card = () => document.querySelector<HTMLElement>('[data-sidebar-next]')!
 const pageCard = () => document.querySelector<HTMLElement>(`.${styles.main}`)!
 const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
+const shell = () => document.querySelector<HTMLElement>('[data-portal-shell]')!
+const heading = () => document.querySelector<HTMLElement>(`.${styles.heading}`)!
+const thumb = () =>
+  document.querySelector<HTMLElement>(`.${styles.navScroll} [data-axis="y"] > div`)!
+const layout = () =>
+  [rail(), viewport(), thumb(), heading(), ...navIcons(), ...covers(), account()].flatMap(
+    (element) => {
+      const box = element.getBoundingClientRect()
+      return [box.left, box.top, box.width, box.height]
+    },
+  )
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+const foldAndWatch = async () => {
+  const read = () => ({
+    moving: shell().dataset.foldMoving !== undefined,
+    layout: layout(),
+    listBottom: viewport().getBoundingClientRect().bottom,
+    cardTop: card().checkVisibility() ? card().getBoundingClientRect().top : null,
+    heading: heading().getBoundingClientRect().height,
+  })
+  const frames = [read()]
+  document.querySelector<HTMLElement>('[data-portal-fold]')!.click()
+  const until = performance.now() + 5000
+  let rested = 0
+  while (rested < 5 && performance.now() < until) {
+    await frame()
+    frames.push(read())
+    rested = frames.at(-1)!.moving ? 0 : rested + 1
+  }
+  return frames
+}
+const furthest = (a: number[], b: number[]) =>
+  Math.max(...a.map((value, index) => Math.abs(value - b[index]!)))
 const centerX = (element: Element) => {
   const box = element.getBoundingClientRect()
   return box.left + box.width / 2
@@ -283,5 +314,98 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     user = { name: EMAIL, fallbackSeed: 'account:7' }
     renderShell(language, false)
     expect(account().children[1]!.textContent).toBe(EMAIL)
+  })
+})
+
+describe.each(LANGUAGES)('a fold in motion ($locale)', (language) => {
+  beforeEach(async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+  })
+
+  it.each([
+    ['closing', 'a long list', false, SPACES],
+    ['closing', 'a short list', false, SPACES.slice(0, 3)],
+    ['opening', 'a long list', true, SPACES],
+    ['opening', 'a short list', true, SPACES.slice(0, 3)],
+  ])('moves nothing when it comes to rest (%s, %s)', async (_way, _list, folded, spaces) => {
+    renderShell(language, folded, spaces)
+    await frame()
+    const frames = await foldAndWatch()
+    const rest = frames.findIndex((read, index) => !read.moving && frames[index - 1]?.moving)
+    expect(rest).toBeGreaterThan(1)
+    const last = frames[rest - 1]!
+    // WARNING: the last frame read in motion can be short of the end; the lowest row travels twice as far as the rail.
+    const first = frames[rest]!
+    const short = 2.5 * Math.abs(first.layout[2]! - last.layout[2]!)
+    expect(furthest(first.layout, last.layout)).toBeLessThanOrEqual(1 + short)
+    for (const read of frames.slice(rest + 1))
+      expect(furthest(read.layout, first.layout)).toBeLessThanOrEqual(0.5)
+    const closes = folded ? -1 : 1
+    for (const [index, read] of frames.entries())
+      if (index > 0)
+        expect((frames[index - 1]!.heading - read.heading) * closes).toBeGreaterThanOrEqual(-0.5)
+    expect(frames.at(-1)!.heading).toBe(folded ? 22 : 0)
+  })
+
+  it.each([
+    ['lowers the next session to the bottom while the list takes its room', false, 1],
+    ['raises the next session while the list gives its room back', true, -1],
+  ])('%s, in one motion', async (_name, folded, down) => {
+    renderShell(language, folded)
+    await frame()
+    const frames = await foldAndWatch()
+    const moving = frames.filter((read) => read.moving)
+    const seen = moving.filter((read) => read.cardTop !== null)
+    for (const [index, read] of seen.entries()) {
+      expect(read.listBottom).toBeLessThanOrEqual(read.cardTop! + 0.5)
+      if (index > 0)
+        expect((read.cardTop! - seen[index - 1]!.cardTop!) * down).toBeGreaterThanOrEqual(-0.5)
+    }
+    const [open, shut] = folded ? [frames.at(-1)!, frames[0]!] : [frames[0]!, frames.at(-1)!]
+    const between = moving.filter(
+      (read) => read.listBottom > open.listBottom + 1 && read.listBottom < shut.listBottom - 1,
+    )
+    expect(between.length).toBeGreaterThan(0)
+    expect(moving.at(-1)!.listBottom).toBeCloseTo(frames.at(-1)!.listBottom, 0)
+    if (folded) {
+      expect(card().checkVisibility()).toBe(true)
+      expect(getComputedStyle(card()).transform).toBe('none')
+    } else {
+      expect(seen.at(-1)!.cardTop).toBeGreaterThanOrEqual(shut.listBottom - 0.5)
+      expect(account().getBoundingClientRect().top - shut.listBottom).toBeLessThanOrEqual(8.5)
+      expect(card().checkVisibility()).toBe(false)
+    }
+  })
+
+  it('turns back from the middle of a close, with the next session whole at the end', async () => {
+    renderShell(language, false)
+    await frame()
+    const open = layout()
+    const button = document.querySelector<HTMLElement>('[data-portal-fold]')!
+    button.click()
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeLessThan(150), {
+      interval: 5,
+    })
+    button.click()
+    await waitFor(() => expect(shell().dataset.foldMoving).toBeUndefined(), { timeout: 5000 })
+    await frame()
+    expect(furthest(layout(), open)).toBeLessThanOrEqual(1)
+    expect(viewport().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      card().getBoundingClientRect().top,
+    )
+  })
+
+  it('takes the end layout in one frame under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    renderShell(language, false)
+    await frame()
+    const button = document.querySelector<HTMLElement>('[data-portal-fold]')!
+    button.click()
+    await frame()
+    const first = layout()
+    for (let read = 0; read < 5; read++) await frame()
+    expect(furthest(layout(), first)).toBeLessThanOrEqual(0.5)
+    expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0)
+    expect(card().checkVisibility()).toBe(false)
   })
 })
