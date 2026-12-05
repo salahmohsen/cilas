@@ -556,9 +556,26 @@ test.describe('portal shell', () => {
             expect(box.x).toBeGreaterThanOrEqual(railBox!.x)
             expect(box.x + box.width).toBeLessThanOrEqual(railBox!.x + railBox!.width)
           }
+          const main = page.locator('[data-portal-shell] main')
+          const gapToCard = async () => {
+            const [side, content] = [(await rail.boundingBox())!, (await main.boundingBox())!]
+            return Math.round(
+              locale === 'en'
+                ? content.x - side.x - side.width
+                : side.x - content.x - content.width,
+            )
+          }
+          const size = async () => {
+            const box = (await account.boundingBox())!
+            return [Math.round(box.width), Math.round(box.height)]
+          }
+          expect(await gapToCard()).toBe(0)
+          expect(await size()).toEqual([232, 44])
           await page.locator('[data-portal-fold]').click()
           await expect(card).toBeHidden()
           await expect(account).toBeVisible()
+          await expect.poll(size).toEqual([40, 44])
+          expect(await gapToCard()).toBe(0)
         })
       })
 

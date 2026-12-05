@@ -15,7 +15,16 @@ import type {
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { PanInfo, Transition, Variants } from 'motion/react'
-import { ChevronDown, LoaderCircle, LogOut, Monitor, Moon, Sun, SunMoon } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  LoaderCircle,
+  LogOut,
+  Monitor,
+  Moon,
+  Sun,
+  SunMoon,
+} from 'lucide-react'
 import { motionTokens } from '../lib/motion-tokens'
 import { ArcImage } from '../lib/arc-provider'
 import { ToastLayer } from '../toast-stack/toast-stack'
@@ -85,6 +94,11 @@ export interface UserMenuProps {
   align?: 'start' | 'center' | 'end'
   /** Shows the name and a chevron beside the avatar from 640px up. */
   showName?: boolean
+  /**
+   * A sidebar's account row: it fills its container, and `showName` shows the name over the email with a switcher
+   * icon at the end. Without the name it is the avatar alone, in the same place.
+   */
+  sidebar?: boolean
   /** The side of a tooltip that shows the whole name while the one on the trigger is cut off. None without it. */
   nameTooltip?: 'left' | 'right'
   open?: boolean
@@ -360,6 +374,7 @@ export function UserMenu({
   signOutKeys,
   align = 'end',
   showName = false,
+  sidebar = false,
   nameTooltip,
   open: openProp,
   defaultOpen = false,
@@ -872,6 +887,7 @@ export function UserMenu({
       className={[styles.trigger, className].filter(Boolean).join(' ')}
       data-state={open ? 'open' : 'closed'}
       data-name={showName || undefined}
+      data-row={sidebar || undefined}
       aria-haspopup="menu"
       aria-expanded={open}
       aria-controls={open ? menuId : undefined}
@@ -880,7 +896,7 @@ export function UserMenu({
       onKeyDown={onTriggerKeyDown}
     >
       <Face user={user} status={showStatus ? status : undefined} size="sm" />
-      {showName && (
+      {showName && !sidebar && (
         <>
           <span className={styles.triggerName} dir="auto" data-clip={nameTooltip ? '' : undefined}>
             {user.name}
@@ -888,11 +904,31 @@ export function UserMenu({
           <ChevronDown className={styles.chevron} size={16} strokeWidth={1.75} aria-hidden="true" />
         </>
       )}
+      {showName && sidebar && (
+        <>
+          <span className={styles.rowIdentity}>
+            <span className={styles.rowName} dir="auto" data-clip={nameTooltip ? '' : undefined}>
+              {user.name}
+            </span>
+            {user.email && (
+              <span className={styles.rowEmail} dir="auto">
+                {user.email}
+              </span>
+            )}
+          </span>
+          <ChevronsUpDown
+            className={styles.rowSwitcher}
+            size={14}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        </>
+      )}
     </button>
   )
 
   return (
-    <span ref={rootRef} className={styles.root}>
+    <span ref={rootRef} className={styles.root} data-row={sidebar || undefined}>
       {nameTooltip ? (
         <Tooltip content={user.name} side={nameTooltip} clippedOnly>
           {button}

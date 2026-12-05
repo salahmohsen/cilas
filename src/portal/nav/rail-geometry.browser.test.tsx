@@ -4,7 +4,7 @@ import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
-import { UserMenu } from '@/components/arc/user-menu/user-menu'
+import { UserMenu, type UserMenuUser } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
@@ -12,6 +12,7 @@ import { emulatePlatform, resetPlatform } from '../../../testing/platform.test-u
 import { LiveRegion } from '../feedback/announce'
 import { FoldShell } from './fold-shell'
 import { FoldProvider, useFold } from './fold-state'
+import { NextSlot } from './next-slot'
 import type { PortalNavItem } from './portal-nav'
 import { Rail } from './rail'
 import styles from './shell.module.css'
@@ -38,13 +39,22 @@ const LANGUAGES = [
   { locale: 'ar', dir: 'rtl' },
 ] as const
 
-function Account() {
+const EMAIL = 'nour.hassan@cilas.test'
+const PERSON: UserMenuUser = { name: 'Nour Hassan', email: EMAIL }
+let user = PERSON
+
+function Footer() {
   const { restingFolded } = useFold()
   return (
     <footer className={styles.footer}>
+      <NextSlot>
+        <a href="#next" className={styles.nextCard} data-sidebar-next>
+          Next session
+        </a>
+      </NextSlot>
       <div className={styles.tools}>
         <div className={styles.account}>
-          <UserMenu user={{ name: 'Nour Hassan' }} showName={!restingFolded} />
+          <UserMenu user={user} sidebar showName={!restingFolded} />
         </div>
       </div>
     </footer>
@@ -60,7 +70,7 @@ const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean) => {
         <FoldShell>
           <Rail brand={<span />}>
             <Sidebar items={ITEMS} spaces={SPACES} />
-            <Account />
+            <Footer />
           </Rail>
           <main className={styles.main}>
             <h1>Home</h1>
@@ -74,8 +84,11 @@ const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean) => {
 const rail = () => document.querySelector<HTMLElement>('[data-portal-rail]')!
 const covers = () => Array.from(document.querySelectorAll<HTMLElement>(`.${styles.cover}`))
 const navIcons = () => Array.from(document.querySelectorAll<SVGElement>(`.${styles.icon} svg`))
-const face = () =>
-  document.querySelector<HTMLElement>(`.${styles.account} button[aria-haspopup="menu"] > span`)!
+const account = () =>
+  document.querySelector<HTMLElement>(`.${styles.account} button[aria-haspopup="menu"]`)!
+const face = () => account().firstElementChild!
+const card = () => document.querySelector<HTMLElement>('[data-sidebar-next]')!
+const pageCard = () => document.querySelector<HTMLElement>(`.${styles.main}`)!
 const viewport = () => document.querySelector<HTMLElement>(`.${styles.navViewport}`)!
 const centerX = (element: Element) => {
   const box = element.getBoundingClientRect()
@@ -93,6 +106,7 @@ afterEach(async () => {
   window.history.pushState(null, '', '/')
   document.documentElement.removeAttribute('dir')
   await resetPlatform()
+  user = PERSON
 })
 
 describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
@@ -148,6 +162,37 @@ describe.each(LANGUAGES)('the folded rail ($locale)', (language) => {
     expect(Math.abs(centerX(badge) - centerX(rail()))).toBeGreaterThan(8)
   })
 
+  it('centres each item in the room between the screen edge and the page card', async () => {
+    for (const width of [700, 1024, 1536]) {
+      await page.viewport(width, 700)
+      renderShell(language, true)
+      await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
+      const box = pageCard().getBoundingClientRect()
+      const screen = document.documentElement.clientWidth
+      const middle = language.dir === 'rtl' ? (box.right + screen) / 2 : box.left / 2
+      for (const item of [...navIcons(), ...covers().slice(0, 3), face()])
+        expect(Math.abs(centerX(item) - middle)).toBeLessThanOrEqual(0.5)
+      cleanup()
+    }
+  })
+
+  it('runs the spaces down to the account row, with no room held for the next session', async () => {
+    renderShell(language, true)
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
+    expect(card().checkVisibility()).toBe(false)
+    const gap = account().getBoundingClientRect().top - viewport().getBoundingClientRect().bottom
+    expect(gap).toBeLessThanOrEqual(8.5)
+  })
+
+  it('shows the account as a 40 by 44 button that holds the avatar alone', async () => {
+    renderShell(language, true)
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
+    const box = account().getBoundingClientRect()
+    expect([box.width, box.height]).toEqual([40, 44])
+    expect(face().getBoundingClientRect().width).toBe(28)
+    expect(account().children).toHaveLength(1)
+  })
+
   it('ends the scrollbar on the rail end edge, and takes no width from the rows', async () => {
     renderShell(language, true)
     await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(56, 0))
@@ -187,5 +232,40 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(248, 0))
     for (const cover of covers()) expect(cover.getBoundingClientRect().width).toBe(20)
     for (const icon of navIcons()) expect(icon.getBoundingClientRect().width).toBe(16)
+  })
+
+  it('starts the page card at the rail edge, with the rows in the middle of the rail', async () => {
+    renderShell(language, false)
+    await waitFor(() => expect(rail().getBoundingClientRect().width).toBeCloseTo(248, 0))
+    const side = rail().getBoundingClientRect()
+    const box = pageCard().getBoundingClientRect()
+    const rtl = language.dir === 'rtl'
+    expect(rtl ? box.right : box.left).toBeCloseTo(rtl ? side.left : side.right, 1)
+    const row = document.querySelector(`.${styles.nav} a`)!.getBoundingClientRect()
+    expect(row.left - side.left).toBeCloseTo(side.right - row.right, 1)
+  })
+
+  it('fills the rail with the account row: avatar, name over email, then the switcher', () => {
+    renderShell(language, false)
+    const button = account()
+    const box = button.getBoundingClientRect()
+    expect([box.width, box.height]).toEqual([232, 44])
+    expect(getComputedStyle(button).borderTopLeftRadius).toBe('8px')
+    expect(face().getBoundingClientRect().width).toBe(28)
+    const [name, email] = [...button.children[1]!.children].map((line) =>
+      line.getBoundingClientRect(),
+    )
+    expect(button.children[1]!.textContent).toBe(`Nour Hassan${EMAIL}`)
+    expect(email!.top).toBeGreaterThanOrEqual(name!.bottom - 0.5)
+    const switcher = button.querySelector('.lucide-chevrons-up-down')!.getBoundingClientRect()
+    const endInset = language.dir === 'rtl' ? switcher.left - box.left : box.right - switcher.right
+    expect(endInset).toBeCloseTo(6, 0)
+    expect(switcher.width).toBe(14)
+  })
+
+  it('shows an account with no person on one line', () => {
+    user = { name: EMAIL }
+    renderShell(language, false)
+    expect(account().children[1]!.textContent).toBe(EMAIL)
   })
 })
