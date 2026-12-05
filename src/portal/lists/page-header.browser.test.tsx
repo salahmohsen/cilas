@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
@@ -62,18 +62,6 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     expect(box(view.getByRole('button', { name: 'Share' })).width).toBe(32)
     expect(view.queryByRole('link', { name: 'Pigeon Tower' })).toBeNull()
     expect(getComputedStyle(view.getByText('24 articles')).display).toBe('none')
-  })
-
-  it('gives the parent crumb a 44px target under a finger', async () => {
-    await page.viewport(700, 800)
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true })
-    try {
-      expect(matchMedia('(pointer: coarse)').matches).toBe(true)
-      const crumb = box(header().getByRole('link', { name: 'Pigeon Tower' }))
-      expect(Math.min(crumb.width, crumb.height)).toBeGreaterThanOrEqual(44)
-    } finally {
-      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
-    }
   })
 
   it('mirrors the chevron in right to left', async () => {

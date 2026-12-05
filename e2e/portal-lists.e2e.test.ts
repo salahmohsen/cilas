@@ -496,7 +496,7 @@ test.describe('portal lists', () => {
               const background = await page
                 .locator('main')
                 .evaluate((main) => getComputedStyle(main).backgroundColor)
-              await page.locator('main h1').click()
+              await page.evaluate(() => (document.activeElement as HTMLElement).blur())
               const rest = await border()
               await box.focus()
               await expect.poll(border).not.toBe(rest)
@@ -553,6 +553,28 @@ test.describe('portal lists', () => {
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
         await expect(showMoreIn(page, 'en', 'published')).toHaveCount(1)
         expect(small(await targets(page), 44)).toEqual([])
+      } finally {
+        await context.close()
+      }
+    })
+
+    test('the parent crumb is 44x44 under a coarse pointer (en 768)', async ({ browser }) => {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width: 768, height: 900 },
+        storageState: states.student,
+        hasTouch: true,
+        isMobile: true,
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto(listPath(ARTICLES, 'en'))
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+        const crumb = page
+          .getByRole('navigation', { name: MESSAGES.en.Portal.header.breadcrumb })
+          .getByRole('link')
+        const box = (await crumb.boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
       } finally {
         await context.close()
       }
