@@ -75,7 +75,7 @@ describe.each(['en', 'ar'] as const)(
                 {
                   id: '9',
                   author: me,
-                  body: `First line of the comment\nthen @${me.name} here\nand a last line`,
+                  body: `First line of the comment\nthen a second line\nthen @${me.name} here\nand a last line`,
                   mentions: [me],
                   createdAt: '1h',
                 },

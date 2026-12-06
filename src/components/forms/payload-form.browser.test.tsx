@@ -467,7 +467,7 @@ describe('a question written in the other language from the page', () => {
   })
 
   const english = ['Why?', 'Story?', 'Track?', 'Phone?', 'Level?', 'Days?', 'Agree?', 'Proof?']
-  const arabic = ['لماذا؟', 'قصتك؟', 'مسارك؟', 'هاتفك؟', 'مستواك؟', 'أيامك؟', 'موافق؟', 'دليلك؟']
+  const arabic = ['السبب.', 'قصتك.', 'مسارك.', 'هاتفك.', 'مستواك.', 'أيامك.', 'موافق.', 'دليلك.']
 
   it.each([
     { locale: 'ar', dir: 'rtl', labels: english, side: 'right' },
