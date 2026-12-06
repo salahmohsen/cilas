@@ -1,0 +1,51 @@
+name: flaky-repro
+on:
+  push:
+    branches: ['repro/**']
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cilas
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: cilas_ci
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U cilas -d cilas_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup
+        with:
+          storage: 'true'
+      - name: Migrate and add synthetic fixtures
+        run: |
+          . ./scripts/test-env.sh
+          pnpm db:migrate
+          NODE_OPTIONS=--conditions=production pnpm exec tsx scripts/bootstrap-e2e.ts
+      - name: Build and start the production server
+        run: |
+          . ./scripts/test-env.sh
+          export NEXT_PUBLIC_TURNSTILE_SITE_KEY= TURNSTILE_SECRET_KEY= R2_ENDPOINT=https://e2e.invalid.r2.cloudflarestorage.com R2_ACCESS_KEY_ID=e2e R2_SECRET_ACCESS_KEY=e2e
+          CI=1 pnpm build
+          nohup pnpm start > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://localhost:3000/en && break; sleep 2; done
+      - name: Repeat the test under CPU load
+        run: |
+          . ./scripts/test-env.sh
+          # Eight busy loops on four cores slow hydration after the load event.
+          for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) & done
+          pnpm test:e2e e2e/site-frame.e2e.test.ts -g "failed to load" \
+            --repeat-each=${REPEAT:-30} --retries=0 --workers=1 --reporter=list
+        env:
+          CI: '1'
+          REPEAT: '30'
