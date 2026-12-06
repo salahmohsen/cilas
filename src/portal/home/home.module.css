@@ -693,8 +693,10 @@ a.hero::after {
   content: '· ' / '';
 }
 
-@media (pointer: coarse) {
-  .weekRow {
+/* A finger gets 44px: on a coarse pointer, and at phone width. */
+@media (pointer: coarse), (width < 600px) {
+  .weekRow,
+  .weekDays[data-look='segmented'] > button {
     min-block-size: 44px;
   }
 }

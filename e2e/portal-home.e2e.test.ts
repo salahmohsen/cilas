@@ -408,8 +408,8 @@ test.describe('portal Home and Inbox', () => {
             .last(),
           page.locator('main #home-spaces + div [role="region"]'),
           page.locator('main #home-spaces + div li:first-child a'),
+          latestSection(page).getByRole('link', { name: portalOf('en').home.openInbox }),
           page.locator('main [data-latest] li:first-child a'),
-          page.locator('main [data-latest] > a[href="/en/tower/inbox"]'),
           page.locator('main [data-week] a[href="/en/tower/calendar"]'),
           page.locator('main [data-week] button[aria-pressed][tabindex="0"]'),
         ]
@@ -784,10 +784,7 @@ test.describe('portal Home and Inbox', () => {
                 const cells = await weekDays(page).evaluateAll((buttons) =>
                   buttons.map((button) => {
                     const box = button.getBoundingClientRect()
-                    const labels = [...button.querySelectorAll(':scope > span[aria-hidden]')].slice(
-                      0,
-                      2,
-                    )
+                    const labels = [...button.querySelectorAll(':scope > span[aria-hidden] > span')]
                     return {
                       width: box.width,
                       height: box.height,
