@@ -1360,7 +1360,10 @@ test.describe('portal shell', () => {
                 await expect(
                   page.getByRole('heading', { level: 2, name: home.spaces }),
                 ).toBeVisible()
-                await expect(page.getByText(home.noSpaces)).toBeVisible()
+                // WARNING: `getByText` also counts the hidden streaming copy of the page; a region does not.
+                await expect(
+                  page.getByRole('region', { name: home.spaces }).getByText(home.noSpaces),
+                ).toBeVisible()
               })
             } finally {
               await spaces.set('on')
