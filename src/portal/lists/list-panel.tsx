@@ -91,19 +91,28 @@ export function ListPanel({
     open ? new Map([[open.id, body]]) : new Map(),
   )
   // A new server render (a move refreshed the page) replaces what the panel holds.
+  const loading = useRef(new Set<number>())
   const [served, setServed] = useState(body)
+  const [generation, setGeneration] = useState(0)
   if (served !== body) {
     setServed(body)
+    setGeneration(generation + 1)
     setBodies(open ? new Map([[open.id, body]]) : new Map())
   }
+  // A body asked for before that render must not replace the one it brought.
+  const current = useRef(generation)
+  useEffect(() => {
+    current.current = generation
+    loading.current.clear()
+  }, [generation])
   // The panel stays mounted while it closes, so it keeps the last document's title through its exit.
   const [lastId, setLastId] = useState(shownId)
   if (shownId !== null && shownId !== lastId) setLastId(shownId)
 
-  const loading = useRef(new Set<number>())
   const load = async (id: number) => {
     if (bodies.has(id) || loading.current.has(id)) return
     loading.current.add(id)
+    const asked = current.current
     const facts = rows.find((row) => row.id === id)?.facts ?? []
     let next: Body = FAILED
     try {
@@ -111,6 +120,7 @@ export function ListPanel({
     } catch {
       next = FAILED
     }
+    if (asked !== current.current) return
     loading.current.delete(id)
     setBodies((held) => new Map(held).set(id, next))
   }

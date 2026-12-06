@@ -34,6 +34,7 @@ export const glideFrom = (
   items: Iterable<readonly [string, HTMLElement]>,
   { fadeIn = false }: { fadeIn?: boolean } = {},
 ): void => {
+  if (reduced()) return
   for (const [id, el] of items) {
     const was = from.get(id)
     if (!was) {
