@@ -159,18 +159,39 @@ describe('list tabs', () => {
 })
 
 describe('list panel', () => {
-  it('a plain click on a title opens the panel; Escape closes it and focus goes back to the title', async () => {
-    window.history.replaceState(null, '', PATH)
+  it.each([
+    ['a drawer', 1280],
+    ['a sheet', 390],
+  ])(
+    'a plain click on a title opens %s; Escape closes it and focus goes back to the title',
+    async (_, width) => {
+      await page.viewport(width, 800)
+      window.history.replaceState(null, '', PATH)
+      render(<Harness locale="en" />)
+      const title = screen.getByRole('link', { name: ROWS[1]!.title })
+      await userEvent.click(title)
+      const dialog = await screen.findByRole('dialog', { name: ROWS[1]!.title })
+      await within(dialog).findByText(`Body of ${ROWS[1]!.title}`)
+      expect(window.location.search).toBe('?open=2')
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(window.location.search).toBe('')
+      expect(title).toHaveFocus()
+    },
+  )
+
+  it.each([
+    ['a drawer', 1280],
+    ['a sheet', 390],
+  ])('%s opened from the address gives focus to its row on Escape', async (_, width) => {
+    await page.viewport(width, 800)
+    window.history.replaceState(null, '', `${PATH}?open=3`)
     render(<Harness locale="en" />)
-    const title = screen.getByRole('link', { name: ROWS[1]!.title })
-    await userEvent.click(title)
-    const dialog = await screen.findByRole('dialog', { name: ROWS[1]!.title })
-    await within(dialog).findByText(`Body of ${ROWS[1]!.title}`)
-    expect(window.location.search).toBe('?open=2')
+    const dialog = await screen.findByRole('dialog', { name: ROWS[2]!.title })
+    await within(dialog).findByText(`Body of ${ROWS[2]!.title}`)
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(window.location.search).toBe('')
-    expect(title).toHaveFocus()
+    expect(screen.getByRole('link', { name: ROWS[2]!.title })).toHaveFocus()
   })
 
   it('J and K step through the rows, and not while typing', async () => {

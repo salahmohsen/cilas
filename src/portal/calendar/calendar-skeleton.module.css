@@ -13,7 +13,7 @@
 
 /* The calendar's card: a hairline frame with its own heading row. */
 .frame {
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-8);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
