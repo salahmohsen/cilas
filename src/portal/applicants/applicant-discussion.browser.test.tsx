@@ -128,6 +128,16 @@ const setup = async (locale: Locale = 'en') => {
   return { words, field: await screen.findByPlaceholderText(words.placeholder) }
 }
 
+const edit = async (position: number, text: string, { save = true } = {}) => {
+  const words = messagesOf.en.CommentThread
+  const comment = page.getByRole('article').nth(position)
+  await comment.getByRole('button', { name: words.edit, exact: true }).click()
+  await comment.getByPlaceholder(words.editComment).fill(text)
+  if (save) await comment.getByRole('button', { name: words.save, exact: true }).click()
+}
+
+const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
+
 describe('applicant discussion', () => {
   it('writes a comment with a mention by keyboard, and names the card it was written on', async () => {
     const { field } = await setup()
@@ -274,11 +284,8 @@ describe('applicant discussion', () => {
   it('keeps the new text of an edit that did not save in its editor', async () => {
     comments = [comment(1, ADMIN, 'First words')]
     const { words } = await setup()
-    await userEvent.click(await screen.findByRole('button', { name: words.edit }))
-    const editor = await screen.findByPlaceholderText(words.editComment)
-    await userEvent.clear(editor)
-    await userEvent.type(editor, 'Second words')
-    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await screen.findByText('First words')
+    await edit(0, 'Second words')
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second words'),
@@ -290,18 +297,16 @@ describe('applicant discussion', () => {
   it('sends an unchanged edit again when both the save and the read after it fail', async () => {
     comments = [comment(1, ADMIN, 'First words')]
     const { words } = await setup()
-    await userEvent.click(await screen.findByRole('button', { name: words.edit }))
-    const editor = await screen.findByPlaceholderText(words.editComment)
-    await userEvent.clear(editor)
-    await userEvent.type(editor, 'Second words')
+    await screen.findByText('First words')
+    await edit(0, 'Second words', { save: false })
     unreadable = true
-    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await press(words.save)
     await screen.findByRole('button', { name: words.retry })
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second words'),
     )
     expect(screen.getByRole('button', { name: words.save })).toBeEnabled()
-    await userEvent.click(screen.getByRole('button', { name: words.save }))
+    await press(words.save)
     await waitFor(() => expect(sent).toHaveLength(2))
   })
 
@@ -315,20 +320,14 @@ describe('applicant discussion', () => {
       }),
     )
     const { words } = await setup()
-    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[0]!)
-    const first = await screen.findByPlaceholderText(words.editComment)
-    await userEvent.clear(first)
-    await userEvent.type(first, 'First changed')
-    await userEvent.click(screen.getByRole('button', { name: words.save }))
-    await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[1]!)
-    const second = await screen.findByPlaceholderText(words.editComment)
-    await userEvent.clear(second)
-    await userEvent.type(second, 'Second draft')
+    await screen.findByText('Other words')
+    await edit(0, 'First changed')
+    await edit(1, 'Second draft', { save: false })
     release()
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
     await new Promise((frame) => requestAnimationFrame(frame))
     expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Second draft')
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('First changed'),
     )
@@ -340,17 +339,10 @@ describe('applicant discussion', () => {
     for (const text of ['One changed', 'Two changed'])
       held.set(text, new Promise((done) => (release[text] = done)))
     const { words } = await setup()
-    const change = async (index: number, text: string, save = true) => {
-      await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[index]!)
-      const article = document.querySelectorAll<HTMLElement>('[data-comment-id]')[index]!
-      const field = await within(article).findByPlaceholderText(words.editComment)
-      await userEvent.clear(field)
-      await userEvent.type(field, text)
-      if (save) await userEvent.click(screen.getByRole('button', { name: words.save }))
-    }
-    await change(0, 'One changed')
-    await change(1, 'Two changed')
-    await change(2, 'Third draft', false)
+    await screen.findByText('Three')
+    await edit(0, 'One changed')
+    await edit(1, 'Two changed')
+    await edit(2, 'Third draft', { save: false })
     const reads = asked.length
     release['One changed']!()
     expect(await screen.findByRole('alert')).toHaveTextContent(words.saveFailed)
@@ -360,11 +352,11 @@ describe('applicant discussion', () => {
     await new Promise((frame) => requestAnimationFrame(frame))
     const editor = () => screen.getByPlaceholderText(words.editComment)
     expect(editor()).toHaveValue('Third draft')
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() => expect(editor()).toHaveValue('One changed'))
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() => expect(editor()).toHaveValue('Two changed'))
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() => expect(screen.queryByPlaceholderText(words.editComment)).toBeNull())
   })
 
@@ -374,17 +366,10 @@ describe('applicant discussion', () => {
     for (const text of ['One changed', 'Two changed'])
       held.set(text, new Promise((done) => (release[text] = done)))
     const { words } = await setup()
-    const change = async (index: number, text: string, save = true) => {
-      await userEvent.click((await screen.findAllByRole('button', { name: words.edit }))[index]!)
-      const article = document.querySelectorAll<HTMLElement>('[data-comment-id]')[index]!
-      const field = await within(article).findByPlaceholderText(words.editComment)
-      await userEvent.clear(field)
-      await userEvent.type(field, text)
-      if (save) await userEvent.click(screen.getByRole('button', { name: words.save }))
-    }
-    await change(0, 'One changed')
-    await change(1, 'Two changed')
-    await change(2, 'Third draft', false)
+    await screen.findByText('Three')
+    await edit(0, 'One changed')
+    await edit(1, 'Two changed')
+    await edit(2, 'Third draft', { save: false })
     const reads = asked.length
     release['One changed']!()
     release['Two changed']!()
@@ -392,9 +377,9 @@ describe('applicant discussion', () => {
     await new Promise((frame) => requestAnimationFrame(frame))
     const editor = () => screen.getByPlaceholderText(words.editComment)
     expect(editor()).toHaveValue('Third draft')
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() => expect(editor()).toHaveValue('One changed'))
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
+    await press(words.cancel)
     await waitFor(() => expect(editor()).toHaveValue('Two changed'))
   })
 
@@ -403,23 +388,16 @@ describe('applicant discussion', () => {
     let release = () => {}
     held.set('One changed', new Promise((done) => (release = done)))
     const { words } = await setup()
-    const edit = async (id: number, text: string, save = true) => {
-      const article = document.querySelector<HTMLElement>(`[data-comment-id="${id}"]`)!
-      await userEvent.click(within(article).getByRole('button', { name: words.edit }))
-      const field = await within(article).findByPlaceholderText(words.editComment)
-      await userEvent.clear(field)
-      await userEvent.type(field, text)
-      if (save) await userEvent.click(within(article).getByRole('button', { name: words.save }))
-    }
-    await edit(1, 'One changed')
-    await edit(2, 'Two draft', false)
+    await screen.findByText('Three')
+    await edit(0, 'One changed')
+    await edit(1, 'Two draft', { save: false })
     comments = comments.filter(({ id }) => id !== 1)
     const reads = asked.length
     release()
     await waitFor(() => expect(asked.length).toBe(reads + 1))
     await waitFor(() => expect(document.querySelector('[data-comment-id="1"]')).toBeNull())
-    await userEvent.click(screen.getByRole('button', { name: words.cancel }))
-    await edit(3, 'Three changed')
+    await press(words.cancel)
+    await edit(1, 'Three changed')
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Three changed'),
     )
@@ -430,12 +408,8 @@ describe('applicant discussion', () => {
     let release = () => {}
     held.set('One changed', new Promise((done) => (release = done)))
     const { words } = await setup()
-    const one = document.querySelector<HTMLElement>('[data-comment-id="1"]')!
-    await userEvent.click(within(one).getByRole('button', { name: words.edit }))
-    const field = await within(one).findByPlaceholderText(words.editComment)
-    await userEvent.clear(field)
-    await userEvent.type(field, 'One changed')
-    await userEvent.click(within(one).getByRole('button', { name: words.save }))
+    await screen.findByText('Three')
+    await edit(0, 'One changed')
     const three = document.querySelector<HTMLElement>('[data-comment-id="3"]')!
     await userEvent.click(within(three).getByRole('button', { name: words.edit }))
     await within(three).findByPlaceholderText(words.editComment)
