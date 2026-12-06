@@ -47,8 +47,27 @@ describe('PortalPageHeader under a finger', () => {
       return height
     }
     const alone = height({})
-    expect(alone).toBe(53)
+    expect(alone).toBe(37)
     expect(height({ crumbs: SECTION })).toBe(alone)
     expect(height({ primary: { label: 'New article', href: '#new' } })).toBe(alone)
+  })
+
+  it('keeps the 36px path row with 32px actions that take a finger on a 44px area', async () => {
+    await page.viewport(390, 844)
+    const view = header({
+      crumbs: SECTION,
+      primary: { label: 'New article', href: '#new', icon: <svg width={16} height={16} /> },
+      toolbar: <div style={{ blockSize: 30, pointerEvents: 'none' }} />,
+    })
+    expect(box(view.container.querySelector('header > div')!).height).toBe(36)
+    const action = view.getByRole('link', { name: 'New article' })
+    expect(box(action).height).toBe(32)
+    const { left, top, width, height } = box(action)
+    const [x, y] = [left + width / 2, top + height / 2]
+    expect(document.elementFromPoint(x, top + height + 5)).toBe(action)
+    expect(document.elementFromPoint(x, top + height + 8)).not.toBe(action)
+    expect(document.elementFromPoint(left - 8, y)).not.toBe(action)
+    expect(document.elementFromPoint(left - 5, y)).toBe(action)
+    expect(document.elementFromPoint(left + width + 5, y)).toBe(action)
   })
 })

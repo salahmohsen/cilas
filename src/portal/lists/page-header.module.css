@@ -158,6 +158,14 @@
 @media (width < 600px) {
   .bar {
     --header-inset: var(--space-4);
+    --header-row: 36px;
+    --header-action: 2rem;
+  }
+
+  /* One narrow path row: its actions are 32px, and under a finger each keeps a 44px hit area that takes no room. */
+  .row {
+    min-block-size: var(--header-row);
+    padding-block: 0;
   }
 
   .path li:first-child:not(:only-child),
@@ -193,9 +201,42 @@
   }
 
   .end .action,
+  .end > a,
+  .end > button {
+    min-block-size: var(--header-action);
+    block-size: var(--header-action);
+  }
+
+  .end .action,
   .end > a:has(.actionLabel) {
     justify-content: center;
-    min-inline-size: var(--control-height-sm);
+    min-inline-size: var(--header-action);
     padding-inline: 0;
+  }
+
+  @media (pointer: coarse) {
+    .end {
+      gap: calc(var(--touch-target) - var(--header-action));
+    }
+
+    /* The link is 44px high with a negative margin, so its row stays narrow; it clips its text, so it cannot grow a hit area from a pseudo-element. */
+    .path li > a {
+      margin-block: calc((var(--header-row) - var(--touch-target)) / 2);
+    }
+
+    .end .action,
+    .end > a,
+    .end > button {
+      position: relative;
+    }
+
+    /* The 1px less is the control's own border, which an absolute box starts inside. */
+    .end .action::after,
+    .end > a::after,
+    .end > button::after {
+      content: '';
+      position: absolute;
+      inset: calc((var(--header-action) - var(--touch-target)) / 2 - 1px);
+    }
   }
 }

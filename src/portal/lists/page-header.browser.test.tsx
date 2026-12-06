@@ -56,9 +56,31 @@ describe('PortalPageHeader layout (taste T-025)', () => {
 
   it('below 600px drops the count and names its icon actions', async () => {
     await page.viewport(390, 800)
-    const view = header({ primary: { ...PRIMARY, icon: <svg width={16} /> }, meta: '24 articles' })
-    expect(box(view.getByRole('link', { name: 'New article' })).width).toBe(32)
+    const view = header({
+      primary: { ...PRIMARY, icon: <svg width={16} height={16} /> },
+      meta: '24 articles',
+    })
+    const action = view.getByRole('link', { name: 'New article' })
+    expect(box(action).width).toBe(32)
+    expect(box(action).height).toBe(32)
     expect(getComputedStyle(view.getByText('24 articles')).display).toBe('none')
+  })
+
+  it('below 600px is one 36px path row, with a crumb, an action and a count', async () => {
+    await page.viewport(390, 800)
+    const view = header({
+      crumbs: [{ label: 'Courses', href: '#courses' }],
+      primary: { ...PRIMARY, icon: <svg width={16} height={16} /> },
+      meta: '24 articles',
+    })
+    expect(box(view.container.querySelector('header > div')!).height).toBe(36)
+    expect(box(view.container.querySelector('header')!).height).toBe(37)
+  })
+
+  it('from 600px up keeps the 52px row', async () => {
+    await page.viewport(600, 800)
+    const view = header({ meta: '24 articles' })
+    expect(box(view.container.querySelector('header > div')!).height).toBe(52)
   })
 
   it('mirrors the chevron in right to left', async () => {
