@@ -218,6 +218,10 @@ test.describe('site frame', () => {
       }) => {
         await inContext(browser, { viewport }, async (page) => {
           await page.goto(articles[locale])
+          // React drops a node it did not render when the page hydrates after
+          // the node was added (error #418). TextSize sets --reading-scale on
+          // the text in an effect, so the property shows that hydration is done.
+          await expect(page.locator('#article-text')).toHaveAttribute('style', /--reading-scale/)
           await page.locator('#article-text').evaluate((text) => {
             text.insertAdjacentHTML(
               'beforeend',
