@@ -102,7 +102,12 @@ export function BarNav({
               onPointerDown={more.onIntent}
               onClick={more.onOpen}
             >
-              <Ellipsis size={22} strokeWidth={1.75} className={styles.icon} aria-hidden="true" />
+              <Ellipsis
+                size={22}
+                strokeWidth={1.75}
+                className={`${styles.icon} ${styles.dots}`}
+                aria-hidden="true"
+              />
               <span className={styles.label}>{t('nav.more')}</span>
             </button>
           </li>

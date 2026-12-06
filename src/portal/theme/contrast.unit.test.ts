@@ -125,6 +125,12 @@ describe('portal contrast table', () => {
         expect(ratio(resolve('--portal-bar-ink'), glass)).toBeGreaterThanOrEqual(4.5)
       })
 
+      it('keeps the count badge text at 4.5:1 on its fill', () => {
+        expect(
+          ratio(resolve('--portal-bar-badge-ink'), resolve('--portal-bar-badge')),
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+
       it.each(['black', 'white'])(
         'keeps the current label at 4.5:1 on its pill over %s',
         (backdrop) => {

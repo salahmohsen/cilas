@@ -125,7 +125,12 @@
 
   /* The icon sits 8px above the centre while the label shows, and settles to the centre as the bar shrinks. */
   .icon {
-    translate: 0 calc(-8px * (1 - var(--bar-shrink, 0)));
+    translate: 0 calc(-8px * (1 - var(--bar-shrink, 0)) + var(--icon-nudge, 0px));
+  }
+
+  /* Three dots are as thin as a line: centred by their box they read high beside the solid icons, so they sit 1px lower. */
+  .dots {
+    --icon-nudge: 1px;
   }
 
   /* The label keeps its place and its name: it is gone by the time the bar is 40% shrunk. */
@@ -144,9 +149,22 @@
     position: absolute;
     inset-block-start: calc(50% - 16px - 8px * (1 - var(--bar-shrink, 0)));
     inset-inline-start: calc(50% + 3px);
-    inline-size: 1.5rem;
-    block-size: 1rem;
-    font-size: 10px;
+    inline-size: auto;
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding-inline: 4px;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+
+  /* A number is a small pill with a ring in the glass's own fill, as Arc's badge is. */
+  .item > .count[data-nav-count] {
+    border-radius: var(--radius-pill);
+    background: var(--portal-bar-badge);
+    color: var(--portal-bar-badge-ink);
+    box-shadow: 0 0 0 1.5px var(--bar-glass);
   }
 
   @media (prefers-reduced-motion: no-preference) {
