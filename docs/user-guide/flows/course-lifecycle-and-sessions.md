@@ -25,9 +25,13 @@
 
 ## Your course list
 
-https://cilas.salahmohsen.com/en/tower/courses works like the Articles list. When it is long, tabs above it show each group with how many courses it holds, such as **Teaching now** (Arabic: **تُدرَّس الآن**) and **Proposals** (Arabic: **المقترحات**). Choose **All** (Arabic: **الكل**) to see every group again. It opens as a **Grid** (Arabic: **شبكة**). **List** (Arabic: **قائمة**) and **Table** (Arabic: **جدول**) show the courses in lines or in columns. The table also shows each course's type, cycle and Sessions.
+https://cilas.salahmohsen.com/en/tower/courses works like the Articles list. What needs you comes first. Tabs show each group with how many courses it holds, such as **Teaching now** (Arabic: **تُدرَّس الآن**) and **Proposals** (Arabic: **المقترحات**). Choose **All** (Arabic: **الكل**) to see every group again.
 
-Choose a course to see it in a side panel, with its status, **Open** (Arabic: **افتح**), **Edit** (Arabic: **تحرير**), **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**). The J and K keys go to the next or the previous course.
+- **Type** (Arabic: **النوع**) and **Cycle** (Arabic: **الدورة**) show only the courses of that type or cycle.
+- It opens as a **Grid** (Arabic: **شبكة**). **Table** (Arabic: **جدول**) shows the courses in rows, with each course's cycle and how many of its Sessions are done, for example "3 of 8 sessions done" (Arabic: "الجلسات المنتهية: ٣ من ٨").
+- A course that waits for review opens in the Inbox. Its button says **Review** (Arabic: **راجِع**).
+
+Choose any other course to see it in a side panel, with its status, **Open** (Arabic: **افتح**), **Edit** (Arabic: **تحرير**), **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**). On a wide screen the **Side panel** (Arabic: **اللوحة الجانبية**) button hides and shows it. The J and K keys go to the next or the previous course.
 
 ## Propose a course (fellows)
 
