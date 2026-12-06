@@ -63,7 +63,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
       <IntlProvider locale={locale}>
         <PanelStateProvider>
           <LiveRegion />
-          <PanelToggle firstId={ROWS[0]!.id} label={t.panel.toggle} />
+          <PanelToggle ids={ROWS.map((row) => row.id)} label={t.panel.toggle} />
           <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
             <ListMotion>
               <div className={styles.controls}>
@@ -283,6 +283,15 @@ describe('inline side panel (1080px and wider)', () => {
     await userEvent.click(toggle)
     await screen.findByRole('complementary', { name: ROWS[1]!.title })
     expect(window.location.search).toBe('?open=2')
+  })
+
+  it('Enter on a title opens the panel and gives it focus', async () => {
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    screen.getByRole('link', { name: ROWS[2]!.title }).focus()
+    await userEvent.keyboard('{Enter}')
+    const panel = await screen.findByRole('complementary', { name: ROWS[2]!.title })
+    await waitFor(() => expect(panel).toHaveFocus())
   })
 
   it('J steps inline; Escape inside it hides it and gives focus to the row', async () => {

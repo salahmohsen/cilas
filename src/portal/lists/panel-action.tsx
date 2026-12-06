@@ -7,7 +7,7 @@ import * as z from 'zod'
 
 import { localeOf } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
-import { readOwnedDocument } from '@/portal/document/read-owned'
+import { readPanelDocument } from './panel-read'
 
 import { ListPanelBody } from './list-panel-body'
 import { listKindOf } from './rows'
@@ -38,7 +38,7 @@ export async function listPanelAction(raw: unknown): Promise<ReactNode | null> {
   const kind = listKindOf(user, collection)
   if (!kind) return null
   const locale = localeOf(parsed.data.locale)
-  const read = await readOwnedDocument(await getPayload({ config }), user, collection, id, locale)
+  const read = await readPanelDocument(await getPayload({ config }), user, collection, id, locale)
   if (!read) return null
   return (
     <ListPanelBody

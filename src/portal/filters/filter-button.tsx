@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
 import { isRtl } from '@/i18n/routing'
@@ -39,12 +39,25 @@ export function FilterButton({
   const format = useFormatter()
   const t = useTranslations('Portal.filters')
   const dir = isRtl(useLocale()) ? 'rtl' : 'ltr'
-  const chosen = options.filter((option) => values.includes(option.value))
+  // The menu stays open: a second pick before the page answers the first builds on both.
+  const given = values.join('\u0000')
+  const [held, setHeld] = useState<readonly string[]>(values)
+  const [from, setFrom] = useState(given)
+  if (from !== given) {
+    setFrom(given)
+    setHeld(values)
+  }
+  const chosen = options.filter((option) => held.includes(option.value))
   const only = chosen.length === 1 ? chosen[0] : undefined
   const many = chosen.length > 1
   const toggle = (value: string) => {
-    if (values.includes(value)) return onChange(values.filter((held) => held !== value))
-    onChange(single ? [value] : [...values, value])
+    const next = held.includes(value)
+      ? held.filter((kept) => kept !== value)
+      : single
+        ? [value]
+        : [...held, value]
+    setHeld(next)
+    onChange(next)
   }
   return (
     <DropdownMenu
@@ -52,7 +65,7 @@ export function FilterButton({
       dir={dir}
       align="start"
       items={options.map((option) => {
-        const checked = values.includes(option.value)
+        const checked = held.includes(option.value)
         return {
           label: option.label,
           description: option.note,

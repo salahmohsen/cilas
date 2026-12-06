@@ -44,7 +44,8 @@ export async function ListPanelBody({
   locale: Locale
 }): Promise<React.JSX.Element> {
   const [t, format] = await Promise.all([getTranslations('Portal'), getFormatter()])
-  const shown = read.latest as unknown as Record<string, unknown>
+  // The copy its card shows: an admin sees what was approved (an item waiting on the admin opens in the Inbox), an owner their newest writing.
+  const shown = (viewer === 'admin' ? read.main : read.latest) as unknown as Record<string, unknown>
   const title = textOf(shown.title) ?? t(untitledKeyOf(collection))
   const subtitle = textOf(shown.subtitle)
   const cover = mediaCover((shown.cover_image ?? null) as Media | null)

@@ -7,7 +7,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { numberingSystemOf } from '@/lib/digits'
-import { readOwnedDocument } from '@/portal/document/read-owned'
+import { readPanelDocument } from './panel-read'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -242,7 +242,7 @@ export async function ListPage({
     ),
     params.open === null
       ? null
-      : readOwnedDocument(payload, user, collection, params.open, locale).catch((error) => {
+      : readPanelDocument(payload, user, collection, params.open, locale).catch((error) => {
           console.error('[portal-lists] panel', failureOf(error))
           return null
         }),
@@ -268,7 +268,9 @@ export async function ListPage({
     }),
   )
   const untitled = t(untitledKeyOf(collection))
-  const openTitle = opened ? opened.latest.title || untitled : null
+  const openTitle = opened
+    ? (kind === 'admin' ? opened.main : opened.latest).title || untitled
+    : null
   const viewer = kind === 'admin' ? 'admin' : 'owner'
   const intl = { t, tStudy, format, locale, now: new Date() }
   // An item under review opens in the Inbox, so the panel steps over it.
@@ -294,7 +296,7 @@ export async function ListPage({
           }
           share
           trailing={
-            <PanelToggle firstId={panelRows[0]?.id ?? null} label={t('lists.panel.toggle')} />
+            <PanelToggle ids={panelRows.map((row) => row.id)} label={t('lists.panel.toggle')} />
           }
           primary={
             headerCreate

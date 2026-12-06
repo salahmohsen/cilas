@@ -393,38 +393,93 @@ const pagedCounts = async (ctx: Ctx, workIds: number[], known: ReadonlySet<Paged
     )
   ).flat()
 
+type PagedRead = { group: PagedGroup; items: Ordered[]; total: number }
+
 /**
- * Every row of the paged groups the list shows, under the search and the
- * filters, read light (its titles in both languages and its date), so the
- * whole list can be put in one order before it is cut into pages. Each leaves
- * out every work row, so a document sits in one group.
+ * The titles a row of an owner list shows: its latest copy's (`sourceOf`), in
+ * both languages, read in one gated version read. An admin list shows the
+ * main row's title for a paged row, so it reads none.
+ */
+const latestTitles = async (ctx: Ctx, ids: number[]) => {
+  if (ctx.kind === 'admin' || ids.length === 0) return new Map<number, unknown>()
+  const { docs } = await findCopies(ctx, {
+    where: { and: [{ latest: { equals: true } }, { parent: { in: ids } }] },
+    select: { parent: true, version: { title: true } },
+    locale: 'all',
+  })
+  return new Map(
+    docs.map((copy) => [
+      relId(copy.parent) as number,
+      (copy.version as { title?: unknown } | undefined)?.title,
+    ]),
+  )
+}
+
+/**
+ * The rows of the paged groups the list shows, under the search and the
+ * filters, read light. Each leaves out every work row, so a document sits in
+ * one group. By date (Suggested, Newest, Oldest) the database pages each
+ * group: the first `limit` rows of each are all the merged list can need. By
+ * title every row is read, with the title its card shows, so the whole list
+ * takes one order before it is cut into pages.
  */
 const pagedItems = async (
   ctx: Ctx,
   query: ListQuery,
   workIds: number[],
   search: Search | null,
-): Promise<Ordered[]> => {
-  const reads = await Promise.all(
+  limit: number,
+): Promise<PagedRead[]> =>
+  Promise.all(
     GROUPS[ctx.kind]
       .filter(pagedOf)
       .filter((id) => !query.only || query.only === id)
-      .map(async (group) => {
+      .map(async (group): Promise<PagedRead> => {
+        const where = pagedWhere(ctx, group, workIds, search, query.filters)
+        if (query.sort.key !== 'title') {
+          const found = await findMain(ctx, {
+            where,
+            select: { updatedAt: true },
+            pagination: true,
+            limit,
+            page: 1,
+            sort:
+              query.sort.key === 'updated' && query.sort.direction === 'asc'
+                ? ['updatedAt', 'id']
+                : ['-updatedAt', '-id'],
+          })
+          return {
+            group,
+            items: found.docs.map((doc) => ({
+              id: doc.id,
+              group,
+              title: null,
+              updatedAt: doc.updatedAt,
+            })),
+            total: found.totalDocs,
+          }
+        }
         const { docs } = await findMain(ctx, {
-          where: pagedWhere(ctx, group, workIds, search, query.filters),
+          where,
           select: { title: true, updatedAt: true },
           locale: 'all',
         })
-        return docs.map((doc): Ordered => ({
-          id: doc.id,
+        const latest = await latestTitles(
+          ctx,
+          docs.map((doc) => doc.id),
+        )
+        return {
           group,
-          title: titleOf(doc.title, ctx.locale),
-          updatedAt: doc.updatedAt,
-        }))
+          items: docs.map((doc) => ({
+            id: doc.id,
+            group,
+            title: titleOf(latest.get(doc.id) ?? doc.title, ctx.locale),
+            updatedAt: doc.updatedAt,
+          })),
+          total: docs.length,
+        }
       }),
   )
-  return reads.flat()
-}
 
 /** The work rows that the filters keep, in one gated read; all of them under no filter. */
 const filteredWork = async (ctx: Ctx, filters: ListFilters, workIds: number[]) => {
@@ -497,10 +552,11 @@ export const loadList = async (
     .filter(({ group }) => !PAGED.has(group))
   const workIds = work.map(({ entry }) => entry.id)
   const search = await searchOf(ctx, query.search)
-  const [matches, kept, paged] = await Promise.all([
+  const limit = PAGE_SIZE * clampPage(query.page)
+  const [matches, kept, reads] = await Promise.all([
     search ? matchingWork(ctx, search, workIds) : null,
     filteredWork(ctx, query.filters, workIds),
-    pagedItems(ctx, query, workIds, search),
+    pagedItems(ctx, query, workIds, search, limit),
   ])
   const shownWork = work.filter(
     ({ entry, group }) =>
@@ -515,9 +571,10 @@ export const loadList = async (
       title: titleOf(sourceOf(ctx, entry).title, locale),
       updatedAt: (entry.latest ?? entry.main).updatedAt,
     })),
-    ...paged,
+    ...reads.flatMap((read) => read.items),
   ].sort(rowOrder(query.sort, locale))
-  const page = items.slice(0, PAGE_SIZE * clampPage(query.page))
+  const matched = shownWork.length + reads.reduce((sum, read) => sum + read.total, 0)
+  const page = items.slice(0, limit)
   const pagedEntries = await keyedRows(
     ctx,
     page.filter((item) => pagedOf(item.group)).map((item) => item.id),
@@ -531,16 +588,16 @@ export const loadList = async (
       return entry ? [{ entry, group: item.group }] : []
     }),
   )
-  // With no search, filter or tab, the light read of a paged group gives its size.
+  // With no search, filter or tab, each paged group's read gives its size.
   const unnarrowed = !search && !filtered(query.filters) && !query.only
-  const known = new Set(unnarrowed ? GROUPS[ctx.kind].filter(pagedOf) : [])
+  const known = new Set(unnarrowed ? reads.map((read) => read.group) : [])
   const counted = await pagedCounts(ctx, workIds, known)
   const counts = GROUPS[ctx.kind].map(
     (id): GroupCount =>
-      counted.find((count) => count.id === id) ?? {
-        id,
-        count: (pagedOf(id) ? paged : work).filter((row) => row.group === id).length,
-      },
+      counted.find((count) => count.id === id) ??
+      (pagedOf(id)
+        ? { id, count: reads.find((read) => read.group === id)?.total ?? 0 }
+        : { id, count: work.filter((row) => row.group === id).length }),
   )
-  return { rows, matched: items.length, hasMore: items.length > page.length, total, counts }
+  return { rows, matched, hasMore: matched > page.length, total, counts }
 }

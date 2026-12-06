@@ -37,6 +37,8 @@ const subscribeInline = (change: () => void) => {
   return () => media.removeEventListener('change', change)
 }
 const isInline = () => matchMedia(INLINE).matches
+/** Whether the panel sits beside the list. The server renders it as not inline. */
+const useInline = () => useSyncExternalStore(subscribeInline, isInline, no)
 
 /** The side panel's element, which the header toggle controls. */
 export const SIDE_PANEL_ID = 'list-side-panel'
@@ -100,16 +102,19 @@ const FAILED = Symbol('failed')
  * show, and closes it. Its name stays the same; `aria-expanded` says the state.
  */
 export function PanelToggle({
-  firstId,
+  ids,
   label,
 }: {
-  firstId: number | null
+  /** The documents the panel can show, in list order. */
+  ids: readonly number[]
   label: string
 }): React.JSX.Element {
   const shownId = Number(useSearchParams().get('open')) || null
   const { lastId } = usePanelState()
+  const inline = useInline()
   const open = shownId !== null
-  const target = lastId ?? firstId
+  // The last item only while it is still in this view; else the first.
+  const target = lastId !== null && ids.includes(lastId) ? lastId : (ids[0] ?? null)
   return (
     <Button
       type="button"
@@ -117,7 +122,7 @@ export function PanelToggle({
       size="sm"
       aria-label={label}
       aria-expanded={open}
-      aria-controls={SIDE_PANEL_ID}
+      aria-controls={open && inline ? SIDE_PANEL_ID : undefined}
       aria-disabled={(!open && target === null) || undefined}
       data-panel-toggle
       onClick={() => {
@@ -164,7 +169,7 @@ export function ListPanel({
   const locale = useLocale()
   const rtl = isRtl(locale)
   const shownId = Number(useSearchParams().get('open')) || null
-  const inline = useSyncExternalStore(subscribeInline, isInline, no)
+  const inline = useInline()
   const mounted = useSyncExternalStore(noSubscription, yes, no)
   const { lastId, setLastId } = usePanelState()
   const [bodies, setBodies] = useState<ReadonlyMap<number, Body>>(() =>
@@ -187,8 +192,8 @@ export function ListPanel({
   }, [generation])
   // The panel keeps the last document through its exit, and the header toggle opens it again.
   useEffect(() => {
-    if (shownId !== null) setLastId(shownId)
-  }, [shownId, setLastId])
+    if (shownId !== null && rows.some((row) => row.id === shownId)) setLastId(shownId)
+  }, [shownId, rows, setLastId])
 
   const load = async (id: number) => {
     if (bodies.has(id) || loading.current.has(id)) return
@@ -220,6 +225,8 @@ export function ListPanel({
     return () => link?.removeAttribute('aria-current')
   }, [shownId, rows])
 
+  const byKeyboard = useRef(false)
+  const aside = useRef<HTMLElement>(null)
   const onTitle = useEffectEvent((id: number) => show(id))
   useEffect(() => {
     const linkOf = (event: Event) =>
@@ -230,6 +237,8 @@ export function ListPanel({
       const link = linkOf(event)
       if (!link || !plainClick(event)) return
       event.preventDefault()
+      // Enter on a title (a click with no pointer): the panel takes focus when it shows.
+      byKeyboard.current = event.detail === 0
       onTitle(Number(link.dataset.openId))
     }
     // The panel's code loads when a title is about to be pressed.
@@ -259,6 +268,12 @@ export function ListPanel({
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
     if (typesText(event.target)) return
+    if (event.key === 'Escape' && id !== null) {
+      event.preventDefault()
+      show(null)
+      focusRow(id)
+      return
+    }
     const key = event.key.toLowerCase()
     if (key === 'j' && !last) step(1)
     else if (key === 'k' && !first) step(-1)
@@ -272,6 +287,11 @@ export function ListPanel({
     document.addEventListener('keydown', listen)
     return () => document.removeEventListener('keydown', listen)
   }, [inlineOpen])
+  useEffect(() => {
+    if (!inlineOpen || !byKeyboard.current) return
+    byKeyboard.current = false
+    aside.current?.focus()
+  }, [inlineOpen, shownId])
 
   if (id === null || !mounted) return null
   const held = bodies.get(id)
@@ -304,17 +324,13 @@ export function ListPanel({
     if (shownId === null) return null
     return (
       <aside
+        ref={aside}
         id={SIDE_PANEL_ID}
         className={styles.sidePanel}
         aria-label={title || t('label')}
+        tabIndex={-1}
         data-side-panel
         dir={rtl ? 'rtl' : 'ltr'}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          show(null)
-          focusRow(id)
-        }}
       >
         <div className={styles.sideHeader}>
           <PanelNav nav={nav} first={first} last={last} rtl={rtl} />

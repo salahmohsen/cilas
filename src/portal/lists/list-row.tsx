@@ -75,11 +75,11 @@ const articleMeta = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): st
 const courseMeta = (course: Course, intl: RowIntl): string[] =>
   [courseTypeOf(course, intl), courseCycleOf(course, intl)].filter(present)
 
-/** The facts a row shows under its title: when, tier, owners and waiting time for an article; type, cycle and sessions for a course. */
 /** The words for a row with no title yet. */
 export const untitledKeyOf = (collection: ListCollection) =>
   collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse'
 
+/** The facts a card shows under its title: when, tier, owners and waiting time for an article; type and cycle for a course. */
 export const rowMetaOf = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] =>
   row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
 
