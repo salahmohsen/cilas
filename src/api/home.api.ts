@@ -137,30 +137,34 @@ export const getOpenNow = async (
 }
 
 /**
- * The featured articles, and the latest six of the rest; the featured ones
- * show as a grid, the rest to drag through. Until any article is featured,
- * the latest ones stand in, so the section is never empty.
+ * Up to `limit` articles for the home page's writing: the featured ones
+ * first, newest first; while fewer are featured, the newest of the rest
+ * fill the row.
  */
-export const getHomeArticles = async (
+export const getHomeWriting = async (
   payload: Payload,
   locale: Locale,
-): Promise<{ featured: Article[]; latest: Article[] }> => {
-  const query = (where: Where, limit: number) =>
-    payload.find({
-      collection: 'articles',
-      where: { and: [{ _status: { equals: 'published' } }, where] },
-      sort: ['-published_date', '-createdAt'],
-      depth: 2,
-      limit,
-      locale,
-      fallbackLocale: otherLocale(locale),
-      overrideAccess: false,
-    })
-  const [featured, latest] = await Promise.all([
-    query({ featured: { equals: true } }, 0),
-    query({ featured: { not_equals: true } }, 6),
-  ])
-  return { featured: featured.docs, latest: latest.docs }
+  limit = 3,
+): Promise<Article[]> => {
+  const query = async (where: Where, count: number) =>
+    (
+      await payload.find({
+        collection: 'articles',
+        where: { and: [{ _status: { equals: 'published' } }, where] },
+        sort: ['-published_date', '-createdAt'],
+        depth: 2,
+        limit: count,
+        locale,
+        fallbackLocale: otherLocale(locale),
+        overrideAccess: false,
+      })
+    ).docs
+  const featured = await query({ featured: { equals: true } }, limit)
+  if (featured.length >= limit) return featured
+  return [
+    ...featured,
+    ...(await query({ featured: { not_equals: true } }, limit - featured.length)),
+  ]
 }
 
 export type HomeStats = { years: number; courses: number; fellows: number }

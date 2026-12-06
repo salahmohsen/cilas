@@ -770,9 +770,6 @@
     "closed": "Registration has closed",
     "programme": "Programme",
     "noneOpen": "Registration is closed for now.",
-    "featuredTitle": "Featured articles",
-    "latestTitle": "Latest articles",
-    "allArticles": "All articles",
     "statsTitle": "CILAS in numbers",
     "statYears": "Years of teaching",
     "statCourses": "Courses",
@@ -821,6 +818,12 @@
         "lead": "Open for registration.",
         "rest": "Courses and programmes accepting applications now.",
         "all": "See all courses"
+      },
+      "writing": {
+        "nav": "Articles",
+        "lead": "Featured writing.",
+        "rest": "Essays, translations, and reflections from the institute.",
+        "all": "See all articles"
       },
       "events": {
         "nav": "Events",

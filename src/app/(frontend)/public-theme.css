@@ -738,7 +738,7 @@ a:is(:hover, :focus-visible) .hover-underline {
 :root.dark .pub-reg-tile[data-tone='labs'] {
   --tile-ink: #1e1e1b;
 }
-.pub-reg-tile::after {
+:is(.pub-reg-tile, .pub-writing-tile)::after {
   content: '';
   position: absolute;
   inset: 0.75rem;
@@ -767,14 +767,173 @@ a:is(:hover, :focus-visible) .hover-underline {
   opacity: 0.85;
 }
 /* Mono has no Arabic: as the page's .font-mono, the sans (styles.css). */
-[dir='rtl'] .pub-reg-tile-label {
+[dir='rtl'] :is(.pub-reg-tile-label, .pub-writing-tile-label) {
   font-family: var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
 }
+/* laravel.com's "writing" row (home-writing.tsx). Below 640px, cards 288px
+   wide scroll sideways and snap, each in its own shape; from 640px three to
+   a screen, all one shape; from 1024px a three-column grid whose middle card
+   drops 64px. The row bleeds to the screen's edges while it scrolls, with
+   room above and below for the focus outline. */
+.pub-writing-list {
+  display: flex;
+  gap: 1.5rem;
+  margin: -0.25rem calc(-1 * var(--pub-content-padding));
+  padding: 0.25rem var(--pub-content-padding);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--pub-content-padding);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pub-writing-list::-webkit-scrollbar {
+  display: none;
+}
+.pub-writing-list > li {
+  width: 18rem;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+@media (width < 40rem), (width >= 64rem) {
+  .pub-writing-list > li:nth-child(3n + 1) .pub-writing-media {
+    aspect-ratio: 4 / 3;
+  }
+  .pub-writing-list > li:nth-child(3n + 2) .pub-writing-media {
+    aspect-ratio: 10 / 9;
+  }
+  .pub-writing-list > li:nth-child(3n) .pub-writing-media {
+    aspect-ratio: 3 / 2;
+  }
+}
+@media (40rem <= width < 64rem) {
+  .pub-writing-list {
+    gap: 2rem;
+  }
+  .pub-writing-list > li {
+    width: calc((100% + 2 * var(--pub-content-padding)) / 3 - var(--pub-content-padding));
+  }
+  .pub-writing-media {
+    aspect-ratio: 426 / 308;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-writing-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .pub-writing-list > li {
+    width: auto;
+  }
+  .pub-writing-list > li:nth-child(3n + 2) {
+    margin-block-start: 4rem;
+  }
+}
+/* The title is underlined at rest below 1024px, where a chevron follows it;
+   from 1024px only the card under the pointer underlines it. Nothing else
+   on the card moves. */
+.pub-writing-title {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-writing-list a:hover .pub-writing-title {
+  text-decoration-color: currentColor;
+}
+.pub-writing-chevron {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  vertical-align: -0.15em;
+  color: var(--pub-secondary);
+  transition:
+    color 200ms cubic-bezier(0, 0, 0.2, 1),
+    translate 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+.pub-writing-list a:hover .pub-writing-chevron {
+  color: var(--pub-ink);
+  translate: 1px 0;
+}
+[dir='rtl'] .pub-writing-list a:hover .pub-writing-chevron {
+  translate: -1px 0;
+}
+@media (min-width: 64rem) {
+  .pub-writing-title {
+    text-decoration-line: none;
+  }
+  .pub-writing-list a:hover .pub-writing-title {
+    text-decoration-line: underline;
+  }
+  .pub-writing-chevron {
+    display: none;
+  }
+}
+/* A card without a cover: its ink, the line figure, the cards' grain and the
+   shared inset frame; the publication at the top, the year at the foot, in
+   white. The figure mirrors with the page. */
+.pub-writing-tile {
+  --tile-ink: var(--pub-riso-cobalt);
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--tile-ink);
+  color: #fff;
+}
+.pub-writing-tile[data-ink='vermilion'] {
+  --tile-ink: var(--pub-riso-vermilion);
+}
+.pub-writing-tile[data-ink='olive'] {
+  --tile-ink: var(--pub-riso-olive);
+}
+.pub-writing-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[dir='rtl'] .pub-writing-art {
+  scale: -1 1;
+}
+.pub-writing-tile-label {
+  position: absolute;
+  inset-block-start: 1.5rem;
+  inset-inline: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--pub-font-mono);
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 0 2px var(--tile-ink);
+  color: rgb(255 255 255 / 0.85);
+}
+.pub-writing-tile-glyph {
+  width: 6px;
+  height: 11px;
+  flex-shrink: 0;
+  background: #fff;
+}
+.pub-writing-tile-year {
+  position: absolute;
+  inset-block-end: 1.25rem;
+  inset-inline-start: 1.5rem;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
 @media (prefers-reduced-motion: reduce) {
   .pub-reg-list :is([data-index], [data-lead], [data-detail]),
-  :is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+  :is(.pub-reg-list, .pub-reg-cards) .pub-chevron,
+  .pub-writing-chevron {
     transition: none;
   }
 }
