@@ -24,7 +24,7 @@ Admin. You decide on submitted work and applications, run the site's content and
 3. Decide on each item, or write back. One row counts all waiting applicants and takes you to the Applicants page.
 4. To decide on applicants, choose **Applicants** (Arabic: **المتقدّمون**) in the menu. The number beside it counts the course choices and programme applications that wait for a decision.
 
-On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work, and **Open Inbox** (Arabic: **افتح الوارد**) takes you there. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
+On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work. **Open Inbox** (Arabic: **افتح الوارد**), beside the **Latest** (Arabic: **الأحدث**) title, takes you to the Inbox. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
 
 ## The dashboard menu
 
