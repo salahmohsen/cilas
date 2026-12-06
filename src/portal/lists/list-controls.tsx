@@ -35,7 +35,7 @@ export function ListTabs({
       value={shown}
       onValueChange={(next) => {
         const option = options.find((candidate) => candidate.value === next)
-        if (option) go(option.href, { during: () => setShown(next) })
+        if (option) go(option.href, { during: () => setShown(next), owns: ['show'] })
       }}
       options={options.map((option) => ({
         value: option.value,
@@ -75,7 +75,8 @@ export function ViewSwitch({
       value={shown}
       onValueChange={(next) => {
         const option = options.find((candidate) => candidate.value === next)
-        if (option) go(option.href, { during: () => setShown(next), glide: false })
+        if (option)
+          go(option.href, { during: () => setShown(next), glide: false, owns: ['view', 'sort'] })
       }}
       options={options.map((option) => {
         const Icon = VIEW_ICONS[option.value]

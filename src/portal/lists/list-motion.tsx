@@ -12,9 +12,13 @@ type ListMotionValue = {
    * Shows another view of the list (a tab, list or grid, the open panel) in
    * place. `during` runs inside the same transition, for an optimistic value.
    * Rows that stay glide to their new place when the server's list arrives,
-   * unless `glide` is false: list and grid differ in shape, so the new view fades in.
+   * unless `glide` is false: the views differ in shape, so the new view fades in.
+   * `owns` names the address values the control sets (see `mergeHref`).
    */
-  go: (href: string, options?: { during?: () => void; glide?: boolean }) => void
+  go: (
+    href: string,
+    options?: { during?: () => void; glide?: boolean; owns?: readonly string[] },
+  ) => void
   pending: boolean
 }
 
@@ -28,17 +32,24 @@ export const useListMotion = (): ListMotionValue => {
 }
 
 /**
- * The address to ask for when `href` is chosen while `pending` is still on its way:
- * what `href` changes from the address shown (`shown`), laid over `pending`. So a tab
- * chosen before a view switch arrives keeps that view, and the other way round.
+ * The address to ask for when `href` is chosen while `pending` is still on its way.
+ * The values the control owns (`owns`, such as the tab's `show`) come from `href`,
+ * also when they go back to what is on screen; any other value `href` changes from
+ * the address shown (`shown`) is laid over `pending`. So a tab chosen before a view
+ * switch arrives keeps that view, and All after Closed goes back to All.
  */
-export const mergeHref = (shown: string, pending: string, href: string): string => {
+export const mergeHref = (
+  shown: string,
+  pending: string,
+  href: string,
+  owns: readonly string[] = [],
+): string => {
   const base = new URL(shown)
   const next = new URL(href, base)
   const out = new URL(pending, base)
-  const keys = new Set([...base.searchParams.keys(), ...next.searchParams.keys()])
+  const keys = new Set([...owns, ...base.searchParams.keys(), ...next.searchParams.keys()])
   for (const key of keys) {
-    if (base.searchParams.get(key) === next.searchParams.get(key)) continue
+    if (!owns.includes(key) && base.searchParams.get(key) === next.searchParams.get(key)) continue
     const value = next.searchParams.get(key)
     if (value === null) out.searchParams.delete(key)
     else out.searchParams.set(key, value)
@@ -64,10 +75,10 @@ export function ListMotion({ children }: { children: ReactNode }): React.JSX.Ele
   const fade = useRef(false)
   const asked = useRef<string | null>(null)
 
-  const go: ListMotionValue['go'] = (href, { during, glide = true } = {}) => {
+  const go: ListMotionValue['go'] = (href, { during, glide = true, owns } = {}) => {
     from.current = glide ? glideSnapshot(itemsOf(root.current)) : null
     fade.current = !glide
-    const target = asked.current ? mergeHref(window.location.href, asked.current, href) : href
+    const target = asked.current ? mergeHref(window.location.href, asked.current, href, owns) : href
     asked.current = target
     start(() => {
       during?.()

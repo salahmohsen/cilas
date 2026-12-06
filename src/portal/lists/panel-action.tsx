@@ -16,8 +16,10 @@ const input = z.object({
   collection: z.enum(['articles', 'courses']),
   id: z.number().int().positive(),
   locale: z.string(),
-  /** The row's own meta line, which the reader already sees on the list. */
-  facts: z.array(z.string().max(300)).max(12),
+  /** The row's own meta line, which the reader already sees on the list. A long fact (many authors) is cut, never refused. */
+  facts: z
+    .array(z.string().transform((fact) => (fact.length > 300 ? `${fact.slice(0, 299)}…` : fact)))
+    .max(12),
 })
 
 export type ListPanelInput = z.infer<typeof input>

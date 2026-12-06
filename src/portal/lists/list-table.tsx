@@ -13,7 +13,6 @@ import type { ListSort, ListSortKey } from './list-params'
 import { useListMotion } from './list-motion'
 import styles from './lists.module.css'
 
-/** A column of a list table: its words, and the order it sorts by when it sorts. */
 /** Every column a list table can have; `tableColumnsOf` picks some, and each row has a cell for each. */
 export type TableColumnKey =
   | 'title'
@@ -26,6 +25,7 @@ export type TableColumnKey =
   | 'applicants'
   | 'updated'
 
+/** A column of a list table: its words, its share of the width, and the order it sorts by when it sorts. */
 export type TableColumn = {
   key: TableColumnKey
   label: string
@@ -96,7 +96,7 @@ export function ListTable({
         labels={labels}
         onSortChange={(next) => {
           const href = sortHrefs[next.key]?.[next.direction]
-          if (href) go(href)
+          if (href) go(href, { owns: ['sort'] })
         }}
       />
     </div>

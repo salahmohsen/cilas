@@ -333,6 +333,13 @@
   white-space: nowrap;
 }
 
+/* On a phone the table paints whole rows, so the open row's wash goes on the row. */
+@media (width <= 620px) {
+  .table table tbody tr:has(.title[aria-current]) {
+    --row-fill: color-mix(in oklab, var(--foreground) 7%, var(--surface));
+  }
+}
+
 /* On a phone the header is a strip of sort buttons: a column that does not sort leaves the strip but keeps its name for screen readers. */
 @media (width <= 620px) {
   .table table th:not([data-sortable]) {

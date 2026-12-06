@@ -23,4 +23,21 @@ describe('mergeHref', () => {
       `${PATH}?show=published`,
     )
   })
+
+  it('All after Closed goes back to All, though neither is in the address shown', () => {
+    expect(
+      mergeHref(SHOWN, `${PATH}?published=2&show=closed`, `${PATH}?published=2`, ['show']),
+    ).toBe(`${PATH}?published=2`)
+  })
+
+  it('List after Grid goes back to List, and keeps a tab chosen meanwhile', () => {
+    expect(
+      mergeHref(
+        'https://cilas.test/en/tower/articles?view=list',
+        `${PATH}?show=closed`,
+        `${PATH}?view=list`,
+        ['view', 'sort'],
+      ),
+    ).toBe(`${PATH}?show=closed&view=list`)
+  })
 })

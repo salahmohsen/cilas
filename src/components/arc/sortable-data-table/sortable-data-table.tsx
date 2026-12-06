@@ -293,7 +293,18 @@ export function SortableDataTable<T extends Record<string, unknown>>({
   const anchor = useRef<string | null>(null)
   const [ownSort, setSort] = useState<SortState | null>(defaultSort ?? null)
   const sort = controlledSort ?? ownSort
+  // A controlled sort is announced when the caller's new order arrives, by the table whose header asked for it.
+  const [asked, setAsked] = useState<SortState | null>(null)
+  const [shownSort, setShownSort] = useState(controlledSort)
+  const sortKey = (value: SortState | null | undefined) =>
+    value ? `${value.key}:${value.direction}` : ''
   const [announcement, setAnnouncement] = useState('')
+  if (sortKey(controlledSort) !== sortKey(shownSort)) {
+    setShownSort(controlledSort)
+    const column = columns.find((candidate) => candidate.key === controlledSort?.key)
+    if (controlledSort && column && sortKey(asked) === sortKey(controlledSort))
+      setAnnouncement(labels.sorted(column.label, controlledSort.direction))
+  }
   const [internalSelection, setInternalSelection] = useState<string[]>(defaultSelectedKeys ?? [])
   const selection = useMemo(
     () => new Set(selectedKeys ?? internalSelection),
@@ -445,8 +456,12 @@ export function SortableDataTable<T extends Record<string, unknown>>({
             : 'asc'
           : (column.firstDirection ?? 'asc'),
     }
-    if (!controlledSort) setSort(next)
     onSortChange?.(next)
+    if (controlledSort) {
+      setAsked(next)
+      return
+    }
+    setSort(next)
     setAnnouncement(labels.sorted(column.label, next.direction))
   }
 
