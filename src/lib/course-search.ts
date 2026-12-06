@@ -26,6 +26,9 @@ export type StudyCourse = {
   image?: string
   imageAlt?: string
   imageFocalPoint?: FocalPoint
+  /** The cover's own size, so a card can hold its shape before it loads. */
+  imageWidth?: number
+  imageHeight?: number
   /** Sorts the list: newest first. */
   startDate: string
   /** The last day to register (YYYY-MM-DD), its own or its cycle's. */
@@ -85,6 +88,24 @@ export const readCourseQuery = (params: URLSearchParams): CourseQuery => {
 
 /** A filter's chosen values: one, or several joined by commas (`type=short,workshop`). */
 export const chosenValues = (value: string): string[] => value.split(',').filter(Boolean)
+
+/**
+ * The type filters with a heading of their own on the study page: each type,
+ * and the home page's paired Short courses and Workshops card.
+ */
+const STUDY_HEADINGS = new Map([
+  ['core', 'core'],
+  ['thematic', 'thematic'],
+  ['lab', 'lab'],
+  ['workshop', 'workshop'],
+  ['short', 'short'],
+  ['short,workshop', 'shortWorkshop'],
+] as const)
+export type StudyHeading = typeof STUDY_HEADINGS extends Map<string, infer H> ? H : never
+
+/** The heading the chosen types earn, in any order; none for no type or another mix. */
+export const studyHeading = (type: string | undefined): StudyHeading | undefined =>
+  type ? STUDY_HEADINGS.get(chosenValues(type).toSorted().join(',') as 'core') : undefined
 
 /** True when the course has one of the chosen values of every filter. */
 const matchesFacets = (course: Pick<StudyCourse, 'facets'>, query: CourseQuery): boolean =>

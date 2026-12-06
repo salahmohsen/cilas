@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 
 import '../components/arc/foundation.css'
 import '../app/(frontend)/styles.css'
+import '../app/(frontend)/public-theme.css'
 import type { StudyRow } from '@/api/study-index'
 import { CourseRows } from '@/components/course-rows'
 import { IntlProvider } from '../../testing/intl.test-utils'
@@ -19,6 +20,7 @@ const row = (id: number, image: string) =>
     image,
     imageAlt: '',
     type: { value: 'core', label: 'Core' },
+    fellows: [],
   }) satisfies StudyRow
 
 const coverRequests = () =>
@@ -36,19 +38,16 @@ describe('course row covers', () => {
       <>
         {pointerTarget}
         <IntlProvider>
-          <CourseRows
-            rows={[row(1, '/assets/cover-1.webp'), row(2, '/assets/cover-2.webp')]}
-            start={1}
-          />
+          <CourseRows rows={[row(1, '/assets/cover-1.webp'), row(2, '/assets/cover-2.webp')]} />
         </IntlProvider>
       </>,
     )
-    const covers = Array.from(container.querySelectorAll<HTMLElement>('.course-row-cover'))
+    const covers = Array.from(container.querySelectorAll<HTMLElement>('.pub-reveal-cover'))
     expect(covers).toHaveLength(2)
     expect(covers.map((cover) => getComputedStyle(cover).display)).toEqual(['none', 'none'])
-    expect(container.querySelectorAll('.course-row-cover img[loading="lazy"]')).toHaveLength(2)
+    expect(container.querySelectorAll('.pub-reveal-cover img[loading="lazy"]')).toHaveLength(2)
 
-    await userEvent.hover(container.querySelectorAll<HTMLElement>('.course-row')[0]!)
+    await userEvent.hover(container.querySelectorAll<HTMLElement>('.pub-reveal-row')[0]!)
     await expect.poll(() => getComputedStyle(covers[0]!).display).toBe('block')
     expect(getComputedStyle(covers[1]!).display).toBe('none')
     await expect.poll(() => coverRequests().length).toBeGreaterThan(0)

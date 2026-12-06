@@ -1,9 +1,9 @@
 import Image from 'next/image'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
-import { CardNoise } from '@/components/home/offerings-art/primitives'
 import { HomeSection } from '@/components/home/home-sidebar-layout'
 import { PubChevron } from '@/components/pub-chevron'
+import { RisoTile } from '@/components/riso-tile'
 import { Link } from '@/i18n/navigation'
 import { toArticleCard, type ArticleCard } from '@/lib/article-cards'
 import { localDigits, numberingSystemOf } from '@/lib/digits'
@@ -107,7 +107,7 @@ function FeaturedCard({
       >
         <div aria-hidden className="pub-writing-featured-media">
           {ink ? (
-            <Tile card={card} ink={ink} />
+            <RisoTile figure={FIGURES[ink]} foot={card.dateLabel} ink={ink} label={card.category} />
           ) : card.image ? (
             <Image
               alt={card.image.alt}
@@ -222,39 +222,6 @@ function ArticleRow({
     </li>
   )
 }
-
-/**
- * A card without a cover: a flat risograph ink with the offering cards'
- * film grain, a hairline inset frame, a faint column grid and a line figure
- * of its ink (a stack of folios, a stepped arch, an open book), the
- * publication at the top and the year at the foot.
- */
-function Tile({ card, ink }: { card: ArticleCard; ink: Ink }) {
-  return (
-    <span className="pub-writing-tile" data-ink={ink}>
-      <svg
-        aria-hidden
-        className="pub-writing-art"
-        fill="none"
-        preserveAspectRatio="xMidYMid slice"
-        stroke="#fff"
-        viewBox="0 0 400 300"
-      >
-        <path d={GRID} strokeOpacity="0.1" vectorEffect="non-scaling-stroke" />
-        <path d={FIGURES[ink]} strokeOpacity="0.48" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <CardNoise />
-      <span className="pub-writing-tile-label">
-        <span aria-hidden className="pub-writing-tile-glyph" />
-        <span className="min-w-0 truncate">{card.category}</span>
-      </span>
-      <span className="pub-writing-tile-year">{card.dateLabel}</span>
-    </span>
-  )
-}
-
-/** Five columns and a baseline at two thirds. */
-const GRID = 'M80 0V300M160 0V300M240 0V300M320 0V300M0 200H400'
 
 const FIGURES: Record<Ink, string> = {
   // Five folios stacked, seen from above at an angle, the top one folded.

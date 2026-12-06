@@ -1154,6 +1154,249 @@ a:is(:hover, :focus-visible) .hover-underline {
     color: var(--pub-ink);
   }
 }
+/* The course archive (study/page.tsx): laravel.com/blog's header band, its
+   tabs bar holding the filters and the list or grid switch, then the courses
+   edge to edge. The title is the editorial face at 40, 52 and 60px. */
+.pub-study-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 40px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+[dir='rtl'] .pub-study-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.pub-study-lead {
+  max-width: 58ch;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 40rem) {
+  .pub-study-title {
+    font-size: 52px;
+  }
+  .pub-study-lead {
+    font-size: 18px;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-study-title {
+    font-size: 60px;
+  }
+}
+
+/* The bar: filters at the start, the count and the switch at the end, 48px
+   high and wrapping under many chips. The Arc controls keep their behaviour
+   and take the site's hairlines, 2px corners and ink through their tokens,
+   here only, so the portal's toolbars stay as they are. */
+.pub-study-bar {
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface);
+  --surface-raised: var(--pub-surface-elevated);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  display: flex;
+  min-height: 3rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem var(--pub-content-padding);
+}
+@media (min-width: 64rem) {
+  .pub-study-bar {
+    padding-inline: var(--pub-gutter);
+  }
+}
+.pub-study-filters {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.pub-study-filters > [role='group'] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.pub-study-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  margin-inline-start: auto;
+}
+/* The switch: a hairline box, the chosen view filled with ink. */
+.pub-study-bar-end > [role='group'] {
+  background: transparent;
+}
+.pub-study-bar-end > [role='group'] button[aria-pressed='true'] {
+  color: var(--pub-surface);
+}
+.pub-study-bar-end > [role='group'] button[aria-pressed='true'] > [aria-hidden='true'] {
+  border-color: var(--pub-ink);
+  border-radius: 1px;
+  background: var(--pub-ink);
+}
+
+/* The pages under the courses: 48px between hairlines, the current page in ink. */
+.pub-study-pagination {
+  --border: var(--pub-ink);
+  --surface: var(--pub-ink);
+  --surface-muted: var(--pub-surface-subtle);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --radius-control: 2px;
+  --shadow-resting: none;
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem var(--pub-content-padding);
+}
+.pub-study-pagination nav :is(button, a)[aria-current='page'],
+.pub-study-pagination nav :is(button, a)[aria-current='page']:hover {
+  color: var(--pub-surface);
+}
+
+/* A row while the next page comes: the placeholder spans every column and does not open. */
+.pub-study-row-skeleton {
+  pointer-events: none;
+}
+.pub-study-row-skeleton > * {
+  grid-column: 1 / -1;
+}
+
+/* The grid: the home page's offering cards. One column, two from 768px,
+   four from 1280px; each cell draws its end and bottom hairlines, and the
+   list's negative margins inside an overflow-hidden wrapper drop the ones
+   on the rails. Cards are one height from 768px; a cover keeps its own
+   shape at the card's width (aspect-ratio from its size) up to the cap,
+   then crops. */
+.pub-study-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+}
+.pub-study-card {
+  min-width: 0;
+  border-inline-end: 1px solid var(--pub-rule);
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-study-card-media {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-height: 320px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-study-card-media-default {
+  aspect-ratio: 4 / 3;
+}
+/* Arc's blog card zoom: the cover grows 3% inside its overflow-hidden frame
+   while the card is hovered, in full colour. */
+.pub-study-card-media > img {
+  transition: transform var(--duration-considered) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pub-study-card:hover .pub-study-card-media > img {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-study-card-media > img {
+    transition: none;
+  }
+  .pub-study-card:hover .pub-study-card-media > img {
+    transform: none;
+  }
+}
+.pub-study-card-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding: 1.25rem var(--pub-gutter) 1rem;
+}
+.pub-study-card-title {
+  font-size: var(--pub-text-lg);
+  line-height: 1.35;
+}
+.pub-study-card-excerpt {
+  font-size: var(--pub-text-md);
+  line-height: 1.45;
+}
+/* A title in its own direction (dir=auto) clamps with its ellipsis at its own
+   end, and still lines up with the Arabic page. */
+[dir='rtl'] :is(.pub-study-card-title, .pub-study-card-excerpt) {
+  text-align: right;
+}
+.pub-study-card-footer {
+  margin-block-start: auto;
+  padding: 0.5rem var(--pub-gutter) 1.5rem;
+}
+.pub-study-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.375rem;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 12px;
+  line-height: 1.125rem;
+}
+.pub-study-tile-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: rgb(255 255 255 / 0.7);
+}
+@media (min-width: 48rem) {
+  .pub-study-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pub-study-card {
+    height: 560px;
+  }
+  .pub-study-card-media {
+    width: calc(100% + 1px);
+    max-height: 340px;
+  }
+  /* A photograph bleeds over its trailing hairline; a tile keeps it, so neighbouring tiles stay apart. */
+  .pub-study-card-media-default {
+    width: 100%;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-study-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pub-study-card {
+    height: 630px;
+  }
+  .pub-study-card-media {
+    max-height: 400px;
+  }
+}
+
 /* A card without a cover: its ink, the line figure, the cards' grain and the
    shared inset frame; the publication at the top, the year at the foot, in
    white. The figure mirrors with the page. */
@@ -1170,6 +1413,13 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 .pub-writing-tile[data-ink='olive'] {
   --tile-ink: var(--pub-riso-olive);
+}
+.pub-writing-tile[data-ink='obsidian'] {
+  --tile-ink: var(--pub-riso-obsidian);
+}
+:root[data-theme='dark'] .pub-writing-tile[data-ink='obsidian'],
+:root.dark .pub-writing-tile[data-ink='obsidian'] {
+  --tile-ink: #1e1e1b;
 }
 .pub-writing-art {
   position: absolute;

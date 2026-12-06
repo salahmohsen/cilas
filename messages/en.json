@@ -276,6 +276,32 @@
     "heroQuote": "What we cover at CILAS matters less than what a student discovers.",
     "heroAttribution": "— A pedagogy of discovery and attunement, not consumption",
     "heroImageAlt": "CILAS classroom",
+    "headings": {
+      "core": {
+        "title": "Core Courses",
+        "description": "The foundational courses of the Bridge Programme, taught across its two semesters."
+      },
+      "thematic": {
+        "title": "Thematic Courses",
+        "description": "Twelve-week interdisciplinary courses open to visiting students."
+      },
+      "lab": {
+        "title": "Labs",
+        "description": "Project-based experiential production in translation, space, media, and pedagogy."
+      },
+      "workshop": {
+        "title": "Workshops",
+        "description": "Hands-on craft workshops over a few sessions, open to everyone."
+      },
+      "short": {
+        "title": "Short Courses",
+        "description": "Focused multi-week courses around a single question, open to everyone."
+      },
+      "shortWorkshop": {
+        "title": "Short Courses & Workshops",
+        "description": "Focused multi-week courses and hands-on craft workshops open to everyone."
+      }
+    },
     "filters": {
       "label": "Course filters",
       "add": "Add filter",

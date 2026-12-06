@@ -6,6 +6,7 @@ import {
   matchesQuery,
   normaliseSearch,
   readCourseQuery,
+  studyHeading,
   searchWords,
   type StudyCourse,
 } from '@/lib/course-search'
@@ -80,5 +81,15 @@ describe('facetOptions', () => {
       ['thematic', 1],
       ['lab', 2],
     ])
+  })
+})
+
+describe('studyHeading', () => {
+  it('names one type, the paired short formats in either order, and nothing else', () => {
+    expect(studyHeading('thematic')).toBe('thematic')
+    expect(studyHeading('workshop,short')).toBe('shortWorkshop')
+    expect(studyHeading('short,workshop')).toBe('shortWorkshop')
+    expect(studyHeading('lab,thematic')).toBeUndefined()
+    expect(studyHeading(undefined)).toBeUndefined()
   })
 })
