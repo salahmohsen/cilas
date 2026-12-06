@@ -6,8 +6,14 @@ import styles from './offerings-art.module.css'
 import { FaceGradient, points, pose, RisoGrainFilter, type Point } from './primitives'
 
 const CREAM = '#faf7ee'
+/** The rag paper's ink: its lit face, its shaded face, and its dark edge. */
+const PAPER_LIT = '#fffdf8'
+const PAPER_SHADE = '#e6dec8'
+const PAPER_DEEP = '#c7be9f'
+const PAPER_EDGE = '#a39b83'
+const CAST = '#2b2e16'
 
-/** Cutting-mat crop marks framing the workshop print table. */
+/** Cutting-mat crop marks framing the specimen sheet. */
 const CROPS = [
   points([
     [58, 52],
@@ -31,70 +37,90 @@ const CROPS = [
   ]),
 ]
 
-/** 1. Dark charcoal studio corner square (L-shaped registration rule). */
-const RULE_PATH = 'M76 54H208V76H98V192H76Z'
-const RULE_GLINT = points([
-  [76, 192],
-  [76, 54],
-  [208, 54],
-])
-const RULE_TICKS_H = Array.from({ length: 10 }, (_, i) => 104 + i * 10)
-const RULE_TICKS_V = Array.from({ length: 11 }, (_, i) => 84 + i * 10)
-const RULE_POSE = pose({ x: 4, y: 4 }, { x: -4, y: -4 }, { origin: [76, 54], duration: 750 })
+/** The stem: a gentle S from the cut end at the lower left to the tip at the upper right. */
+const STEM: readonly [Point, Point, Point, Point] = [
+  [112, 272],
+  [166, 236],
+  [196, 160],
+  [282, 74],
+]
 
-/** 2. Warm cream cotton rag paper proof base. */
-const PAPER = { x: 102, y: 78, w: 186, h: 182 }
-const PAPER_ORIGIN: Point = [PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2]
-const PAPER_POSE = pose(
-  { x: 0, y: 0, rotate: -3 },
-  { x: -12, y: 9, rotate: -1 },
-  { origin: PAPER_ORIGIN, delay: 30, duration: 820 },
-)
+const bezier = (t: number, i: 0 | 1): number => {
+  const [a, b, c, d] = STEM.map((p) => p[i])
+  const u = 1 - t
+  return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
+}
+const tangent = (t: number, i: 0 | 1): number => {
+  const [a, b, c, d] = STEM.map((p) => p[i])
+  const u = 1 - t
+  return 3 * u * u * (b - a) + 6 * u * t * (c - b) + 3 * t * t * (d - c)
+}
+const stemAt = (t: number): Point => [bezier(t, 0), bezier(t, 1)]
+const stemAngle = (t: number) => (Math.atan2(tangent(t, 1), tangent(t, 0)) * 180) / Math.PI
 
-/** 3. Prussian cyanotype botanical sun-print sheet. */
-const PRINT = { x: 120, y: 84, w: 162, h: 156 }
-const PRINT_ORIGIN: Point = [PRINT.x + PRINT.w / 2, PRINT.y + PRINT.h / 2]
-const PRINT_CX = PRINT.x + PRINT.w / 2 // 201
-const PRINT_POSE = pose(
-  { x: -4, y: 5, rotate: 2.5, scale: 1 },
-  { x: 9, y: -11, rotate: 0, scale: 1.02 },
-  { origin: PRINT_ORIGIN, delay: 50, duration: 850 },
-)
-
-/** Paired Bauhaus geometric botanical frond leaves for the white cyanotype photogram. */
-const LEAF_PAIRS = [
-  { y: 186, span: 36, rise: 24 },
-  { y: 162, span: 32, rise: 22 },
-  { y: 138, span: 24, rise: 18 },
-] as const
-
-/** 4. Terracotta printmaker's brayer (ink roller) + studio fork handle. */
-const BRAYER_ORIGIN: Point = [258, 250]
-const BRAYER_POSE = pose(
-  { x: -8, y: -4, rotate: -11 },
-  { x: 8, y: 6, rotate: 0 },
-  { origin: BRAYER_ORIGIN, delay: 80, duration: 820 },
-)
-
-/** 5. Sunlit ochre studio registration magnet/tack moving in tandem with the cyanotype corner. */
-const TACK_CENTER: Point = [282, 86]
-const TACK_POSE = pose(
-  { x: -2, y: 4 },
-  { x: 9, y: -11 },
-  { origin: TACK_CENTER, delay: 50, duration: 850 },
-)
+const STEM_PATH = `M${STEM[0].join(' ')}C${STEM.slice(1)
+  .map((p) => p.join(' '))
+  .join(' ')}`
 
 /**
- * Short Courses & Workshops (Neon variant): a tactile hands-on craft and
- * cyanotype printmaking table on rich olive. A dark charcoal registration rule
- * frames a warm cream rag paper sheet topped with a Prussian-blue cyanotype
- * botanical sun-print, paired with a sculpted terracotta ink brayer and an
- * ochre registration pin. On hover the proof lifts cleanly with deeper shadow
- * separation while the rag sheet and brayer align into finished presentation.
+ * One leaf: where it grows on the stem, how far it turns off the stem (minus
+ * to the upper left, plus to the lower right, zero for the crown), its size,
+ * how far it opens on hover, and its delay. Three pairs climb the stem and a
+ * crown leaf ends it, each smaller toward the tip, the way 🌿 draws it.
+ */
+const LEAVES = [
+  { t: 0.24, turn: -44, length: 80, width: 25, open: 0 },
+  { t: 0.3, turn: 46, length: 76, width: 24, open: 0 },
+  { t: 0.48, turn: -42, length: 68, width: 21, open: -2.5 },
+  { t: 0.54, turn: 44, length: 64, width: 20, open: 2.5 },
+  { t: 0.7, turn: -40, length: 54, width: 17, open: -3 },
+  { t: 0.76, turn: 40, length: 50, width: 16, open: 3 },
+  { t: 0.97, turn: -4, length: 44, width: 15, open: -2 },
+].map((leaf, i) => {
+  const base = stemAt(leaf.t)
+  const angle = stemAngle(leaf.t) + leaf.turn
+  const a = (angle * Math.PI) / 180
+  // The light comes from the top left: the half whose outward side faces it is lit.
+  const upperLit = Math.sin(a) - Math.cos(a) < 0
+  const { length: l, width: w } = leaf
+  const rim = (side: 1 | -1) =>
+    `M0 0C${l * 0.18} ${side * w * 0.92} ${l * 0.6} ${side * w * 0.92} ${l} 0`
+  const half = (side: 1 | -1) => `${rim(side)}Z`
+  return {
+    ...leaf,
+    base,
+    transform: `translate(${base.map((n) => Math.round(n * 100) / 100).join(' ')}) rotate(${Math.round(angle * 100) / 100})`,
+    lit: half(upperLit ? -1 : 1),
+    shaded: half(upperLit ? 1 : -1),
+    outline: `${half(-1)}${half(1)}`,
+    edgeGlint: rim(upperLit ? -1 : 1),
+    midrib: `M${l * 0.06} 0Q${l * 0.5} ${upperLit ? -1.5 : 1.5} ${l * 0.9} 0`,
+    delay: 40 + i * 30,
+  }
+})
+
+/** The whole sprig breathes about its cut end. */
+const SPRIG_POSE = pose(
+  {},
+  { y: -2, rotate: -1.5, scale: 1.035 },
+  { origin: STEM[0], duration: 600 },
+)
+/** The cast shadow drops further as the sprig lifts. */
+const SHADOW_POSE = pose({ x: 8, y: 10 }, { x: 12, y: 15 }, { duration: 600 })
+
+/**
+ * Short Courses & Workshops: a 🌿 herb sprig on olive, cut in the same warm
+ * rag-paper white as a printmaker's proof. A slender S-curved stem climbs from
+ * the lower left to the upper right, carrying three pairs of pointed leaves and
+ * a crown leaf, each split down its midrib into a lit half and a shaded half.
+ * On hover the sprig lifts and breathes, and its upper leaves open a little.
  */
 export function WorkshopsArt() {
   const id = useId()
   const grain = `url(#${id}grain)`
+
+  const leafPose = ({ open, base, delay }: (typeof LEAVES)[number]) =>
+    pose({}, { rotate: open }, { origin: base, delay, duration: 600 })
 
   return (
     <div className={`${styles.field} ${styles.olive}`}>
@@ -106,11 +132,8 @@ export function WorkshopsArt() {
         <defs>
           <RisoGrainFilter id={`${id}grain`} />
           <FaceGradient direction="down" from="#8b9256" id={`${id}table`} to="#757c46" />
-          <FaceGradient direction="diagonal" from="#3d3f2e" id={`${id}charcoal`} to="#161710" />
-          <FaceGradient direction="diagonal" from="#fffdf8" id={`${id}paper`} to="#e6dec8" />
-          <FaceGradient direction="diagonal" from="#2d6af2" id={`${id}cyanotype`} to="#103496" />
-          <FaceGradient direction="down" from="#f77142" id={`${id}brayer`} to="#bf340d" />
-          <FaceGradient direction="diagonal" from="#ffdd7a" id={`${id}ochre`} to="#d18b15" />
+          <FaceGradient direction="diagonal" from={PAPER_LIT} id={`${id}lit`} to={CREAM} />
+          <FaceGradient direction="diagonal" from={PAPER_SHADE} id={`${id}shade`} to={PAPER_DEEP} />
         </defs>
 
         {/* Subtle full-bleed olive worktable gradient */}
@@ -131,283 +154,71 @@ export function WorkshopsArt() {
           </g>
         </g>
 
-        {/* 1. Charcoal studio corner registration square */}
-        <g className={styles.pose} style={RULE_POSE}>
-          <path d={RULE_PATH} fill="#2b2e16" opacity="0.38" transform="translate(8 10)" />
-          <g filter={grain}>
-            <path d={RULE_PATH} fill="#0e0f0a" transform="translate(3 3)" />
-            <path d={RULE_PATH} fill={`url(#${id}charcoal)`} />
+        <g className={styles.pose} style={SPRIG_POSE}>
+          {/* Soft olive cast shadow, one layer so overlaps never darken twice */}
+          <g className={styles.pose} style={SHADOW_POSE}>
+            <g fill={CAST} opacity="0.36">
+              <path d={STEM_PATH} fill="none" stroke={CAST} strokeLinecap="round" strokeWidth="5" />
+              {LEAVES.map((leaf) => (
+                <g className={styles.pose} key={leaf.t} style={leafPose(leaf)}>
+                  <path d={leaf.outline} transform={leaf.transform} />
+                </g>
+              ))}
+            </g>
           </g>
-          {/* Etched precision measurement ticks along inner square edges */}
-          <g stroke={CREAM} strokeOpacity="0.58" strokeWidth="1">
-            {RULE_TICKS_H.map((x, i) => (
-              <line key={x} x1={x} x2={x} y1="76" y2={i % 2 ? '71' : '68'} />
-            ))}
-            {RULE_TICKS_V.map((y, i) => (
-              <line key={y} x1="98" x2={i % 2 ? '93' : '90'} y1={y} y2={y} />
-            ))}
-          </g>
-          <polyline
-            fill="none"
-            points={RULE_GLINT}
-            stroke="#ffffff"
-            strokeLinejoin="round"
-            strokeOpacity="0.82"
-            strokeWidth="1.15"
-          />
-        </g>
 
-        {/* 2. Warm cream cotton rag paper proof base */}
-        <g className={styles.pose} style={PAPER_POSE}>
-          <rect
-            fill="#2b2e16"
-            height={PAPER.h}
-            opacity="0.36"
-            rx="2"
-            width={PAPER.w}
-            x={PAPER.x + 10}
-            y={PAPER.y + 12}
-          />
+          {/* Stem: dark edge, then the cream face, speckled together */}
           <g filter={grain}>
-            <rect
-              fill="#a39b83"
-              height={PAPER.h}
-              rx="2"
-              width={PAPER.w}
-              x={PAPER.x + 3}
-              y={PAPER.y + 3}
+            <path
+              d={STEM_PATH}
+              fill="none"
+              stroke={PAPER_EDGE}
+              strokeLinecap="round"
+              strokeWidth="5"
+              transform="translate(2 2.5)"
             />
-            <rect
-              fill={`url(#${id}paper)`}
-              height={PAPER.h}
-              rx="2"
-              width={PAPER.w}
-              x={PAPER.x}
-              y={PAPER.y}
-            />
+            <path d={STEM_PATH} fill="none" stroke={CREAM} strokeLinecap="round" strokeWidth="5" />
           </g>
-          {/* Subtle debossed printmaker's plate-mark border */}
-          <rect
+
+          {/* Stem glint along its lit side, under the leaves */}
+          <path
+            d={STEM_PATH}
             fill="none"
-            height={PAPER.h - 22}
-            rx="1"
-            stroke="#c7be9f"
+            stroke="#ffffff"
+            strokeLinecap="round"
             strokeOpacity="0.7"
             strokeWidth="1"
-            width={PAPER.w - 22}
-            x={PAPER.x + 11}
-            y={PAPER.y + 11}
+            transform="translate(-1.2 -1)"
           />
-          {/* Edition pencil signature tick marks on lower proof margin */}
-          <g stroke="#7a735f" strokeOpacity="0.6" strokeWidth="1.25">
-            <line
-              x1={PAPER.x + 16}
-              x2={PAPER.x + 38}
-              y1={PAPER.y + PAPER.h - 16}
-              y2={PAPER.y + PAPER.h - 16}
-            />
-            <line
-              x1={PAPER.x + PAPER.w - 44}
-              x2={PAPER.x + PAPER.w - 16}
-              y1={PAPER.y + PAPER.h - 16}
-              y2={PAPER.y + PAPER.h - 16}
-            />
-          </g>
-          <polyline
-            fill="none"
-            points={points([
-              [PAPER.x, PAPER.y + PAPER.h],
-              [PAPER.x, PAPER.y],
-              [PAPER.x + PAPER.w, PAPER.y],
-            ])}
-            stroke="#ffffff"
-            strokeLinejoin="round"
-            strokeOpacity="0.95"
-            strokeWidth="1.2"
-          />
-        </g>
 
-        {/* 3. Prussian-blue cyanotype botanical sun-print sheet */}
-        <g className={styles.pose} style={PRINT_POSE}>
-          {/* Cast shadow separates further as the proof lifts on hover */}
-          <g
-            className={styles.pose}
-            style={pose({ x: 8, y: 10 }, { x: 14, y: 18 }, { delay: 50, duration: 850 })}
-          >
-            <rect
-              fill="#1f2414"
-              height={PRINT.h}
-              opacity="0.34"
-              rx="2"
-              width={PRINT.w}
-              x={PRINT.x}
-              y={PRINT.y}
-            />
-          </g>
-
-          <g filter={grain}>
-            <rect
-              fill="#091d59"
-              height={PRINT.h}
-              rx="2"
-              width={PRINT.w}
-              x={PRINT.x + 3}
-              y={PRINT.y + 3}
-            />
-            <rect
-              fill={`url(#${id}cyanotype)`}
-              height={PRINT.h}
-              rx="2"
-              width={PRINT.w}
-              x={PRINT.x}
-              y={PRINT.y}
-            />
-          </g>
-
-          {/* Crisp paper-white cyanotype botanical & solar sun-print photogram */}
-          <g>
-            {/* Solar exposure halo around the botanical crown */}
-            <circle
-              cx={PRINT_CX}
-              cy="128"
-              fill="none"
-              r="28"
-              stroke={CREAM}
-              strokeDasharray="2 5"
-              strokeOpacity="0.6"
-              strokeWidth="1.1"
-            />
-            {/* Grounded geometric sun-pot base */}
-            <path
-              d={`M${PRINT_CX - 26} 214A26 26 0 0 1 ${PRINT_CX + 26} 214Z`}
-              fill={CREAM}
-              opacity="0.95"
-            />
-            {/* Central botanical stem */}
-            <line
-              stroke={CREAM}
-              strokeLinecap="round"
-              strokeWidth="3.5"
-              x1={PRINT_CX}
-              x2={PRINT_CX}
-              y1="114"
-              y2="214"
-            />
-            {/* Terminal crown bud */}
-            <path
-              d={`M${PRINT_CX} 98C${PRINT_CX + 10} 106 ${PRINT_CX + 10} 118 ${PRINT_CX} 124C${PRINT_CX - 10} 118 ${PRINT_CX - 10} 106 ${PRINT_CX} 98Z`}
-              fill={CREAM}
-            />
-            {/* Three pairs of bold Bauhaus lancet frond leaves */}
-            {LEAF_PAIRS.map(({ y, span, rise }) => (
-              <g fill={CREAM} key={y}>
-                {/* Left leaf */}
+          {LEAVES.map((leaf) => (
+            <g className={styles.pose} key={leaf.t} style={leafPose(leaf)}>
+              <g filter={grain}>
+                {/* The dark edge drops down-right on screen, whatever the leaf's turn */}
                 <path
-                  d={`M${PRINT_CX - 2} ${y}C${PRINT_CX - span * 0.45} ${y - rise} ${PRINT_CX - span} ${y - rise * 0.85} ${PRINT_CX - span} ${y - rise * 0.25}C${PRINT_CX - span * 0.65} ${y + 5} ${PRINT_CX - span * 0.22} ${y + 3} ${PRINT_CX - 2} ${y}Z`}
+                  d={leaf.outline}
+                  fill={PAPER_EDGE}
+                  transform={`translate(1.5 2) ${leaf.transform}`}
                 />
-                {/* Right leaf */}
+                <g transform={leaf.transform}>
+                  <path d={leaf.shaded} fill={`url(#${id}shade)`} />
+                  <path d={leaf.lit} fill={`url(#${id}lit)`} />
+                </g>
+              </g>
+              {/* Clean glints outside the speckle: the midrib and the lit edge */}
+              <g fill="none" stroke="#ffffff" strokeLinecap="round" transform={leaf.transform}>
+                <path d={leaf.midrib} strokeOpacity="0.6" strokeWidth="1" />
+                {/* Only the middle of the rim, so the glint fades in from the base and tip */}
                 <path
-                  d={`M${PRINT_CX + 2} ${y}C${PRINT_CX + span * 0.45} ${y - rise} ${PRINT_CX + span} ${y - rise * 0.85} ${PRINT_CX + span} ${y - rise * 0.25}C${PRINT_CX + span * 0.65} ${y + 5} ${PRINT_CX + span * 0.22} ${y + 3} ${PRINT_CX + 2} ${y}Z`}
+                  d={leaf.edgeGlint}
+                  pathLength="100"
+                  strokeDasharray="0 14 70 100"
+                  strokeOpacity="0.85"
+                  strokeWidth="1.1"
                 />
               </g>
-            ))}
-            {/* Inner thin exposure frame */}
-            <rect
-              fill="none"
-              height={PRINT.h - 14}
-              stroke={CREAM}
-              strokeOpacity="0.35"
-              strokeWidth="1"
-              width={PRINT.w - 14}
-              x={PRINT.x + 7}
-              y={PRINT.y + 7}
-            />
-          </g>
-
-          {/* Razor-sharp white top-left glint outside grain */}
-          <polyline
-            fill="none"
-            points={points([
-              [PRINT.x, PRINT.y + PRINT.h],
-              [PRINT.x, PRINT.y],
-              [PRINT.x + PRINT.w, PRINT.y],
-            ])}
-            stroke="#ffffff"
-            strokeLinejoin="round"
-            strokeOpacity="0.92"
-            strokeWidth="1.25"
-          />
-        </g>
-
-        {/* 4. Tactile terracotta printmaker's brayer (ink roller) */}
-        <g className={styles.pose} style={BRAYER_POSE}>
-          {/* Grounded shadow */}
-          <g fill="#2b2e16" opacity="0.4" transform="translate(7 9)">
-            <rect height="30" rx="9" width="88" x="224" y="235" />
-            <rect height="11" rx="5.5" width="42" x="178" y="244.5" />
-          </g>
-
-          {/* Charcoal metal yoke & turned handle */}
-          <g filter={grain}>
-            <path
-              d="M218 250H226M222 239V261"
-              stroke="#1b1c15"
-              strokeLinecap="round"
-              strokeWidth="4.5"
-            />
-            <rect fill="#0e0f0a" height="12" rx="6" width="42" x="180" y="246" />
-            <rect fill={`url(#${id}charcoal)`} height="12" rx="6" width="42" x="178" y="244" />
-
-            {/* Sculpted terracotta ink roller barrel */}
-            <rect fill="#7d1f05" height="30" rx="9" width="88" x="227" y="238" />
-            <rect fill={`url(#${id}brayer)`} height="30" rx="9" width="88" x="224" y="235" />
-          </g>
-
-          {/* Specular white highlight along the top curve of the roller drum & handle */}
-          <line
-            stroke="#ffffff"
-            strokeLinecap="round"
-            strokeOpacity="0.88"
-            strokeWidth="1.6"
-            x1="233"
-            x2="303"
-            y1="241"
-            y2="241"
-          />
-          <line
-            stroke="#ffffff"
-            strokeLinecap="round"
-            strokeOpacity="0.55"
-            strokeWidth="1"
-            x1="184"
-            x2="212"
-            y1="247"
-            y2="247"
-          />
-        </g>
-
-        {/* 5. Sunlit ochre studio registration pin / tack */}
-        <g className={styles.pose} style={TACK_POSE}>
-          <circle
-            cx={TACK_CENTER[0] + 4}
-            cy={TACK_CENTER[1] + 6}
-            fill="#2b2e16"
-            opacity="0.42"
-            r="11"
-          />
-          <g filter={grain}>
-            <circle cx={TACK_CENTER[0] + 2} cy={TACK_CENTER[1] + 2} fill="#7d5007" r="11" />
-            <circle cx={TACK_CENTER[0]} cy={TACK_CENTER[1]} fill={`url(#${id}ochre)`} r="11" />
-          </g>
-          <circle cx={TACK_CENTER[0]} cy={TACK_CENTER[1]} fill="#fff9e6" opacity="0.85" r="3" />
-          <path
-            d={`M${TACK_CENTER[0] - 8} ${TACK_CENTER[1] - 6}A11 11 0 0 1 ${TACK_CENTER[0] + 4} ${TACK_CENTER[1] - 10}`}
-            fill="none"
-            stroke="#ffffff"
-            strokeLinecap="round"
-            strokeOpacity="0.92"
-            strokeWidth="1.2"
-          />
+            </g>
+          ))}
         </g>
       </svg>
     </div>
