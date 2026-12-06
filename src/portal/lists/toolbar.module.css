@@ -13,7 +13,7 @@
 }
 
 .toolbar div:has(> input[type='search']):focus-within {
-  border-color: var(--foreground);
+  border-color: var(--border-strong);
 }
 
 .toolbar div:has(> input[type='search']) > svg {

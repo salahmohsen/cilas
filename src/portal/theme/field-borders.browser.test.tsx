@@ -6,6 +6,7 @@ import { userEvent } from 'vitest/browser'
 import '@/components/arc/foundation.css'
 import { Combobox } from '@/components/arc/combobox/combobox'
 import { Input } from '@/components/arc/input/input'
+import { MentionInput } from '@/components/arc/mention-input/mention-input'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import { Select } from '@/components/arc/select/select'
 import { Textarea } from '@/components/arc/textarea/textarea'
@@ -13,18 +14,22 @@ import toolbar from '@/portal/lists/toolbar.module.css'
 
 const ARC = {
   light: {
-    border: 'oklch(93.5% 0 0)',
-    strong: 'oklch(82% 0 0)',
+    surface: 'oklch(100% 0 0)',
+    rest: 'oklch(82% 0 0)',
+    quietRest: 'oklch(93.5% 0 0)',
     foreground: 'oklch(15% 0 0)',
     accent: 'oklch(33% 0 0)',
     danger: 'oklch(53% 0.18 10)',
+    strong: 'oklch(62% 0 0)',
   },
   dark: {
-    border: 'oklch(29% 0 0)',
-    strong: 'oklch(40% 0 0)',
+    surface: 'oklch(21.5% 0 0)',
+    rest: 'oklch(40% 0 0)',
+    quietRest: 'oklch(29% 0 0)',
     foreground: 'oklch(96% 0 0)',
     accent: 'oklch(80% 0 0)',
     danger: 'oklch(71% 0.155 8)',
+    strong: 'oklch(56% 0 0)',
   },
 }
 
@@ -35,15 +40,36 @@ const bytes = (colour: string) => {
   return [...context.getImageData(0, 0, 1, 1).data]
 }
 
+const luminance = (colour: string) => {
+  const [r = 0, g = 0, b = 0] = bytes(colour).map((byte) => {
+    const channel = byte / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const contrast = (a: string, b: string) => {
+  const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const sameColour = (a: string, b: string) => {
+  const [x, y] = [bytes(a), bytes(b)]
+  return x.every((byte, i) => Math.abs(byte - (y[i] ?? -9)) <= 1)
+}
+
 const expectBorder = (element: Element, colour: string) =>
   expect
     .poll(() => {
-      const got = bytes(getComputedStyle(element).borderTopColor)
-      return bytes(colour).every((byte, i) => Math.abs(byte - (got[i] ?? -9)) <= 1)
-        ? colour
-        : getComputedStyle(element).borderTopColor
+      const got = getComputedStyle(element).borderTopColor
+      return sameColour(got, colour) ? colour : got
     })
     .toBe(colour)
+
+const expectStrongBorder = async (element: Element, colour: string, surface: string) => {
+  await expectBorder(element, colour)
+  expect(contrast(getComputedStyle(element).borderTopColor, surface)).toBeGreaterThanOrEqual(3)
+}
 
 const expectShape = (element: Element) => {
   const style = getComputedStyle(element)
@@ -73,7 +99,7 @@ const cityInput = () => screen.getByRole('combobox', { name: 'City' })
 const city = () => cityInput().parentElement!
 const away = () => userEvent.hover(screen.getByRole('button', { name: 'before' }))
 
-describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s theme', (theme) => {
+describe.each(['light', 'dark'] as const)('field borders in the %s theme', (theme) => {
   const arc = ARC[theme]
 
   const show = (ui: ReactElement) => {
@@ -87,17 +113,17 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
     delete document.documentElement.dataset.theme
   })
 
-  it('at rest: 1px, the control radius and Arc’s colour', async () => {
+  it('text fields rest on Arc’s border, pickers on the quiet border: 1px, 8px', async () => {
     show(<Fields />)
     await away()
     for (const element of [name(), bio(), country(), city()]) expectShape(element)
-    await expectBorder(name(), arc.strong)
-    await expectBorder(bio(), arc.strong)
-    await expectBorder(country(), arc.border)
-    await expectBorder(city(), arc.border)
+    await expectBorder(name(), arc.rest)
+    await expectBorder(bio(), arc.rest)
+    await expectBorder(country(), arc.quietRest)
+    await expectBorder(city(), arc.quietRest)
   })
 
-  it('under the pointer', async () => {
+  it('under the pointer, the border darkens to a strong one', async () => {
     show(<Fields />)
     for (const [element, colour] of [
       [name, arc.foreground],
@@ -106,11 +132,11 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
       [city, arc.strong],
     ] as const) {
       await userEvent.hover(element())
-      await expectBorder(element(), colour)
+      await expectStrongBorder(element(), colour, arc.surface)
     }
   })
 
-  it('on keyboard focus', async () => {
+  it('a focused field keeps a strong border, an open combobox too', async () => {
     show(<Fields />)
     screen.getByRole('button', { name: 'before' }).focus()
     for (const [target, framed, colour] of [
@@ -120,14 +146,35 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
     ] as const) {
       await userEvent.tab()
       expect(target()).toHaveFocus()
-      await expectBorder(framed(), colour)
+      await expectStrongBorder(framed(), colour, arc.surface)
     }
     await userEvent.tab()
     expect(cityInput()).toHaveFocus()
-    await expectBorder(city(), arc.strong)
+    expect(cityInput()).toHaveAttribute('aria-expanded', 'true')
+    await expectStrongBorder(city(), arc.strong, arc.surface)
     await userEvent.keyboard('{Escape}')
     expect(cityInput()).toHaveFocus()
-    await expectBorder(city(), arc.accent)
+    await expectStrongBorder(city(), arc.accent, arc.surface)
+  })
+
+  it('a focused mention field keeps a strong border', async () => {
+    show(<MentionInput aria-label="Reply" />)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Reply' }))
+    await expectStrongBorder(document.querySelector('[data-focused]')!, arc.strong, arc.surface)
+  })
+
+  it('the portal toolbar search is quiet at rest and strong on focus', async () => {
+    show(
+      <div className={toolbar.toolbar}>
+        <button type="button">before</button>
+        <SearchField label="Search" value="" onValueChange={() => {}} />
+      </div>,
+    )
+    const search = () => screen.getByRole('searchbox', { name: 'Search' })
+    await away()
+    await expectBorder(search().parentElement!, arc.quietRest)
+    await userEvent.click(search())
+    await expectStrongBorder(search().parentElement!, arc.strong, arc.surface)
   })
 
   it('draws no ring on a text field a pointer focused', async () => {
@@ -138,20 +185,6 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
       expect(getComputedStyle(field()).outlineStyle).toBe('none')
       await userEvent.keyboard('{Escape}')
     }
-  })
-
-  it('keeps the portal toolbar search quiet at rest and marks its focus', async () => {
-    show(
-      <div className={toolbar.toolbar}>
-        <button type="button">before</button>
-        <SearchField label="Search" value="" onValueChange={() => {}} />
-      </div>,
-    )
-    const search = () => screen.getByRole('searchbox', { name: 'Search' })
-    await away()
-    await expectBorder(search().parentElement!, arc.border)
-    await userEvent.click(search())
-    await expectBorder(search().parentElement!, arc.foreground)
   })
 
   it('when invalid, also under the pointer', async () => {
@@ -168,20 +201,20 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
     }
   })
 
-  it('when disabled', async () => {
+  it('when disabled, the same rest border', async () => {
     show(<Fields disabled />)
     for (const [element, colour] of [
-      [name, arc.strong],
-      [bio, arc.strong],
-      [country, arc.border],
-      [city, arc.border],
+      [name, arc.rest],
+      [bio, arc.rest],
+      [country, arc.quietRest],
+      [city, arc.quietRest],
     ] as const) {
       await userEvent.hover(element(), { force: true })
       await expectBorder(element(), colour)
     }
   })
 
-  it('when read-only: the resting border, as in Arc', async () => {
+  it('when read-only, the rest border, as in Arc', async () => {
     show(
       <>
         <button type="button">before</button>
@@ -190,7 +223,7 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
       </>,
     )
     await away()
-    await expectBorder(name(), arc.strong)
-    await expectBorder(bio(), arc.strong)
+    await expectBorder(name(), arc.rest)
+    await expectBorder(bio(), arc.rest)
   })
 })

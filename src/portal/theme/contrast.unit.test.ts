@@ -44,9 +44,12 @@ const pairs = (context: Context) => [
   ...['--foreground', '--text-secondary', '--text-muted'].flatMap((fg) =>
     SURFACES.map((bg) => ({ context, fg, bg, min: 4.5 })),
   ),
-  ...[...(context.contrast === 'more' ? ['--border-strong'] : []), 'ring', '--danger'].flatMap(
-    (fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 3 })),
-  ),
+  ...[
+    ...(context.contrast === 'more' ? ['--field-border'] : []),
+    '--border-strong',
+    'ring',
+    '--danger',
+  ].flatMap((fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 3 }))),
   ...PAPER_SURFACES.flatMap((bg) => [
     { context, fg: '--paper-text-muted', bg, min: 4.5 },
     { context, fg: '--paper-border-strong', bg, min: 3 },
@@ -126,9 +129,9 @@ describe('portal contrast table', () => {
   it.each([
     { theme: 'light' as const, arc: 'oklch(82% 0 0)' },
     { theme: 'dark' as const, arc: 'oklch(40% 0 0)' },
-  ])("takes Arc's control border in the $theme theme", ({ theme, arc }) => {
+  ])("takes Arc's text field border in the $theme theme", ({ theme, arc }) => {
     const resolve = tokenResolver(sheets, { theme, contrast: 'normal', page: 'site' })
-    expect(resolve('--border-strong').to('oklch').coords[0]).toBeCloseTo(
+    expect(resolve('--field-border').to('oklch').coords[0]).toBeCloseTo(
       new Color(arc).coords[0] ?? 0,
       5,
     )

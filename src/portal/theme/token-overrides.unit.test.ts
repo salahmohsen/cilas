@@ -17,7 +17,7 @@ const cssFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .filter((path) => path.endsWith('.css') && !path.includes('node_modules'))
   .map((path) => join(SRC, path))
 
-const GUARDED = /^--(text-muted|border-strong|warning|focus-outline|radius-.+)$/
+const GUARDED = /^--(text-muted|border-strong|field-border|warning|focus-outline|radius-.+)$/
 const SHADCN_RADIUS = /^--radius-(sm|md|lg|xl|2xl|3xl|4xl)$/
 const SCALE = new Set([
   '5px',
@@ -38,7 +38,7 @@ const PAPER = new Map([
   ['--border-strong', 'var(--paper-border-strong)'],
 ])
 
-const QUIET_BORDER = new Map([['--border-strong', 'var(--border)']])
+const QUIET_BORDER = new Map([['--field-border', 'var(--border)']])
 
 const declared = (rule: postcss.Rule, prop: string) => {
   let value: string | undefined

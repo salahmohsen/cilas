@@ -184,7 +184,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card[data-draggable='true']:hover {
-    border-color: var(--border-strong);
+    border-color: var(--portal-border-hover, var(--border-strong));
   }
 }
 

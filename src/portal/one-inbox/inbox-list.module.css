@@ -27,7 +27,7 @@
 }
 
 .searchWrap {
-  --border-strong: var(--border);
+  --field-border: var(--border);
   flex: 1;
   min-inline-size: 0;
 }
