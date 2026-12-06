@@ -57,6 +57,7 @@ The steps, including the Bridge Programme and lower contributions, are in [Regis
 - You see Public work only. Community work appears after you sign in.
 - Can I create an account myself? No. CILAS creates accounts. You get one when an admin invites you or accepts your application.
 - Where is Pigeon Tower? It is the signed-in area. If you open a Pigeon Tower address while signed out, the site asks you to sign in first.
+- Some Articles and courses are written in one language only. On the other language's page the text shows in its own language, and a line above it names that language: **Available in {language} only.** (Arabic: **متاح باللغة {language} فقط.**).
 - Some people pages may be missing. Admins can turn each one off.
 - If registration for a Bridge Programme year is closed, you can still read the questions.
 
