@@ -71,6 +71,12 @@ const course = (title: string, text: string) =>
     updatedAt: '',
   }) as unknown as Course
 
+const arabicCourse = {
+  ...course('مقرر كامل', 'عربي'),
+  subtitle: 'عنوان فرعي',
+  description: rich('نص عربي عن المقرر'),
+} as Course
+
 const sessions = [1, 2, 3].map(
   (n) =>
     ({
@@ -122,8 +128,19 @@ describe('the public course page', () => {
   it('renders the same markup in English and in Arabic', async () => {
     const html = [
       page('en', course('A course with everything', 'English')),
-      page('ar', course('مقرر كامل', 'عربي')),
+      page('ar', arabicCourse),
     ].join('\n<!-- ======== -->\n')
     await expect(html).toMatchFileSnapshot('./course-view-body.snap.html')
+  })
+
+  it('says so when the course text is in the other language than the page', () => {
+    const arabicOnEnglishPage = page('en', arabicCourse)
+    expect(arabicOnEnglishPage).toContain('Available in العربية only.')
+    expect(arabicOnEnglishPage).toMatch(/dir="rtl"[^>]*lang="ar"|lang="ar"[^>]*dir="rtl"/)
+
+    expect(page('ar', course('A course with everything', 'English'))).toContain(
+      'متاح باللغة English فقط.',
+    )
+    expect(page('en', course('A course with everything', 'English'))).not.toContain('Available in')
   })
 })

@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { ArrowRight, MessageSquareText } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import React from 'react'
 
 import { AvatarFallback } from '@/components/arc/lib/avatar-fallback'
@@ -33,6 +33,9 @@ export const CourseBody: React.FC<{
 }> = ({ course, sessions, editable = false }) => {
   const pe = editableIn(editable)
   const t = useTranslations('Course')
+  const tFallback = useTranslations('Fallback')
+  const tLanguage = useTranslations('Language')
+  const locale = useLocale()
   const fellows = fellowsOf(course)
   const { dir, lang } = languageOf(course)
   const syllabus = syllabusOf(sessions)
@@ -165,6 +168,12 @@ export const CourseBody: React.FC<{
     ) : null
   return (
     <>
+      {lang !== locale ? (
+        <p className="mt-10 border-s-2 border-foreground ps-4 text-sm" role="note">
+          {tFallback('onlyIn', { language: tLanguage(lang) })}
+        </p>
+      ) : null}
+
       {course.epigraph ? (
         <div className="article-prose mt-10" {...pe('epigraph')}>
           <blockquote>
