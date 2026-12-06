@@ -138,6 +138,16 @@ describe('portal contrast table', () => {
           expect(ratio(resolve('--portal-bar-ink'), pill)).toBeGreaterThanOrEqual(4.5)
         },
       )
+
+      it.each(['black', 'white'])(
+        'keeps the pill edge at 3:1 against the glass and the pill over %s (WCAG 1.4.11)',
+        (backdrop) => {
+          const glass = glassOver(backdrop)
+          const edge = resolve('--portal-bar-pill-edge')
+          expect(ratio(edge, glass)).toBeGreaterThanOrEqual(3)
+          expect(ratio(edge, over(resolve('--portal-bar-pill'), glass))).toBeGreaterThanOrEqual(3)
+        },
+      )
     },
   )
 

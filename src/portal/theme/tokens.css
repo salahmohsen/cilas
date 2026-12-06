@@ -32,7 +32,8 @@
   --portal-bar-radius: 20px;
   /* The shape behind the current item. */
   --portal-bar-pill: oklch(0% 0 0 / 0.07);
-  --portal-bar-pill-edge: inset 0 0 0 0.5px oklch(100% 0 0 / 0.45);
+  /* Arc's pill has no edge. Ours has a 1px ring that keeps 3:1 against the glass over any page (WCAG 1.4.11; contrast.unit.test.ts). */
+  --portal-bar-pill-edge: oklch(25% 0 0);
   --portal-bar-ink: oklch(15% 0 0);
   --portal-bar-muted: oklch(20% 0 0 / 0.88);
   --portal-bar-badge: oklch(25% 0 0);
@@ -56,7 +57,7 @@
     inset 0 -1px 0.5px -0.5px oklch(100% 0 0 / 0.14), inset 0 0 16px oklch(100% 0 0 / 0.05),
     0 12px 32px -10px oklch(0% 0 0 / 0.65), 0 2px 8px -2px oklch(0% 0 0 / 0.4);
   --portal-bar-pill: oklch(100% 0 0 / 0.13);
-  --portal-bar-pill-edge: inset 0 0 0 0.5px oklch(100% 0 0 / 0.1);
+  --portal-bar-pill-edge: oklch(85% 0 0);
   --portal-bar-ink: oklch(96% 0 0);
   --portal-bar-muted: oklch(97% 0 0 / 0.86);
   --portal-bar-badge: oklch(80% 0 0);
@@ -80,7 +81,7 @@
     --portal-bar-glass: var(--background);
     --portal-bar-backdrop: none;
     --portal-bar-pill: color-mix(in oklab, var(--foreground) 16%, transparent);
-    --portal-bar-pill-edge: inset 0 0 0 1px var(--border-strong);
+    --portal-bar-pill-edge: var(--foreground);
     --portal-bar-ink: var(--foreground);
     --portal-bar-muted: var(--foreground);
     --portal-bar-badge: var(--foreground);
