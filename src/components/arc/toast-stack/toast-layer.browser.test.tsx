@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { Profiler, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../foundation.css'
@@ -14,6 +14,7 @@ import { BottomSheet } from '../bottom-sheet/bottom-sheet'
 import { Dialog, DialogContent } from '../dialog/dialog'
 import { Drawer, DrawerContent } from '../drawer/drawer'
 import { UserMenu } from '../user-menu/user-menu'
+import { emulateMedia } from '../../../../testing/media.test-utils'
 import { removed } from '../../../../testing/removed.test-utils'
 import {
   ToastLayer,
@@ -699,6 +700,8 @@ describe.each(locales)('toast layer in the phone account menu in $name', (copy) 
 })
 
 describe('long toasts', () => {
+  beforeEach(() => emulateMedia({ 'prefers-reduced-motion': 'no-preference' }))
+
   const [, copy] = locales
   const longTitle =
     'تم حفظ التعديلات على الجلسة الأولى من الدورة، وسيتلقى جميع المشاركين إشعارًا بالتغيير في الوقت والمكان الجديدين قبل بدء الجلسة بيوم كامل على الأقل حتى يستعدوا'

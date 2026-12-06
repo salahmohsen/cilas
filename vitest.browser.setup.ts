@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach } from 'vitest'
 
-import { resetMedia } from './testing/media.test-utils'
+import { emulateMedia, resetMedia } from './testing/media.test-utils'
+
+beforeEach(async () => {
+  await emulateMedia({})
+})
 
 afterEach(async () => {
   cleanup()
