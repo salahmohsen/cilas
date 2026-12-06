@@ -177,7 +177,10 @@ test.describe('portal Home and Inbox', () => {
               await expect(nextSession(page).getByRole('heading')).toHaveText(
                 role === 'admin' ? portal.home.nextInCilas : portal.home.nextSession,
               )
-              await expect(yourSpaces(page).getByRole('heading')).toContainText(portal.home.spaces)
+              const spaceCount = await yourSpaces(page).locator('li').count()
+              await expect(yourSpaces(page).getByRole('heading')).toHaveText(
+                `${portal.home.spaces}${localDigits(spaceCount, locale)}`,
+              )
               await expect(latestSection(page).getByRole('heading')).toHaveText(
                 portal.latest.heading,
               )

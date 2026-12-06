@@ -66,6 +66,8 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
 
   const expectOneLine = (sentence: string) => {
     const text = screen.getByText(sentence)
+    expect(text).toBeVisible()
+    expect(text.getBoundingClientRect().height).toBeGreaterThan(0)
     const line = parseFloat(getComputedStyle(text).lineHeight)
     expect(text.getBoundingClientRect().height).toBeLessThan(line * 1.5)
   }
