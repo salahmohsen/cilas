@@ -530,7 +530,9 @@ describe('the session drawer’s Edit form', () => {
 
     await act(async () => window.history.pushState(null, '', '?open=13'))
     const again = await screen.findByRole('dialog', { name: 'Reading the city' })
-    expect(await within(again).findByRole('button', { name: en.SessionEdit.edit })).toBeVisible()
+    await waitFor(async () =>
+      expect(await within(again).findByRole('button', { name: en.SessionEdit.edit })).toBeVisible(),
+    )
     expect(within(again).queryByRole('textbox', { name: en.SessionEdit.title })).toBeNull()
   })
 
@@ -553,7 +555,11 @@ describe('the session drawer’s Edit form', () => {
     await save(dialog)
     await waitFor(() => expect(host.offers).toEqual([[{ courseId: '1', before, after }, 'en']]))
     expect(router.refreshes).toBeGreaterThan(0)
-    expect(await within(dialog).findByRole('button', { name: en.SessionEdit.edit })).toBeVisible()
+    await waitFor(async () =>
+      expect(
+        await within(dialog).findByRole('button', { name: en.SessionEdit.edit }),
+      ).toBeVisible(),
+    )
     expect(host.views).toHaveLength(2)
   })
 
@@ -1097,7 +1103,9 @@ describe.each(['en', 'ar'] as const)('a syllabus row’s session actions (%s)', 
     await goTo('back', '?tab=syllabus')
     await drawerGone()
     await goTo('forward', '?tab=syllabus&open=13&edit=1')
-    expect(await screen.findByRole('textbox', { name: words.SessionEdit.title })).toBeVisible()
+    await waitFor(async () =>
+      expect(await screen.findByRole('textbox', { name: words.SessionEdit.title })).toBeVisible(),
+    )
   })
 
   it('comes back on the view after Back and Forward, when the form was closed first', async () => {

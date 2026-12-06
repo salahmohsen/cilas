@@ -871,7 +871,7 @@ describe('applicants: panel', () => {
 
   it('opens the application a shared address names', async () => {
     await setup({ link: { application: 102 } })
-    expect(await dialog(ABDO)).toBeVisible()
+    await waitFor(async () => expect(await dialog(ABDO)).toBeVisible())
   })
 
   it('closes on a decision, starts the countdown and moves focus on', async () => {
@@ -1026,7 +1026,7 @@ describe('applicants: shared addresses', () => {
 
   it('opens an application of an archived cycle', async () => {
     await setup({ link: { application: 201 } })
-    expect(await dialog('Rana Sobhy')).toBeVisible()
+    await waitFor(async () => expect(await dialog('Rana Sobhy')).toBeVisible())
     expect(cards()).toHaveLength(3)
   })
 })

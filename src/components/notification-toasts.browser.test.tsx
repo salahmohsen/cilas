@@ -50,7 +50,9 @@ it('toasts a new notification with its Open action, and nothing for a read mark'
   await act(() => open[0]!.send(JSON.stringify(event('updated', 1, 'An old row was read'))))
   await act(() => open[0]!.send(JSON.stringify(event('created', 2, 'Your article is published'))))
 
-  expect(await screen.findByText('Your article is published')).toBeVisible()
+  await waitFor(async () =>
+    expect(await screen.findByText('Your article is published')).toBeVisible(),
+  )
   expect(screen.queryByText('An old row was read')).toBeNull()
   expect(screen.getByRole('button', { name: t.open })).toBeVisible()
 })
