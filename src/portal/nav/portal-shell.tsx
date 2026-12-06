@@ -1,9 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 
-import { CilasLogo } from '@/components/cilas-logo'
 import { NotificationToasts } from '@/components/notification-toasts'
-import { Link } from '@/i18n/navigation'
 import { LiveRegion } from '@/portal/feedback/announce'
 import { PendingProvider } from '@/portal/pending/pending-provider'
 import { UndoAllBar } from '@/portal/pending/undo-all-bar'
@@ -37,8 +35,7 @@ export async function PortalShell({
   nextSession: React.ReactNode
   children: React.ReactNode
 }): Promise<React.JSX.Element> {
-  const [t, header] = await Promise.all([getTranslations('Portal'), getTranslations('Header')])
-  const wordmark = header('brand')
+  const t = await getTranslations('Portal')
   return (
     <FoldProvider folded={folded} accountId={accountId}>
       <NavCountsProvider key={accountId}>
@@ -49,13 +46,7 @@ export async function PortalShell({
           <LiveRegion />
           <NotificationToasts />
           <FoldShell>
-            <Rail
-              brand={
-                <Link href="/" className={styles.brand} aria-label={wordmark}>
-                  <CilasLogo className={styles.logo} height={32} width={19} />
-                </Link>
-              }
-            >
+            <Rail>
               <Sidebar items={nav} spaces={spaces} />
               <footer className={styles.footer}>
                 <NextSlot>

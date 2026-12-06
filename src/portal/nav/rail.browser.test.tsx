@@ -64,14 +64,7 @@ const renderShell = ({ locale, dir }: Language, folded = false) => {
       <LiveRegion />
       <FoldProvider folded={folded} accountId={7}>
         <FoldShell>
-          <Rail
-            brand={
-              <a href="#brand" className={styles.brand}>
-                <svg width="19" height="32" aria-hidden="true" />
-                <span className={styles.wordmark}>CILAS</span>
-              </a>
-            }
-          >
+          <Rail>
             <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
             <Account />
           </Rail>
@@ -148,7 +141,7 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
   it.each([390, 700, 1280])(
-    'covers neither the logo nor the title when focused at %ipx',
+    'covers neither the sidebar header nor the title when focused at %ipx',
     async (width) => {
       await page.viewport(width, 800)
       render(
@@ -164,7 +157,7 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
       const box = skip.getBoundingClientRect()
       expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
       for (const covered of [
-        document.querySelector('[data-portal-rail] > header')!,
+        ...(width < 700 ? [] : [document.querySelector('[data-portal-rail] > header')!]),
         screen.getByRole('heading', { level: 1 }),
       ]) {
         const target = covered.getBoundingClientRect()
@@ -173,6 +166,22 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
       }
     },
   )
+})
+
+describe.each(LANGUAGES)('the shell on a phone ($locale)', (language) => {
+  it('shows no sidebar and no logo header, so the page starts at the top', async () => {
+    await page.viewport(390, 800)
+    renderShell(language)
+    expect(rail().checkVisibility()).toBe(false)
+    expect(screen.getByRole('main').getBoundingClientRect().top).toBe(0)
+  })
+
+  it('keeps the sidebar from 700px up', async () => {
+    await page.viewport(768, 800)
+    renderShell(language)
+    expect(rail().checkVisibility()).toBe(true)
+    expect(document.querySelector('[data-portal-workspace]')).toBeVisible()
+  })
 })
 
 describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
@@ -243,13 +252,6 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
     expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
     expect(portal.textContent).toContain(words.portalHint)
-  })
-
-  it('leaves the brand row out of the wide layout', () => {
-    renderShell(language)
-    expect(getComputedStyle(document.querySelector('[data-portal-brand-row]')!).display).toBe(
-      'none',
-    )
   })
 
   it('a click toggles, writes the cookie, announces, and moves the toggle over the mark', async () => {

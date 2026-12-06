@@ -11,10 +11,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  /* The shell sets --portal-brand-room and -row where its brand shares this row. */
-  min-block-size: var(--portal-brand-row, 52px);
+  min-block-size: 52px;
   padding: 10px var(--header-inset);
-  padding-inline-start: calc(var(--header-inset) + var(--portal-brand-room, 0px));
 }
 
 .path {

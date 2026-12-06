@@ -67,7 +67,7 @@ const renderShell = (language: (typeof LANGUAGES)[number], folded: boolean, spac
     <IntlProvider locale={language.locale}>
       <FoldProvider folded={folded} accountId={7}>
         <FoldShell>
-          <Rail brand={<span />}>
+          <Rail>
             <Sidebar items={ITEMS} spaces={spaces} />
             <Footer />
           </Rail>
