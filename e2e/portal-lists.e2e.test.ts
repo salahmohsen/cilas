@@ -715,6 +715,30 @@ test.describe('portal lists', () => {
       })
     })
 
+    test('a title opens the side panel in place; J steps; Escape closes it (en)', async ({
+      browser,
+    }) => {
+      const panel = MESSAGES.en.Portal.lists.panel
+      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
+        await page.goto(listPath(ARTICLES, 'en'))
+        const titles = page.locator('section[data-list-group] a[data-open-id]')
+        const [first, second] = await titles.evaluateAll((links) =>
+          links.slice(0, 2).map((a) => (a as HTMLElement).dataset.openId!),
+        )
+        await titles.first().click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog.getByRole('tab', { name: panel.details })).toBeVisible()
+        expect(new URL(page.url()).searchParams.get('open')).toBe(first)
+        await page.keyboard.press('j')
+        await expect.poll(() => new URL(page.url()).searchParams.get('open')).toBe(second)
+        await expect(dialog.getByRole('tab', { name: panel.history })).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(0)
+        expect(new URL(page.url()).searchParams.has('open')).toBe(false)
+        await expect(page.locator(`a[data-open-id="${second}"]`)).toBeFocused()
+      })
+    })
+
     test('a tab drops the page counts (en)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en', '?published=2'))

@@ -133,7 +133,7 @@ export function ListPanel({
 
   // Next folds `replaceState` into its router: `useSearchParams` follows, and nothing is fetched.
   const show = (id: number | null) => {
-    window.history.replaceState(window.history.state, '', withOpen(id))
+    window.history.replaceState(null, '', withOpen(id))
   }
 
   const mounted = useSyncExternalStore(noSubscription, yes, no)
