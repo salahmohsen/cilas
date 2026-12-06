@@ -10,8 +10,13 @@ export const PUBLIC_LAYOUT_PATTERNS = {
   article: `${SITE_SEGMENT}/articles/[slug]`,
   bridgeApply: `${SITE_SEGMENT}${BRIDGE_APPLY_PATH}`,
   bridgeYear: `${SITE_SEGMENT}${BRIDGE_PATH}/[year]`,
+  course: `${SITE_SEGMENT}/study/[slug]`,
+  person: `${SITE_SEGMENT}/people/[slug]`,
   contact: `${SITE_SEGMENT}/contact`,
 } as const
+
+/** The pages that show programmes, courses and their cycles: home, Open for registration and the Bridge. */
+const PROGRAMME_LISTS = ['', '/apply', BRIDGE_PATH, BRIDGE_APPLY_PATH] as const
 
 /**
  * What each collection shows on the public site, and so what a save drops from
@@ -23,13 +28,22 @@ const ROUTES: Record<
   string,
   {
     detail?: (slug: string) => string
+    /** Pages under the detail page that show the same document. */
+    detailChildren?: readonly string[]
     lists?: readonly string[]
     fixed?: readonly string[]
     layouts?: readonly string[]
     tag?: boolean
   }
 > = {
-  courses: { detail: (slug) => `/study/${slug}`, tag: true },
+  courses: {
+    detail: (slug) => `/study/${slug}`,
+    detailChildren: ['/apply', '/llms.txt'],
+    lists: PROGRAMME_LISTS,
+    fixed: ['/sitemap.xml', '/llms.txt', '/llms-full.txt'],
+    layouts: [PUBLIC_LAYOUT_PATTERNS.bridgeYear, PUBLIC_LAYOUT_PATTERNS.person],
+    tag: true,
+  },
   articles: {
     detail: (slug) => `/articles/${slug}`,
     lists: ['', '/articles'],
@@ -37,7 +51,7 @@ const ROUTES: Record<
     layouts: [PUBLIC_LAYOUT_PATTERNS.article],
   },
   programmes: {
-    lists: ['', '/apply', BRIDGE_PATH, BRIDGE_APPLY_PATH],
+    lists: PROGRAMME_LISTS,
     fixed: ['/sitemap.xml'],
     layouts: [PUBLIC_LAYOUT_PATTERNS.bridgeYear],
   },
@@ -51,7 +65,11 @@ const ROUTES: Record<
     tag: true,
   },
   people: { detail: (slug) => `/people/${slug}`, tag: true },
-  cycles: { tag: true },
+  cycles: {
+    lists: PROGRAMME_LISTS,
+    layouts: [PUBLIC_LAYOUT_PATTERNS.bridgeYear, PUBLIC_LAYOUT_PATTERNS.course],
+    tag: true,
+  },
   places: { tag: true },
   media: { tag: true },
 }
@@ -103,7 +121,9 @@ export const revalidationOf = (
     for (const list of route?.lists ?? []) paths.add(`/${locale}${list}`)
     for (const source of [doc, previousDoc]) {
       const path = source ? pathOf(collection, source, locale) : null
-      if (path) paths.add(path)
+      if (!path) continue
+      paths.add(path)
+      for (const child of route?.detailChildren ?? []) paths.add(`${path}${child}`)
     }
   }
   return { paths: [...paths], layouts: route?.layouts ?? [], tag: Boolean(route?.tag) }
