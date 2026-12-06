@@ -478,7 +478,10 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     const share = () => Number(shell().style.getPropertyValue('--rail-fold')) / 0.75
     const expectRoomForCard = () =>
       waitFor(() =>
-        expect(parseFloat(slot().style.height)).toBeCloseTo((1 - share()) * card().offsetHeight, 0),
+        expect(parseFloat(getComputedStyle(slot()).height)).toBeCloseTo(
+          (1 - share()) * card().offsetHeight,
+          0,
+        ),
       )
     const tall = card().offsetHeight
     const start = centerOf(tab())
