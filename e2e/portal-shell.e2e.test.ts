@@ -1360,8 +1360,7 @@ test.describe('portal shell', () => {
                 await expect(
                   page.getByRole('heading', { level: 2, name: home.spaces }),
                 ).toBeVisible()
-                // WARNING: while the page streams in, a hidden segment of React holds a second copy of
-                // the text. `getByText` counts it and fails at once; a region is only the shown one.
+                // WARNING: `getByText` also counts the hidden streaming copy of the page; a region does not.
                 await expect(
                   page.getByRole('region', { name: home.spaces }).getByText(home.noSpaces),
                 ).toBeVisible()
