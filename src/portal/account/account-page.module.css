@@ -1,7 +1,5 @@
-/* The portal's bottom bar floats under 700px; the settings save bar clears it (--settings-bar-offset): the bar's room, which already keeps 16px clear, less the 16px the save bar adds itself. */
+/* The portal's bottom bar floats under 700px; the settings save bar sits on the bar's room (--settings-bar-bottom), which already keeps 16px clear and the home indicator's room. */
 .page {
-  --settings-bar-offset: 0px;
-
   max-inline-size: 56rem;
   margin-inline: auto;
   padding-block: var(--space-12);
@@ -11,7 +9,7 @@
 /* The portal's main card already pads the page on a phone; a second inset would cost the tabs room. */
 @media (width < 700px) {
   .page {
-    --settings-bar-offset: calc(var(--portal-bottom-inset, 0px) - var(--space-4));
+    --settings-bar-bottom: var(--portal-bottom-inset, 0px);
 
     padding-block-start: 0;
     padding-inline: 0;
