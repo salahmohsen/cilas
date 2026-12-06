@@ -519,6 +519,8 @@ describe('the Unscheduled tray with a pointer', () => {
 })
 
 describe('edit mode scroll', () => {
+  beforeEach(() => emulateMedia({ 'prefers-reduced-motion': 'no-preference' }))
+
   it('shows the hours in a grid that scrolls, not in view mode', () => {
     edit({ onSave: vi.fn() })
     const [head, rows] = document.querySelector('[data-scroll]')!.children

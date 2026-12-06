@@ -18,6 +18,7 @@ import type { Session } from '@/payload-types'
 import ar from '../../messages/ar.json'
 import en from '../../messages/en.json'
 import { IntlProvider } from '../../testing/intl.test-utils'
+import { emulateMedia } from '../../testing/media.test-utils'
 import { scheduleActionsHost } from '../../testing/schedule-actions.test-utils'
 import { renderWithBrowserNavigation } from '../../testing/browser-navigation.test-utils'
 
@@ -964,6 +965,7 @@ describe('the session drawer’s Edit form', () => {
   })
 
   it('shows Save changes, Cancel and a hold to delete; a full hold deletes at once', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
     const dialog = await openForm()
     expect(within(dialog).getByRole('button', { name: en.SessionEdit.save })).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: en.SessionEdit.apply })).toBeNull()

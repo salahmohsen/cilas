@@ -16,6 +16,7 @@ import {
   createBrowserRouter,
 } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
+import { emulateMedia } from '../../../testing/media.test-utils'
 import { mockNetwork, nextImages } from '../../../testing/msw-browser.test-utils'
 import { setClipboardAccess } from '../../../testing/clipboard.test-utils'
 import { centerOf, mouse } from '../../../testing/pointer.test-utils'
@@ -215,6 +216,8 @@ const drag = async (key: string, column: string) => {
 }
 
 describe('applicants: board layout', () => {
+  beforeEach(() => emulateMedia({ 'prefers-reduced-motion': 'no-preference' }))
+
   it.each(LOCALES)('shows three lanes of cards on a wide screen in %s', async (locale) => {
     await setup({ locale })
     const lanes = messagesOf[locale].Portal.applicants.lane

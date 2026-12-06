@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { InViewTitle } from '@/components/arc/in-view-title/in-view-title'
 import { emulateMedia } from '../../../../testing/media.test-utils'
@@ -30,6 +30,8 @@ afterEach(() => {
 })
 
 describe('replaying in-view titles', () => {
+  beforeEach(() => emulateMedia({ 'prefers-reduced-motion': 'no-preference' }))
+
   it('reveals on each entry and hides again when the title leaves', async () => {
     const { container } = hydratePage(false)
     expect(opacityOf(container)).toBe('0')

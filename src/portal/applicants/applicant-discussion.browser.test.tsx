@@ -15,6 +15,7 @@ import { applicantsPageMessages } from '@/i18n/scoped-messages'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
+import { emulateMedia } from '../../../testing/media.test-utils'
 import { removed } from '../../../testing/removed.test-utils'
 import { ApplicantDiscussion } from './applicant-discussion'
 import type { Discussion, DiscussionComment } from './discussion'
@@ -158,7 +159,8 @@ describe('applicant discussion', () => {
       body: 'Can you check this, @Farid Fellow ?',
       mentions: [FELLOW],
     })
-    expect(await screen.findByText('@Farid Fellow')).toBeVisible()
+    const mention = await screen.findByText('@Farid Fellow')
+    await waitFor(() => expect(mention).toBeVisible())
     expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
@@ -584,6 +586,7 @@ describe('applicant discussion', () => {
     })
 
     it('cancels only the reply on Escape', async () => {
+      await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
       comments = [comment(1, FELLOW, 'Saved')]
       const { words, onOpenChange } = await open()
       await userEvent.click(await screen.findByRole('button', { name: words.reply }))

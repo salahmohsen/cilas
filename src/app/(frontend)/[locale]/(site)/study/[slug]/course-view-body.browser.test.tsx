@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { CourseView } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseView'
 import type { Course, Person, Session } from '@/payload-types'
@@ -10,6 +10,7 @@ import {
   createMemoryRouter,
   NavigationProvider,
 } from '../../../../../../../testing/navigation.test-utils'
+import { emulateMedia } from '../../../../../../../testing/media.test-utils'
 
 const rich = (text: string) => ({
   root: {
@@ -116,6 +117,8 @@ const page = (locale: 'en' | 'ar', c: Course) => {
 }
 
 describe('the public course page', () => {
+  beforeEach(() => emulateMedia({ 'prefers-reduced-motion': 'no-preference' }))
+
   it('renders the same markup in English and in Arabic', async () => {
     const html = [
       page('en', course('A course with everything', 'English')),
