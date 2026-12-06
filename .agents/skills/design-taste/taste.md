@@ -248,7 +248,7 @@ Sources used below:
 
 ### T-028: Arc color system, contrast kept
 
-- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the resting border of form inputs and controls (`--border-strong`) holds Arc's value, although it is under 3:1; `prefers-contrast: more` still lifts it. Change colors only in the token files.
+- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: `--border-strong` holds Arc's value, although it is under 3:1. It draws text fields at rest, pickers under the pointer or open, and the other control edges that read it; `prefers-contrast: more` still lifts it. Change colors only in the token files.
 - Why: The operator wants the same colors as Arc.
 - Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, input borders).
 - Scope: site-wide
