@@ -62,6 +62,9 @@ const thread = () =>
     comments,
   }) satisfies Discussion
 
+let onRead = () => {}
+const nextRead = () => new Promise<void>((done) => (onRead = done))
+
 mockNetwork(
   http.post('/api/applicant-comment-reactions/toggle', async ({ request }) => {
     const body = (await request.json()) as { comment: number; reaction: 'agree'; on: boolean }
@@ -75,6 +78,7 @@ mockNetwork(
   }),
   http.get('/api/applicant-comments/thread', ({ request }) => {
     asked.push(new URL(request.url).searchParams.get('choice'))
+    onRead()
     return unreadable ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(thread())
   }),
   http.patch('/api/applicant-comments/:id', async ({ request }) => {
@@ -392,12 +396,19 @@ describe('applicant discussion', () => {
     await edit(0, 'One changed')
     await edit(1, 'Two draft', { save: false })
     comments = comments.filter(({ id }) => id !== 1)
-    const reads = asked.length
+    const one = removed(document.querySelector('[data-comment-id="1"]')!)
     release()
-    await waitFor(() => expect(asked.length).toBe(reads + 1))
-    await waitFor(() => expect(document.querySelector('[data-comment-id="1"]')).toBeNull())
+    await one
     await press(words.cancel)
-    await edit(1, 'Three changed')
+    let refuseThree = () => {}
+    held.set('Three changed', new Promise((done) => (refuseThree = done)))
+    await edit(1, 'Three changed', { save: false })
+    const closing = screen.getByPlaceholderText(words.editComment)
+    await press(words.save)
+    await removed(closing)
+    const read = nextRead()
+    refuseThree()
+    await read
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('Three changed'),
     )
@@ -414,8 +425,9 @@ describe('applicant discussion', () => {
     await userEvent.click(within(three).getByRole('button', { name: words.edit }))
     await within(three).findByPlaceholderText(words.editComment)
     comments = comments.filter(({ id }) => id !== 3)
+    const gone = removed(three)
     release()
-    await waitFor(() => expect(document.querySelector('[data-comment-id="3"]')).toBeNull())
+    await gone
     await waitFor(() =>
       expect(screen.getByPlaceholderText(words.editComment)).toHaveValue('One changed'),
     )
@@ -493,11 +505,15 @@ describe('applicant discussion', () => {
   it('offers Retry when the read after a write fails, and recovers', async () => {
     const { words, field } = await setup()
     unreadable = true
+    const failedRead = nextRead()
     await write(field, 'Kept')
+    await failedRead
     const retry = await screen.findByRole('button', { name: words.retry })
     expect(screen.getByRole('alert')).toHaveTextContent(words.loadFailed)
     unreadable = false
+    const read = nextRead()
     await userEvent.click(retry)
+    await read
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     await waitFor(() => expect(screen.getByText('Kept')).toBeVisible())
   })
