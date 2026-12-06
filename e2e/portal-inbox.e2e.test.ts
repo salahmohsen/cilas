@@ -582,6 +582,7 @@ test.describe('portal Inbox: review', () => {
                 if (isCommit(request) && !early) early = !sheetOpen
               })
               await approve(page, doc)
+              await page.getByRole('button', { name: t('oneInbox.item.back') }).click()
               await nav.getByRole('link', { name: portal.nav.home, exact: true }).click()
               await nav.getByRole('button', { name: portal.nav.more, exact: true }).click()
               await expect(sheet).toBeVisible()
