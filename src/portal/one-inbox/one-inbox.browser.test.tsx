@@ -7,6 +7,8 @@ import { page, userEvent } from 'vitest/browser'
 import '../../app/(frontend)/styles.css'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
+import bar from '../nav/bottom-bar.module.css'
+import '../nav/shell-root.css'
 import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
@@ -428,8 +430,8 @@ describe('inside the real portal surface', () => {
           {inbox}
         </div>
       </main>
-      <nav className={shell.bar} aria-label="Portal bar">
-        <ul className={shell.barList} />
+      <nav className={bar.bar} aria-label="Portal bar">
+        <ul className={bar.list} />
       </nav>
     </div>
   )
@@ -454,21 +456,35 @@ describe('inside the real portal surface', () => {
     expect(box(surface()).width).toBe(main().clientWidth)
   })
 
-  it('on a phone, from the screen top to the bottom bar, keeps the composer card in view', async () => {
+  it('on a phone the list ends above the bottom bar', async () => {
+    await page.viewport(390, 700)
+    await showInShell()
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    const barTop = box(screen.getByRole('navigation', { name: 'Portal bar' })).top
+    expect(barTop).toBeLessThan(700)
+    expect(box(surface()).bottom).toBeLessThanOrEqual(barTop)
+  })
+
+  it('on a phone an open item takes the whole screen: the bar and its room are gone, the composer card stays in view', async () => {
     await page.viewport(390, 700)
     await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
     const card = box(composer().closest('form')!.firstElementChild!)
     const field = box(composer())
-    expect(bar.height).toBeGreaterThan(40)
-    expect(card.bottom).toBeLessThanOrEqual(bar.top)
+    expect(getComputedStyle(document.querySelector('[aria-label="Portal bar"]')!).display).toBe(
+      'none',
+    )
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--portal-bar-height')).toBe(
+      '0px',
+    )
+    expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
+    expect(card.bottom).toBeLessThanOrEqual(700)
     expect(card.left).toBeGreaterThanOrEqual(8)
     expect(card.right).toBeLessThanOrEqual(382)
     expect(field.width).toBeGreaterThan(card.width - 40)
-    expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(bar.top)
+    expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
     expect(box(main()).top).toBe(0)
@@ -828,6 +844,24 @@ describe('on a phone', () => {
     await waitFor(() => expect(heading()).toHaveFocus())
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
+  })
+
+  it('asks for the phone bottom bar to step aside while an item has the screen, and only then', async () => {
+    const asks = () => surface().hasAttribute('data-portal-bar-hidden')
+    await show('single')
+    expect(asks()).toBe(false)
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(asks()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }))
+    await waitFor(() => expect(asks()).toBe(false))
+  })
+
+  it('keeps the bar when the list and the item show side by side', async () => {
+    await show('docked')
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+    expect(surface().hasAttribute('data-portal-bar-hidden')).toBe(false)
   })
 
   it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {

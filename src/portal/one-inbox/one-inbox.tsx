@@ -669,7 +669,15 @@ export function OneInbox({
   }
 
   return (
-    <div className={styles.surface} data-pane={state.pane} data-portal-bleed>
+    <div
+      className={styles.surface}
+      data-pane={state.pane}
+      data-portal-bleed
+      // The open item has the screen to itself: the phone bottom bar steps aside (shell-root.css).
+      data-portal-bar-hidden={
+        mode === 'single' && state.pane === 'item' && !allDone ? '' : undefined
+      }
+    >
       <InboxHeader
         type={filter.type}
         counts={typeCounts}
