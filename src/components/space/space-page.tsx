@@ -454,7 +454,10 @@ export async function SpacePage({
                 viewerPerson != null ? (byId.get(viewerPerson) ?? null) : null,
                 state.steps?.checked_profile,
               ),
-              chose_digest: digestStepDone(state.digest, state.steps?.chose_digest),
+              chose_digest: digestStepDone(
+                { digest: state.digest, saved: state.digestSaved },
+                state.steps?.chose_digest,
+              ),
             }}
             pinnedId={pinnedPost?.post.id ?? null}
             introPost={context.introPost}

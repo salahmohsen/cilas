@@ -51,7 +51,8 @@ export const SpacePreferences: CollectionConfig = {
       defaultValue: false,
     },
     {
-      // The language the member last saved here; the digest follows it.
+      // The language the member last saved here; the digest follows it. Only a save by the
+      // member writes it, so the first-steps checklist reads it as "the member saved".
       name: 'locale',
       type: 'select',
       options: [

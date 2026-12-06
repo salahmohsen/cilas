@@ -26,20 +26,26 @@ describe('profile step', () => {
 })
 
 describe('digest step', () => {
+  const row = (digest: 'daily' | 'weekly' | 'off' | null, saved = false) => ({ digest, saved })
+
   it('is done when the member picked a daily or off digest', () => {
-    expect(digestStepDone('daily')).toBe(true)
-    expect(digestStepDone('off')).toBe(true)
+    expect(digestStepDone(row('daily'))).toBe(true)
+    expect(digestStepDone(row('off'))).toBe(true)
   })
 
-  it('is open for the default weekly digest, which a row holds without a choice', () => {
-    expect(digestStepDone('weekly')).toBe(false)
+  it('is done for a weekly digest the member saved', () => {
+    expect(digestStepDone(row('weekly', true))).toBe(true)
+  })
+
+  it('is open for a weekly row nobody saved, which the digest sender can make', () => {
+    expect(digestStepDone(row('weekly'))).toBe(false)
   })
 
   it('is open for a new member with no row', () => {
-    expect(digestStepDone(null)).toBe(false)
+    expect(digestStepDone(row(null))).toBe(false)
   })
 
-  it('is done once the member chose weekly, as the saved tick shows', () => {
-    expect(digestStepDone('weekly', true)).toBe(true)
+  it('stays done once the member has ticked it', () => {
+    expect(digestStepDone(row('weekly'), true)).toBe(true)
   })
 })

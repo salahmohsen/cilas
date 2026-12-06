@@ -1248,6 +1248,8 @@ export type MemberState = {
   } | null
   consented: boolean
   digest: 'daily' | 'weekly' | 'off' | null
+  /** The member saved their space email settings themselves (see `digestStepDone`). */
+  digestSaved: boolean
   lastVisitedAt: string | null
 }
 
@@ -1288,7 +1290,9 @@ export const memberState = async (
     }),
   ])
   const visit = visits.docs[0]
-  const digest = (preferences.docs[0] as { digest?: 'daily' | 'weekly' | 'off' | null })?.digest
+  const preference = preferences.docs[0] as
+    | { digest?: 'daily' | 'weekly' | 'off' | null; locale?: string | null }
+    | undefined
   return {
     steps: visit
       ? {
@@ -1301,7 +1305,8 @@ export const memberState = async (
       : null,
     lastVisitedAt: visit?.last_visited_at ?? null,
     consented: consents.totalDocs > 0,
-    digest: digest ?? null,
+    digest: preference?.digest ?? null,
+    digestSaved: Boolean(preference?.locale),
   }
 }
 
