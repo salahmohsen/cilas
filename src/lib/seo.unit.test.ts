@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { pathOf } from '@/lib/paths'
-import { pageAlternates, SEO_COLLECTIONS, seoDefaults } from '@/lib/seo'
+import { pageAlternates, SEO_COLLECTIONS, seoDefaults, seoValues } from '@/lib/seo'
 import { sitemapEntries } from '@/lib/sitemap'
 import { articleListSelection } from '@/lib/articles'
-import type { Article } from '@/payload-types'
+import type { Article, Media } from '@/payload-types'
 import { lexical } from '../../seed/seed.utils'
 
 const long = 'word '.repeat(60).trim()
@@ -120,5 +120,36 @@ describe('seoDefaults', () => {
     expect(seoDefaults('cycles', { title: 'Spring 2026, Cairo' })).toEqual({
       title: 'Spring 2026, Cairo · CILAS',
     })
+  })
+})
+
+describe('seoValues', () => {
+  const picture = (url: string) => ({ id: 1, url }) as Media
+  const own = { title: 'Own title', description: 'Own words', image: picture('/own.webp') }
+
+  it("puts the editor's title, description and image first", () => {
+    const meta = { title: 'Written', description: 'By hand', image: picture('/seo.webp') }
+
+    expect(seoValues(meta, own)).toEqual({
+      title: 'Written',
+      description: 'By hand',
+      image: '/seo.webp',
+    })
+  })
+
+  it.each([
+    ['empty fields', { title: '', description: '', image: null }],
+    ['an image that was not loaded', { image: 9 }],
+    ['no SEO tab values', undefined],
+  ])("falls back to the page's own with %s", (_, meta) => {
+    expect(seoValues(meta, own)).toEqual({
+      title: 'Own title',
+      description: 'Own words',
+      image: '/own.webp',
+    })
+  })
+
+  it('names no image when neither one was loaded', () => {
+    expect(seoValues({ image: 9 }, { title: 'Own title', image: 4 }).image).toBeUndefined()
   })
 })
