@@ -34,7 +34,18 @@ Sign in to also see Community work.
 
 ## Follow your Article
 
-On https://cilas.salahmohsen.com/en/tower/articles your work is sorted under **Needs you** (Arabic: **بانتظارك**), **In progress** (Arabic: **قيد العمل**), **With editors** (Arabic: **لدى المحررين**), **Published** (Arabic: **المنشورة**) and **Closed** (Arabic: **المغلقة**). Search needs at least 2 letters.
+On https://cilas.salahmohsen.com/en/tower/articles your work is sorted under **Needs you** (Arabic: **بانتظارك**), **In progress** (Arabic: **قيد العمل**), **With editors** (Arabic: **لدى المحررين**), **Published** (Arabic: **المنشورة**) and **Closed** (Arabic: **المغلقة**).
+
+When the list is long, tabs above it show each group with how many Articles it holds. Choose **All** (Arabic: **الكل**) or one group to see only that group. Search needs at least 2 letters. The list opens as a **Grid** (Arabic: **شبكة**) of cards, each with its cover. **List** (Arabic: **قائمة**) shows one Article per line. **Table** (Arabic: **جدول**) shows the Articles in columns. In the table, choose **Title** (Arabic: **العنوان**) or **Updated** (Arabic: **آخر تحديث**) at the top of a column to sort by it, and choose it again to turn the order around.
+
+Choose an Article (its card, its line or its row) to see it in a side panel, without leaving the list. On a phone the panel opens from the bottom. It shows the status and the next step, then:
+
+- **Open** (Arabic: **افتح**) opens the Article's own page.
+- **Preview** (Arabic: **معاينة**) opens the public page, when the Article is live.
+- **Edit** (Arabic: **تحرير**) opens it in the dashboard.
+- **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**) show more about it.
+
+Use the arrows at the top of the panel, or the J and K keys, to go to the next or the previous Article. **Copy link** (Arabic: **انسخ الرابط**) copies a link that opens this same panel.
 
 Open an Article to see **Your moves** (Arabic: **خطواتك**):
 
@@ -83,11 +94,13 @@ You can set related Articles by hand. If you do not, the site picks from the sam
 
 ## Screenshot hints (for Afroto)
 
-| Screen                           | Path                              | Role (`as_role`) | Viewport | Highlight          |
-| -------------------------------- | --------------------------------- | ---------------- | -------- | ------------------ |
-| Public Articles                  | `/en/articles`                    | public           | desktop  | "Articles" heading |
-| Your Articles                    | `/en/tower/articles`              | student          | desktop  | "New article"      |
-| One Article of yours (needs one) | `/en/tower/articles/<number>`     | student          | desktop  | "Your moves"       |
-| Dashboard Article list           | `/admin/collections/articles`     | admin            | desktop  | "Articles"         |
-| Dashboard Publication list       | `/admin/collections/publications` | admin            | desktop  | "Publications"     |
-| Arabic Article list              | `/ar/tower/articles`              | student          | desktop  | "مقال جديد"        |
+| Screen                           | Path                               | Role (`as_role`) | Viewport | Highlight          |
+| -------------------------------- | ---------------------------------- | ---------------- | -------- | ------------------ |
+| Public Articles                  | `/en/articles`                     | public           | desktop  | "Articles" heading |
+| Your Articles                    | `/en/tower/articles`               | student          | desktop  | "New article"      |
+| One Article of yours (needs one) | `/en/tower/articles/<number>`      | student          | desktop  | "Your moves"       |
+| Article side panel (needs one)   | `/en/tower/articles?open=<number>` | student          | desktop  | "Details"          |
+| Articles as a table              | `/en/tower/articles?view=table`    | student          | desktop  | "Table"            |
+| Dashboard Article list           | `/admin/collections/articles`      | admin            | desktop  | "Articles"         |
+| Dashboard Publication list       | `/admin/collections/publications`  | admin            | desktop  | "Publications"     |
+| Arabic Article list              | `/ar/tower/articles`               | student          | desktop  | "مقال جديد"        |
