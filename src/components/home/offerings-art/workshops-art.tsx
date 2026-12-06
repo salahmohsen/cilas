@@ -54,7 +54,6 @@ const PAPER_POSE = pose(
 /** 3. Prussian cyanotype botanical sun-print sheet. */
 const PRINT = { x: 120, y: 84, w: 162, h: 156 }
 const PRINT_ORIGIN: Point = [PRINT.x + PRINT.w / 2, PRINT.y + PRINT.h / 2]
-const PRINT_CX = PRINT.x + PRINT.w / 2 // 201
 const PRINT_POSE = pose(
   { x: -4, y: 5, rotate: 2.5, scale: 1 },
   { x: 9, y: -11, rotate: 0, scale: 1.02 },
@@ -62,68 +61,14 @@ const PRINT_POSE = pose(
 )
 
 /**
- * 🌿 herb sprig for the white cyanotype photogram: a slender stem arching up
- * and to the right, tapering into a tip leaf, with three opposite leaf pairs
- * that shrink toward the tip. Stem and leaves share one quadratic curve.
+ * 🌿 herb sprig for the white cyanotype photogram, traced with potrace from the
+ * flat-vector herb icon: a curved stem with a flared base and five broad,
+ * pointed leaves. One filled outline, in card coordinates, centered in PRINT.
  */
-const SPRIG_STEM: [Point, Point, Point] = [
-  [182, 226],
-  [188, 160],
-  [222, 116],
-]
+const SPRIG_PATH =
+  'M251.3 103.3C224 105.8 209.2 119.1 209.2 141.1C209.2 143 209.1 144.5 208.9 144.6C207.7 145.3 200.8 153.5 197.6 158C195.4 161 195.4 161 195.3 157.8C195.3 156.4 195.3 156.3 196.6 154.8C202.4 147.8 204.2 137.9 201.9 126.8C199.8 117.1 192.5 106.2 190.1 109.1C178 123.5 177.7 149.3 189.6 156.3C191 157.1 191 157.3 191 163.2C191 168.2 191 168.2 188.9 172.2C187.7 174.5 186 178.1 185 180.3C184.1 182.5 183.2 184.4 183.1 184.5C182.3 185.4 180.4 179.4 180.7 176.7C183.5 149.6 172.3 130.3 150.3 124.5C144 122.8 142.9 123.4 144 127.9C144.8 131.2 145 133.1 145.5 141C147.2 167.2 155.8 181.3 171.1 182.7C176.1 183.2 175.7 183.1 176.7 184.5C178.2 186.5 179.4 189.7 179.5 191.7C179.6 197.4 164.6 209.3 157.1 209.3C153.5 209.3 153 209.4 152.6 210.7C151.6 214.4 154.5 219.4 158.6 220.7C160.2 221.2 160.2 221.2 161.9 218.4C163.1 216.4 163.2 216.3 165 215.4C173.5 211.2 179.1 206.2 184 198.7C186.4 194.9 195.1 193 196.5 195.9C196.6 196.1 197.2 197.3 197.8 198.6C204.9 213.4 226.3 214.5 252.1 201.3C260 197.3 260.2 196.7 253.9 192.6C231.5 177.7 211.5 176.1 198.8 188.1C197.1 189.8 197.1 189.8 194.8 189.5C193.2 189.3 192.1 189.3 190.8 189.5C189.9 189.6 189 189.7 189 189.6C188.9 189.6 192.2 181 194.4 175.4C196.1 171.5 196 171.6 199 170.5C203.7 168.7 208 168.2 209.6 169.3C222.2 177.4 241.1 173.1 257.2 158.7C258.9 157.1 258.8 156.9 255.7 155.4C236.3 146.3 217.8 148.9 209.1 162C208.3 163.2 207.6 164.2 207.6 164.2C207.6 164.2 206 164.5 204 164.8C202.1 165.2 200.2 165.5 199.8 165.6C198.2 165.9 204.9 156 210.7 149.4C212.9 146.9 212.9 146.9 217.8 146.8C237.4 146.3 253.3 129.9 257.3 106.1C257.9 102.7 258 102.7 251.3 103.3Z'
 
-/** Point and heading (radians) at `t` along the sprig stem. */
-function alongStem(t: number) {
-  const [[x0, y0], [x1, y1], [x2, y2]] = SPRIG_STEM
-  const u = 1 - t
-  return {
-    x: u * u * x0 + 2 * u * t * x1 + t * t * x2,
-    y: u * u * y0 + 2 * u * t * y1 + t * t * y2,
-    heading: Math.atan2(u * (y1 - y0) + t * (y2 - y1), u * (x1 - x0) + t * (x2 - x1)),
-  }
-}
-
-/** Filled stem outline whose half-width tapers from 1.9 at the base to 0.7 at the tip. */
-const SPRIG_STEM_PATH = (() => {
-  const edge = (side: number) =>
-    Array.from({ length: 17 }, (_, i) => {
-      const t = i / 16
-      const { x, y, heading } = alongStem(t)
-      const half = side * (1.9 - 1.2 * t)
-      return `${(x - Math.sin(heading) * half).toFixed(1)} ${(y + Math.cos(heading) * half).toFixed(1)}`
-    })
-  return `M${edge(1).join('L')}L${edge(-1).reverse().join('L')}Z`
-})()
-
-/** Each leaf springs from `t` on the stem, turned `spread` degrees off its heading. */
-const SPRIG_LEAVES = [
-  { t: 0.24, spread: 54, length: 30 },
-  { t: 0.24, spread: -54, length: 30 },
-  { t: 0.5, spread: 52, length: 27 },
-  { t: 0.5, spread: -52, length: 27 },
-  { t: 0.74, spread: 50, length: 23 },
-  { t: 0.74, spread: -50, length: 23 },
-  { t: 1, spread: 0, length: 21 },
-].map(({ t, spread, length: l }) => {
-  const { x, y, heading } = alongStem(t)
-  const angle = (heading * 180) / Math.PI + spread
-  const w = l * 0.4
-  return {
-    // Almond blade, narrow at the stem so each pair leaves a notch, tip curling toward the crown.
-    d: `M0 0C${l * 0.2} ${-w} ${l * 0.62} ${-w * 1.15} ${l} ${-l * 0.1}C${l * 0.66} ${w * 0.55} ${l * 0.28} ${w * 0.6} 0 0Z`,
-    transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(1 ${spread < 0 ? -1 : 1})`,
-  }
-})
-
-/** 4. Terracotta printmaker's brayer (ink roller) + studio fork handle. */
-const BRAYER_ORIGIN: Point = [258, 250]
-const BRAYER_POSE = pose(
-  { x: -8, y: -4, rotate: -11 },
-  { x: 8, y: 6, rotate: 0 },
-  { origin: BRAYER_ORIGIN, delay: 80, duration: 820 },
-)
-
-/** 5. Sunlit ochre studio registration magnet/tack moving in tandem with the cyanotype corner. */
+/** 4. Sunlit ochre studio registration magnet/tack moving in tandem with the cyanotype corner. */
 const TACK_CENTER: Point = [282, 86]
 const TACK_POSE = pose(
   { x: -2, y: 4 },
@@ -135,9 +80,9 @@ const TACK_POSE = pose(
  * Short Courses & Workshops (Neon variant): a tactile hands-on craft and
  * cyanotype printmaking table on rich olive. A dark charcoal registration rule
  * frames a warm cream rag paper sheet topped with a Prussian-blue cyanotype
- * botanical sun-print, paired with a sculpted terracotta ink brayer and an
- * ochre registration pin. On hover the proof lifts cleanly with deeper shadow
- * separation while the rag sheet and brayer align into finished presentation.
+ * botanical sun-print, pinned with an ochre registration tack. On hover the
+ * proof lifts cleanly with deeper shadow separation while the rag sheet aligns
+ * into finished presentation.
  */
 export function WorkshopsArt() {
   const id = useId()
@@ -156,7 +101,6 @@ export function WorkshopsArt() {
           <FaceGradient direction="diagonal" from="#3d3f2e" id={`${id}charcoal`} to="#161710" />
           <FaceGradient direction="diagonal" from="#fffdf8" id={`${id}paper`} to="#e6dec8" />
           <FaceGradient direction="diagonal" from="#2d6af2" id={`${id}cyanotype`} to="#103496" />
-          <FaceGradient direction="down" from="#f77142" id={`${id}brayer`} to="#bf340d" />
           <FaceGradient direction="diagonal" from="#ffdd7a" id={`${id}ochre`} to="#d18b15" />
         </defs>
 
@@ -311,26 +255,10 @@ export function WorkshopsArt() {
             />
           </g>
 
-          {/* Crisp paper-white cyanotype botanical & solar sun-print photogram */}
+          {/* Crisp paper-white cyanotype botanical sun-print photogram */}
           <g>
-            {/* Solar exposure halo around the botanical crown */}
-            <circle
-              cx={PRINT_CX}
-              cy="128"
-              fill="none"
-              r="28"
-              stroke={CREAM}
-              strokeDasharray="2 5"
-              strokeOpacity="0.6"
-              strokeWidth="1.1"
-            />
-            {/* 🌿 herb sprig: tapering stem, three opposite leaf pairs, tip leaf */}
-            <g fill={CREAM}>
-              <path d={SPRIG_STEM_PATH} />
-              {SPRIG_LEAVES.map((leaf) => (
-                <path d={leaf.d} key={leaf.transform} transform={leaf.transform} />
-              ))}
-            </g>
+            {/* 🌿 herb sprig silhouette */}
+            <path d={SPRIG_PATH} fill={CREAM} />
             {/* Inner thin exposure frame */}
             <rect
               fill="none"
@@ -359,54 +287,7 @@ export function WorkshopsArt() {
           />
         </g>
 
-        {/* 4. Tactile terracotta printmaker's brayer (ink roller) */}
-        <g className={styles.pose} style={BRAYER_POSE}>
-          {/* Grounded shadow */}
-          <g fill="#2b2e16" opacity="0.4" transform="translate(7 9)">
-            <rect height="30" rx="9" width="88" x="224" y="235" />
-            <rect height="11" rx="5.5" width="42" x="178" y="244.5" />
-          </g>
-
-          {/* Charcoal metal yoke & turned handle */}
-          <g filter={grain}>
-            <path
-              d="M218 250H226M222 239V261"
-              stroke="#1b1c15"
-              strokeLinecap="round"
-              strokeWidth="4.5"
-            />
-            <rect fill="#0e0f0a" height="12" rx="6" width="42" x="180" y="246" />
-            <rect fill={`url(#${id}charcoal)`} height="12" rx="6" width="42" x="178" y="244" />
-
-            {/* Sculpted terracotta ink roller barrel */}
-            <rect fill="#7d1f05" height="30" rx="9" width="88" x="227" y="238" />
-            <rect fill={`url(#${id}brayer)`} height="30" rx="9" width="88" x="224" y="235" />
-          </g>
-
-          {/* Specular white highlight along the top curve of the roller drum & handle */}
-          <line
-            stroke="#ffffff"
-            strokeLinecap="round"
-            strokeOpacity="0.88"
-            strokeWidth="1.6"
-            x1="233"
-            x2="303"
-            y1="241"
-            y2="241"
-          />
-          <line
-            stroke="#ffffff"
-            strokeLinecap="round"
-            strokeOpacity="0.55"
-            strokeWidth="1"
-            x1="184"
-            x2="212"
-            y1="247"
-            y2="247"
-          />
-        </g>
-
-        {/* 5. Sunlit ochre studio registration pin / tack */}
+        {/* 4. Sunlit ochre studio registration pin / tack */}
         <g className={styles.pose} style={TACK_POSE}>
           <circle
             cx={TACK_CENTER[0] + 4}
