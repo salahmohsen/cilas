@@ -28,11 +28,13 @@ export const readScroll = (target: EventTarget | null): ScrollReading | null => 
 /**
  * Turns scroll positions into the bar's size. Only vertical travel counts: a
  * scroller that has not moved up or down (a board scrolling sideways) says
- * nothing. A turn restarts the count, a new scroller restarts it too, and a
- * position past either end is clamped so a bounce cannot read as travel.
+ * nothing. The first reading of a scroller, and the first after `set`, only
+ * records where it stands, so a scroller that mounts scrolled or a scroll set
+ * by code is not travel. A turn restarts the count, a new scroller restarts it
+ * too, and a position past either end is clamped so a bounce cannot read as travel.
  */
 export const createScrollTracker = () => {
-  const last = new WeakMap<object, number>()
+  let last = new WeakMap<object, number>()
   let size: BarSize = 'full'
   let source: object | null = null
   let run = 0
@@ -45,12 +47,14 @@ export const createScrollTracker = () => {
     set(next: BarSize) {
       size = next
       run = 0
+      last = new WeakMap()
     },
     read({ source: from, top, max }: ScrollReading): BarSize {
       const at = Math.min(Math.max(top, 0), Math.max(max, 0))
-      const delta = at - (last.get(from) ?? 0)
+      const before = last.get(from)
       last.set(from, at)
-      if (delta === 0) return size
+      if (before === undefined || at === before) return size
+      const delta = at - before
       if (from !== source) {
         source = from
         run = 0

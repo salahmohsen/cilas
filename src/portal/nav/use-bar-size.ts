@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motionTokens } from '@/components/arc/lib/motion-tokens'
 
 import { createScrollTracker, readScroll, type BarSize } from './bar-scroll'
+import { WIDE } from './breakpoint'
 
 /** Arc's `smooth` spring: critically damped, so a reversal turns without overshoot. */
 const SPRING = motionTokens.spring.smooth
@@ -30,6 +31,7 @@ export function useBarSize(pathname: string) {
   useEffect(full, [pathname])
 
   useEffect(() => {
+    const wide = window.matchMedia(WIDE)
     let frame = 0
     let target: EventTarget | null = null
     const flush = () => {
@@ -41,10 +43,22 @@ export function useBarSize(pathname: string) {
       target = event.target
       if (!frame) frame = requestAnimationFrame(flush)
     }
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    return () => {
+    const detach = () => {
       document.removeEventListener('scroll', onScroll, { capture: true })
       cancelAnimationFrame(frame)
+      frame = 0
+    }
+    // Where the sidebar shows, the bar does not: nothing to size, so no listener.
+    const follow = () => {
+      detach()
+      if (wide.matches) return
+      document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    }
+    follow()
+    wide.addEventListener('change', follow)
+    return () => {
+      wide.removeEventListener('change', follow)
+      detach()
     }
   }, [tracker])
 
