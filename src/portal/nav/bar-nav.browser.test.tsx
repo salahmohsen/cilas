@@ -100,6 +100,11 @@ const scrollTo = async (top: number) => {
   window.scrollTo(0, top)
   await act(() => sleep(60))
 }
+// WARNING: a bar forced full keeps no positions, so its next scroll reading is only a baseline; under reduced motion a jump is one reading.
+const scrollAfterBaseline = async (from: number, to: number) => {
+  await scrollTo(from + 1)
+  await scrollTo(to)
+}
 const settled = async (state: 'full' | 'compact') => {
   await expect.poll(size).toBe(state)
   await expect.poll(() => shrink()).toBe(state === 'compact' ? 1 : 0)
@@ -213,14 +218,14 @@ describe('the phone bottom bar, scroll states', () => {
     await userEvent.click(group(), { position: { x: 2, y: 24 } })
     await settled('full')
 
-    await scrollTo(900)
+    await scrollAfterBaseline(400, 900)
     await settled('compact')
     await userEvent.keyboard('{Tab}')
     await userEvent.keyboard('{Tab}')
     expect(bar().contains(document.activeElement)).toBe(true)
     await settled('full')
 
-    await scrollTo(1500)
+    await scrollAfterBaseline(900, 1500)
     await settled('compact')
     await act(async () => {
       go('/en/tower/inbox', 'push')
