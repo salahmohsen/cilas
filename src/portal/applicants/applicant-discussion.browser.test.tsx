@@ -159,7 +159,8 @@ describe('applicant discussion', () => {
       body: 'Can you check this, @Farid Fellow ?',
       mentions: [FELLOW],
     })
-    expect(await screen.findByText('@Farid Fellow')).toBeVisible()
+    const mention = await screen.findByText('@Farid Fellow')
+    await waitFor(() => expect(mention).toBeVisible())
     expect(new Set(asked)).toEqual(new Set(['course:2']))
   })
 
