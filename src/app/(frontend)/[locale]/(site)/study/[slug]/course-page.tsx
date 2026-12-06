@@ -20,7 +20,7 @@ import { RefreshRouteOnSave } from '@/components/RefreshRouteOnSave'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { Schema } from '@/components/schema'
 import { breadcrumbSchema, courseSchema } from '@/lib/schema'
-import { buildPageMetadata, seoDefaults } from '@/lib/seo'
+import { buildPageMetadata, seoDefaults, seoValues } from '@/lib/seo'
 import type { Media, Person } from '@/payload-types'
 import { CourseLivePreview } from './CourseLivePreview'
 import { CourseView, type RelatedCourse } from './CourseView'
@@ -49,17 +49,10 @@ export async function courseMetadata(
   const course = docs[0]
   if (!course) return {}
 
-  const fallback = seoDefaults('courses', course as unknown as Record<string, unknown>)
-  const meta = course.meta ?? {}
-  const image = typeof meta.image === 'object' && meta.image ? meta.image : course.cover_image
-  const imageUrl = typeof image === 'object' && image?.url ? image.url : undefined
-  const title = meta.title || fallback.title
-  const description = meta.description || fallback.description
+  const own = seoDefaults('courses', course as unknown as Record<string, unknown>)
 
   return buildPageMetadata({
-    title,
-    description,
-    image: imageUrl,
+    ...seoValues(course.meta, { ...own, image: course.cover_image }),
     path: detailPath('courses', String(course.slug)),
     locale,
   })

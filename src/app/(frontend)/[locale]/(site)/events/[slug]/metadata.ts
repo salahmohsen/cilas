@@ -1,7 +1,7 @@
 import { getPublicEvent } from '@/api/events.api'
 import type { Locale } from '@/i18n/routing'
 import { detailPath } from '@/lib/paths'
-import { buildPageMetadata, seoDefaults } from '@/lib/seo'
+import { buildPageMetadata, seoDefaults, seoValues } from '@/lib/seo'
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
@@ -16,16 +16,14 @@ export const readEvent = cache(async (locale: Locale, slug: string) => {
 export async function eventMetadata(locale: Locale, slug: string): Promise<Metadata | null> {
   const event = await readEvent(locale, slug)
   if (!event) return null
-  const metaImage = typeof event.meta?.image === 'object' ? event.meta.image : null
-  const cover = typeof event.cover_image === 'object' ? event.cover_image : null
-  const title = event.meta?.title || event.title
-  const description =
-    event.meta?.description ||
-    seoDefaults('events', event as unknown as Record<string, unknown>).description
+  const values = seoValues(event.meta, {
+    title: event.title,
+    description: seoDefaults('events', event as unknown as Record<string, unknown>).description,
+    image: event.cover_image,
+  })
+  const { title, description } = values
   const metadata = buildPageMetadata({
-    title,
-    description,
-    image: metaImage?.url || cover?.url,
+    ...values,
     path: detailPath('events', String(event.slug)),
     locale,
   })
