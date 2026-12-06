@@ -52,7 +52,7 @@ describe('revalidationOf', () => {
     expect(layouts).toEqual([PUBLIC_LAYOUT_PATTERNS.article])
   })
 
-  it('drops pages that show programmes and their registration information', () => {
+  it('drops pages that show programmes, past Bridge years and registration information', () => {
     const { paths, layouts } = revalidationOf('programmes', LOCALES, {})
     expect(paths).toEqual([
       '/sitemap.xml',
@@ -65,7 +65,7 @@ describe('revalidationOf', () => {
       '/ar/study/bridge',
       '/ar/study/bridge/apply',
     ])
-    expect(layouts).toEqual([])
+    expect(layouts).toEqual([PUBLIC_LAYOUT_PATTERNS.bridgeYear])
   })
 
   it('drops pages that render information from forms', () => {

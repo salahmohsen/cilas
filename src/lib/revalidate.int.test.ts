@@ -154,6 +154,7 @@ describe('public cache invalidation', () => {
       '_N_T_/ar/apply',
       '_N_T_/ar/study/bridge',
       '_N_T_/ar/study/bridge/apply',
+      `_N_T_${PUBLIC_LAYOUT_PATTERNS.bridgeYear}/layout`,
     ])
   })
 })

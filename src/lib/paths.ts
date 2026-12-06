@@ -9,6 +9,7 @@ const SITE_SEGMENT = '/(frontend)/[locale]/(site)'
 export const PUBLIC_LAYOUT_PATTERNS = {
   article: `${SITE_SEGMENT}/articles/[slug]`,
   bridgeApply: `${SITE_SEGMENT}${BRIDGE_APPLY_PATH}`,
+  bridgeYear: `${SITE_SEGMENT}${BRIDGE_PATH}/[year]`,
   contact: `${SITE_SEGMENT}/contact`,
 } as const
 
@@ -38,6 +39,7 @@ const ROUTES: Record<
   programmes: {
     lists: ['', '/apply', BRIDGE_PATH, BRIDGE_APPLY_PATH],
     fixed: ['/sitemap.xml'],
+    layouts: [PUBLIC_LAYOUT_PATTERNS.bridgeYear],
   },
   forms: {
     lists: ['', '/contact', BRIDGE_APPLY_PATH],
