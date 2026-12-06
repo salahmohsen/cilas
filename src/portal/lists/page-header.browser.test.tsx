@@ -4,7 +4,6 @@ import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
-import { setClipboardAccess } from '../../../testing/clipboard.test-utils'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { PortalPageHeader } from './page-header'
 
@@ -44,7 +43,7 @@ describe('PortalPageHeader layout (taste T-025)', () => {
 
   it('is a 52px row whose last crumb is the 13px medium h1', async () => {
     await page.viewport(1440, 800)
-    const { container } = header({ primary: PRIMARY, share: true })
+    const { container } = header({ primary: PRIMARY })
     const h1 = container.querySelector('h1')!
     expect(getComputedStyle(h1).fontSize).toBe('13px')
     expect(getComputedStyle(h1).fontWeight).toBe('500')
@@ -57,9 +56,8 @@ describe('PortalPageHeader layout (taste T-025)', () => {
 
   it('below 600px keeps the current crumb alone and names its icon actions', async () => {
     await page.viewport(390, 800)
-    const view = header({ share: true, meta: '24 articles' })
-    expect(view.getByRole('button', { name: 'Share' })).toBeTruthy()
-    expect(box(view.getByRole('button', { name: 'Share' })).width).toBe(32)
+    const view = header({ primary: { ...PRIMARY, icon: <svg width={16} /> }, meta: '24 articles' })
+    expect(box(view.getByRole('link', { name: 'New article' })).width).toBe(32)
     expect(view.queryByRole('link', { name: 'Pigeon Tower' })).toBeNull()
     expect(getComputedStyle(view.getByText('24 articles')).display).toBe('none')
   })
@@ -71,14 +69,5 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     expect(getComputedStyle(container.querySelector('li > svg')!).transform).toBe(
       'matrix(-1, 0, 0, 1, 0, 0)',
     )
-  })
-
-  it('copies the address of the view on Share', async () => {
-    await page.viewport(1440, 800)
-    await setClipboardAccess('granted')
-    const view = header({ share: true })
-    view.getByRole('button', { name: 'Share' }).click()
-    await view.findByRole('button', { name: 'Link copied' })
-    expect(await navigator.clipboard.readText()).toBe(window.location.href)
   })
 })

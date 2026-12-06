@@ -1,15 +1,13 @@
 'use client'
 
-import { Check, ChevronLeft, Link2, PanelLeft } from 'lucide-react'
+import { ChevronLeft, PanelLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Breadcrumb } from '@/components/arc/breadcrumb/breadcrumb'
-import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { PORTAL_PATH } from '@/lib/portal-path'
-import { announce } from '@/portal/feedback/announce'
 import { PORTAL_NAV_ID } from '@/portal/nav/fold'
 import { useFoldIfAny } from '@/portal/nav/fold-state'
 
@@ -17,41 +15,6 @@ import styles from './page-header.module.css'
 import toolbarStyles from './toolbar.module.css'
 
 export type Crumb = { label: string; href: string }
-
-const COPIED_MS = 2000
-
-/** Copies the address of the view the reader is on, filters included. */
-function ShareButton() {
-  const t = useTranslations('Portal.header')
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const copy = async () => {
-    let next: 'copied' | 'failed' = 'copied'
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-    } catch {
-      next = 'failed'
-    }
-    setState(next)
-    announce(t(next))
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setState('idle'), COPIED_MS)
-  }
-  const Icon = state === 'copied' ? Check : Link2
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      className={styles.action}
-      onClick={() => void copy()}
-    >
-      <Icon size={16} strokeWidth={1.75} aria-hidden />
-      <span className={styles.actionLabel}>{t(state === 'idle' ? 'share' : state)}</span>
-    </Button>
-  )
-}
 
 /** Between 700 and 899px the rail starts folded; this opens it from the page. Hidden at every other width. */
 function SidebarToggle() {
@@ -75,15 +38,14 @@ function SidebarToggle() {
 
 /**
  * The one header of every Pigeon Tower page. Row one: the sidebar toggle, the path
- * (whose last crumb is the page's one `<h1>`), a muted count, then Share and at most
- * one primary action. Row two is the page's toolbar. A hairline closes the header.
+ * (whose last crumb is the page's one `<h1>`), a muted count, then the page's actions
+ * and at most one primary action. Row two is the page's toolbar. A hairline closes the header.
  */
 export function PortalPageHeader({
   title,
   crumbs = [],
   home = false,
   meta,
-  share = false,
   primary,
   actions,
   toolbar,
@@ -96,9 +58,8 @@ export function PortalPageHeader({
   home?: boolean
   /** A short count beside the path, such as "6 applicants · 2 waiting". */
   meta?: ReactNode
-  share?: boolean
   primary?: { label: string; href: string; icon?: ReactNode }
-  /** Quiet actions beside Share. */
+  /** Quiet actions before the primary one. */
   actions?: ReactNode
   toolbar?: ReactNode
 }): React.JSX.Element {
@@ -121,7 +82,6 @@ export function PortalPageHeader({
         </div>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
         <div className={styles.end}>
-          {share && <ShareButton />}
           {actions}
           {primary && (
             <a

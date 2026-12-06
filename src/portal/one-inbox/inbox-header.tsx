@@ -40,7 +40,6 @@ export function InboxHeader({
     <PortalPageHeader
       title={t('title')}
       meta={t('headerMeta', { open, unread })}
-      share
       actions={
         !compact && (
           <Button

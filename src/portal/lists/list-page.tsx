@@ -203,7 +203,6 @@ export async function ListPage({
             ? t(`lists.total.${collection}`, { count: result.total })
             : undefined
         }
-        share
         primary={
           headerCreate
             ? {

@@ -2761,9 +2761,6 @@
     "header": {
       "root": "Pigeon Tower",
       "breadcrumb": "Breadcrumb",
-      "share": "Share",
-      "copied": "Link copied",
-      "failed": "Not copied",
       "back": "Back to {to}"
     }
   }

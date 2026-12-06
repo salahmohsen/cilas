@@ -11,7 +11,7 @@ export function PortalCalendar(props: Omit<ComponentProps<typeof PublicCalendar>
     <PublicCalendar
       {...props}
       header={({ title, jump, feed }) => (
-        <PortalPageHeader title={title} share actions={feed} toolbar={jump} />
+        <PortalPageHeader title={title} actions={feed} toolbar={jump} />
       )}
     />
   )
