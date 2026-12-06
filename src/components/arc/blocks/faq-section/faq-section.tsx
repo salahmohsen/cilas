@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useId, useMemo, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode, Ref } from 'react'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import type { Variants } from 'motion/react'
 import { ArrowRight, Plus } from 'lucide-react'
@@ -45,6 +45,8 @@ export interface FaqSectionProps {
   contact?: { label: string; description?: string; href?: string; onClick?: () => void } | null
   /** Accordion only: `split` sets the heading and contact beside the questions, aligned to the start edge, with no padding of its own. */
   layout?: 'stacked' | 'split'
+  /** False drops the section, its heading and its padding, for a host section that has its own heading. */
+  header?: boolean
   className?: string
 }
 
@@ -342,6 +344,7 @@ export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqS
     query: queryProp,
     onQueryChange,
     contact = { label: 'Still have a question?', description: 'Our team replies within a day.' },
+    header = true,
     className,
   },
   ref,
@@ -390,7 +393,7 @@ export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqS
     variant === 'search' && needle
       ? items.filter((item) => normalize(`${item.question} ${item.answer}`).includes(needle))
       : items
-  const heading = (
+  const heading = header && (
     <div className={styles.intro}>
       <h2 id={`${id}-title`} className={styles.title}>
         {title}
@@ -417,12 +420,14 @@ export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqS
     </ul>
   )
 
+  const Root = header ? 'section' : 'div'
   return (
-    <section
-      ref={ref}
+    <Root
+      ref={ref as Ref<HTMLDivElement>}
       className={[styles.faq, styles[variant], className].filter(Boolean).join(' ')}
       data-layout={layout}
-      aria-labelledby={`${id}-title`}
+      data-embedded={header ? undefined : ''}
+      aria-labelledby={header ? `${id}-title` : undefined}
     >
       {variant === 'accordion' && (
         <div className={styles.stack}>
@@ -547,7 +552,7 @@ export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqS
           {contact && <Contact contact={contact} />}
         </div>
       )}
-    </section>
+    </Root>
   )
 })
 

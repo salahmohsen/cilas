@@ -55,10 +55,13 @@
   --pub-text-xl: 20px;
   --pub-text-2xl: 24px;
 
-  /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px. */
+  /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px.
+     From 1280px the home page's "On this page" and the footer's brand share
+     one 213px column. */
   --page-max: 80rem;
   --pub-content-padding: 1.5rem;
   --pub-gutter: 2rem;
+  --pub-rail: 213px;
 
   /* Arc and shadcn components on public pages take the same ground, ink and rules. */
   --background: var(--pub-surface);
@@ -563,16 +566,19 @@ a:is(:hover, :focus-visible) .hover-underline {
   }
 }
 
-/* laravel.com's split below the top fold: "On this page" in a 213px column
-   from 1280px, the sections beside it with a 40px gutter. html's
-   scroll-padding stops a jump 1.5rem under the header; a section takes that
-   back, and 1px more, so its top rule tucks under the header. */
+/* laravel.com's split below the top fold: "On this page" in the rail's
+   213px column from 1280px, the sections beside it with a 40px gutter; the
+   footer's rows split on the same line. html's scroll-padding stops a jump
+   1.5rem under the header; a section takes that back, and 1px more, so its
+   top rule tucks under the header. */
 @media (min-width: 80rem) {
-  .home-split {
+  .home-split,
+  .pub-footer-split {
     display: grid;
-    grid-template-columns: 213px minmax(0, 1fr);
+    grid-template-columns: var(--pub-rail) minmax(0, 1fr);
   }
-  .home-split-main {
+  .home-split-main,
+  .pub-footer-split > :last-child {
     --pub-gutter: 2.5rem;
   }
   .home-section-nav {
@@ -599,6 +605,83 @@ a:is(:hover, :focus-visible) .hover-underline {
 @media (prefers-reduced-motion: reduce) {
   .home-section-bar {
     transition: none;
+  }
+}
+
+/* laravel.com/blog's newsletter band (site-footer.tsx): a 596px form, the
+   field and the button apart, both 40px with 2px corners. On a phone the
+   button takes the full width; on touch both are 48px (taste T-004). */
+.pub-newsletter-title {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.pub-newsletter-form {
+  max-width: 37.25rem;
+}
+.pub-newsletter-input {
+  height: 2.5rem;
+  min-width: 0;
+  flex-grow: 1;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  padding-inline: 0.75rem;
+  color: var(--pub-ink);
+  font-size: 1rem;
+  line-height: 1.25rem;
+}
+.pub-newsletter-input::placeholder {
+  color: var(--pub-secondary);
+}
+.pub-newsletter-input:is(:hover, :focus) {
+  border-color: var(--pub-secondary);
+}
+.pub-newsletter-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.pub-newsletter-submit {
+  display: inline-flex;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  background: var(--pub-ink);
+  padding-inline: 1.25rem;
+  color: var(--pub-surface);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pub-newsletter-submit:hover {
+  background: var(--pub-muted);
+}
+.pub-newsletter-submit:disabled {
+  opacity: 0.5;
+}
+@media (min-width: 40rem) {
+  .pub-newsletter-title {
+    font-size: 32px;
+  }
+  .pub-newsletter-input {
+    font-size: var(--pub-text-sm);
+  }
+}
+@media (max-width: 39.999rem) {
+  .pub-newsletter-submit {
+    width: 100%;
+    height: 3rem;
+  }
+}
+@media (pointer: coarse) {
+  .pub-newsletter-input,
+  .pub-newsletter-submit {
+    height: 3rem;
+  }
+  .pub-newsletter-input {
+    font-size: 1rem;
   }
 }
 

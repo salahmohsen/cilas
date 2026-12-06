@@ -2821,13 +2821,6 @@ article.article-reader .article-prose {
   scale: 0.96;
 }
 
-/* The sections under the hero share the site's gutter and are held apart by
-   space: 6rem between sections, 2rem from a heading to its content. */
-.home-page {
-  display: grid;
-  gap: clamp(4rem, 9vw, 6rem);
-  padding: clamp(4rem, 9vw, 6rem) var(--page-gutter) 2rem;
-}
 .home-section-header {
   display: grid;
   gap: 0.5rem;
@@ -3447,12 +3440,6 @@ h3 {
   .poster-time {
     padding-block: 0.5rem;
   }
-}
-
-/* The contact form after the questions, in the page's gutter; a link from
-   the questions lands here below the sticky header. */
-.home-contact {
-  scroll-margin-top: 6rem;
 }
 
 /* The deadline bar's message: the words and the time left, held together by

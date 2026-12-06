@@ -43,12 +43,15 @@
 .list {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border);
   list-style: none;
 }
+/* laravel.com's questions: hairline rows, no corners or shadows, and no rule under the last one. */
 .item {
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--pub-rule, var(--border));
+}
+.item:last-child {
+  border-bottom: 0;
 }
 .heading {
   margin: 0;
@@ -57,58 +60,74 @@
 .trigger {
   display: flex;
   width: 100%;
-  min-height: 64px;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-6);
   border: 0;
-  padding: var(--space-4) var(--space-1);
+  padding: var(--space-4) 0;
   background: none;
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   font: inherit;
-  font-size: var(--text-base);
+  font-size: var(--pub-text-base, var(--text-base));
   font-weight: 500;
-  line-height: var(--leading-body);
+  line-height: 1.5;
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+/* The row clips its overflow, so the ring sits inside the button. */
+.trigger:focus-visible {
+  outline: 2px solid var(--pub-ink, var(--foreground));
+  outline-offset: -2px;
 }
 .question {
   min-width: 0;
+  text-wrap: pretty;
 }
+/* Centred on the first line, so a question that wraps keeps its mark at the top. */
 .icon {
   flex: none;
-  color: var(--text-muted);
+  margin-top: 3px;
+  color: var(--pub-secondary, var(--text-muted));
   transition:
     transform var(--duration-spring) var(--ease-spring),
     color var(--duration-fast) var(--ease-standard);
 }
 .item[data-open] .icon {
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   transform: rotate(45deg);
 }
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover .icon {
-    color: var(--foreground);
+    color: var(--pub-ink, var(--foreground));
+  }
+}
+/* With a desktop pointer over a closed question, the other closed questions go quiet. */
+@media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+  .list:has(> .item:hover:not([data-open])) > .item:not(:hover, [data-open]) .trigger {
+    color: var(--pub-secondary, var(--text-muted));
   }
 }
 .panel {
   overflow: hidden;
 }
+/* Answers are plain text: their line breaks stay, at a reading measure. */
 .answer {
+  max-width: 66ch;
   margin: 0;
-  padding-block: 0 var(--space-5);
-  padding-inline: var(--space-1) var(--space-10);
-  color: var(--text-secondary);
-  font-size: var(--text-base);
-  line-height: 1.6;
+  padding: 0 0 var(--space-6);
+  color: var(--pub-muted, var(--text-secondary));
+  font-size: var(--pub-text-md, 0.9375rem);
+  line-height: 1.5;
+  white-space: pre-line;
   text-wrap: pretty;
 }
 .hint {
   overflow: hidden;
   margin: 0;
   padding-block: 0 var(--space-4);
-  padding-inline: var(--space-1) var(--space-10);
+  padding-inline: 0 var(--space-10);
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-body);
@@ -341,6 +360,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .trigger,
   .icon,
   .contact,
   .contactArrow,
@@ -381,4 +401,15 @@
     grid-row: 2;
     align-self: start;
   }
+}
+
+/* Embedded: a host section gives the heading, the width and the padding; the questions take its type. */
+.faq[data-embedded] {
+  background: none;
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+.faq[data-embedded] .stack {
+  max-width: none;
+  padding: 0;
 }

@@ -17,8 +17,9 @@ import { HomeEditorialHero } from '@/components/home/home-editorial-hero'
 import { HomeEvents } from '@/components/home/home-events'
 import { HomeOfferingsGrid } from '@/components/home/home-offerings-grid'
 import { HomeRegistration } from '@/components/home/home-registration'
-import { HomeSidebarLayout } from '@/components/home/home-sidebar-layout'
+import { HomeSection, HomeSidebarLayout } from '@/components/home/home-sidebar-layout'
 import { HomeWriting } from '@/components/home/home-writing'
+import { PubChevron } from '@/components/pub-chevron'
 
 /** Shared by the cached page and the signed-in one. */
 export async function homeMetadata(): Promise<Metadata> {
@@ -34,15 +35,16 @@ export async function homeMetadata(): Promise<Metadata> {
 /**
  * The home page: the editorial hero, the four ways to study and the press
  * wall; then, beside "On this page", what is open for registration now, the
- * featured writing and the next events; then the questions people ask.
- * `reader` is null on the cached page; the signed-in page passes the
- * account, which adds `community` courses to what is open.
+ * featured writing, the next events, the questions people ask and the
+ * contact form. `reader` is null on the cached page; the signed-in page
+ * passes the account, which adds `community` courses to what is open.
  */
 export async function HomePage({ locale, reader }: { locale: string; reader: Reader }) {
   const payload = await getPayload({ config })
   const now = new Date()
-  const [t, open, writing, outlets, contact, faq, upcoming] = await Promise.all([
+  const [t, tContact, open, writing, outlets, contact, faq, upcoming] = await Promise.all([
     getTranslations('Home'),
+    getTranslations('Contact'),
     getOpenNow(payload, locale as Locale, reader),
     getHomeWriting(payload, locale as Locale),
     getPressOutlets(payload, locale as Locale),
@@ -55,6 +57,8 @@ export async function HomePage({ locale, reader }: { locale: string; reader: Rea
     ...(open.length ? [{ id: 'open', label: t('sections.registration.nav') }] : []),
     ...(writing.length ? [{ id: 'writing', label: t('sections.writing.nav') }] : []),
     ...(upcoming.length ? [{ id: 'events', label: t('sections.events.nav') }] : []),
+    ...(faq.length ? [{ id: 'faq', label: t('sections.faq.nav') }] : []),
+    ...(contact ? [{ id: 'contact', label: t('sections.contact.nav') }] : []),
   ]
 
   return (
@@ -70,35 +74,36 @@ export async function HomePage({ locale, reader }: { locale: string; reader: Rea
       <HomeOfferingsGrid />
       <HomeBrandsWall listLabel={t('controls.outlets')} outlets={outlets} title={t('pressTitle')} />
 
-      {/* With nothing open there is no section; the hero says so instead. */}
+      {/* Only the sections with something to show; with none, no split. */}
       <HomeSidebarLayout navLabel={t('sections.label')} sections={sections}>
         {open.length ? <HomeRegistration items={open} locale={locale} /> : null}
         {writing.length ? <HomeWriting articles={writing} locale={locale} /> : null}
         {upcoming.length ? <HomeEvents events={upcoming} now={now} /> : null}
-      </HomeSidebarLayout>
-
-      <div className="home-page">
         {faq.length ? (
-          <FaqSection
-            contact={{
-              label: t('faqContact'),
-              description: t('faqContactText'),
-              href: '#contact',
-            }}
-            description={t('faqText')}
-            items={faq}
-            layout="split"
-            title={t('faqTitle')}
-            variant="accordion"
-          />
+          <HomeSection id="faq" lead={t('faqTitle')} rest={t('faqText')}>
+            <div className="flex flex-col gap-8">
+              <FaqSection defaultValue={[]} contact={null} header={false} items={faq} />
+              {contact ? (
+                <a
+                  className="pub-action flex min-h-6 w-fit items-center gap-1 text-(length:--pub-text-sm)/5 font-medium text-pub-ink"
+                  href="#contact"
+                >
+                  <span>
+                    <span className="hover-underline">{t('faqContact')}</span>{' '}
+                    <span className="text-pub-secondary">{t('faqContactText')}</span>
+                  </span>
+                  <PubChevron className="shrink-0 text-pub-secondary" />
+                </a>
+              ) : null}
+            </div>
+          </HomeSection>
         ) : null}
-
         {contact ? (
-          <div className="home-contact" id="contact">
-            <ContactForm {...contact} flush />
-          </div>
+          <HomeSection id="contact" lead={tContact('title')} rest={tContact('text')}>
+            <ContactForm {...contact} header={false} />
+          </HomeSection>
         ) : null}
-      </div>
+      </HomeSidebarLayout>
     </>
   )
 }

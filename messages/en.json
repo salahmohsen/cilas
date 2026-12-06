@@ -145,6 +145,7 @@
   },
   "Footer": {
     "tagline": "A pedagogy of discovery and attunement.",
+    "label": "Footer",
     "allCourses": "All courses",
     "explore": "Explore",
     "study": "Study",
@@ -156,7 +157,7 @@
     "newsletterTitle": "Newsletter",
     "newsletterText": "News of cycles, courses and gatherings, a few times a year.",
     "license": "Texts are published under Creative Commons licences unless noted.",
-    "rights": "© {year} Cairo Institute of Liberal Arts and Sciences",
+    "rights": "© {year, number, digits} CILAS",
     "newsletter": {
       "subscribe": "Subscribe",
       "subscribed": "Subscribed",
@@ -776,7 +777,7 @@
     "statFellows": "Fellows",
     "pressTitle": "Written about CILAS",
     "pressText": "Coverage, interviews and talks, from Cairo and further away.",
-    "faqTitle": "Questions people ask",
+    "faqTitle": "Questions people ask.",
     "faqText": "About studying at CILAS, before you apply.",
     "faqContact": "Still have a question?",
     "faqContactText": "Send us a message below.",
@@ -833,6 +834,12 @@
         "all": "See all events",
         "rsvp": "RSVP",
         "view": "View"
+      },
+      "faq": {
+        "nav": "FAQ"
+      },
+      "contact": {
+        "nav": "Contact"
       }
     },
     "heroEditorial": {
@@ -867,7 +874,7 @@
   },
   "Contact": {
     "metaTitle": "Contact",
-    "title": "Write to CILAS",
+    "title": "Write to CILAS.",
     "text": "Questions about a course, the Bridge, teaching or anything else. A person at CILAS reads every message.",
     "name": "Name",
     "namePlaceholder": "Your name",
