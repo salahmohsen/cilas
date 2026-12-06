@@ -471,6 +471,28 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect([style.opacity, style.filter]).toEqual(['1', 'none'])
   })
 
+  it('keeps the next session room in step with its card when the window gets short mid-fold', async () => {
+    renderShell(language)
+    const slot = () => document.querySelector<HTMLElement>(`.${styles.nextSlot}`)!
+    const card = () => slot().querySelector<HTMLElement>('[data-sidebar-next]')!
+    const share = () => Number(shell().style.getPropertyValue('--rail-fold')) / 0.75
+    const expectRoomForCard = () =>
+      waitFor(() =>
+        expect(parseFloat(slot().style.height)).toBeCloseTo((1 - share()) * card().offsetHeight, 0),
+      )
+    const tall = card().offsetHeight
+    const start = centerOf(tab())
+    const end = await dragBy(tab(), toward * (OPEN - FOLDED) * 0.4, { release: false })
+    await expectRoomForCard()
+    await page.viewport(1200, 420)
+    await waitFor(() => expect(card().offsetHeight).toBeLessThan(tall / 2))
+    await expectRoomForCard()
+    const back = { x: (start.x + end.x) / 2, y: end.y }
+    await mouse.move(back, Date.now() + 400)
+    await expectRoomForCard()
+    await mouse.up(back, Date.now() + 700)
+  })
+
   it('does not let the list scroll sideways while its rows are cut', async () => {
     renderShell(language)
     await userEvent.click(tab())
