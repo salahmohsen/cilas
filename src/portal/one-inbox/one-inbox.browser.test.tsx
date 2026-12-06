@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
@@ -436,8 +436,14 @@ describe('inside the real portal surface', () => {
           {inbox}
         </div>
       </main>
-      <nav className={bar.bar} aria-label="Portal bar">
-        <ul className={bar.list} />
+      <nav
+        className={bar.bar}
+        aria-label="Portal bar"
+        style={{ '--bar-count': 4 } as CSSProperties}
+      >
+        <div className={bar.group}>
+          <ul className={bar.list} />
+        </div>
       </nav>
     </div>
   )
@@ -467,6 +473,7 @@ describe('inside the real portal surface', () => {
     await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
     const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }).firstElementChild!)
+    expect(bar.height).toBe(62)
     expect(bar.top).toBeLessThan(700)
     expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
     const scroller = [list(), ...ancestors(list())].find((node) =>
