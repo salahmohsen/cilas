@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page, type Request } from '@playwright/test'
 import Color from 'colorjs.io'
 import { createTranslator } from 'next-intl'
 import { getPayload, type Payload } from 'payload'
@@ -359,14 +359,18 @@ test.describe('portal lists', () => {
             }).observe(live, { childList: true, characterData: true, subtree: true })
             return texts
           })
-          let rscInFlight = 0
-          const isRsc = (request: { headers: () => Record<string, string> }) =>
-            request.headers().rsc === '1'
+          const rscInFlight = new Set<Request>()
+          const waiting: (() => void)[] = []
+          const rscIdle = () => {
+            if (rscInFlight.size === 0) return Promise.resolve()
+            return new Promise<void>((resolve) => waiting.push(resolve))
+          }
           page.on('request', (request) => {
-            if (isRsc(request)) rscInFlight++
+            if (request.headers().rsc === '1') rscInFlight.add(request)
           })
-          const settle = (request: { headers: () => Record<string, string> }) => {
-            if (isRsc(request)) rscInFlight--
+          const settle = (request: Request) => {
+            if (rscInFlight.delete(request) && rscInFlight.size === 0)
+              for (const resolve of waiting.splice(0)) resolve()
           }
           page.on('requestfinished', settle)
           page.on('requestfailed', settle)
@@ -379,7 +383,7 @@ test.describe('portal lists', () => {
           await expect.poll(() => new URL(page.url()).searchParams.has('focus')).toBe(false)
           const message = translator('en')('lists.moreRows', { count: added })
           await expect(page.locator('[data-portal-live]')).toHaveText(message)
-          await expect.poll(() => rscInFlight).toBe(0)
+          await rscIdle()
           await expect(rows.nth(50).locator('a[data-row-title]')).toBeFocused()
           expect(new URL(page.url()).searchParams.has('focus')).toBe(false)
           const texts = await announced.jsonValue()
