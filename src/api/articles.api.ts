@@ -49,6 +49,30 @@ const publicationsOf = async (
   return { docs, hasNextPage: false, totalDocs: docs.length }
 }
 
+/**
+ * A Publication's SEO fields, its image loaded: the join on an article carries
+ * that image only as an id.
+ */
+export const getPublicationSeo = async (
+  payload: Payload,
+  slug: string,
+  locale: Locale,
+  user: Reader = null,
+) => {
+  const { docs } = await payload.find({
+    collection: 'publications',
+    where: { slug: { equals: slug } },
+    select: { meta: true },
+    depth: 1,
+    limit: 1,
+    locale,
+    fallbackLocale: otherLocale(locale),
+    overrideAccess: false,
+    user,
+  })
+  return docs[0]
+}
+
 const hasBody = (a?: Pick<Article, 'body'> | null): boolean =>
   Boolean(a?.body?.root?.children?.length)
 

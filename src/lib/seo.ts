@@ -1,6 +1,7 @@
 import { routing } from '@/i18n/routing'
 import { plainText } from '@/lib/plaintext'
-import { relId } from '@/lib/relation'
+import { isRelation, relId } from '@/lib/relation'
+import type { Media } from '@/payload-types'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import type { Metadata } from 'next'
 
@@ -74,6 +75,27 @@ export const seoDefaults = (
 
   return result
 }
+
+type Picture = number | Media | null | undefined
+
+/** What an editor wrote in a document's SEO tab. */
+type SeoFields = { title?: string | null; description?: string | null; image?: Picture }
+
+const urlOf = (picture: Picture) => (isRelation<Media>(picture) ? picture.url : undefined)
+
+/**
+ * The rule for every page's title, description and share image: what the
+ * editor wrote in the SEO tab, else the page's own. Empty counts as
+ * unwritten. Pass the result to buildPageMetadata.
+ */
+export const seoValues = (
+  meta: SeoFields | null | undefined,
+  own: { title?: string; description?: string | null; image?: Picture },
+) => ({
+  title: meta?.title || own.title,
+  description: meta?.description || own.description,
+  image: urlOf(meta?.image) || urlOf(own.image),
+})
 
 /**
  * A page's title, description, address and share image (its own, when it

@@ -1,18 +1,18 @@
 import { type Locale } from '@/i18n/routing'
 import { relId } from '@/lib/relation'
-import { pageAlternates } from '@/lib/seo'
 import config from '@payload-config'
 import type { Metadata } from 'next'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-import { getPublishedArticles } from '@/api/articles.api'
+import { getPublicationSeo, getPublishedArticles } from '@/api/articles.api'
 import type { Reader } from '@/lib/reader'
 import { ArticlesGrid } from '@/components/article/articles-grid'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import { toArticleCard } from '@/lib/article-cards'
-import { articleListPath, articleListSelection, publicationOf } from '@/lib/articles'
+import { articleListSelection, publicationOf } from '@/lib/articles'
+import { articleListMetadata } from './article-list-metadata'
 
 const publishedFor = cache(async (locale: Locale, user: Reader) =>
   getPublishedArticles(await getPayload({ config }), locale, user),
@@ -27,12 +27,19 @@ export async function articlesMetadata(
   const t = await getTranslations('Articles')
   const { docs } = await publishedFor(locale as Locale, user)
   const selection = articleListSelection(docs, selected)
-  return {
-    alternates: pageAlternates(articleListPath(selection.page, selection.publication), locale),
-    ...(selection.publication ? { robots: { index: false } } : {}),
+  const publication = selection.publication
+    ? await getPublicationSeo(
+        await getPayload({ config }),
+        selection.publication,
+        locale as Locale,
+        user,
+      )
+    : undefined
+  return articleListMetadata(selection, publication, {
+    locale,
     title: t('metaTitle'),
     description: t('metaDescription'),
-  }
+  })
 }
 
 /**
