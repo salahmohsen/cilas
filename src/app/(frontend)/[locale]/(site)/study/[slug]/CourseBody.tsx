@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { ArrowRight, MessageSquareText } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import React from 'react'
 
 import { AvatarFallback } from '@/components/arc/lib/avatar-fallback'
@@ -13,6 +13,7 @@ import { Link } from '@/i18n/navigation'
 import { personAvatarSeed } from '@/lib/avatar'
 import { fellowsOf, languageOf, textOf } from '@/lib/course-language'
 import { editableIn } from '@/lib/editable'
+import { richTextHasContent } from '@/lib/rich-text-content'
 import { focalPointStyle } from '@/lib/media-image'
 import { detailPath } from '@/lib/paths'
 import { textDirection } from '@/lib/text-direction'
@@ -33,8 +34,14 @@ export const CourseBody: React.FC<{
 }> = ({ course, sessions, editable = false }) => {
   const pe = editableIn(editable)
   const t = useTranslations('Course')
+  const tFallback = useTranslations('Fallback')
+  const tLanguage = useTranslations('Language')
+  const locale = useLocale()
   const fellows = fellowsOf(course)
   const { dir, lang } = languageOf(course)
+  const textLanguage = richTextHasContent(course.description)
+    ? languageOf({ title: '', description: course.description }).lang
+    : lang
   const syllabus = syllabusOf(sessions)
 
   const note = course.facilitator_note?.trim()
@@ -165,6 +172,12 @@ export const CourseBody: React.FC<{
     ) : null
   return (
     <>
+      {textLanguage !== locale ? (
+        <p className="mt-10 border-s-2 border-foreground ps-4 text-sm" role="note">
+          {tFallback('onlyIn', { language: tLanguage(textLanguage) })}
+        </p>
+      ) : null}
+
       {course.epigraph ? (
         <div className="article-prose mt-10" {...pe('epigraph')}>
           <blockquote>

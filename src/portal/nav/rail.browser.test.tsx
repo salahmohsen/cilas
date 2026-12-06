@@ -64,14 +64,7 @@ const renderShell = ({ locale, dir }: Language, folded = false) => {
       <LiveRegion />
       <FoldProvider folded={folded} accountId={7}>
         <FoldShell>
-          <Rail
-            brand={
-              <a href="#brand" className={styles.brand}>
-                <svg width="19" height="32" aria-hidden="true" />
-                <span className={styles.wordmark}>CILAS</span>
-              </a>
-            }
-          >
+          <Rail>
             <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
             <Account />
           </Rail>
@@ -148,7 +141,7 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
   it.each([390, 700, 1280])(
-    'covers neither the logo nor the title when focused at %ipx',
+    'covers neither the sidebar header nor the title when focused at %ipx',
     async (width) => {
       await page.viewport(width, 800)
       render(
@@ -164,7 +157,7 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
       const box = skip.getBoundingClientRect()
       expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
       for (const covered of [
-        document.querySelector('[data-portal-rail] > header')!,
+        ...(width < 700 ? [] : [document.querySelector('[data-portal-rail] > header')!]),
         screen.getByRole('heading', { level: 1 }),
       ]) {
         const target = covered.getBoundingClientRect()
@@ -173,6 +166,22 @@ describe.each(LANGUAGES)('the skip link ($locale)', (language) => {
       }
     },
   )
+})
+
+describe.each(LANGUAGES)('the shell on a phone ($locale)', (language) => {
+  it('shows no sidebar and no logo header, so the page starts at the top', async () => {
+    await page.viewport(390, 800)
+    renderShell(language)
+    expect(rail().checkVisibility()).toBe(false)
+    expect(screen.getByRole('main').getBoundingClientRect().top).toBe(0)
+  })
+
+  it('keeps the sidebar from 700px up', async () => {
+    await page.viewport(768, 800)
+    renderShell(language)
+    expect(rail().checkVisibility()).toBe(true)
+    expect(document.querySelector('[data-portal-workspace]')).toBeVisible()
+  })
 })
 
 describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
@@ -243,13 +252,6 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
     expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
     expect(portal.textContent).toContain(words.portalHint)
-  })
-
-  it('leaves the brand row out of the wide layout', () => {
-    renderShell(language)
-    expect(getComputedStyle(document.querySelector('[data-portal-brand-row]')!).display).toBe(
-      'none',
-    )
   })
 
   it('a click toggles, writes the cookie, announces, and moves the toggle over the mark', async () => {
@@ -467,6 +469,31 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await settled(OPEN)
     const style = getComputedStyle(homeLabel())
     expect([style.opacity, style.filter]).toEqual(['1', 'none'])
+  })
+
+  it('keeps the next session room in step with its card when the window gets short mid-fold', async () => {
+    renderShell(language)
+    const slot = () => document.querySelector<HTMLElement>(`.${styles.nextSlot}`)!
+    const card = () => slot().querySelector<HTMLElement>('[data-sidebar-next]')!
+    const share = () => Number(shell().style.getPropertyValue('--rail-fold')) / 0.75
+    const expectRoomForCard = () =>
+      waitFor(() =>
+        expect(parseFloat(getComputedStyle(slot()).height)).toBeCloseTo(
+          (1 - share()) * card().offsetHeight,
+          0,
+        ),
+      )
+    const tall = card().offsetHeight
+    const start = centerOf(tab())
+    const end = await dragBy(tab(), toward * (OPEN - FOLDED) * 0.4, { release: false })
+    await expectRoomForCard()
+    await page.viewport(1200, 420)
+    await waitFor(() => expect(card().offsetHeight).toBeLessThan(tall / 2))
+    await expectRoomForCard()
+    const back = { x: (start.x + end.x) / 2, y: end.y }
+    await mouse.move(back, Date.now() + 400)
+    await expectRoomForCard()
+    await mouse.up(back, Date.now() + 700)
   })
 
   it('does not let the list scroll sideways while its rows are cut', async () => {

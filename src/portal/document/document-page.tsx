@@ -103,7 +103,6 @@ export async function DocumentPage({
       <PortalPageHeader
         title={doc.title || t('untitled')}
         crumbs={[section]}
-        share
         actions={
           <>
             {back && (

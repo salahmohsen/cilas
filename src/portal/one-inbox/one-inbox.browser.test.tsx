@@ -1,17 +1,20 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../app/(frontend)/styles.css'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
+import bar from '../nav/bottom-bar.module.css'
+import '../nav/shell-root.css'
 import shell from '../nav/shell.module.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { ChangeParts } from './change-parts'
 import { renderInbox, stream } from './one-inbox.test-utils'
+import type { InboxData } from './types'
 
 afterEach(() => {
   cleanup()
@@ -54,6 +57,11 @@ const TRANSLATION = /Translation as Education/
 const composer = () => screen.getByRole('textbox', { name: /^Message to / })
 const statusButton = () => screen.getByRole('button', { name: /, open details$/ })
 const box = (element: Element) => element.getBoundingClientRect()
+const ancestors = (element: Element) => {
+  const found: Element[] = []
+  for (let up = element.parentElement; up; up = up.parentElement) found.push(up)
+  return found
+}
 const column = (name: string) => screen.getByRole('region', { name })
 const overlay = () => screen.queryByRole('dialog', { name: 'Details' })
 const waiting = () => screen.queryByRole('button', { name: /^Undo/ })
@@ -418,21 +426,24 @@ describe('the thread', () => {
 })
 
 describe('inside the real portal surface', () => {
-  const showInShell = (rail: { inline?: number; block?: number }) =>
-    renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
-  const shellAround = (
-    { inline, block }: { inline?: number; block?: number },
-    inbox: ReactNode,
-  ) => (
+  const showInShell = (sidebar?: number) =>
+    renderInbox({ frame: (inbox) => shellAround(sidebar, inbox) })
+  const shellAround = (sidebar: number | undefined, inbox: ReactNode) => (
     <div className={shell.shell} data-portal-shell data-page="spaces">
-      <div style={{ inlineSize: inline, blockSize: block }} />
+      <div className={shell.railSlot} style={{ inlineSize: sidebar }} />
       <main className={shell.main}>
         <div id="main" className={`${shell.content} mx-auto w-full max-w-300`}>
           {inbox}
         </div>
       </main>
-      <nav className={shell.bar} aria-label="Portal bar">
-        <ul className={shell.barList} />
+      <nav
+        className={bar.bar}
+        aria-label="Portal bar"
+        style={{ '--bar-count': 4 } as CSSProperties}
+      >
+        <div className={bar.group}>
+          <ul className={bar.list} />
+        </div>
       </nav>
     </div>
   )
@@ -440,7 +451,7 @@ describe('inside the real portal surface', () => {
 
   it('at 1280 with the sidebar open fills the surface in three columns, with no page scroll', async () => {
     await page.viewport(1280, 800)
-    await showInShell({ inline: 256 })
+    await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(getComputedStyle(main()).padding).toBe('0px')
     expect(box(surface()).width).toBe(main().clientWidth)
@@ -451,31 +462,51 @@ describe('inside the real portal surface', () => {
 
   it('on a wide screen takes the whole width, past the cap of other pages', async () => {
     await page.viewport(1800, 800)
-    await showInShell({ inline: 256 })
+    await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(box(surface()).width).toBeGreaterThan(1500)
     expect(box(surface()).width).toBe(main().clientWidth)
   })
 
-  it('on a phone, under a header and over the bottom bar, keeps the composer card in view', async () => {
+  it('on a phone the list runs under the floating bar, and its last row scrolls clear of it', async () => {
     await page.viewport(390, 700)
-    await showInShell({ block: 120 })
+    await showInShell()
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }).firstElementChild!)
+    expect(bar.height).toBe(62)
+    expect(bar.top).toBeLessThan(700)
+    expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
+    const scroller = [list(), ...ancestors(list())].find((node) =>
+      /auto|scroll/.test(getComputedStyle(node).overflowY),
+    )!
+    const room = Number.parseFloat(getComputedStyle(scroller).paddingBottom)
+    expect(room).toBeGreaterThanOrEqual(700 - bar.top)
+  })
+
+  it('on a phone an open item takes the whole screen: the bar and its room are gone, the composer card stays in view', async () => {
+    await page.viewport(390, 700)
+    await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
     const card = box(composer().closest('form')!.firstElementChild!)
     const field = box(composer())
-    expect(bar.height).toBeGreaterThan(40)
-    expect(card.bottom).toBeLessThanOrEqual(bar.top)
-    expect(card.top).toBeGreaterThan(120)
+    expect(getComputedStyle(document.querySelector('[aria-label="Portal bar"]')!).display).toBe(
+      'none',
+    )
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--portal-bar-height')).toBe(
+      '0px',
+    )
+    expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
+    expect(card.bottom).toBeLessThanOrEqual(700)
     expect(card.left).toBeGreaterThanOrEqual(8)
     expect(card.right).toBeLessThanOrEqual(382)
     expect(field.width).toBeGreaterThan(card.width - 40)
-    expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(bar.top)
+    expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
-    expect(box(heading()).top).toBeGreaterThanOrEqual(120)
+    expect(box(main()).top).toBe(0)
+    expect(box(heading()).top).toBeGreaterThanOrEqual(0)
   })
 })
 
@@ -833,6 +864,32 @@ describe('on a phone', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument()
   })
 
+  it('asks for the phone bottom bar to step aside while an item has the screen, and only then', async () => {
+    const asks = () => surface().hasAttribute('data-portal-bar-hidden')
+    await show('single')
+    expect(asks()).toBe(false)
+    await userEvent.click(option(WALKING))
+    await waitFor(() => expect(heading()).toHaveFocus())
+    expect(asks()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }))
+    await waitFor(() => expect(asks()).toBe(false))
+  })
+
+  it('opens the last unread update under the Unread filter without leaving the reader without a way out', async () => {
+    const onlyUpdate = (data: InboxData) => {
+      const update = data.rows.find((r) => r.nature === 'update' && r.unread)!
+      return { ...data, rows: [update], threads: {} } satisfies InboxData
+    }
+    await show('single', { shape: onlyUpdate })
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Views' })).getByRole('button', { name: /Unread/ }),
+    )
+    await userEvent.click(within(list()).getAllByRole('option')[0]!)
+    await waitFor(() => expect(surface().getAttribute('data-pane')).toBe('list'))
+    expect(surface().hasAttribute('data-portal-bar-hidden')).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Back to the list' })).toBeNull()
+  })
+
   it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
@@ -844,20 +901,30 @@ describe('on a phone', () => {
     expect(card.width).toBeCloseTo(pane.width - 24, 0)
   })
 
-  it('makes every button of the thread a 44 px touch target', async () => {
+  it('makes every button of the thread a 44 px touch target, with a hit area that takes no room in the header row', async () => {
     await show('single')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    const targets = [
+    const row = [
       screen.getByRole('button', { name: 'Back to the list' }),
       screen.getByRole('button', { name: 'Previous item' }),
       screen.getByRole('button', { name: 'Next item' }),
       statusButton(),
       screen.getByRole('button', { name: 'Preview' }),
       screen.getByRole('link', { name: 'Edit (opens in a new tab)' }),
+    ]
+    const targets = [
       screen.getByRole('button', { name: 'Send' }),
       screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
     ]
+    for (const target of row) {
+      const { left, width, bottom } = box(target)
+      expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
+      expect(
+        target.contains(document.elementFromPoint(left + width / 2, bottom + 5)),
+        target.outerHTML.slice(0, 80),
+      ).toBe(true)
+    }
     for (const target of targets) {
       expect(high(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
       expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
@@ -943,8 +1010,8 @@ describe('the undo bar over the page', () => {
                 {inbox}
               </div>
             </main>
-            <nav className={shell.bar} aria-label="Portal bar">
-              <ul className={shell.barList} />
+            <nav className={bar.bar} aria-label="Portal bar">
+              <ul className={bar.list} />
             </nav>
           </div>
         ),

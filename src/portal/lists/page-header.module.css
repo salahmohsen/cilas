@@ -11,10 +11,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  /* The shell sets --portal-brand-room and -row where its brand shares this row. */
-  min-block-size: var(--portal-brand-row, 52px);
+  min-block-size: 52px;
   padding: 10px var(--header-inset);
-  padding-inline-start: calc(var(--header-inset) + var(--portal-brand-room, 0px));
 }
 
 .path {
@@ -52,9 +50,15 @@
 }
 
 @media (pointer: coarse) {
+  /* 44px controls keep the row at 52px, so a page with one and a page without one are as tall. */
+  .row {
+    padding-block: var(--space-1);
+  }
+
   .path li > a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-block-size: var(--touch-target);
     min-inline-size: var(--touch-target);
   }
@@ -110,8 +114,7 @@
   font-weight: 400;
 }
 
-.toggle,
-.back {
+.toggle {
   display: none;
   flex: none;
   place-items: center;
@@ -124,15 +127,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .toggle:hover,
-  .back:hover {
+  .toggle:hover {
     background: var(--portal-row-hover);
     color: var(--foreground);
   }
-}
-
-.back:dir(rtl) svg {
-  transform: scaleX(-1);
 }
 
 /* The rail starts folded in this band (NARROW in nav/breakpoint.ts). */
@@ -156,20 +154,41 @@
   min-inline-size: 0;
 }
 
-/* As Arc below 600px: the current crumb alone, no count, and actions as icons that keep their names. */
+/* Below 600px: "Parent › Title", or the title alone at the top level, with no root. No count, and actions as icons that keep their names. */
 @media (width < 600px) {
   .bar {
     --header-inset: var(--space-4);
+    --header-row: 36px;
+    --header-action: 2rem;
   }
 
-  .back {
-    display: grid;
+  /* One narrow path row: its actions are 32px, and under a finger each keeps a 44px hit area that takes no room. */
+  .row {
+    min-block-size: var(--header-row);
+    padding-block: 0;
   }
 
-  .path li:not(:last-child),
-  .path li > svg,
+  .path li:first-child:not(:only-child),
+  .path li:not(:nth-last-child(-n + 2)),
+  .path li:first-child + li > svg,
+  .path li:nth-last-child(2) > svg,
   .meta {
     display: none;
+  }
+
+  /* The parent keeps its width up to a cap, then gives way with its own ellipsis: the title keeps the larger share. */
+  .path li:not(:last-child) {
+    flex-shrink: 0;
+    max-inline-size: 40%;
+  }
+
+  /* Arc's crumb is a flex column, where the title would be clipped with no ellipsis. */
+  .path ol li > h1 {
+    display: block;
+  }
+
+  .path ol li > h1::after {
+    content: none;
   }
 
   .actionLabel {
@@ -181,10 +200,40 @@
     white-space: nowrap;
   }
 
+  .end a,
+  .end button {
+    min-block-size: var(--header-action);
+    block-size: var(--header-action);
+  }
+
   .end .action,
   .end > a:has(.actionLabel) {
     justify-content: center;
-    min-inline-size: var(--control-height-sm);
+    min-inline-size: var(--header-action);
     padding-inline: 0;
+  }
+
+  @media (pointer: coarse) {
+    .end {
+      gap: calc(var(--touch-target) - var(--header-action));
+    }
+
+    /* The link is 44px high with a negative margin, so its row stays narrow; it clips its text, so it cannot grow a hit area from a pseudo-element. */
+    .path li > a {
+      margin-block: calc((var(--header-row) - var(--touch-target)) / 2);
+    }
+
+    .end a,
+    .end button {
+      position: relative;
+    }
+
+    /* The 1px less is the control's own border, which an absolute box starts inside. */
+    .end a::after,
+    .end button::after {
+      content: '';
+      position: absolute;
+      inset: calc((var(--header-action) - var(--touch-target)) / 2 - 1px);
+    }
   }
 }

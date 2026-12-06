@@ -84,6 +84,10 @@ const splitTopLevel = (text: string, separator: string) => {
 const inner = (value: string, name: string) =>
   value.startsWith(`${name}(`) && value.endsWith(')') ? value.slice(name.length + 1, -1) : null
 
+/** A token's declared text in a context, for the tokens that are not colours (a filter, a shadow). */
+export const tokenText = (sheets: string[], context: Context, name: string) =>
+  collect(sheets, context).get(name)?.value
+
 export const tokenResolver = (sheets: string[], context: Context) => {
   const declarations = collect(sheets, context)
 

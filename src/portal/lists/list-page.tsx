@@ -294,7 +294,6 @@ export async function ListPage({
               ? t(`lists.total.${collection}`, { count: result.total })
               : undefined
           }
-          share
           trailing={
             <PanelToggle ids={panelRows.map((row) => row.id)} label={t('lists.panel.toggle')} />
           }

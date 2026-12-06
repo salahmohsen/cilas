@@ -109,13 +109,20 @@ export function NavCountSpoken({ itemKey }: { itemKey: PortalNavItem['key'] }) {
 }
 
 /** Reserve the chip's space before the fetch, with no additional accessible text. */
-export function NavCountChip({ itemKey }: { itemKey: PortalNavItem['key'] }) {
+export function NavCountChip({
+  itemKey,
+  className,
+}: {
+  itemKey: PortalNavItem['key']
+  /** Placement by the caller: the chip is the same everywhere else. */
+  className?: string
+}) {
   const words = useCountWords(itemKey)
   const dot = useUpdatesDot(itemKey)
   if (!COUNT_OF[itemKey]) return null
   return (
     <span
-      className={styles.navCount}
+      className={className ? `${styles.navCount} ${className}` : styles.navCount}
       data-nav-count={words ? '' : undefined}
       data-nav-dot={dot ? '' : undefined}
       aria-hidden="true"

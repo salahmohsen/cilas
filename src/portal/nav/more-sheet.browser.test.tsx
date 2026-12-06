@@ -144,6 +144,15 @@ describe('MoreSheet', () => {
     expect(within(dialog).getAllByRole('link')[0]).toHaveAccessibleName('Profile and settings')
   })
 
+  it.each(['en', 'ar'] as const)('leads back to the public website (%s)', (locale) => {
+    renderSheet(locale)
+    const name = messagesOf[locale].Portal.workspace.site
+    expect(within(sheetBody().dialog).getByRole('link', { name })).toHaveAttribute(
+      'href',
+      `/${locale}`,
+    )
+  })
+
   it('an account with no person shows its email once', async () => {
     session.user = { id: 8, email: 'admin-with-a-very-long-address@example.com', person: null }
     renderSheet('en')

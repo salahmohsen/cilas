@@ -102,6 +102,7 @@ export function InboxList({
       ) : (
         <ScrollArea
           className={styles.scroll}
+          viewportClassName={styles.scrollViewport}
           fade={0}
           viewportTabIndex={-1}
           scrollLabel={t('listLabel')}

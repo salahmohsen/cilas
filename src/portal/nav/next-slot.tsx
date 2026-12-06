@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, useTransform, type MotionStyle } from 'motion/react'
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { useFold } from './fold-state'
 import styles from './shell.module.css'
@@ -15,25 +15,30 @@ const GONE_AT = 0.75
  * left to move at rest. The card takes no pointer and no focus while the rail folds.
  */
 export function NextSlot({ children }: { children: ReactNode }) {
-  const { folded, progress } = useFold()
+  const { folded, progress, moving } = useFold()
   const slot = useRef<HTMLDivElement>(null)
-  // WARNING: read once per fold, never per frame: the card keeps its open width, so its height holds.
-  const cardHeight = useRef(0)
   const gone = useTransform(progress, [0, GONE_AT], [0, 1])
-  const height = useTransform(gone, (share) => {
-    if (share === 0 || share === 1) {
-      cardHeight.current = 0
-      return share ? '0px' : 'auto'
+  const isMoving = moving !== null
+  useLayoutEffect(() => {
+    const room = slot.current
+    const card = room?.firstElementChild
+    if (!room || !isMoving || !(card instanceof HTMLElement)) return
+    // WARNING: keep the card's height only while the observer watches it; a kept one goes stale when the window changes.
+    const observer = new ResizeObserver((entries) => {
+      const size = entries.at(-1)?.borderBoxSize[0]?.blockSize ?? card.offsetHeight
+      room.style.setProperty('--next-card', `${size}px`)
+    })
+    observer.observe(card)
+    return () => {
+      observer.disconnect()
+      room.style.removeProperty('--next-card')
     }
-    cardHeight.current ||=
-      (slot.current?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0
-    return `${(1 - share) * cardHeight.current}px`
-  })
+  }, [isMoving])
   return (
     <motion.div
       ref={slot}
       className={styles.nextSlot}
-      style={{ '--next-exit': gone, height } as MotionStyle}
+      style={{ '--next-exit': gone } as MotionStyle}
       inert={folded || undefined}
     >
       {children}
