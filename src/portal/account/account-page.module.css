@@ -11,6 +11,7 @@
 /* The portal's main card already pads the page on a phone; a second inset would cost the tabs room. */
 @media (width < 700px) {
   .page {
+    padding-block-start: 0;
     padding-inline: 0;
   }
 }
