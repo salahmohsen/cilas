@@ -224,6 +224,7 @@
 .nextSlot {
   --next-room: calc(1 - var(--next-exit, 0));
   box-sizing: content-box;
+  /* At rest `--next-card` is unset, so this height is invalid at computed-value time and the height is auto. Give it no fallback: `var(--next-card, 0px)` would collapse the open card. */
   height: calc(var(--next-room) * var(--next-card));
   display: flex;
   flex-direction: column;
@@ -233,7 +234,14 @@
   padding: calc(4px * var(--next-room)) 4px;
 }
 
-.nextSlot:empty {
+/* The box around the card has the card's height, and none without a card. It never shrinks with the slot. */
+.nextBox {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.nextSlot:has(> .nextBox:empty) {
   display: none;
 }
 
