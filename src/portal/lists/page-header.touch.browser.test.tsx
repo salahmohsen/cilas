@@ -52,6 +52,21 @@ describe('PortalPageHeader under a finger', () => {
     expect(height({ primary: { label: 'New article', href: '#new' } })).toBe(alone)
   })
 
+  it('keeps the 36px row when an action sits inside a wrapper, as the calendar feed menu does', async () => {
+    await page.viewport(390, 844)
+    const view = header({
+      actions: (
+        <div>
+          <button type="button" className="sm-action">
+            Feed
+          </button>
+        </div>
+      ),
+    })
+    expect(box(view.container.querySelector('header > div')!).height).toBe(36)
+    expect(box(view.getByRole('button', { name: 'Feed' })).height).toBe(32)
+  })
+
   it('keeps the 36px path row with 32px actions that take a finger on a 44px area', async () => {
     await page.viewport(390, 844)
     const view = header({

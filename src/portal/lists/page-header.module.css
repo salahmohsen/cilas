@@ -200,9 +200,8 @@
     white-space: nowrap;
   }
 
-  .end .action,
-  .end > a,
-  .end > button {
+  .end a,
+  .end button {
     min-block-size: var(--header-action);
     block-size: var(--header-action);
   }
@@ -224,16 +223,14 @@
       margin-block: calc((var(--header-row) - var(--touch-target)) / 2);
     }
 
-    .end .action,
-    .end > a,
-    .end > button {
+    .end a,
+    .end button {
       position: relative;
     }
 
     /* The 1px less is the control's own border, which an absolute box starts inside. */
-    .end .action::after,
-    .end > a::after,
-    .end > button::after {
+    .end a::after,
+    .end button::after {
       content: '';
       position: absolute;
       inset: calc((var(--header-action) - var(--touch-target)) / 2 - 1px);
