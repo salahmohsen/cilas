@@ -1169,6 +1169,7 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     if (!target) return
     const existing = target.reactions?.find((reaction) => reaction.emoji === emoji)
     const added = !existing?.users.includes(currentUser.id)
+    if (added && canReactTo && !canReactTo(target)) return
     const nextReactions = existing
       ? (target.reactions ?? [])
           .map((reaction) =>
