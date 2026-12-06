@@ -144,7 +144,7 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
     show(
       <div className={toolbar.toolbar}>
         <button type="button">before</button>
-        <SearchField label="Search" />
+        <SearchField label="Search" value="" onValueChange={() => {}} />
       </div>,
     )
     const search = () => screen.getByRole('searchbox', { name: 'Search' })
