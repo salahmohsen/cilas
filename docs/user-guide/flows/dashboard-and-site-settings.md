@@ -53,12 +53,19 @@ We make the account and email a link to set a password. The link works for 7 day
 
 ## Set how a page looks in search results
 
-1. Open a course, Article or Event in the dashboard.
+1. Open a course, Article, Event, programme or Publication in the dashboard.
 2. Choose the **SEO** (Arabic: **تحسين محركات البحث**) tab.
-3. Write the title and the description, and add an image. Search results and shared links use them.
+3. Write the title and the description, and add an image.
 4. Save or publish as you do for the rest of the page.
 
-If you leave them empty, the site picks them from the page itself. Cycle, programme and Publication forms have the same tab, but the site does not use what you write there yet.
+Where your words show:
+
+- For a course, Article, Event or Bridge year, search results and shared links use them.
+- For a Publication, they show on the Articles page when it is filtered to that Publication. Shared links and the browser tab use them. Search engines do not list that filtered page.
+- Other programmes have no page on the site, so it does not use what you write there.
+- A Cycle has the same tab but no page, so the site does not use what you write there.
+
+If you leave them empty, the site picks them from the page itself. A Publication with no image here shares the site's own picture.
 
 ## Other settings
 
