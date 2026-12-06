@@ -1,5 +1,6 @@
 import { type Locale, otherLocale } from '@/i18n/routing'
 import { relId } from '@/lib/relation'
+import { richTextHasContent } from '@/lib/rich-text-content'
 import type { Payload, Where } from 'payload'
 
 import type { Article, Media, Publication } from '@/payload-types'
@@ -73,8 +74,7 @@ export const getPublicationSeo = async (
   return docs[0]
 }
 
-const hasBody = (a?: Pick<Article, 'body'> | null): boolean =>
-  Boolean(a?.body?.root?.children?.length)
+const hasBody = (a?: Pick<Article, 'body'> | null): boolean => richTextHasContent(a?.body)
 
 export type ArticleReading = {
   /** The article with its metadata in the site language. */
