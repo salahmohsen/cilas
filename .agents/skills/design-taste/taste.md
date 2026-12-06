@@ -400,7 +400,7 @@ Sources used below:
 - Why: Inferred: the box adds weight the sentence does not need.
 - Evidence: "Calendar images shows icons that doesn't fit the calendar item and the notes doesn't need a box" (2026-12-06, PR #121).
 - Scope: notes and banners inside a page; not toasts, dialogs or cards
-- Confidence: high (no box), medium (which notes it covers)
+- Confidence: high (no box), low (which notes it covers)
 - Status: live
 
 ### T-042: Undo-like item actions are holds at the bottom, under delete
@@ -409,7 +409,7 @@ Sources used below:
 - Why: Inferred: it belongs with the item's other actions and needs the same guard.
 - Evidence: "Fellow opens a waiting session drawer, I think we should move with draw this change to the action buttons at the bottom maybe under hold to delete, another hold to withdraw with same confirmation dialog" (2026-12-06, PR #121).
 - Scope: item drawers and panels, and other places that withdraw one item's change
-- Confidence: medium (the operator wrote "I think" and "maybe")
+- Confidence: high (a hold button with the same dialog, at the bottom), medium (under delete: "maybe"), low (other undo-like actions and places)
 - Status: live
 
 ## Changelog
