@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
@@ -39,15 +40,30 @@ const LANGUAGES = [
 
 type Language = (typeof LANGUAGES)[number]
 
-function Account() {
+const NEXT_CARD = (
+  <a href="#next" className={styles.nextCard} data-sidebar-next>
+    Next session
+  </a>
+)
+
+const NextCardTall = () => (
+  <a href="#next" className={styles.nextCard} style={{ minBlockSize: '12rem' }} data-sidebar-next>
+    Next session
+  </a>
+)
+
+let setCard: (card: ReactNode) => void
+function LateCard() {
+  const [card, set] = useState<ReactNode>(null)
+  setCard = set
+  return card
+}
+
+function Account({ card = NEXT_CARD }: { card?: ReactNode }) {
   const { restingFolded } = useFold()
   return (
     <footer className={styles.footer}>
-      <NextSlot>
-        <a href="#next" className={styles.nextCard} data-sidebar-next>
-          Next session
-        </a>
-      </NextSlot>
+      <NextSlot>{card}</NextSlot>
       <div className={styles.tools}>
         <div className={styles.account}>
           <UserMenu user={{ name: 'Nour Hassan' }} sidebar showName={!restingFolded} />
@@ -57,7 +73,7 @@ function Account() {
   )
 }
 
-const renderShell = ({ locale, dir }: Language, folded = false) => {
+const renderShell = ({ locale, dir }: Language, folded = false, card?: ReactNode) => {
   document.documentElement.dir = dir
   return renderWithBrowserNavigation(
     <IntlProvider locale={locale}>
@@ -66,7 +82,7 @@ const renderShell = ({ locale, dir }: Language, folded = false) => {
         <FoldShell>
           <Rail>
             <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
-            <Account />
+            <Account card={card} />
           </Rail>
           <main className={styles.main}>
             <h1>Home</h1>
@@ -489,6 +505,33 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     await expectRoomForCard()
     await page.viewport(1200, 420)
     await waitFor(() => expect(card().offsetHeight).toBeLessThan(tall / 2))
+    await expectRoomForCard()
+    const back = { x: (start.x + end.x) / 2, y: end.y }
+    await mouse.move(back, Date.now() + 400)
+    await expectRoomForCard()
+    await mouse.up(back, Date.now() + 700)
+  })
+
+  it('gives the next session room when its card shows, or is replaced, mid-fold', async () => {
+    renderShell(language, false, <LateCard />)
+    const slot = () => document.querySelector<HTMLElement>(`.${styles.nextSlot}`)!
+    const card = () => slot().querySelector<HTMLElement>('[data-sidebar-next]')!
+    const share = () => Number(shell().style.getPropertyValue('--rail-fold')) / 0.75
+    const expectRoomForCard = () =>
+      waitFor(() =>
+        expect(parseFloat(getComputedStyle(slot()).height)).toBeCloseTo(
+          (1 - share()) * card().offsetHeight,
+          0,
+        ),
+      )
+    const start = centerOf(tab())
+    const end = await dragBy(tab(), toward * (OPEN - FOLDED) * 0.4, { release: false })
+    expect(slot().checkVisibility()).toBe(false)
+    act(() => setCard(NEXT_CARD))
+    await expectRoomForCard()
+    const small = card().offsetHeight
+    act(() => setCard(<NextCardTall key="tall" />))
+    await waitFor(() => expect(card().offsetHeight).toBeGreaterThan(small))
     await expectRoomForCard()
     const back = { x: (start.x + end.x) / 2, y: end.y }
     await mouse.move(back, Date.now() + 400)
