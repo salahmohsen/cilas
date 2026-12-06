@@ -5,6 +5,7 @@ import { Badge } from '@/components/arc/badge/badge'
 
 import { Age } from './age'
 import type { PendingDecision } from './pending-decisions'
+import { RequestStateBadge } from './session-request-state'
 import { Countdown, UndoRing, usePendingLabel } from './pending-line'
 import { StatusChip } from './status-chip'
 import { isUnread, typeOf } from './thread-model'
@@ -21,6 +22,12 @@ export function useSearchText(text: EventText) {
       return [title(row), ...row.courses.map((course) => course.title)].join(' ')
     }
     if (row.nature === 'update') return title(row)
+    if (row.nature === 'sessions') {
+      const { course, fellows, entries } = row.request
+      return [title(row), course.title, ...fellows, ...entries.map((entry) => entry.title)].join(
+        ' ',
+      )
+    }
     return [row.title, ...row.owners, row.space?.name, text.preview(row.last)].join(' ')
   }
 }
@@ -29,8 +36,10 @@ export function useSearchText(text: EventText) {
 export function useRowTitle() {
   const t = useTranslations('Portal.oneInbox.applicants')
   const kinds = useTranslations('Notifications.kinds')
+  const sessions = useTranslations('Portal.oneInbox.sessions')
   return (row: InboxRow) => {
     if (row.nature === 'thread') return row.title
+    if (row.nature === 'sessions') return sessions('title', { course: row.request.course.title })
     // A note with no words of its own is named by its kind.
     if (row.nature === 'update') return row.text || kinds(row.kind)
     return t('title', { n: row.courses.reduce((sum, course) => sum + course.count, 0) })
@@ -111,11 +120,12 @@ function ThreadRowLines({
   )
 }
 
-/** An applicants row and an update are two lines: the title, then what it is. */
+/** An applicants row, a session request and an update are two lines: the title, then what it is. */
 function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text: EventText }) {
   const t = useTranslations('Portal.oneInbox.types')
   const kinds = useTranslations('Notifications.kinds')
   const type = typeOf(row)
+  const sessions = useTranslations('Portal.oneInbox.sessions')
   return (
     <>
       <span className={styles.tile} aria-hidden="true">
@@ -124,8 +134,13 @@ function PlainRowLines({ row, text }: { row: Exclude<InboxRow, ThreadRow>; text:
       <Title row={row} />
       <Age at={row.at} text={text} />
       <span className={styles.foot}>
+        {row.nature === 'sessions' && <RequestStateBadge state={row.request.state} />}
         <span className={styles.detail}>
-          {row.nature === 'update' ? kinds(row.kind) : t(type)}
+          {row.nature === 'update'
+            ? kinds(row.kind)
+            : row.nature === 'sessions'
+              ? sessions('count', { n: row.request.entries.length })
+              : t(type)}
           {row.nature === 'applicants' && (
             <>
               {' · '}

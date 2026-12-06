@@ -2,7 +2,7 @@
 
 import { NextIntlClientProvider } from 'next-intl'
 import { useScheduleDrafts } from '@/components/space/use-schedule-drafts'
-import { useLocale } from '@payloadcms/ui'
+import { toast, useLocale } from '@payloadcms/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import Button from '@/components/arc/button/button'
@@ -14,6 +14,7 @@ import {
   openingDay,
   type CalendarChange,
   type CalendarItem,
+  type ScheduleReview,
 } from '@/lib/calendar-items'
 import type { CalendarSaveError } from '@/lib/calendar-sources'
 import { cairoDay } from '@/lib/cairo-day'
@@ -25,6 +26,7 @@ import {
 } from './calendar-admin-text'
 import styles from './course-calendar.module.css'
 import { LeaveWarning } from './leave-warning'
+import { ScheduleReviewBanner } from './session-review/schedule-review-banner'
 import { SessionDrawer } from './session-drawer'
 
 type Props = {
@@ -32,12 +34,14 @@ type Props = {
   courseId: string | null
   language: AdminLanguage
   messages: CalendarEditorMessages
+  /** Takes back one waiting change of a finished course, or all of them (`itemId` null). */
+  withdraw?: (itemId: string | null) => Promise<void>
 }
 
 type Loaded =
   | { status: 'loading' }
   | { status: 'failed'; error: CalendarSaveError }
-  | { status: 'ready'; items: CalendarItem[]; canEdit: boolean }
+  | { status: 'ready'; items: CalendarItem[]; canEdit: boolean; review?: ScheduleReview }
 
 export function CourseCalendar(props: Props) {
   return (
@@ -51,7 +55,7 @@ export function CourseCalendar(props: Props) {
   )
 }
 
-function CourseCalendarInner({ courseId, language, messages }: Props) {
+function CourseCalendarInner({ courseId, language, messages, withdraw }: Props) {
   const { loadCalendarItems } = useScheduleActions()
   const { code: locale } = useLocale()
   const {
@@ -60,7 +64,9 @@ function CourseCalendarInner({ courseId, language, messages }: Props) {
     save: text,
   } = useMemo(() => calendarAdminText(language, messages), [language, messages])
 
-  const staged = useScheduleDrafts(text, locale)
+  const staged = useScheduleDrafts(text, locale, undefined, (item) =>
+    item.pending && withdraw ? () => void takeBack(item.id) : undefined,
+  )
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
   const [unsaved, setUnsaved] = useState(0)
   const [opened, setOpened] = useState<{
@@ -83,7 +89,12 @@ function CourseCalendarInner({ courseId, language, messages }: Props) {
     if (request !== latest.current) return null
     setLoaded(
       result.ok
-        ? { status: 'ready', items: result.items, canEdit: result.canEdit }
+        ? {
+            status: 'ready',
+            items: result.items,
+            canEdit: result.canEdit,
+            review: result.review,
+          }
         : { status: 'failed', error: result.error },
     )
     return result.ok ? result.items : null
@@ -93,12 +104,33 @@ function CourseCalendarInner({ courseId, language, messages }: Props) {
     void load()
   }, [load])
 
+  /** The button that asked leaves with its change, so focus goes to the heading. */
+  const takeBack = async (itemId: string | null) => {
+    try {
+      await withdraw?.(itemId)
+    } catch {
+      toast.error(t('review.withdrawFailed'))
+      return
+    }
+    toast.success(t('review.withdrawn'))
+    // Only what was taken back: unsaved edits to other sessions stay.
+    const waiting = loaded.status === 'ready' ? loaded.items.filter((item) => item.pending) : []
+    staged.drop(itemId === null ? waiting.map((item) => item.id) : [itemId])
+    await load()
+    heading.current?.focus()
+  }
+
   const schedule = useScheduleSave({
     parent: { kind: 'course', id: courseId ?? '' },
     courseId: courseId ?? '',
     locale,
     language,
     text,
+    // The server holds the changes: the calendar shows them as waiting once it loads again.
+    onHeld: () => {
+      toast.success(t('review.sent'))
+      void load()
+    },
     reload: () => {
       staged.clear()
       void load()
@@ -126,7 +158,12 @@ function CourseCalendarInner({ courseId, language, messages }: Props) {
       staged.changes(changes),
     )
     staged.clear()
-    setLoaded({ status: 'ready', items: saved, canEdit: true })
+    setLoaded((was) => ({
+      status: 'ready',
+      items: saved,
+      canEdit: true,
+      review: was.status === 'ready' ? was.review : undefined,
+    }))
     return saved
   }
 
@@ -163,6 +200,22 @@ function CourseCalendarInner({ courseId, language, messages }: Props) {
           {t('heading')}
         </h3>
       </header>
+
+      {loaded.status === 'ready' && loaded.review ? (
+        <ScheduleReviewBanner
+          review={loaded.review}
+          onWithdrawAll={withdraw ? () => void takeBack(null) : undefined}
+          returnFocus={() => heading.current?.focus()}
+          text={{
+            message: t(`review.${loaded.review.state}`),
+            openRequest: t('review.openRequest'),
+            withdrawAll: t('review.withdrawAll'),
+            question: t('review.withdrawAllQuestion'),
+            keep: t('review.keep'),
+            close: t('review.close'),
+          }}
+        />
+      ) : null}
 
       {schedule.failed ? (
         <p className={styles.note} role="alert">

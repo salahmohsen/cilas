@@ -2,13 +2,13 @@
 
 import * as z from 'zod'
 
-import type { CalendarItem } from '@/lib/calendar-items'
+import type { CalendarItem, ScheduleReview } from '@/lib/calendar-items'
 import { calendarContext } from '@/lib/calendar-context'
 import { calendarErrorOf, calendarSourceOf, type CalendarSaveError } from '@/lib/calendar-sources'
 import { currentReader } from '@/lib/reader'
 
 export type CalendarLoadResult =
-  | { ok: true; items: CalendarItem[]; canEdit: boolean }
+  | { ok: true; items: CalendarItem[]; canEdit: boolean; review?: ScheduleReview }
   | { ok: false; error: CalendarSaveError }
 
 const parentSchema = z.object({ kind: z.string(), id: z.string() })

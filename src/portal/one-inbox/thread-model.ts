@@ -80,6 +80,7 @@ export const threadRow = (thread: ItemThread, viewer: Viewer): ThreadRow => {
 /** An open thread that waits on the viewer needs them. So do the applicants in their list. */
 export const needsDecision = (row: InboxRow): boolean => {
   if (row.nature === 'applicants') return true
+  if (row.nature === 'sessions') return row.request.state === 'waiting'
   return row.nature === 'thread' && row.waitsOnViewer && isOpenStatus(row.status)
 }
 
@@ -91,12 +92,13 @@ export const badgeCount = (rows: readonly InboxRow[]) =>
 
 /** The tabs of the list. */
 export type InboxView = 'all' | 'unread' | 'needs'
-export type RowType = ItemType | 'applicants' | 'update'
+export type RowType = ItemType | 'applicants' | 'sessions' | 'update'
 export const TYPE_FILTERS: readonly RowType[] = [
   'article',
   'course',
   'publication',
   'applicants',
+  'sessions',
   'update',
 ]
 
@@ -162,8 +164,12 @@ export const groupRows = (
     .filter((row) => view !== 'needs' || needsDecision(row))
     .toSorted(ORDERS[sort])
   const isOpen = (row: InboxRow) =>
-    row.nature === 'applicants' || (row.nature === 'thread' && isOpenStatus(row.status))
-  const isClosed = (row: InboxRow) => row.nature === 'thread' && !isOpenStatus(row.status)
+    row.nature === 'applicants' ||
+    (row.nature === 'sessions' && row.request.state === 'waiting') ||
+    (row.nature === 'thread' && isOpenStatus(row.status))
+  const isClosed = (row: InboxRow) =>
+    (row.nature === 'sessions' && row.request.state !== 'waiting') ||
+    (row.nature === 'thread' && !isOpenStatus(row.status))
   const isRecent = (row: InboxRow) => Date.parse(now) - Date.parse(row.at) <= CLOSED_RECENT_MS
   return {
     open: shown.filter(isOpen),

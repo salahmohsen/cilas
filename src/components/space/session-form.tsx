@@ -21,6 +21,7 @@ import { meetingIssue, type MeetingIssue } from '@/fields/meetings'
 import type { CalendarSaveError } from '@/lib/calendar-sources'
 import { preloadable } from '@/lib/preloadable'
 
+import { WithdrawChange } from './withdraw-change'
 import { CardList } from './card-list'
 import { dayOf } from './event-fields'
 import { useLeaveQuestion } from './leave-question'
@@ -106,6 +107,8 @@ export type SessionFormStage = {
   version: string
   apply: (values: SessionEdit) => void
   remove: () => void
+  /** Takes back the change of this session that waits for review. */
+  withdraw?: () => void
 }
 
 export function SessionForm({
@@ -623,6 +626,10 @@ function Fields({
           }
         />
       )}
+
+      {stage?.withdraw ? (
+        <WithdrawChange className={styles.hold} onWithdraw={stage.withdraw} />
+      ) : null}
 
       <div className={styles.foot}>
         {refused ? (

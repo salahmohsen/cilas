@@ -94,6 +94,11 @@ export const env = createEnv({
 
     // The port the production server listens on, for fetching its own pages.
     PORT: z.string().optional(),
+
+    // "1" opens the session review screens (sample data, nothing saved) to admins
+    // at /{locale}/tower/preview/session-review and /admin/session-review-preview.
+    // Any other value, or none, keeps both not found. Never set it in production.
+    PORTAL_SESSION_REVIEW_PREVIEW: z.string().optional(),
   },
 
   // Read by the admin live-preview iframe, which postMessages back to Payload.

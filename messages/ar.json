@@ -546,6 +546,10 @@
     "cancelled": "أُلغيت",
     "close": "إغلاق",
     "changed": "تغيّرت",
+    "pendingChangeShort": "بالانتظار",
+    "pendingChange": "التغيير بانتظار المراجعة",
+    "pendingRemovalShort": "حذف بالانتظار",
+    "pendingRemoval": "الحذف بانتظار المراجعة",
     "unscheduled": "غير مجدولة",
     "range": "من {from} إلى {to}",
     "timeRange": "من {start} إلى {end}",
@@ -615,6 +619,33 @@
       "close": "إغلاق",
       "publishFailed": "لم يُنشر الإعلان. {reason}",
       "failed": "حُفظ الجدول. تعذّر تحميل الإعلان."
+    },
+    "review": {
+      "finished": "انتهى هذا المساق. تنتظر تغييرات الجلسات مراجعة أحد المشرفين.",
+      "waiting": "تغييراتك في الجلسات تنتظر أحد المشرفين. يرى القراء الجدول القديم حتى ذلك الحين.",
+      "admin": "تغييرات أحد الزملاء في الجلسات تنتظر المراجعة.",
+      "openRequest": "افتح الطلب",
+      "sent": "أُرسلت للمراجعة. يرى القراء الجدول القديم حتى يقبلها أحد المشرفين.",
+      "withdrawAll": "اسحب الكل",
+      "withdrawAllQuestion": "أتسحب كل التغييرات المنتظرة في هذا المساق؟",
+      "keep": "أبقها",
+      "withdrawn": "سُحب.",
+      "withdrawFailed": "لم يُسحب التغيير. حاول مرة أخرى.",
+      "close": "إغلاق",
+      "send": "أرسل للمراجعة",
+      "sendSession": "أُرسلت للمراجعة. يرى القراء الجلسة القديمة حتى يقبلها أحد المشرفين.",
+      "delete": "حذف (بانتظار المراجعة)",
+      "deleteTitle": "أتحذف «{title}»؟",
+      "deleteBody": "يراجع أحد المشرفين الحذف. يرى القراء الجلسة حتى ذلك الحين.",
+      "deleteConfirm": "أرسل الحذف",
+      "cancel": "إلغاء",
+      "sessionWaiting": "تغييرك في هذه الجلسة ينتظر أحد المشرفين. يرى القراء الجلسة القديمة حتى ذلك الحين.",
+      "sessionDeleteWaiting": "الحذف بانتظار المراجعة. لا يزال القراء يرون هذه الجلسة.",
+      "sessionFinished": "انتهى هذا المساق. تنتظر التغييرات التي ترسلها من هنا مراجعة أحد المشرفين.",
+      "sessionAdmin": "تغيير أحد الزملاء في هذه الجلسة ينتظر المراجعة.",
+      "listNotice": "{n, plural, one {تغيير واحد في جلسات {course} ينتظر مراجعة أحد المشرفين.} two {تغييران في جلسات {course} ينتظران مراجعة أحد المشرفين.} few {{n, number, digits} تغييرات في جلسات {course} تنتظر مراجعة أحد المشرفين.} many {{n, number, digits} تغييرًا في جلسات {course} تنتظر مراجعة أحد المشرفين.} other {{n, number, digits} تغيير في جلسات {course} تنتظر مراجعة أحد المشرفين.}}",
+      "openCalendar": "افتح تقويم المساق",
+      "refused": "انتهى هذا المساق، لذلك تنتظر تغييرات الجلسات مراجعة أحد المشرفين. لم يُحفظ شيء. أرسل التغيير من تقويم المساق أو بزر «أرسل للمراجعة» في صفحة الجلسة."
     }
   },
   "Select": {
@@ -1708,6 +1739,10 @@
     "editActivity": "تعديل النشاط: {title}",
     "activityTitleEdit": "تعديل النشاط",
     "done": "تم",
+    "holdWithdraw": "اضغط مطوّلًا لسحب هذا التغيير",
+    "withdrawn": "سُحب التغيير",
+    "withdrawTitle": "هل تسحب هذا التغيير؟",
+    "withdraw": "اسحب",
     "holdDelete": "اضغط مطوّلًا لحذف الجلسة",
     "deleteTitle": "حذف الجلسة؟",
     "delete": "حذف",
@@ -2190,7 +2225,8 @@
         "course": "مساق",
         "publication": "إصدار",
         "applicants": "متقدمون",
-        "update": "تحديث"
+        "update": "تحديث",
+        "sessions": "تغييرات الجلسات"
       },
       "groups": {
         "open": "مفتوح",
@@ -2470,6 +2506,12 @@
           "question": "هل تريد فعلاً إبقاء «{title}» منشورًا؟",
           "hold": "اضغط مطوّلاً لإبقائه منشورًا",
           "done": "أُبقي"
+        },
+        "declineSessions": {
+          "title": "رفض تغييرات الجلسات؟",
+          "question": "اذكر سبب رفض التغييرات في «{title}». سيقرأه الزملاء.",
+          "hold": "اضغط مطولًا للرفض",
+          "done": "رُفض"
         }
       },
       "reviewerTag": "مراجِع",
@@ -2533,7 +2575,61 @@
       "internalNote": "ملاحظة داخلية",
       "internalPreview": "ملاحظة داخلية، <who>{name}</who>: {body}",
       "internalPreviewBare": "ملاحظة داخلية: {body}",
-      "headerMeta": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة"
+      "headerMeta": "{open, number, digits} مفتوحة · {unread, number, digits} غير مقروءة",
+      "sessions": {
+        "title": "تغييرات الجلسات: {course}",
+        "count": "{n, plural, one {جلسة واحدة} two {جلستان} few {{n, number, digits} جلسات} many {{n, number, digits} جلسة} other {{n, number, digits} جلسة}}",
+        "state": {
+          "waiting": "بالانتظار",
+          "approved": "مقبول",
+          "declined": "مرفوض",
+          "withdrawn": "مسحوب"
+        },
+        "intro": "يرى القراء الجدول القديم حتى تتخذ قرارك.",
+        "sample": "معاينة ببيانات تجريبية. لا يُحفظ شيء.",
+        "calendarPreview": "شاشات لوحة التحكم",
+        "openCourse": "افتح تقويم المساق",
+        "reopens": "القبول ينقل آخر جلسة إلى {day}، فيصبح المساق مفتوحًا للتعديل من جديد.",
+        "blocked": "زر القبول معطل: تغيرت جلسة بعد إرسال هذا الطلب. ارفض الطلب، أو اطلب من الزملاء إرساله من جديد.",
+        "conflictChanged": "عدّلها مشرف بعد هذا الطلب",
+        "conflictDeleted": "حُذفت بالفعل",
+        "entries": "ما الذي يتغير",
+        "op": {
+          "create": "جلسة جديدة",
+          "update": "تعديل",
+          "delete": "حذف",
+          "cancel": "إلغاء",
+          "restore": "استعادة"
+        },
+        "before": "قبل",
+        "after": "بعد",
+        "none": "لا شيء",
+        "meetings": "اللقاءات",
+        "field": {
+          "title": "العنوان",
+          "description": "الوصف",
+          "materials": "المواد"
+        },
+        "language": {
+          "en": "الإنجليزية",
+          "ar": "العربية"
+        },
+        "moved": "نُقل",
+        "added": "أُضيف",
+        "removed": "أُزيل",
+        "approve": "قبول",
+        "decline": "رفض",
+        "undo": "تراجع",
+        "decided": {
+          "approved": "قُبلت هذه التغييرات.",
+          "declined": "رُفضت هذه التغييرات.",
+          "withdrawn": "سحب الزملاء هذه التغييرات."
+        },
+        "note": "ملاحظة للزملاء",
+        "earlier": "طلبات سابقة",
+        "earlierBy": "{state} من {name}، {date}",
+        "earlierNobody": "{state}، {date}"
+      }
     },
     "applicants": {
       "metaTitle": "المتقدّمون",

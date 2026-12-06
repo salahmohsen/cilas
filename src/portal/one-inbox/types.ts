@@ -6,8 +6,9 @@
 import type { NotificationKind } from '@/lib/notification-kinds'
 import type { PersonProfile } from '@/lib/space-members'
 import type { ReviewRequest, Tier } from '@/lib/review'
+import type { ScheduleChange } from '@/lib/schedule-changes'
 import type { ReviewedCollection } from '@/lib/reviewed-fields'
-import type { ChangePart } from '@/lib/thread-parts'
+import type { ChangePart, ContentLang } from '@/lib/thread-parts'
 import type {
   ReviewerMove,
   StatusOutcome,
@@ -199,7 +200,60 @@ export type UpdateRow = {
   href: string | null
 }
 
-export type InboxRow = ThreadRow | ApplicantsRow | UpdateRow
+export type SessionRequestState = 'waiting' | 'approved' | 'declined' | 'withdrawn'
+
+/** A text of a session that the request changes, in one language. */
+export type SessionTextChange = {
+  field: 'title' | 'description' | 'materials'
+  lang: ContentLang
+  before: string[]
+  after: string[]
+}
+
+/** What the request does to one session. */
+export type SessionRequestEntry = {
+  key: string
+  /** The session's name as it will be, or as it was when the request deletes it. */
+  title: string
+  op: 'create' | 'update' | 'delete'
+  /** The changes of its meetings (`scheduleChanges`, with every day counted). */
+  meetings: ScheduleChange[]
+  texts: SessionTextChange[]
+  /** The live session is no longer the one the request was made from. */
+  conflict?: 'changed' | 'deleted'
+}
+
+/** The session changes of one finished course that wait for one decision. */
+export type SessionRequest = {
+  course: { title: string; dashboard: string }
+  fellows: string[]
+  state: SessionRequestState
+  entries: SessionRequestEntry[]
+  /** The decline note. */
+  note?: string
+  /** Approving moves the last session to this day, which opens the course for edits again. */
+  reopensAt?: string
+  /** The course's decided requests, newest first. */
+  earlier: {
+    at: string
+    state: Exclude<SessionRequestState, 'waiting'>
+    entries: number
+    /** Who approved or declined it. A withdrawn request names nobody. */
+    by?: string
+    note?: string
+  }[]
+}
+
+/** Session changes that wait for an admin. Only admins get these rows. */
+export type SessionsRow = {
+  nature: 'sessions'
+  key: string
+  request: SessionRequest
+  at: string
+  unread: boolean
+}
+
+export type InboxRow = ThreadRow | ApplicantsRow | SessionsRow | UpdateRow
 
 export type InboxFeed = 'threads' | 'applicants' | 'updates'
 

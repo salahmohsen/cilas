@@ -1,5 +1,7 @@
 import type { useTranslations } from 'next-intl'
 
+import type { CalendarPending } from '@/lib/calendar-items'
+
 import type { CalendarView, ViewSpan } from './calendar-views'
 
 /** The words of a block's menu. A host that gives none gets no menu. */
@@ -66,6 +68,8 @@ export type CalendarLabels = {
   close: string
   /** What a marked item is, on its face, in its name and in the legend. */
   changed: string
+  /** What a pending item is: `face` on its blocks, `name` in its spoken name and the legend. */
+  pending: Record<CalendarPending, { face: string; name: string }>
   unscheduled: string
   /** What the legend calls an item kind. */
   kind: (kind: string) => string
@@ -172,6 +176,10 @@ export const calendarLabelsFrom = (
   cancelled: t('cancelled'),
   close: t('close'),
   changed: t('changed'),
+  pending: {
+    change: { face: t('pendingChangeShort'), name: t('pendingChange') },
+    removal: { face: t('pendingRemovalShort'), name: t('pendingRemoval') },
+  },
   unscheduled: t('unscheduled'),
   kind,
   range: (from, to) => t('range', { from, to }),

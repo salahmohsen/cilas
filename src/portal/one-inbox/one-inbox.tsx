@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack'
@@ -26,6 +26,8 @@ import { usePendingDecisions, type AdminMove } from './pending-decisions'
 import { ApplicantsPane, UpdatePane } from './plain-panes'
 import { ReviewThread } from './review-thread'
 import { ReviewerList } from './reviewer-list'
+import { SessionRequestPane, type SessionDecisions } from './session-request-pane'
+import { RequestStateBadge } from './session-request-state'
 import { ReadOnlyNote, ThreadComposer } from './thread-composer'
 import type { OwnerProblem } from '@/portal/document/owner-problem'
 
@@ -95,7 +97,10 @@ export function OneInbox({
   data,
   act,
   fetcher = fetch,
+  sessionDecisions,
 }: {
+  /** Decides a request of session changes. Only a source with such rows passes it. */
+  sessionDecisions?: SessionDecisions
   data: InboxData
   /** The `ownerMoveAction` server action, passed by the page. */
   act: (input: OwnerMoveInput) => Promise<OwnerMoveResult>
@@ -549,6 +554,31 @@ export function OneInbox({
               focus.afterRender(focusMarked('title'))
             }}
             onDismiss={() => dismissUpdate(row.key)}
+          />
+        </>
+      )
+    }
+    if (row.nature === 'sessions') {
+      return (
+        <>
+          <ItemHeader title={rowTitle(row)} {...nav}>
+            <TypeLabel type="sessions" />
+            <span>
+              {row.request.fellows.map((fellow, index) => (
+                <Fragment key={fellow}>
+                  {index > 0 ? ' · ' : ''}
+                  <bdi>{fellow}</bdi>
+                </Fragment>
+              ))}
+            </span>
+            <RequestStateBadge state={row.request.state} />
+          </ItemHeader>
+          <SessionRequestPane
+            key={row.key}
+            row={row}
+            title={rowTitle(row)}
+            text={text}
+            decisions={sessionDecisions}
           />
         </>
       )

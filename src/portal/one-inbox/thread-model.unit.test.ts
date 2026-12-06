@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { sendCount } from '@/lib/thread-state'
 
 import { createFixtureSource } from './fixture-source'
+import { sessionRequestsInbox } from './session-requests.fixture'
 import {
   badgeCount,
   changeEvents,
@@ -350,5 +351,29 @@ describe('decisions and long changes', () => {
     expect(
       startsOpen({ ...sendBy(1), parts: [{ op: 'submission' }, { op: 'removal', reason: 'x' }] }),
     ).toBe(false)
+  })
+})
+
+describe('session requests in the list', () => {
+  const { rows } = sessionRequestsInbox('en', new Date(NOW))
+  const decided = rows.map((row) =>
+    row.nature === 'sessions' && row.key === 'sessions:1'
+      ? { ...row, request: { ...row.request, state: 'approved' as const } }
+      : row,
+  )
+  const keys = (list: InboxRow[]) => list.map((row) => row.key)
+
+  it('is open and needs a decision while it waits', () => {
+    expect(keys(groupRows(rows, NO_FILTER, anyText, NOW).open)).toEqual(keys(rows))
+    const needs = groupRows(rows, { ...NO_FILTER, view: 'needs' }, anyText, NOW)
+    expect(keys(flatRows(needs))).toEqual(keys(rows))
+  })
+
+  it('closes once decided, and no longer needs one', () => {
+    const { open, closed } = groupRows(decided, NO_FILTER, anyText, NOW)
+    expect(keys(open)).toEqual(['sessions:2'])
+    expect(keys(closed)).toEqual(['sessions:1'])
+    const needs = groupRows(decided, { ...NO_FILTER, view: 'needs' }, anyText, NOW)
+    expect(keys(flatRows(needs))).toEqual(['sessions:2'])
   })
 })

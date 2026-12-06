@@ -14,7 +14,14 @@ import { relId } from '@/lib/relation'
 import { scheduleEditsSchema, type ScheduleEdits } from '@/lib/schedule-edits'
 
 export type ScheduleEditsResult =
-  | { ok: true; items: CalendarItem[]; before: CalendarItem[]; after: CalendarItem[] }
+  | {
+      ok: true
+      items: CalendarItem[]
+      before: CalendarItem[]
+      after: CalendarItem[]
+      /** The changes wait for an admin: no session changed yet, so nothing is announced. */
+      held?: boolean
+    }
   | { ok: false; error: CalendarSaveError }
 
 export async function saveScheduleEdits(

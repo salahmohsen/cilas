@@ -93,6 +93,7 @@ import { ApplicantsView as ApplicantsView_790724bc9e120a628731f1789ae767f9 } fro
 import { InviteView as InviteView_d9e2652fce852d89f8f7965b9c43c378 } from '../../../components/admin/invite-view'
 import { SubscribersView as SubscribersView_82e10948fdeb08928ce643cc0b1632a7 } from '../../../components/admin/subscribers-view'
 import { ReviewQueueView as ReviewQueueView_5ad28f33e67910b7fd7d6503bf8c6322 } from '../../../components/admin/review-queue'
+import { SessionReviewPreviewView as SessionReviewPreviewView_fbf339742d4bad636cbbf6423583f39f } from '../../../components/admin/session-review/preview-view'
 import { AiAccessGuideView as AiAccessGuideView_052b04071a970816feedca90704adf89 } from '../../../components/admin/ai-access-guide'
 import { DashboardView as DashboardView_30ab6a8fe8b58dbb3d774c6a70c4dfd0 } from '../../../components/admin/dashboard/dashboard-view'
 import { VisualEditorView as VisualEditorView_0dcc31907b7bffb0624a38194b3c7196 } from 'payload-inline-visual-editor/rsc'
@@ -197,6 +198,7 @@ export const importMap = {
   "/components/admin/invite-view#InviteView": InviteView_d9e2652fce852d89f8f7965b9c43c378,
   "/components/admin/subscribers-view#SubscribersView": SubscribersView_82e10948fdeb08928ce643cc0b1632a7,
   "/components/admin/review-queue#ReviewQueueView": ReviewQueueView_5ad28f33e67910b7fd7d6503bf8c6322,
+  "/components/admin/session-review/preview-view#SessionReviewPreviewView": SessionReviewPreviewView_fbf339742d4bad636cbbf6423583f39f,
   "/components/admin/ai-access-guide#AiAccessGuideView": AiAccessGuideView_052b04071a970816feedca90704adf89,
   "/components/admin/dashboard/dashboard-view#DashboardView": DashboardView_30ab6a8fe8b58dbb3d774c6a70c4dfd0,
   "payload-inline-visual-editor/rsc#VisualEditorView": VisualEditorView_0dcc31907b7bffb0624a38194b3c7196,

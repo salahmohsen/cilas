@@ -14,6 +14,8 @@ export function useScheduleDrafts(
   text: ScheduleSaveText,
   locale: string,
   actionsOf?: (item: CalendarItem) => ReactNode,
+  /** How to take back the item's waiting change, when it has one. */
+  withdrawOf?: (item: CalendarItem) => (() => void) | undefined,
 ) {
   const [details, setDetails] = useState(new Map<string, SessionDetailChange>())
   const [opened, setOpened] = useState<CalendarItem | null>(null)
@@ -36,9 +38,13 @@ export function useScheduleDrafts(
   const put = (detail: SessionDetailChange) =>
     setDetails((previous) => new Map(previous).set(detail.id, detail))
   const close = () => setOpened(null)
+  const withdraw = opened ? withdrawOf?.(opened) : undefined
   return {
     drafts,
     clear: () => setDetails(new Map()),
+    /** Forgets the unsaved details of these items only. */
+    drop: (ids: string[]) =>
+      setDetails((previous) => new Map([...previous].filter(([id]) => !ids.includes(id)))),
     changes: (calendar: CalendarChange[]) =>
       [...details.values()].filter(
         (detail) =>
@@ -59,6 +65,13 @@ export function useScheduleDrafts(
         text={text}
         contentLocale={locale}
         onClose={close}
+        onWithdraw={
+          withdraw &&
+          (() => {
+            close()
+            withdraw()
+          })
+        }
         onApply={(values: SessionEdit, original: SessionEdit) => {
           const { meetings: _, ...fields } = values
           const { meetings: __, ...base } = original

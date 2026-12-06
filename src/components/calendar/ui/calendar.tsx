@@ -504,6 +504,9 @@ export function Calendar({
   )
   const anyCancelled = session.items.some((item) => item.cancelled)
   const anyMarked = session.items.some((item) => marked.has(item.id))
+  const pendingKinds = (['change', 'removal'] as const).filter((kind) =>
+    session.items.some((item) => item.pending === kind),
+  )
 
   const droppedNote = session.dropped.length ? labels.dropped(session.dropped.join(', ')) : ''
 
@@ -860,6 +863,12 @@ export function Calendar({
                       {labels.changed}
                     </span>
                   ) : null}
+                  {pendingKinds.map((kind) => (
+                    <span key={kind} className={styles.legendNote} data-tone="neutral">
+                      <span className={styles.swatch} data-pending={kind} aria-hidden />
+                      {labels.pending[kind].name}
+                    </span>
+                  ))}
                 </ToggleGroup>
               ) : null}
 

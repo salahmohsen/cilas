@@ -10,6 +10,7 @@ import { allDayBars, editState, type AllDayBar, type EditBlock } from './calenda
 import type { CalendarLabels } from './calendar-labels'
 import { addDays, addMonths, formatDay, formatShortTime, isWeekend, monthOf } from './calendar-time'
 import styles from './calendar.module.css'
+import { PendingMark } from './pending-mark'
 import { ItemPress, PRESSABLE } from './item-press'
 import { MonthFocus, type GridCell } from './month-focus'
 
@@ -140,6 +141,7 @@ export function MonthGrid({
       'data-tone': item?.tone ?? newTone,
       'data-edge': item?.edge,
       'data-cancelled': item?.cancelled ? '' : undefined,
+      'data-pending': item?.pending,
       'data-marked': marked.has(block.itemId) ? '' : undefined,
       'data-unsaved': unsaved.has(block.id) ? '' : undefined,
       'data-deleted': block.deleted ? '' : undefined,
@@ -259,6 +261,9 @@ export function MonthGrid({
                         {item?.title ?? labels.newItem}
                       </span>
                       {block.deleted ? <RotateCcw aria-hidden size={12} /> : null}
+                      {item?.pending && !block.deleted ? (
+                        <PendingMark pending={item.pending} labels={labels} />
+                      ) : null}
                     </ItemPress>
                   )
                 })}
@@ -279,6 +284,9 @@ export function MonthGrid({
                         {item?.title ?? labels.newItem}
                       </span>
                       {block.deleted ? <RotateCcw aria-hidden size={12} /> : null}
+                      {item?.pending && !block.deleted ? (
+                        <PendingMark pending={item.pending} labels={labels} short />
+                      ) : null}
                     </ItemPress>
                   )
                 })}

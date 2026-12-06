@@ -385,6 +385,33 @@ Sources used below:
 - Confidence: high (sidebar), medium (other motion)
 - Status: live
 
+### T-040: Marks fit inside their calendar item
+
+- Rule: A mark on a calendar item (icon, word) stays inside the item in every view, size and direction. When room runs out, the mark shrinks or loses its word; it never spills over the edge or crushes the title.
+- Why: Inferred: a spilling icon reads as broken.
+- Evidence: "Calendar images shows icons that doesn't fit the calendar item and the notes doesn't need a box" (2026-12-06, PR #121).
+- Scope: every calendar, and any mark on a small tile
+- Confidence: high (icons fit), low (what gives way first)
+- Status: live
+
+### T-041: A note has no box
+
+- Rule: An info or warning note inside a page is plain text with a leading icon: no border, no fill. Its action sits beside it.
+- Why: Inferred: the box adds weight the sentence does not need.
+- Evidence: "Calendar images shows icons that doesn't fit the calendar item and the notes doesn't need a box" (2026-12-06, PR #121).
+- Scope: notes and banners inside a page; not toasts, dialogs or cards
+- Confidence: high (no box), low (which notes it covers)
+- Status: live
+
+### T-042: Undo-like item actions are holds at the bottom, under delete
+
+- Rule: An action that takes something back on an open item (withdraw a change) sits with the panel's bottom actions, under "Hold to delete", as a hold button with the same confirmation dialog, not at the top.
+- Why: Inferred: it belongs with the item's other actions and needs the same guard.
+- Evidence: "Fellow opens a waiting session drawer, I think we should move with draw this change to the action buttons at the bottom maybe under hold to delete, another hold to withdraw with same confirmation dialog" (2026-12-06, PR #121).
+- Scope: item drawers and panels, and other places that withdraw one item's change
+- Confidence: high (a hold button with the same dialog, at the bottom), medium (under delete: "maybe"), low (other undo-like actions and places)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -396,3 +423,4 @@ Sources used below:
 - 2026-12-05: T-004 evidence (the placeholder fix kept 16px inputs, still medium). T-036 refine (placeholder in full at 360px) (PR #115).
 - 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).
 - 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
+- 2026-12-06: T-040 to T-042 new (marks fit their calendar item, notes have no box, withdraw is a hold under delete) (PR #121).

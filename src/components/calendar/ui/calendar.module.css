@@ -375,6 +375,12 @@
 .swatch[data-marked] {
   box-shadow: 0 0 0 2px var(--foreground);
 }
+.swatch[data-pending='change'] {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+.swatch[data-pending='removal'] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
 
 /* The hours of an edit grid scroll in an area of fixed height, so 18 hours do
    not make the page tall. The units are dvh, so a phone's toolbars do not hide the bottom. */
@@ -625,6 +631,109 @@
 .block[data-marked],
 .pill[data-marked] {
   box-shadow: 0 0 0 2px var(--foreground);
+}
+/* Waiting for approval: a solid inner ring, and an icon with a word. A dashed edge already
+   means unsaved and the hatch cancelled, and both may show with this. */
+.block[data-pending],
+.pill[data-pending],
+.chip[data-pending],
+.monthBar[data-pending],
+.agendaRow[data-pending] {
+  --pending: var(--warning);
+  box-shadow: inset 0 0 0 2px var(--pending);
+}
+.block[data-pending='removal'],
+.pill[data-pending='removal'],
+.chip[data-pending='removal'],
+.monthBar[data-pending='removal'],
+.agendaRow[data-pending='removal'] {
+  --pending: var(--danger);
+}
+.pending {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex: none;
+  gap: 0.25rem;
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.pending svg {
+  flex: none;
+  color: var(--pending);
+}
+.pill .pending {
+  align-self: center;
+}
+.agendaText .pending {
+  justify-self: start;
+}
+/* A month's line is about 14px in the dashboard: a thinner ring and a smaller icon fit it. */
+.chip[data-pending],
+.monthBar[data-pending] {
+  box-shadow: inset 0 0 0 1px var(--pending);
+}
+.chip .pending,
+.monthBar .pending {
+  align-self: center;
+}
+.chip .pending svg,
+.monthBar .pending svg {
+  inline-size: 10px;
+  block-size: 10px;
+}
+@container (max-inline-size: 6rem) {
+  .body .pending span {
+    display: none;
+  }
+}
+/* A block of about an hour or less has no line to spare: the icon stands beside the title. */
+@container (max-block-size: 4.5rem) {
+  .body:has(.pending) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0.25rem;
+  }
+  .body:has(.pending) > * {
+    grid-column: 2;
+  }
+  .body:has(.pending) > .pending {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .body .pending span {
+    display: none;
+  }
+}
+@container (max-block-size: 2.75rem) {
+  .body:has(.pending) {
+    align-content: center;
+  }
+}
+@container (max-block-size: 1.25rem) {
+  .body:has(.pending) {
+    padding-block: 0;
+  }
+  .body .pending svg {
+    inline-size: 10px;
+    block-size: 10px;
+  }
+}
+@media (forced-colors: active) {
+  .block[data-pending],
+  .pill[data-pending],
+  .chip[data-pending],
+  .monthBar[data-pending],
+  .agendaRow[data-pending] {
+    outline: 3px double CanvasText;
+    outline-offset: -3px;
+  }
 }
 @media (forced-colors: active) {
   .block,
