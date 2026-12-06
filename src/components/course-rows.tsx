@@ -49,7 +49,7 @@ export function CourseRows({ rows }: { rows: StudyRow[] }) {
     <ul className="pub-reveal-rows" role="list">
       {rows.map((row) => (
         <li
-          className="pub-reveal-row pub-writing-row-item"
+          className="pub-reveal-row pub-study-row-item"
           data-cover={row.image ? '' : undefined}
           key={row.id}
         >
@@ -104,7 +104,7 @@ export function CourseRows({ rows }: { rows: StudyRow[] }) {
             <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-sm)/6 max-lg:hidden">
               <bdi>{fellowList.format(row.fellows.map((f) => f.label))}</bdi>
             </span>
-            <span className="pub-reveal-meta text-end text-(length:--pub-text-sm)/6 whitespace-nowrap max-lg:hidden">
+            <span className="pub-reveal-meta min-w-0 truncate text-end text-(length:--pub-text-sm)/6 whitespace-nowrap max-lg:hidden">
               <bdi>{row.place}</bdi>
             </span>
           </div>

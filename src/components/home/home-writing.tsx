@@ -214,7 +214,7 @@ function ArticleRow({
         <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-xs) leading-5 lg:text-(length:--pub-text-sm)/6">
           <bdi>{byline}</bdi>
         </span>
-        <span className="pub-reveal-meta text-end text-(length:--pub-text-sm)/6 whitespace-nowrap tabular-nums max-lg:hidden">
+        <span className="pub-reveal-meta min-w-0 truncate text-end text-(length:--pub-text-sm)/6 whitespace-nowrap tabular-nums max-lg:hidden">
           {card.readTimeLabel}
         </span>
       </div>
