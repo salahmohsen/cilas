@@ -426,11 +426,11 @@ Sources used below:
 
 ### T-044: No logo header on phones, a short path instead
 
-- Rule: A phone shows no logo header in the portal. The page header carries a short path: "Section › Title" below a section, with the section as the way back, and the title alone elsewhere. A long title is cut at its end. The portal's root name does not show in the path.
+- Rule: A phone shows no logo header in the portal. The page header carries a short path: "Section › Title" below a section, with the section as the way back, and the title alone elsewhere. A long title is cut at its end. The portal's root name does not show in the path. The header is one 36px row with no count, and its actions are 32px icon buttons with a 44px hit area under a finger. The toolbar row stays.
 - Why: The logo header takes space that it should not take.
-- Evidence: "also on mobile screen, the whole header that has the logo should be removed it take space that shouldn't take. i think we should use breadcrumb like desktop instead." (2026-12-05, mobile shell). "Section › Title" with the title cut at the end: operator decision (2026-12-05).
+- Evidence: "also on mobile screen, the whole header that has the logo should be removed it take space that shouldn't take. i think we should use breadcrumb like desktop instead." (2026-12-05, mobile shell). "Section › Title" with the title cut at the end: operator decision (2026-12-05). "remove the header completely from mobile screen as it take a lot of space -> i mean inbox title and header like it.. or convert it to a very narrow height breadcrumb" (2026-12-06, PR #128). The 36px height, the 32px actions and the hit area: master decision on the narrow breadcrumb (2026-12-06).
 - Scope: portal-wide, phones
-- Confidence: high
+- Confidence: high (a narrow breadcrumb, no count), medium (36px, 32px actions)
 - Status: live
 
 ### T-045: Our own glass bottom bar that gets out of the way
@@ -444,11 +444,11 @@ Sources used below:
 
 ### T-046: The phone bar floats like Arc's glass bar, and the selected item has Arc's moving pill
 
-- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text is the one allowed gap: keep the closest passing value.
+- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text keeps the closest passing value. The pill has a 1px edge with 3:1 against the glass, and the current label is weight 500 while the others are 400. Inferred: Arc's pill has neither, and its contrast against the glass is 1.2:1 in light and 1.5:1 in dark (WCAG 1.4.1, 1.4.11).
 - Why: The operator reviewed the docked bar and found it unlike Arc's.
 - Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06).
 - Scope: the portal's phone bottom bar
-- Confidence: high
+- Confidence: high (floats like Arc, moving pill, reduced rounding), medium (the measured numbers: the operator never stated them, they come from the Arc study)
 - Status: live
 - Supersedes: T-043
 
@@ -467,3 +467,5 @@ Sources used below:
 - 2026-12-06: T-028 refine (text field rest border takes Arc's value through `--field-border`; focus and open states stay strong) (PR #123).
 - 2026-12-06: T-025 refine (no copy or share button in a page header, no brand mark on phones). T-011 refine (Copy link is for panels). T-043 to T-045 new (bar selection by colour, no phone logo header and a short path, own glass bottom bar). Operator notes of 2026-12-05, mobile shell.
 - 2026-12-06: T-043 superseded by T-046 (selected item is Arc's moving pill; the phone bar floats like Arc's glass bar, 100% match, built from our code). T-045 refine (floats, not docked) (PR #128).
+- 2026-12-06: T-046 refine (confidence split; the pill edge and the label weight are inferred contrast fixes, not Arc's) (PR #128).
+- 2026-12-06: T-044 refine (below 600px the page header is one 36px path row; the operator asked for a narrow breadcrumb or no header) (PR #128).
