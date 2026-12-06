@@ -50,38 +50,6 @@
   transition-delay: var(--delay);
 }
 
-/* A ring that runs out once from `--origin` after `--delay`, on the card's
-   hover or keyboard focus. It is clear before and after, so leaving needs no
-   way back. Under reduced motion it never shows. */
-.pulse {
-  opacity: 0;
-  transform-box: view-box;
-  transform-origin: var(--origin);
-}
-@media (prefers-reduced-motion: no-preference) {
-  :global(.group):focus-visible .pulse {
-    animation: pulse 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  :global(.group):hover .pulse {
-    animation: pulse 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
-  }
-}
-@keyframes pulse {
-  0% {
-    opacity: 0;
-    scale: 0.3;
-  }
-  12% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    scale: 3.4;
-  }
-}
-
 @media (hover: hover) {
   :global(.group):hover .pose {
     translate: var(--hover-translate);

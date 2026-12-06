@@ -15,11 +15,8 @@ import {
 import styles from './offerings-art.module.css'
 
 const CREAM = '#f2efe6'
-const GOLD = '#e8a838'
 /** The line the half disc stands on. */
 const FLOOR = 190
-/** Inside the place where the square, the disc and the half disc all overprint, once in register. */
-const FOCUS: Point = [176, 146]
 
 const circle = ([cx, cy]: Point, r: number) =>
   `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`
@@ -86,15 +83,14 @@ const PLATES: Array<{
 
 /**
  * Labs: a print proof on obsidian. Four ink plates (a paper square, a cobalt
- * disc, a vermilion half disc and an ochre sun) overprint where they cross,
- * each a little out of register. On hover the plates press down and slide
- * into register, the place where three inks meet lights up gold, and a pulse
- * runs out from it.
+ * disc, a vermilion half disc and an ochre sun) overprint where they cross
+ * with multiply blending, each a little out of register. On hover the plates
+ * press down and slide into register, so the overlaps shift naturally as
+ * they settle.
  */
 export function LabsArt() {
   const id = useId()
   const grain = `url(#${id}grain)`
-  const clip = (name: string) => `url(#${id}${name})`
   return (
     <div className={`${styles.field} ${styles.obsidian}`}>
       <svg
@@ -107,12 +103,6 @@ export function LabsArt() {
           {PLATES.map(({ ink: [from, to] }, i) => (
             <FaceGradient direction="diagonal" from={from} id={`${id}ink${i}`} key={i} to={to} />
           ))}
-          <clipPath id={`${id}square`}>
-            <path d={PLATES[0].d} />
-          </clipPath>
-          <clipPath id={`${id}arch`}>
-            <path d={PLATES[1].d} />
-          </clipPath>
         </defs>
         <g stroke={CREAM} vectorEffect="non-scaling-stroke">
           <line strokeOpacity="0.3" x1="-1000" x2="1400" y1={FLOOR} y2={FLOOR} />
@@ -160,28 +150,6 @@ export function LabsArt() {
               strokeWidth="1"
             />
           </g>
-        ))}
-
-        <g className={styles.pose} style={pose({ opacity: 0 }, {}, { delay: 480, duration: 260 })}>
-          <g clipPath={clip('square')}>
-            <g clipPath={clip('arch')} filter={grain}>
-              <path d={circle(DISC.center, DISC.r)} fill={GOLD} />
-            </g>
-          </g>
-        </g>
-        {[520, 700].map((delay) => (
-          <circle
-            className={styles.pulse}
-            cx={FOCUS[0]}
-            cy={FOCUS[1]}
-            fill="none"
-            key={delay}
-            r="24"
-            stroke={CREAM}
-            strokeWidth="1.25"
-            style={pose({}, {}, { origin: FOCUS, delay })}
-            vectorEffect="non-scaling-stroke"
-          />
         ))}
       </svg>
     </div>

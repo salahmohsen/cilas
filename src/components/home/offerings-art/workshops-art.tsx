@@ -1,119 +1,105 @@
 'use client'
 
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 
-import { FaceGradient, points, pose, RisoGrainFilter, type Point } from './primitives'
+import {
+  FaceGradient,
+  points,
+  polar,
+  pose,
+  RisoGrainFilter,
+  shade,
+  type Point,
+  type Pose,
+} from './primitives'
 import styles from './offerings-art.module.css'
 
 const CREAM = '#faf7ee'
-const INK = '#1f2016'
-const TERRACOTTA = '#c8502a'
+/** The emblem's centre: a square two cells wide, with a round of the same width set in it. */
+const CENTER: Point = [200, 158]
+const CELL = 80
+/** The bite the notched square gives up to the quarter arch. */
+const BITE = 48
+/** How far out the crop marks stand from the emblem's corners. */
+const CROP = 16
 
-/** A panel as printed, before it is folded: every print is drawn in these units. */
-const PANEL = { width: 64, height: 150 }
-/** The foot of the folds nearest the viewer; the far folds stand `RISE` higher. */
-const BASE = 246
-const RISE = 27
-/** How wide each panel looks, folded shut, by how it faces the light. */
-const WIDTH = { lit: 51.3, shaded: 16.5 }
-/** How much wider each panel grows when the zine opens. */
-const OPENS = { lit: 1.22, shaded: 2.5 }
-/** Where the zine stands: left of centre, so its shadow balances it. */
-const CENTER = 190
-/** Where the cast shadow of a panel's top lands, from its foot. */
-const CAST: Point = [63, 24]
+const [CX, CY] = CENTER
+const LEFT = CX - CELL
+const RIGHT = CX + CELL
+const TOP = CY - CELL
 
-/** Thin lines of type, from `y` down. */
-const rules = (y: number, widths: number[], fill: string) =>
-  widths.map((width, i) => (
-    <rect fill={fill} height="1.5" key={i} width={width} x="8" y={y + i * 6} />
-  ))
+/** Points along a circle about the centre, `from` to `to` degrees clockwise from the right. */
+const arc = (r: number, from: number, to: number) =>
+  Array.from({ length: 13 }, (_, i) => polar(CENTER, r, from + ((to - from) * i) / 12))
 
 /**
- * The five panels, left to right. Lit panels turn to the top-left light and
- * stand cream; shaded ones turn away and stand in deep olive, until the zine
- * opens and the light reaches them.
+ * Four craft pieces, laid down in this order. Each is a slab: a cast shadow, a
+ * dark edge, and a face lit from the top left. At rest each lies pushed out
+ * from the centre and turned a little, as if just cut and set on the table.
  */
-const PANELS: Array<{ light: keyof typeof WIDTH; print: ReactNode }> = [
+const PIECES: Array<{
+  ink: readonly [string, string]
+  d: string
+  glint: readonly Point[]
+  origin: Point
+  rest: Pose
+  delay: number
+}> = [
   {
-    light: 'lit',
-    print: (
-      <>
-        <rect fill={TERRACOTTA} height="8" width="48" x="8" y="12" />
-        <circle cx="32" cy="62" fill={INK} r="18" />
-        <circle cx="32" cy="62" fill={CREAM} r="6" />
-        {rules(104, [48, 40, 30], INK)}
-        <rect fill={TERRACOTTA} height="8" width="8" x="8" y="132" />
-      </>
-    ),
+    // Terracotta half round, the emblem's lower half.
+    ink: ['#ef6a3c', '#c23c15'],
+    d: `M${LEFT} ${CY}A${CELL} ${CELL} 0 0 0 ${RIGHT} ${CY}Z`,
+    glint: [...arc(CELL, 160, 180), [RIGHT, CY]],
+    origin: [CX, CY + 34],
+    rest: { x: 6, y: 18, rotate: -5, scale: 1.02 },
+    delay: 0,
   },
   {
-    light: 'shaded',
-    print: <g opacity="0.45">{rules(20, [48, 36, 44, 28, 40, 24], CREAM)}</g>,
+    // Charcoal square, notched where the quarter arch sits.
+    ink: ['#3a3c2c', '#141510'],
+    d: `M${LEFT} ${TOP}H${CX}V${CY - BITE}A${BITE} ${BITE} 0 0 0 ${CX - BITE} ${CY}H${LEFT}Z`,
+    glint: [
+      [LEFT, CY],
+      [LEFT, TOP],
+      [CX, TOP],
+    ],
+    origin: [CX - 45, CY - 45],
+    rest: { x: -14, y: -16, rotate: -7, scale: 1.02 },
+    delay: 30,
   },
   {
-    light: 'lit',
-    print: (
-      <>
-        {rules(14, [48, 34], INK)}
-        <path d="M8 74A24 24 0 0 1 56 74Z" fill={INK} />
-        <rect fill={TERRACOTTA} height="56" width="5" x="29.5" y="80" />
-      </>
-    ),
+    // Forest olive wedge, the upper right quarter of the round.
+    ink: ['#4d5429', '#2a2e16'],
+    d: `M${CX} ${CY}V${TOP}A${CELL} ${CELL} 0 0 1 ${RIGHT} ${CY}Z`,
+    glint: [[CX, CY], ...arc(CELL, 270, 300)],
+    origin: [CX + 34, CY - 34],
+    rest: { x: 16, y: -10, rotate: 6, scale: 1.02 },
+    delay: 50,
   },
   {
-    light: 'shaded',
-    print: (
-      <g fill={CREAM} opacity="0.5">
-        <circle cx="32" cy="40" r="10" />
-        {rules(100, [48, 40, 44, 30], CREAM)}
-      </g>
-    ),
-  },
-  {
-    light: 'lit',
-    print: (
-      <>
-        <circle cx="32" cy="46" fill={TERRACOTTA} r="20" />
-        {rules(84, [48, 42, 46, 26], INK)}
-        <rect fill={INK} height="10" width="48" x="8" y="128" />
-      </>
-    ),
+    // Cream quarter arch, in the notch.
+    ink: ['#fffdf6', '#e6dfc9'],
+    d: `M${CX} ${CY}H${CX - BITE}A${BITE} ${BITE} 0 0 1 ${CX} ${CY - BITE}Z`,
+    glint: arc(BITE, 180, 270),
+    origin: [CX - 20, CY - 20],
+    rest: { x: -18, y: 12, rotate: 10, scale: 1.02 },
+    delay: 70,
   },
 ]
 
-/** Each fold's foot, shut: near and far by turns, so the panels zigzag. */
-const SHUT_WIDTH = PANELS.reduce((sum, { light }) => sum + WIDTH[light], 0)
-const FOLDS = PANELS.reduce<Point[]>(
-  (folds, { light }, i) => {
-    const [x] = folds[folds.length - 1]
-    return [...folds, [x + WIDTH[light], i % 2 ? BASE : BASE - RISE]]
-  },
-  [[CENTER - SHUT_WIDTH / 2, BASE]],
+/** Crop marks at the emblem's four corners, as on a cutting sheet. */
+const CROPS = [-1, 1].flatMap((sx) =>
+  [-1, 1].map((sy) => {
+    const corner: Point = [CX + sx * (CELL + CROP), CY + sy * (CELL + CROP)]
+    return points([[corner[0], corner[1] - sy * 12], corner, [corner[0] - sx * 12, corner[1]]])
+  }),
 )
 
 /**
- * Opening widens each panel about its left fold and slides it so its left
- * fold meets the right fold of the panel before. Both run on one curve, so
- * the folds stay joined on every frame, and the zine stays centred.
- */
-const OPEN_WIDTH = PANELS.reduce((sum, { light }) => sum + WIDTH[light] * OPENS[light], 0)
-const SLIDES = PANELS.reduce<number[]>(
-  (slides, { light }) => [...slides, slides[slides.length - 1] + WIDTH[light] * (OPENS[light] - 1)],
-  [(SHUT_WIDTH - OPEN_WIDTH) / 2],
-)
-
-/** The affine that lays a flat panel onto its place between two folds. */
-const fold = ([x0, y0]: Point, [x1, y1]: Point) =>
-  `matrix(${(x1 - x0) / PANEL.width} ${(y1 - y0) / PANEL.width} 0 1 ${x0} ${y0 - PANEL.height})`
-
-const SHADOW = [...FOLDS, ...FOLDS.toReversed().map(([x, y]): Point => [x + CAST[0], y + CAST[1]])]
-
-/**
- * Short courses and workshops: a concertina zine standing on an olive table,
- * five printed panels lit from the top left, its shadow cast long to the
- * lower right. On hover it unfolds wide: the shaded panels turn into the
- * light and show their spread, and the shadow stretches with it.
+ * Short courses and workshops: four craft pieces on an olive table, a notched
+ * square, a quarter arch, a wedge and a half round, each pushed out and turned
+ * as if just cut. On hover they slide in and lock into one emblem, a square
+ * with a round set in it, and their shadows tighten.
  */
 export function WorkshopsArt() {
   const id = useId()
@@ -126,56 +112,44 @@ export function WorkshopsArt() {
       >
         <defs>
           <RisoGrainFilter id={`${id}grain`} />
-          <FaceGradient direction="diagonal" from={CREAM} id={`${id}lit`} to="#e6e2cf" />
-          <FaceGradient direction="diagonal" from="#484d2a" id={`${id}shaded`} to="#2d301a" />
-          <FaceGradient direction="diagonal" from="#a8af74" id={`${id}opened`} to="#8d945b" />
+          {PIECES.map(({ ink: [from, to] }, i) => (
+            <FaceGradient direction="diagonal" from={from} id={`${id}ink${i}`} key={i} to={to} />
+          ))}
         </defs>
         <g
-          className={styles.pose}
-          style={pose({}, { scale: [OPEN_WIDTH / SHUT_WIDTH, 1] }, { origin: [CENTER, BASE] })}
+          fill="none"
+          stroke={CREAM}
+          strokeOpacity="0.45"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
         >
-          <polygon fill="#2d301a" opacity="0.4" points={points(SHADOW)} />
+          {CROPS.map((crop) => (
+            <polyline key={crop} points={crop} />
+          ))}
         </g>
-        {PANELS.map(({ light, print }, i) => (
-          <g
-            className={styles.pose}
-            key={i}
-            style={pose({}, { x: SLIDES[i], scale: [OPENS[light], 1] }, { origin: FOLDS[i] })}
-          >
-            <g transform={fold(FOLDS[i], FOLDS[i + 1])}>
-              <g filter={`url(#${id}grain)`}>
-                <rect fill={`url(#${id}${light})`} {...PANEL} />
-                {light === 'shaded' && (
-                  <rect
-                    className={styles.pose}
-                    fill={`url(#${id}opened)`}
-                    style={pose({ opacity: 0 }, { opacity: 0.92 })}
-                    {...PANEL}
-                  />
-                )}
-                {print}
-              </g>
-              <polyline
-                fill="none"
-                points={points(
-                  light === 'lit'
-                    ? [
-                        [0, PANEL.height],
-                        [0, 0],
-                        [PANEL.width, 0],
-                      ]
-                    : [
-                        [0, 0],
-                        [PANEL.width, 0],
-                      ],
-                )}
-                stroke="#ffffff"
-                strokeLinejoin="round"
-                strokeOpacity="0.9"
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
+
+        {PIECES.map(({ d, origin, rest, delay }, i) => (
+          <g className={styles.pose} key={i} style={pose(rest, {}, { origin, delay })}>
+            <g className={styles.pose} style={pose({ x: 10, y: 12 }, { x: 4, y: 5 }, { delay })}>
+              <path d={d} fill="#2b2e18" opacity="0.38" />
             </g>
+          </g>
+        ))}
+
+        {PIECES.map(({ ink, d, glint, origin, rest, delay }, i) => (
+          <g className={styles.pose} key={i} style={pose(rest, {}, { origin, delay })}>
+            <g filter={`url(#${id}grain)`}>
+              <path d={d} fill={shade(ink[1], 0.5)} transform="translate(3 3)" />
+              <path d={d} fill={`url(#${id}ink${i})`} />
+            </g>
+            <polyline
+              fill="none"
+              points={points(glint)}
+              stroke="#ffffff"
+              strokeLinejoin="round"
+              strokeOpacity="0.9"
+              strokeWidth="1"
+            />
           </g>
         ))}
       </svg>
