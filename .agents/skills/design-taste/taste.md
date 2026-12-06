@@ -421,7 +421,8 @@ Sources used below:
 - Evidence: "for the portal navbar in moibile. selected item should be in a different color white if dark mode activated for example.. not a background color." (2026-12-05, mobile shell). Medium weight: operator decision (2026-12-05).
 - Scope: the portal's phone bottom bar
 - Confidence: high
-- Status: live
+- Status: superseded
+- Superseded by: T-046
 
 ### T-044: No logo header on phones, a short path instead
 
@@ -434,12 +435,22 @@ Sources used below:
 
 ### T-045: Our own glass bottom bar that gets out of the way
 
-- Rule: The phone bottom bar is our own build on a blur surface. It shrinks and hides its labels on scroll down and grows on scroll up, with a spring that does not overshoot (instant under reduced motion), mirrors in Arabic, and is made of links with `aria-current` (current item: T-043). It hides while an Inbox item is open. A search slot comes only with the command bar. Never copy Arc Pro source (T-023).
+- Rule: The phone bottom bar is our own build on a blur surface. It shrinks and hides its labels on scroll down and grows on scroll up, with a spring that does not overshoot (instant under reduced motion), mirrors in Arabic, and is made of links with `aria-current` (current item: T-046), and it floats above the page edge, not docked (T-046). It hides while an Inbox item is open. A search slot comes only with the command bar. Never copy Arc Pro source (T-023).
 - Why: Inferred: the operator likes Arc's glass tab bar, which gives the page more room while reading.
 - Evidence: "after analysing the arc glass tab bar rebuild it yourself. you may use ui sdk if it will help" (2026-12-05, mobile shell). Behavior: operator decisions (2026-12-05).
 - Scope: the portal's phone bottom bar
 - Confidence: high
 - Status: live
+
+### T-046: The phone bar floats like Arc's glass bar, and the selected item has Arc's moving pill
+
+- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. A glass value that breaks 4.5:1 for text is the one allowed gap: keep the closest passing value.
+- Why: The operator reviewed the docked bar and found it unlike Arc's.
+- Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06).
+- Scope: the portal's phone bottom bar
+- Confidence: high
+- Status: live
+- Supersedes: T-043
 
 ## Changelog
 
@@ -455,3 +466,4 @@ Sources used below:
 - 2026-12-06: T-040 to T-042 new (marks fit their calendar item, notes have no box, withdraw is a hold under delete) (PR #121).
 - 2026-12-06: T-028 refine (text field rest border takes Arc's value through `--field-border`; focus and open states stay strong) (PR #123).
 - 2026-12-06: T-025 refine (no copy or share button in a page header, no brand mark on phones). T-011 refine (Copy link is for panels). T-043 to T-045 new (bar selection by colour, no phone logo header and a short path, own glass bottom bar). Operator notes of 2026-12-05, mobile shell.
+- 2026-12-06: T-043 superseded by T-046 (selected item is Arc's moving pill; the phone bar floats like Arc's glass bar, 100% match, built from our code). T-045 refine (floats, not docked) (PR #128).
