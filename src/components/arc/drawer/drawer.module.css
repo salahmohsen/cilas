@@ -34,16 +34,19 @@
 
 .content[data-side='right'] {
   inset: 0 0 0 auto;
+  padding-right: var(--safe-right, 0px);
   border-width: 1px 0 1px 1px;
   border-radius: 22px 0 0 22px;
 }
 .content[data-side='left'] {
   inset: 0 auto 0 0;
+  padding-left: var(--safe-left, 0px);
   border-width: 1px 1px 1px 0;
   border-radius: 0 22px 22px 0;
 }
 .content[data-side='top'] {
   inset: 0 0 auto;
+  padding-inline: var(--safe-inline, 0px);
   width: 100%;
   max-width: none;
   max-height: min(32rem, 100dvh);
@@ -52,6 +55,8 @@
 }
 .content[data-side='bottom'] {
   inset: auto 0 0;
+  padding-inline: var(--safe-inline, 0px);
+  padding-block-end: var(--safe-bottom, 0px);
   width: 100%;
   max-width: none;
   max-height: min(32rem, 100dvh);

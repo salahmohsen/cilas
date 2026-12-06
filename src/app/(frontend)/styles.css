@@ -169,6 +169,10 @@
 @utility pb-safe {
   padding-bottom: var(--safe-bottom, 0px);
 }
+/* The notch's and the rounded corners' room beside a full-screen layer. */
+@utility px-safe {
+  padding-inline: var(--safe-inline, 0px);
+}
 
 /* Course and bridge programme layouts share the same side rail. */
 @utility grid-cols-programme-rail {
@@ -3029,12 +3033,7 @@ h3 {
 
 /* ===================================================== contact page */
 .contact-page {
-  padding-inline: 1rem;
-}
-@media (min-width: 40rem) {
-  .contact-page {
-    padding-inline: 2rem;
-  }
+  padding-inline: var(--page-gutter);
 }
 @media (min-width: 80rem) {
   .contact-page {

@@ -855,7 +855,7 @@ export function SearchResults({
       <div className="flex min-h-0 flex-1">
         <FiltersSidebar {...filters} />
 
-        <div className="flex min-w-0 flex-1 flex-col" aria-busy={searching}>
+        <div className="flex min-w-0 flex-1 flex-col pb-safe" aria-busy={searching}>
           <ResultsHeader
             locale={locale}
             searching={searching}
