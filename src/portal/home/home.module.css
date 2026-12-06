@@ -591,6 +591,13 @@ a.hero::after {
   }
 }
 
+/* On a 320px phone a day is about 36px wide, less than "خميس" at the body size: the names take the chip size. */
+@container week (width < 300px) {
+  .dayLabel {
+    font-size: var(--text-2xs);
+  }
+}
+
 /* Today has a line under its number, so the cue is not a colour. */
 .weekDays [aria-current='date'] .dayNumber {
   text-decoration: underline;

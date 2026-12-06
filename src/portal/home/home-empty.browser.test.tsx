@@ -92,7 +92,7 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
 
   it('keeps every day name inside its button at 320px', async () => {
     await page.viewport(320, 700)
-    mount([TODAY], 288)
+    mount([TODAY], 286)
     const days = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
     expect(days).toHaveLength(7)
     for (const day of days)
