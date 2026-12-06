@@ -56,7 +56,7 @@ const renderRow = (locale: 'en' | 'ar', row: ListRow = ROW) => {
   document.documentElement.setAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
   const view = render(
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      <ListRowBody row={row} viewer="admin" view="list" {...intlOf(locale)} />
+      <ListRowBody row={row} viewer="admin" {...intlOf(locale)} />
     </ol>,
   )
   return view.container.querySelector('li')!
@@ -73,7 +73,7 @@ describe('ListRowBody layout', () => {
       it(`a 120-character Arabic title with no space takes at most two lines at ${width} (${locale})`, async () => {
         await page.viewport(width, 800)
         const row = renderRow(locale)
-        const title = row.querySelector<HTMLElement>('a > span')!
+        const title = row.querySelector<HTMLElement>('a[data-row-title] > span')!
         expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
         const style = getComputedStyle(title)
         expect(style.webkitLineClamp).toBe('2')
@@ -90,7 +90,7 @@ describe('ListRowBody layout', () => {
       await page.viewport(390, 800)
       const words = 'عنوان طويل جدا يمتد على عدة أسطر '.repeat(12).trim()
       const row = renderRow(locale, { ...ROW, title: words })
-      const link = row.querySelector('a')!
+      const link = row.querySelector('a[data-row-title]')!
       expect(link.hasAttribute('title')).toBe(false)
       const text = link.querySelector<HTMLElement>('span')!
       const line = parseFloat(getComputedStyle(text).lineHeight)
@@ -99,7 +99,9 @@ describe('ListRowBody layout', () => {
 
   it('an Arabic row puts a Latin title at the inline start, on the right', async () => {
     await page.viewport(390, 800)
-    const link = renderRow('ar', { ...ROW, title: 'Notes on method' }).querySelector('a')!
+    const link = renderRow('ar', { ...ROW, title: 'Notes on method' }).querySelector(
+      'a[data-row-title]',
+    )!
     const box = link.querySelector('bdi')!.getBoundingClientRect()
     const edge = link.getBoundingClientRect()
     expect(edge.right - box.right).toBeLessThan(2)
@@ -108,7 +110,9 @@ describe('ListRowBody layout', () => {
 
   it('an English row puts an Arabic title at the inline start, on the left', async () => {
     await page.viewport(390, 800)
-    const link = renderRow('en', { ...ROW, title: 'ملاحظات عن المنهج' }).querySelector('a')!
+    const link = renderRow('en', { ...ROW, title: 'ملاحظات عن المنهج' }).querySelector(
+      'a[data-row-title]',
+    )!
     const box = link.querySelector('bdi')!.getBoundingClientRect()
     expect(box.left - link.getBoundingClientRect().left).toBeLessThan(2)
   })
@@ -128,16 +132,19 @@ describe('ListRowBody layout', () => {
 
   it('the row link is at least 24x24', async () => {
     await page.viewport(1440, 800)
-    const box = renderRow('en', { ...ROW, title: 'A' })
-      .querySelector('a')!
-      .getBoundingClientRect()
+    const box = renderRow('en', { ...ROW, title: 'A' }).getBoundingClientRect()
     expect(box.width).toBeGreaterThanOrEqual(24)
     expect(box.height).toBeGreaterThanOrEqual(24)
   })
 
-  it('the slot is 40 by 40', async () => {
-    await page.viewport(1440, 800)
-    const slot = renderRow('en').querySelector('[data-slot]')!.getBoundingClientRect()
-    expect([slot.width, slot.height]).toEqual([40, 40])
+  it('the cover is 4:3 at the card width, and the buttons are as wide as the cover', async () => {
+    await page.viewport(390, 800)
+    const row = renderRow('en')
+    const slot = row.querySelector('[data-slot]')!.getBoundingClientRect()
+    expect(slot.width / slot.height).toBeCloseTo(4 / 3, 1)
+    const buttons = row.querySelector('[data-slot] + *')!.getBoundingClientRect()
+    expect(buttons.width).toBeCloseTo(slot.width, 0)
+    expect(buttons.top - slot.bottom).toBeGreaterThan(0)
+    expect(buttons.top - slot.bottom).toBeLessThanOrEqual(8.5)
   })
 })

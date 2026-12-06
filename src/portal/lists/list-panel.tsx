@@ -1,5 +1,6 @@
 'use client'
 
+import { PanelRight } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -11,10 +12,14 @@ import {
   type ReactNode,
 } from 'react'
 
+import { Button } from '@/components/arc/button/button'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
+import { isRtl } from '@/i18n/routing'
 import { preloadable } from '@/lib/preloadable'
+import { PanelNav, type ItemPanelNav } from '@/portal/panel/item-panel'
 
 import type { ListCollection } from './groups'
+import { usePanelState } from './list-panel-state'
 import styles from './lists.module.css'
 import type { ListPanelInput } from './panel-action'
 
@@ -23,6 +28,18 @@ const ItemPanel = preloadable(() => import('@/portal/panel/item-panel').then((m)
 const noSubscription = () => () => {}
 const yes = () => true
 const no = () => false
+
+/** From this width the panel sits beside the list, as Product listing's does; below it, it is a drawer or a sheet. */
+const INLINE = '(width >= 1080px)'
+const subscribeInline = (change: () => void) => {
+  const media = matchMedia(INLINE)
+  media.addEventListener('change', change)
+  return () => media.removeEventListener('change', change)
+}
+const isInline = () => matchMedia(INLINE).matches
+
+/** The side panel's element, which the header toggle controls. */
+export const SIDE_PANEL_ID = 'list-side-panel'
 
 /** This list's address with `open` set to `id`, or dropped for null. Every other value stays. */
 const urlWithOpen = (id: number | null) => {
@@ -36,6 +53,9 @@ const withOpen = (id: number | null) => {
   const url = urlWithOpen(id)
   return `${url.pathname}${url.search}`
 }
+
+/** Next folds `replaceState` into its router: `useSearchParams` follows, and nothing is fetched. */
+const show = (id: number | null) => window.history.replaceState(null, '', withOpen(id))
 
 /** The whole address to share for the open document: this view, without the focus a Show more left. */
 const shareLink = (id: number) => {
@@ -52,7 +72,22 @@ const plainClick = (event: MouseEvent) =>
 const titleLink = (id: number) =>
   document.querySelector<HTMLElement>(`a[data-open-id="${CSS.escape(String(id))}"]`)
 
-/** A row the panel can show: its title for the header and its meta line for Details. */
+/** Typing in a field types the letter; J and K step only outside one. */
+const typesText = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+
+/** Focus back to the row the panel was on, or to the page's heading when the row has left the list. */
+const focusRow = (id: number) => {
+  const target = titleLink(id) ?? document.querySelector<HTMLElement>('h1')
+  if (target && !target.matches('a, button, [tabindex]')) {
+    target.tabIndex = -1
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+  }
+  target?.focus()
+}
+
+/** A row the panel can show: its title for the header and its facts for Details. */
 export type PanelRow = { id: number; title: string; facts: readonly string[] }
 
 /** A body the panel holds: loaded, or refused or failed. */
@@ -60,11 +95,52 @@ type Body = ReactNode | typeof FAILED
 const FAILED = Symbol('failed')
 
 /**
+ * The header's side panel toggle (Product listing's panel button). It opens
+ * the panel on the item it showed last, else on the first item the panel can
+ * show, and closes it. Its name stays the same; `aria-expanded` says the state.
+ */
+export function PanelToggle({
+  firstId,
+  label,
+}: {
+  firstId: number | null
+  label: string
+}): React.JSX.Element {
+  const shownId = Number(useSearchParams().get('open')) || null
+  const { lastId } = usePanelState()
+  const open = shownId !== null
+  const target = lastId ?? firstId
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={SIDE_PANEL_ID}
+      aria-disabled={(!open && target === null) || undefined}
+      data-panel-toggle
+      onClick={() => {
+        if (open) {
+          show(null)
+          return
+        }
+        if (target !== null) show(target)
+      }}
+    >
+      <PanelRight size={16} strokeWidth={1.75} aria-hidden />
+    </Button>
+  )
+}
+
+/**
  * The read-only side panel of a list. The open document is in the address
- * (`?open=<id>`), which decides what shows. On a page load the server reads it under the reader's
- * access and its body comes in as `body`. A click or a J/K step after that
- * changes the address in place and loads only that document's body
- * (`loadBody`), so the list itself is not read again. A row's title
+ * (`?open=<id>`), which decides what shows. On a page load the server reads it
+ * under the reader's access and its body comes in as `body`. A click or a J/K
+ * step after that changes the address in place and loads only that document's
+ * body (`loadBody`), so the list itself is not read again. From 1080px it sits
+ * beside the list with no close button: the header toggle hides it. Below, it
+ * is a drawer or a bottom sheet, which close as overlays do. A row's title
  * stays a link to the document's page: a plain click or Enter opens the panel
  * instead, which shows at once with a skeleton until the body arrives.
  */
@@ -78,7 +154,7 @@ export function ListPanel({
   collection: ListCollection
   /** The document the address opened on the server, with its title; null when none is open or the reader may not read it. */
   open: { id: number; title: string } | null
-  /** The rows shown, in order: J and K step through these. */
+  /** The rows the panel can show, in order: J and K step through these. */
   rows: readonly PanelRow[]
   body: ReactNode
   /** The `listPanelAction` server action, passed by the page. */
@@ -86,7 +162,11 @@ export function ListPanel({
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.lists.panel')
   const locale = useLocale()
+  const rtl = isRtl(locale)
   const shownId = Number(useSearchParams().get('open')) || null
+  const inline = useSyncExternalStore(subscribeInline, isInline, no)
+  const mounted = useSyncExternalStore(noSubscription, yes, no)
+  const { lastId, setLastId } = usePanelState()
   const [bodies, setBodies] = useState<ReadonlyMap<number, Body>>(() =>
     open ? new Map([[open.id, body]]) : new Map(),
   )
@@ -105,9 +185,10 @@ export function ListPanel({
     current.current = generation
     loading.current.clear()
   }, [generation])
-  // The panel stays mounted while it closes, so it keeps the last document's title through its exit.
-  const [lastId, setLastId] = useState(shownId)
-  if (shownId !== null && shownId !== lastId) setLastId(shownId)
+  // The panel keeps the last document through its exit, and the header toggle opens it again.
+  useEffect(() => {
+    if (shownId !== null) setLastId(shownId)
+  }, [shownId, setLastId])
 
   const load = async (id: number) => {
     if (bodies.has(id) || loading.current.has(id)) return
@@ -131,20 +212,13 @@ export function ListPanel({
     if (shownId !== null) loadShown(shownId)
   }, [shownId])
 
-  // The row of the open document reads as current in the list, the grid and the table.
+  // The row of the open document reads as current in the grid and the table.
   useEffect(() => {
     if (shownId === null) return
     const link = titleLink(shownId)
     link?.setAttribute('aria-current', 'true')
     return () => link?.removeAttribute('aria-current')
   }, [shownId, rows])
-
-  // Next folds `replaceState` into its router: `useSearchParams` follows, and nothing is fetched.
-  const show = (id: number | null) => {
-    window.history.replaceState(null, '', withOpen(id))
-  }
-
-  const mounted = useSyncExternalStore(noSubscription, yes, no)
 
   const onTitle = useEffectEvent((id: number) => show(id))
   useEffect(() => {
@@ -173,54 +247,100 @@ export function ListPanel({
   }, [])
 
   const id = shownId ?? lastId
+  const position = id === null ? -1 : rows.findIndex((row) => row.id === id)
+  const first = position <= 0
+  const last = position === -1 || position >= rows.length - 1
+  const step = (by: 1 | -1) => {
+    const next = rows[position + by]
+    if (next) show(next.id)
+  }
+
+  // Inline, J and K step while the panel shows, as the drawer's do.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    if (typesText(event.target)) return
+    const key = event.key.toLowerCase()
+    if (key === 'j' && !last) step(1)
+    else if (key === 'k' && !first) step(-1)
+    else return
+    event.preventDefault()
+  })
+  const inlineOpen = mounted && inline && shownId !== null
+  useEffect(() => {
+    if (!inlineOpen) return
+    const listen = (event: KeyboardEvent) => onKey(event)
+    document.addEventListener('keydown', listen)
+    return () => document.removeEventListener('keydown', listen)
+  }, [inlineOpen])
+
   if (id === null || !mounted) return null
-  const position = rows.findIndex((row) => row.id === id)
   const held = bodies.get(id)
   const ready = held !== undefined && held !== FAILED
   const title = rows[position]?.title ?? (open?.id === id ? open.title : '')
+  const nav: ItemPanelNav = {
+    position,
+    total: rows.length,
+    onStep: step,
+    link: ready ? shareLink(id) : '',
+    labels: {
+      previous: t('previous'),
+      next: t('next'),
+      position: (at, of) => t('position', { position: at, total: of }),
+      copy: t('copy'),
+      copied: t('copied'),
+      failed: t('failed'),
+    },
+  }
+  const content =
+    held === FAILED ? (
+      <p className={styles.facts}>{t('loadError')}</p>
+    ) : ready ? (
+      held
+    ) : (
+      <Skeleton className={styles.panelSkeleton} lines={6} />
+    )
+
+  if (inline) {
+    if (shownId === null) return null
+    return (
+      <aside
+        id={SIDE_PANEL_ID}
+        className={styles.sidePanel}
+        aria-label={title || t('label')}
+        data-side-panel
+        dir={rtl ? 'rtl' : 'ltr'}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          show(null)
+          focusRow(id)
+        }}
+      >
+        <div className={styles.sideHeader}>
+          <PanelNav nav={nav} first={first} last={last} rtl={rtl} />
+          <span className={styles.position} aria-hidden>
+            {position === -1
+              ? t('notInView')
+              : t('position', { position: position + 1, total: rows.length })}
+          </span>
+        </div>
+        <div className={styles.sideBody}>{content}</div>
+      </aside>
+    )
+  }
+
   return (
     <ItemPanel
       open={shownId !== null}
       title={title}
-      nav={{
-        position,
-        total: rows.length,
-        onStep: (by) => {
-          const next = rows[position + by]
-          if (next) show(next.id)
-        },
-        link: ready ? shareLink(id) : '',
-        labels: {
-          previous: t('previous'),
-          next: t('next'),
-          position: (at, of) => t('position', { position: at, total: of }),
-          copy: t('copy'),
-          copied: t('copied'),
-          failed: t('failed'),
-        },
-      }}
+      nav={nav}
       onClose={() => show(null)}
       onCloseAutoFocus={(event) => {
-        // Back to the row the panel was on, or to the page's heading when the row has left the list.
         event.preventDefault()
-        const target =
-          titleLink(id) ??
-          document.querySelector<HTMLElement>('[data-list-group] h2') ??
-          document.querySelector<HTMLElement>('h1')
-        if (target && !target.matches('a, button, [tabindex]')) {
-          target.tabIndex = -1
-          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
-        }
-        target?.focus()
+        focusRow(id)
       }}
     >
-      {held === FAILED ? (
-        <p className={styles.next}>{t('loadError')}</p>
-      ) : ready ? (
-        held
-      ) : (
-        <Skeleton className={styles.panelSkeleton} lines={6} />
-      )}
+      {content}
     </ItemPanel>
   )
 }

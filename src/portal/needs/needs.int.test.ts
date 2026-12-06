@@ -138,22 +138,25 @@ describe('needs', () => {
       for (const { account, collection, kind } of cases) {
         const user = await userOf(account)
         const set = await ownSet(payload, user, collection)
-        const { groups } = await loadList(
+        const { rows: listed } = await loadList(
           payload,
           user,
           {
             collection,
             search: null,
             only: null,
-            pages: { published: 20, closed: 20, teachingNow: 20 },
+            filters: DEFAULT_PARAMS.filters,
+            page: 20,
             sort: DEFAULT_PARAMS.sort,
           },
           'en',
         )
         const needsYou = groupOf('changes_requested', kind, { hasSpace: false })
-        const listed = new Set(groups.find((g) => g.id === needsYou)?.rows.map((row) => row.id))
+        const inNeedsYou = new Set(
+          listed.filter((row) => row.group === needsYou).map((row) => row.id),
+        )
         for (const id of world.ids[collection])
-          expect(listed.has(id), `${account.email} ${collection} ${id}`).toBe(set.has(id))
+          expect(inNeedsYou.has(id), `${account.email} ${collection} ${id}`).toBe(set.has(id))
       }
     })
 
@@ -293,19 +296,20 @@ describe('needs', () => {
       'the course list of the %s counts the applicants that wait on each course',
       async (role) => {
         const user = await userOf(portal.accounts[role])
-        const { groups } = await loadList(
+        const { rows: listed } = await loadList(
           payload,
           user,
           {
             collection: 'courses',
             search: null,
             only: null,
-            pages: { published: 20, closed: 20, teachingNow: 20 },
+            filters: DEFAULT_PARAMS.filters,
+            page: 20,
             sort: DEFAULT_PARAMS.sort,
           },
           'en',
         )
-        const rows = groups.flatMap((group) => group.rows)
+        const rows = listed
         const waiting = await waitingApplicantChoices(payload, user)
         const id = world.fellowCourses.published_removal
         const expected = waiting.filter(({ course }) => course === id).length

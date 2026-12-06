@@ -45,19 +45,20 @@ describe('the admin set and the 1b admin list', () => {
   })
 
   const needsYouIds = async (collection: 'articles' | 'courses') => {
-    const { groups } = await loadList(
+    const { rows: listed } = await loadList(
       payload,
       admin,
       {
         collection,
         search: null,
         only: null,
-        pages: { published: 20, closed: 20 },
+        filters: DEFAULT_PARAMS.filters,
+        page: 20,
         sort: DEFAULT_PARAMS.sort,
       },
       'en',
     )
-    return new Set(groups.find((group) => group.id === NEEDS_YOU)?.rows.map((row) => row.id))
+    return new Set(listed.filter((row) => row.group === NEEDS_YOU).map((row) => row.id))
   }
 
   it('the Needs you group holds exactly the keys that wait on the admin', () => {

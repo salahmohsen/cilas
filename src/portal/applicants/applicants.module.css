@@ -53,7 +53,6 @@
   min-inline-size: 0;
 }
 
-.filter,
 .clear {
   display: inline-flex;
   flex: none;
@@ -71,69 +70,6 @@
   cursor: pointer;
 }
 
-.filter[data-active],
-.filter[data-state='open'] {
-  border-color: var(--border-strong);
-  background: var(--surface-muted);
-}
-
-.filter > svg {
-  flex: none;
-  color: var(--text-secondary);
-}
-
-/* The number of values held, in the icon's place. */
-.badge {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  min-inline-size: 18px;
-  block-size: 18px;
-  padding-inline: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--foreground);
-  color: var(--background);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.checkbox,
-.mark {
-  display: grid;
-  place-items: center;
-  inline-size: 16px;
-  block-size: 16px;
-}
-
-.checkbox {
-  box-sizing: border-box;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-inner);
-}
-
-.checkbox[data-checked] {
-  border-color: var(--foreground);
-  background: var(--foreground);
-  color: var(--background);
-}
-
-/* A long name takes a second line before it is cut, and the menu always shows it whole. */
-.filterValue {
-  display: -webkit-box;
-  overflow: hidden;
-  max-inline-size: 14rem;
-  padding-inline: 0.375rem;
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  text-align: start;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .clear {
   border-color: transparent;
   background: transparent;
@@ -141,7 +77,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .filter:hover,
   .clear:hover {
     background: var(--surface-muted);
     color: var(--foreground);

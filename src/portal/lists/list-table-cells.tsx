@@ -4,6 +4,7 @@ import {
   courseCycleOf,
   courseHeldOf,
   courseTypeOf,
+  RowCover,
   RowTitle,
   StatusBadges,
   updatedWhen,
@@ -17,9 +18,9 @@ import type { ListRow } from './rows'
 type Viewer = 'owner' | 'admin'
 
 /**
- * The columns of a list table. Title and Updated sort (the two orders the
- * server keeps); the rest name a fact the list and grid show in the meta line.
- * An owner's own name is no news to them, so Authors is the admin's only.
+ * The columns of a list table. Title and Updated sort; the title cell holds a
+ * thumbnail and a second line (a course's type, an article's authors for an
+ * admin, else its tier), as Product listing's name cell holds a SKU.
  */
 export const tableColumnsOf = (
   collection: ListCollection,
@@ -38,21 +39,19 @@ export const tableColumnsOf = (
   })
   if (collection === 'courses')
     return [
-      column('title', '28%', 'title'),
-      column('status', '20%'),
-      column('type', '13%'),
-      column('cycle', '10%'),
-      column('sessions', '10%'),
-      column('applicants', '8%'),
+      column('title', '34%', 'title'),
+      column('status', '22%'),
+      column('cycle', '11%'),
+      column('sessions', '13%'),
+      column('applicants', '9%'),
       column('updated', '11%', 'updated'),
     ]
   if (viewer === 'admin')
     return [
-      column('title', '34%', 'title'),
-      column('status', '24%'),
-      column('authors', '16%'),
-      column('waiting', '12%'),
-      column('updated', '14%', 'updated'),
+      column('title', '44%', 'title'),
+      column('status', '26%'),
+      column('waiting', '14%'),
+      column('updated', '16%', 'updated'),
     ]
   return [
     column('title', '50%', 'title'),
@@ -67,12 +66,26 @@ const dash = <span className={styles.none}>–</span>
 export const tableRowOf = (row: ListRow, viewer: Viewer, intl: RowIntl): TableRow => {
   const { t, format, locale } = intl
   const course = row.course
+  // The line under the title, as under a product's name: a course's type, the authors for an admin, else the tier.
+  const sub = course
+    ? courseTypeOf(course, intl)
+    : viewer === 'admin' && row.owners.length > 0
+      ? format.list(row.owners)
+      : row.tier && t(`lists.tier.${row.tier}`)
   const cells: Record<TableColumnKey, React.ReactNode> = {
-    title: <RowTitle row={row} viewer={viewer} t={t} locale={locale} />,
+    title: (
+      <span className={styles.tableTitle}>
+        <span className={styles.thumb} data-slot>
+          <RowCover row={row} sizes="36px" />
+        </span>
+        <span className={styles.tableName}>
+          <RowTitle row={row} viewer={viewer} t={t} locale={locale} />
+          {sub && <span className={styles.tableSub}>{sub}</span>}
+        </span>
+      </span>
+    ),
     status: <StatusBadges row={row} t={t} />,
-    authors: row.owners.length > 0 ? format.list(row.owners) : dash,
     waiting: waitingFor(row, intl) ?? dash,
-    type: (course && courseTypeOf(course, intl)) ?? dash,
     cycle: (course && courseCycleOf(course, intl)) ?? dash,
     sessions: (course && courseHeldOf(course, intl)) ?? dash,
     applicants: course?.waitingApplicants ? (

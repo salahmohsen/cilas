@@ -4,16 +4,6 @@
   gap: var(--space-8);
 }
 
-/* A group's heading reads as a board's column head: the page title is a 13px crumb, so no heading outranks it. */
-.groupHeading {
-  margin: 0 0 var(--space-2);
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
 .rows {
   display: flex;
   flex-direction: column;
@@ -116,22 +106,14 @@
   line-clamp: 2;
 }
 
-.meta,
-.next {
+.meta {
   margin: 0;
+  color: var(--text-muted);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
   overflow-wrap: anywhere;
   text-wrap: pretty;
-}
-
-.meta {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.next {
-  color: var(--text-secondary);
 }
 
 .applicants {
@@ -176,18 +158,20 @@
   text-wrap: balance;
 }
 
-/* The tabs, then the search and the view switch at the end. On a phone the tabs take their own row. */
+/* Product listing's toolbar: the status tabs on their own row, then search, filters, and sort with the view switch at the end. */
 .controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  min-inline-size: 0;
 }
 
 /* The track scrolls sideways when the tabs do not fit; the selected tab scrolls into view. */
 .tabs {
-  flex: 0 1 auto;
+  box-sizing: border-box;
+  align-self: flex-start;
+  max-inline-size: 100%;
 }
 
 .tabCount {
@@ -196,32 +180,99 @@
   font-variant-numeric: tabular-nums;
 }
 
-.controlsEnd {
+.tools {
   display: flex;
-  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-inline-size: 0;
-  margin-inline-start: auto;
-}
-
-@media (width < 600px) {
-  .tabs {
-    flex-basis: 100%;
-  }
-
-  .controlsEnd {
-    flex: 1 1 100%;
-  }
-
-  .controlsEnd .search {
-    flex: 1 1 auto;
-  }
 }
 
 .search {
-  flex: 0 1 232px;
+  flex: 0 1 200px;
   min-inline-size: 10rem;
+}
+
+/* The filter buttons scroll sideways in their own row when they do not fit. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.toolsEnd {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.sortButton,
+.clearFilters {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: var(--control-height-sm);
+  padding-inline: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.sortButton > svg {
+  color: var(--text-secondary);
+}
+
+.sortButton[data-state='open'] {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.clearFilters {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sortButton:hover,
+  .clearFilters:hover {
+    background: var(--surface-muted);
+    color: var(--foreground);
+  }
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* On a phone: search, sort and the switch on one row, the filters on the next, scrolling sideways (Product listing at 390). */
+@media (width < 600px) {
+  .search {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+
+  .sortLabel {
+    display: none;
+  }
+
+  .filters {
+    order: 3;
+    flex: 1 1 100%;
+  }
 }
 
 .more {
@@ -237,6 +288,11 @@
 }
 
 @media (pointer: coarse) {
+  /* The group's 1px border sits inside its height, so each button is 44px. */
+  .row .cardActions {
+    --bg-h: 46px;
+  }
+
   .more,
   .title,
   .applicants {
@@ -249,14 +305,14 @@
   display: contents;
 }
 
-/* Grid (the default): the same groups, each row a card with its cover on top. Two columns on a phone. */
-.groups[data-view='grid'] .rows {
+/* The grid of cards (the table is the other view): each card has its cover on top. Two columns on a phone. */
+.rows {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
   gap: var(--space-2);
 }
 
-.groups[data-view='grid'] .row {
+.row {
   flex-direction: column;
   gap: 0;
   --row-radius: 14px;
@@ -264,7 +320,7 @@
   padding: var(--space-2);
 }
 
-.groups[data-view='grid'] .slot {
+.slot {
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 4 / 3;
@@ -272,20 +328,20 @@
   box-shadow: none;
 }
 
-.groups[data-view='grid'] .body {
+.body {
   gap: 3px;
   padding: 10px 2px 2px;
 }
 
-.groups[data-view='grid'] .title {
+.title {
   font-size: var(--text-sm);
 }
 
-.groups[data-view='grid'] .titleText {
+.titleText {
   line-height: 1.4;
 }
 
-.groups[data-view='grid'] :is(.meta, .next):not([data-applicants]) {
+.meta:not([data-applicants]) {
   overflow: hidden;
   font-size: var(--text-xs);
   line-height: 1.4;
@@ -293,25 +349,111 @@
   white-space: nowrap;
 }
 
-.groups[data-view='grid'] .badges {
+.badges {
   padding-block: 3px 1px;
 }
 
 @media (width < 600px) {
-  .groups[data-view='grid'] .rows {
+  .rows {
     grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
   }
 }
 
 @media (width < 480px) {
-  .groups[data-view='grid'] .rows {
+  .rows {
     gap: var(--space-1);
   }
 
-  .groups[data-view='grid'] .row {
+  .row {
     --row-radius: 12px;
     padding: 6px;
   }
+}
+
+/* The status tags sit on the cover's top start corner, as Product listing's tag sits on the photo. */
+.slot {
+  position: relative;
+}
+
+.tags {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-2);
+  inset-inline: var(--space-2);
+  pointer-events: none;
+}
+
+/* On a photo a tag needs its own ground: solid, with its tone kept in its text and icon. */
+.tags [data-status-badge] {
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px color-mix(in oklab, black 18%, transparent);
+}
+
+/* The card's buttons: one row at the cover's width, a small gap under it, above the card's overlay link. */
+.cardActions {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+}
+
+.cardActions > [data-key] {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  justify-content: center;
+}
+
+.body {
+  padding-block-start: var(--space-2);
+}
+
+/* The table's title cell: a 36px thumbnail, then the name over a muted second line, as Product listing's product cell. */
+.tableTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.thumb img {
+  object-fit: cover;
+}
+
+.tableName {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.tableName .title {
+  min-block-size: 0;
+}
+
+.tableName .titleText {
+  line-height: 1.4;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.tableSub {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*
@@ -422,20 +564,112 @@
   color: var(--text-muted);
 }
 
+/* The list and, from 1080px, its side panel beside it (Product listing: a 340px card, 8px from the list). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.main {
+  min-inline-size: 0;
+}
+
+@media (width >= 1080px) {
+  .layout:has(> [data-side-panel]) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.sidePanel {
+  position: sticky;
+  inset-block-start: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  max-block-size: calc(100dvh - var(--space-4));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* Its header: previous, next and Copy link, then where the item sits in the list. */
+.sideHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 52px;
+  padding-inline: var(--space-3);
+  border-block-end: 1px solid var(--border);
+}
+
+.position {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sideBody {
+  overflow-y: auto;
+  padding: var(--space-3);
+  overscroll-behavior: contain;
+}
+
+.panelHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.panelCover {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.panelCover img {
+  object-fit: cover;
+}
+
+.panelTitle {
+  margin: var(--space-1) 0 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.panelSubtitle,
+.panelUpdated {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.panelUpdated {
+  margin-block-end: var(--space-1);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The side panel's body: status and actions, then Details and History. */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding-block-end: var(--space-4);
-}
-
-.panelStatus {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-inline-size: 0;
 }
 
 .panelSection {
@@ -460,13 +694,6 @@
   padding-block: var(--space-2);
 }
 
-/* The list while its page loads: the rows' own shape, so nothing moves when they arrive. */
-.skeletonHeading {
-  inline-size: 8rem;
-  block-size: var(--space-3);
-  margin-block: var(--space-1) var(--space-3);
-}
-
 .skeletonTabs {
   inline-size: min(22rem, 100%);
   block-size: var(--control-height-md);
@@ -477,8 +704,18 @@
   max-inline-size: 100%;
 }
 
+.skeletonFilter {
+  inline-size: 104px;
+}
+
+.skeletonActions {
+  block-size: var(--control-height-sm);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+}
+
 .skeletonSwitch {
-  inline-size: 112px;
+  inline-size: 76px;
   block-size: var(--control-height-md);
 }
 
@@ -499,7 +736,7 @@
     border-color: var(--border);
   }
 
-  .groups[data-view='grid'] .slot {
+  .slot {
     box-shadow: inset 0 0 0 1px var(--border);
   }
 }

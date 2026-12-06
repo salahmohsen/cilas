@@ -17,7 +17,8 @@ import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { ListTabs, ViewSwitch } from './list-controls'
 import { ListMotion } from './list-motion'
-import { ListPanel } from './list-panel'
+import { ListPanel, PanelToggle } from './list-panel'
+import { PanelStateProvider } from './list-panel-state'
 import styles from './lists.module.css'
 
 const PATH = '/en/tower/articles'
@@ -60,55 +61,58 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
   return (
     <BrowserNavigation browser={{ router } as unknown as BrowserRouter}>
       <IntlProvider locale={locale}>
-        <LiveRegion />
-        <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-          <ListMotion>
-            <div className={styles.controls}>
-              <ListTabs
-                label={t.tabs.label}
-                value={url.searchParams.get('show') ?? 'all'}
-                options={[
-                  { value: 'all', label: t.tabs.all, count: count(214), href: PATH },
-                  ...GROUPS.map((id, index) => ({
-                    value: id,
-                    label: t.group[id],
-                    count: count(index * 41),
-                    href: `${PATH}?show=${id}`,
-                  })),
-                ]}
-              />
-              <div className={styles.controlsEnd}>
-                <ViewSwitch
-                  label={t.view.label}
-                  value={url.searchParams.get('view') === 'grid' ? 'grid' : 'list'}
+        <PanelStateProvider>
+          <LiveRegion />
+          <PanelToggle firstId={ROWS[0]!.id} label={t.panel.toggle} />
+          <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+            <ListMotion>
+              <div className={styles.controls}>
+                <ListTabs
+                  label={t.tabs.label}
+                  value={url.searchParams.get('show') ?? 'all'}
                   options={[
-                    { value: 'list', label: t.view.list, href: PATH },
-                    { value: 'grid', label: t.view.grid, href: `${PATH}?view=grid` },
+                    { value: 'all', label: t.tabs.all, count: count(214), href: PATH },
+                    ...GROUPS.map((id, index) => ({
+                      value: id,
+                      label: t.group[id],
+                      count: count(index * 41),
+                      href: `${PATH}?show=${id}`,
+                    })),
                   ]}
                 />
+                <div className={styles.toolsEnd}>
+                  <ViewSwitch
+                    label={t.view.label}
+                    value={url.searchParams.get('view') === 'table' ? 'table' : 'grid'}
+                    options={[
+                      { value: 'grid', label: t.view.grid, href: PATH },
+                      { value: 'table', label: t.view.table, href: `${PATH}?view=table` },
+                    ]}
+                  />
+                </div>
               </div>
-            </div>
-            <ul data-view="list">
-              {ROWS.map((row) => (
-                <li key={row.id} data-glide-id={`row-${row.id}`}>
-                  <a href={`${PATH}/${row.id}`} data-open-id={row.id}>
-                    {row.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <ListPanel
-              open={opened}
-              collection="articles"
-              rows={ROWS.map((row) => ({ ...row, facts: [] }))}
-              body={opened ? <p>Body of {opened.title}</p> : null}
-              loadBody={async ({ id }) => {
-                const row = ROWS.find((candidate) => candidate.id === id && id !== 3)
-                return row ? <p>Body of {row.title}</p> : null
-              }}
-            />
-          </ListMotion>
-        </main>
+              <ul data-view="grid">
+                {ROWS.map((row) => (
+                  <li key={row.id} data-glide-id={`row-${row.id}`}>
+                    <a href={`${PATH}/${row.id}`} data-open-id={row.id}>
+                      {row.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <ListPanel
+                open={opened}
+                collection="articles"
+                rows={ROWS.map((row) => ({ ...row, facts: [] }))}
+                body={opened ? <p>Body of {opened.title}</p> : null}
+                loadBody={async ({ id }) => {
+                  const row = ROWS.find((candidate) => candidate.id === id && id !== 3)
+                  return row ? <p>Body of {row.title}</p> : null
+                }}
+              />
+            </ListMotion>
+          </main>
+        </PanelStateProvider>
       </IntlProvider>
     </BrowserNavigation>
   )
@@ -170,7 +174,7 @@ describe('list tabs', () => {
 
 describe('list panel', () => {
   it.each([
-    ['a drawer', 1280],
+    ['a drawer', 900],
     ['a sheet', 390],
   ])(
     'a plain click on a title opens %s; Escape closes it and focus goes back to the title',
@@ -191,7 +195,7 @@ describe('list panel', () => {
   )
 
   it.each([
-    ['a drawer', 1280],
+    ['a drawer', 900],
     ['a sheet', 390],
   ])('%s opened from the address gives focus to its row on Escape', async (_, width) => {
     await page.viewport(width, 800)
@@ -205,6 +209,7 @@ describe('list panel', () => {
   })
 
   it('J and K step through the rows, and not while typing', async () => {
+    await page.viewport(900, 800)
     window.history.replaceState(null, '', `${PATH}?open=1`)
     render(<Harness locale="en" />)
     const dialog = await screen.findByRole('dialog', { name: ROWS[0]!.title })
@@ -221,6 +226,7 @@ describe('list panel', () => {
   })
 
   it('a step loads only the next body, not the list', async () => {
+    await page.viewport(900, 800)
     window.history.replaceState(null, '', `${PATH}?open=1`)
     render(<Harness locale="en" />)
     await within(await screen.findByRole('dialog')).findByText(`Body of ${ROWS[0]!.title}`)
@@ -233,6 +239,7 @@ describe('list panel', () => {
   })
 
   it('a body the reader may not read says so in the panel', async () => {
+    await page.viewport(900, 800)
     window.history.replaceState(null, '', PATH)
     render(<Harness locale="en" />)
     await userEvent.click(screen.getByRole('link', { name: ROWS[2]!.title }))
@@ -242,6 +249,7 @@ describe('list panel', () => {
   })
 
   it('opens from the inline end in Arabic: the drawer is on the left', async () => {
+    await page.viewport(900, 800)
     document.documentElement.setAttribute('dir', 'rtl')
     try {
       window.history.replaceState(null, '', `${PATH}?open=1`)
@@ -251,6 +259,44 @@ describe('list panel', () => {
     } finally {
       document.documentElement.removeAttribute('dir')
     }
+  })
+})
+
+describe('inline side panel (1080px and wider)', () => {
+  it('opens beside the list with no close button; the header toggle hides it and opens it again', async () => {
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    const t = words('en').panel
+    const toggle = screen.getByRole('button', { name: t.toggle })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(screen.getByRole('link', { name: ROWS[1]!.title }))
+    const panel = await screen.findByRole('complementary', { name: ROWS[1]!.title })
+    await within(panel).findByText(`Body of ${ROWS[1]!.title}`)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(panel).queryByRole('button', { name: /close/i })).toBeNull()
+    expect(within(panel).getByText('2 of 3')).toBeVisible()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(toggle)
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+    expect(window.location.search).toBe('')
+    expect(toggle).toHaveAccessibleName(t.toggle)
+    await userEvent.click(toggle)
+    await screen.findByRole('complementary', { name: ROWS[1]!.title })
+    expect(window.location.search).toBe('?open=2')
+  })
+
+  it('J steps inline; Escape inside it hides it and gives focus to the row', async () => {
+    window.history.replaceState(null, '', `${PATH}?open=1`)
+    render(<Harness locale="en" />)
+    await screen.findByRole('complementary', { name: ROWS[0]!.title })
+    await userEvent.keyboard('j')
+    const panel = await screen.findByRole('complementary', { name: ROWS[1]!.title })
+    within(panel)
+      .getByRole('button', { name: words('en').panel.previous })
+      .focus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
+    expect(screen.getByRole('link', { name: ROWS[1]!.title })).toHaveFocus()
   })
 })
 

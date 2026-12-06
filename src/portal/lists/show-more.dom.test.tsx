@@ -2,19 +2,18 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { LiveRegion } from '../feedback/announce'
-import { groupSectionProps } from './group-section'
 import { NewRowsFocus } from './show-more'
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 const link = (i: number) => (
-  <a href={`/en/tower/articles/${i + 1}`} data-open-id={i + 1}>
+  <a href={`/en/tower/articles/${i + 1}`} data-row-title data-open-id={i + 1}>
     Row {i + 1}
   </a>
 )
 
 const rows = (count: number, view: 'list' | 'table' = 'list') => (
-  <section {...groupSectionProps('published')}>
+  <section data-list-rows>
     {view === 'list' ? (
       <ol>
         {Array.from({ length: count }, (_, i) => (
@@ -50,13 +49,13 @@ const watchRegion = () => {
 
 const page = (
   count: number,
-  props: { firstNewIndex: number; focus: 'published' | null; message: string },
+  props: { firstNewIndex: number; focus: boolean; message: string },
   view: 'list' | 'table' = 'list',
 ) => (
   <>
     <LiveRegion />
     {rows(count, view)}
-    <NewRowsFocus group="published" {...props} />
+    <NewRowsFocus {...props} />
   </>
 )
 
@@ -67,56 +66,52 @@ afterEach(() => {
 
 describe('NewRowsFocus', () => {
   it('with focus set, focus moves to the first new row and one announcement says how many', async () => {
-    window.history.replaceState(null, '', '/en/tower/articles?published=2&focus=published')
+    window.history.replaceState(null, '', '/en/tower/articles?page=2&focus=more')
     const seen = (() => {
       const view = render(<LiveRegion />)
       const watched = watchRegion()
-      view.rerender(page(60, { firstNewIndex: 50, focus: 'published', message: '10 more rows.' }))
+      view.rerender(page(60, { firstNewIndex: 50, focus: true, message: '10 more rows.' }))
       return watched
     })()
     await nextFrame()
     expect(document.activeElement?.textContent).toBe('Row 51')
     expect(seen).toEqual(['10 more rows.'])
-    expect(window.location.search).toBe('?published=2')
+    expect(window.location.search).toBe('?page=2')
   })
 
   it("in the table view, focus moves to the first new row's title", async () => {
-    window.history.replaceState(
-      null,
-      '',
-      '/en/tower/articles?view=table&published=2&focus=published',
-    )
-    render(page(60, { firstNewIndex: 50, focus: 'published', message: '10 more rows.' }, 'table'))
+    window.history.replaceState(null, '', '/en/tower/articles?view=table&page=2&focus=more')
+    render(page(60, { firstNewIndex: 50, focus: true, message: '10 more rows.' }, 'table'))
     await nextFrame()
     expect(document.activeElement?.textContent).toBe('Row 51')
   })
 
   it('with no focus, a render of page 2 moves no focus', async () => {
-    window.history.replaceState(null, '', '/en/tower/articles?published=2')
-    render(page(60, { firstNewIndex: 50, focus: null, message: '10 more rows.' }))
+    window.history.replaceState(null, '', '/en/tower/articles?page=2')
+    render(page(60, { firstNewIndex: 50, focus: false, message: '10 more rows.' }))
     await nextFrame()
     expect(document.activeElement).toBe(document.body)
     expect(document.querySelector('[data-portal-live]')!.textContent).toBe('')
   })
 
   it('a rerender for page 3 moves focus again', async () => {
-    window.history.replaceState(null, '', '/en/tower/articles?published=2&focus=published')
+    window.history.replaceState(null, '', '/en/tower/articles?page=2&focus=more')
     const view = render(<LiveRegion />)
     const seen = watchRegion()
-    view.rerender(page(60, { firstNewIndex: 50, focus: 'published', message: '10 more rows.' }))
+    view.rerender(page(60, { firstNewIndex: 50, focus: true, message: '10 more rows.' }))
     await nextFrame()
-    window.history.replaceState(null, '', '/en/tower/articles?published=3&focus=published')
-    view.rerender(page(110, { firstNewIndex: 100, focus: 'published', message: '10 more rows.' }))
+    window.history.replaceState(null, '', '/en/tower/articles?page=3&focus=more')
+    view.rerender(page(110, { firstNewIndex: 100, focus: true, message: '10 more rows.' }))
     await nextFrame()
     expect(document.activeElement?.textContent).toBe('Row 101')
     expect(seen).toEqual(['10 more rows.', '10 more rows.'])
   })
 
   it('an index past the last row moves no focus', async () => {
-    window.history.replaceState(null, '', '/en/tower/articles?published=2&focus=published')
-    render(page(20, { firstNewIndex: 50, focus: 'published', message: '0 more rows.' }))
+    window.history.replaceState(null, '', '/en/tower/articles?page=2&focus=more')
+    render(page(20, { firstNewIndex: 50, focus: true, message: '0 more rows.' }))
     await nextFrame()
     expect(document.activeElement).toBe(document.body)
-    expect(window.location.search).toBe('?published=2&focus=published')
+    expect(window.location.search).toBe('?page=2&focus=more')
   })
 })

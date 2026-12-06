@@ -22,20 +22,24 @@ export function ListSkeleton({ collection }: { collection: ListCollection }): Re
       toolbar={
         <div className={styles.controls}>
           <ControlSkeleton className={styles.skeletonTabs} />
-          <div className={styles.controlsEnd}>
+          <div className={styles.tools}>
             <ControlSkeleton className={styles.skeletonSearch} />
-            <ControlSkeleton className={styles.skeletonSwitch} />
+            <ControlSkeleton className={styles.skeletonFilter} />
+            <div className={styles.toolsEnd}>
+              <ControlSkeleton className={styles.skeletonFilter} />
+              <ControlSkeleton className={styles.skeletonSwitch} />
+            </div>
           </div>
         </div>
       }
     >
       <div className={styles.groups} data-view="grid">
         <div>
-          <Skeleton className={styles.skeletonHeading} lines={1} />
           <ul className={styles.rows}>
             {CARDS.map((card) => (
               <li key={card} className={styles.row}>
                 <span className={styles.slot} />
+                <span className={`${styles.cardActions} ${styles.skeletonActions}`} />
                 <div className={styles.body}>
                   <Skeleton lines={3} />
                 </div>

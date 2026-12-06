@@ -5,22 +5,23 @@ import type { ReactNode } from 'react'
 import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
 import { isRtl } from '@/i18n/routing'
 
-import styles from './applicants.module.css'
+import styles from './filter-button.module.css'
 
 export type FilterOption = {
   value: string
   label: string
   /** A second line, such as that the row is a programme and not a course. */
   note?: string
-  count: number
+  /** How many items hold this value; left out when the page does not count them. */
+  count?: number
 }
 
 /**
- * One field as one button: a click opens its values with their counts and each pick
+ * One filter field as one button (the Applicants board and the portal lists): a click opens its values with their counts and each pick
  * toggles one. The menu stays open. With one value held the button names it; with more
  * it shows their number in place of its icon. A `single` filter holds at most one.
  */
-export function ApplicantFilter({
+export function FilterButton({
   label,
   icon,
   options,
@@ -36,7 +37,7 @@ export function ApplicantFilter({
   single?: boolean
 }): React.JSX.Element {
   const format = useFormatter()
-  const t = useTranslations('Portal.applicants.filter')
+  const t = useTranslations('Portal.filters')
   const dir = isRtl(useLocale()) ? 'rtl' : 'ltr'
   const chosen = options.filter((option) => values.includes(option.value))
   const only = chosen.length === 1 ? chosen[0] : undefined
@@ -66,7 +67,7 @@ export function ApplicantFilter({
               {checked ? <Check size={11} strokeWidth={2.4} /> : null}
             </span>
           ),
-          trailing: format.number(option.count, 'digits'),
+          trailing: option.count === undefined ? undefined : format.number(option.count, 'digits'),
           onSelect: () => toggle(option.value),
         }
       })}

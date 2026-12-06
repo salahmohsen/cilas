@@ -1,27 +1,31 @@
-import { ExternalLink, FileText, Pencil } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
+import Image from 'next/image'
+import { getFormatter, getTranslations } from 'next-intl/server'
 
-import { Badge } from '@/components/arc/badge/badge'
-import { ButtonGroup, type ButtonGroupItem } from '@/components/arc/button-group/button-group'
+import { ButtonGroup } from '@/components/arc/button-group/button-group'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/arc/tabs/tabs'
 import type { Locale } from '@/i18n/routing'
-import { documentHref, localizedLink } from '@/lib/document-href'
-import { detailPath } from '@/lib/paths'
-import { nextAction, statusBadge } from '@/lib/review-status'
+import { numberingSystemOf } from '@/lib/digits'
+import { mediaCover } from '@/lib/media-image'
+import type { Media } from '@/payload-types'
 import { ownerMoveAction } from '@/portal/document/owner-actions'
 import { OwnerActionsBar } from '@/portal/document/owner-actions-bar'
-import { ownerMayEdit } from '@/portal/document/owner-buttons'
 import type { ReviewedRead } from '@/portal/review/read-document'
 import { ReviewMoves } from '@/portal/review/review-history'
 
 import type { ListCollection } from './groups'
+import { itemActionsOf } from './item-actions'
+import { StatusTags, untitledKeyOf } from './list-row'
 import styles from './lists.module.css'
-import { STATUS_ICONS } from './status-icons'
+
+/** The text of a localized field as the panel read it, or null. */
+const textOf = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null)
 
 /**
- * What the side panel shows of one document, read-only: its status and the
- * next step, Open, Preview (when live) and Edit, the owner's moves, then
- * Details and History. Editing happens in the dashboard, which Edit opens.
+ * What the side panel shows of one document, read-only, in Product listing's
+ * order: the cover with the status tags on it, the title, the subtitle, when it
+ * was last updated, its buttons (Open, Preview when live, Edit) and the owner's
+ * moves, then Details and History. Editing happens in the dashboard, which
+ * Edit opens. An item under review never shows here: it opens in the Inbox.
  */
 export async function ListPanelBody({
   collection,
@@ -34,65 +38,60 @@ export async function ListPanelBody({
   collection: ListCollection
   id: number
   read: ReviewedRead<ListCollection>
-  /** The row's meta line on the list, as Details. */
+  /** The row's facts on the list, as Details. */
   facts: readonly string[]
   viewer: 'owner' | 'admin'
   locale: Locale
 }): Promise<React.JSX.Element> {
-  const [t, tDocument] = await Promise.all([
-    getTranslations('Portal'),
-    getTranslations('Portal.document'),
-  ])
-  const next = nextAction(read.key, viewer, Boolean(read.history.at(-1)?.note))
+  const [t, format] = await Promise.all([getTranslations('Portal'), getFormatter()])
+  const shown = read.latest as unknown as Record<string, unknown>
+  const title = textOf(shown.title) ?? t(untitledKeyOf(collection))
+  const subtitle = textOf(shown.subtitle)
+  const cover = mediaCover((shown.cover_image ?? null) as Media | null)
   const slug = read.main.slug
   const live = read.main._status === 'published' && Boolean(slug)
-  const actions: ButtonGroupItem[] = [
-    {
-      id: 'open',
-      label: t('lists.panel.open'),
-      icon: <FileText size={16} strokeWidth={1.75} aria-hidden />,
-      href: localizedLink(documentHref({ collection, id, viewer, waiting: false }), locale),
-    },
-    ...(live && slug
-      ? [
-          {
-            id: 'preview',
-            label: t('lists.panel.preview'),
-            icon: <ExternalLink size={16} strokeWidth={1.75} aria-hidden />,
-            href: detailPath(collection, slug, locale),
-          },
-        ]
-      : []),
-    ...(viewer === 'admin' || ownerMayEdit(read.key)
-      ? [
-          {
-            id: 'edit',
-            label: tDocument('edit'),
-            icon: <Pencil size={16} strokeWidth={1.75} aria-hidden />,
-            href: documentHref({ collection, id, viewer: 'admin', waiting: false }),
-          },
-        ]
-      : []),
-  ]
+  const actions = itemActionsOf({
+    collection,
+    id,
+    key: read.key,
+    viewer,
+    slug: live ? slug : null,
+    t,
+    tEdit: t('document.edit'),
+    locale,
+  })
   return (
     <div className={styles.panel}>
-      <div className={styles.panelStatus}>
-        <div className={styles.badges}>
-          {statusBadge(read.key).map((badge) => {
-            const Icon = STATUS_ICONS[badge.icon]
-            return (
-              <Badge
-                key={badge.labelKey}
-                tone={badge.tone}
-                size="sm"
-                icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}
-              >
-                {t(badge.labelKey)}
-              </Badge>
-            )
-          })}
+      <div className={styles.panelHead}>
+        <div className={styles.panelCover} data-slot>
+          {cover && (
+            <Image
+              src={cover.url}
+              alt=""
+              fill
+              sizes="340px"
+              style={{ objectPosition: `${cover.focalX ?? 50}% ${cover.focalY ?? 50}%` }}
+            />
+          )}
+          <span className={styles.tags}>
+            <StatusTags statusKey={read.key} t={t} />
+          </span>
         </div>
-        {next && <p className={styles.next}>{t(next.labelKey)}</p>}
+        <h3 className={styles.panelTitle}>
+          <bdi>{title}</bdi>
+        </h3>
+        {subtitle && (
+          <p className={styles.panelSubtitle}>
+            <bdi>{subtitle}</bdi>
+          </p>
+        )}
+        <p className={styles.panelUpdated}>
+          {t('lists.meta.updated', {
+            when: format.relativeTime(new Date(read.updatedAt), {
+              numberingSystem: numberingSystemOf(locale),
+            }),
+          })}
+        </p>
         <ButtonGroup label={t('lists.panel.actions')} size="sm" items={actions} />
         {viewer === 'owner' && (
           <OwnerActionsBar
@@ -116,7 +115,7 @@ export async function ListPanelBody({
               ))}
             </ul>
           ) : (
-            <p className={styles.next}>{t('lists.panel.noDetails')}</p>
+            <p className={styles.facts}>{t('lists.panel.noDetails')}</p>
           )}
         </TabsContent>
         <TabsContent value="history" className={styles.panelSection}>

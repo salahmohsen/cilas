@@ -6,7 +6,6 @@ import { getPayload, type Payload } from 'payload'
 import config from '../src/payload.config.js'
 import { formatsOf } from '../src/i18n/formats'
 import { ratio } from '../src/portal/theme/contrast'
-import type { GroupId } from '../src/portal/lists/groups'
 import { login } from '../testing/login.test-utils'
 import { createTracker, uniq } from '../testing/payload.fixture'
 import {
@@ -47,12 +46,10 @@ const inContext = (
   inContextAt(browser, { baseURL, viewport: options.viewport, state: states[options.reader] }, run)
 
 const listPath = (path: string, locale: Locale, query = '') => `/${locale}${path}${query}`
-const sectionOf = (page: Page, group: GroupId) =>
-  page.locator(`section[data-list-group="${group}"]`)
-const groupOrder = (page: Page) =>
+const titleHrefs = (page: Page) =>
   page
-    .locator('section[data-list-group]')
-    .evaluateAll((sections) => sections.map((s) => s.getAttribute('data-list-group') as GroupId))
+    .locator('[data-list-rows] a[data-row-title]')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('href')))
 const translator = (locale: Locale) =>
   createTranslator({
     locale,
@@ -68,13 +65,8 @@ const tabOf = (page: Page, locale: Locale, label: string) =>
   })
 const searchBox = (page: Page, locale: Locale) =>
   page.getByRole('search').getByRole('searchbox', { name: MESSAGES[locale].Portal.lists.search })
-const showMoreIn = (page: Page, locale: Locale, group: GroupId) =>
-  page.getByRole('link', {
-    name: translator(locale)('lists.showMoreIn', {
-      group: translator(locale)(`lists.group.${group}`),
-    }),
-    exact: true,
-  })
+const showMore = (page: Page, locale: Locale) =>
+  page.getByRole('link', { name: MESSAGES[locale].Portal.lists.showMore, exact: true })
 
 const noResultsText = (locale: Locale, query: string) =>
   [translator(locale).rich('lists.noResults', { query, bdi: (chunks) => chunks })].flat().join('')
@@ -89,21 +81,14 @@ const colourOf = (page: Page, value: string) =>
     return colour
   }, value)
 
-const GROUP_SEQUENCE: Record<string, GroupId[]> = {
-  [`student ${ARTICLES}`]: ['needsYou', 'inProgress', 'withEditors', 'published', 'closed'],
-  [`teacher ${COURSES}`]: ['needsYou', 'teachingNow', 'proposals', 'closed'],
-  [`writer ${ARTICLES}`]: ['needsYou', 'waitingOnAuthor', 'inProgress', 'published', 'closed'],
-  [`writer ${COURSES}`]: ['needsYou', 'waitingOnAuthor', 'published', 'closed'],
-}
-
-const rowParts = (page: Page) =>
-  page.locator('section[data-list-group] li').evaluateAll((rows) =>
-    rows.map((row) => ({
-      group: row.closest('section')!.getAttribute('data-list-group'),
-      slot: row.querySelector('[data-slot]') !== null,
-      badges: row.querySelectorAll('[data-status-badge]').length,
-      next: row.querySelector('[data-next-action]') !== null,
-      links: row.querySelectorAll('a').length,
+const cardParts = (page: Page) =>
+  page.locator('[data-list-rows] li').evaluateAll((cards) =>
+    cards.map((card) => ({
+      tagsOnCover: card.querySelectorAll('[data-slot] [data-status-badge]').length,
+      next: card.querySelector('[data-next-action]') !== null,
+      buttons: [...card.querySelectorAll('[data-key]')].map((b) => b.getAttribute('data-key')),
+      title: card.querySelector('a[data-row-title]')?.getAttribute('href') ?? null,
+      applicants: card.querySelector('[data-applicants]') !== null,
     })),
   )
 
@@ -148,73 +133,60 @@ test.describe('portal lists', () => {
       for (const viewport of Object.values(WIDTHS)) {
         const at = `${locale} ${viewport.width}`
 
-        test(`every row has a slot and a badge, and a next-action line where it waits on the reader (${at})`, async ({
+        test(`every card has its tags on the cover and its buttons, and no next-step sentence (${at})`, async ({
           browser,
         }) => {
           for (const [reader, path] of [
             ['student', ARTICLES],
             ['teacher', COURSES],
-          ] as const)
-            await inContext(browser, { viewport, reader }, async (page) => {
-              await gotoSettled(page, listPath(path, locale))
-              const rows = await rowParts(page)
-              expect(rows.length, reader).toBeGreaterThan(0)
-              for (const row of rows)
-                expect(row).toMatchObject({ slot: true, next: true, links: 1 })
-              for (const row of rows) expect(row.badges).toBeGreaterThan(0)
-            })
-          await inContext(browser, { viewport, reader: 'writer' }, async (page) => {
-            await gotoSettled(page, listPath(ARTICLES, locale))
-            const rows = await rowParts(page)
-            expect(rows.length).toBeGreaterThan(0)
-            for (const row of rows) {
-              expect(row).toMatchObject({ slot: true, links: 1 })
-              expect(row.badges).toBeGreaterThan(0)
-              expect(row.next, row.group!).toBe(
-                row.group === 'needsYou' || row.group === 'waitingOnAuthor',
-              )
-            }
-          })
-        })
-
-        test(`the group order holds (${at})`, async ({ browser }) => {
-          const shown: Record<string, GroupId[]> = {}
-          for (const [reader, path] of [
-            ['student', ARTICLES],
-            ['teacher', COURSES],
             ['writer', ARTICLES],
-            ['writer', COURSES],
           ] as const)
             await inContext(browser, { viewport, reader }, async (page) => {
               await gotoSettled(page, listPath(path, locale))
-              shown[`${reader} ${path}`] = await groupOrder(page)
-              const headings = await page
-                .locator('section[data-list-group] > h2')
-                .evaluateAll((hs) => hs.map((h) => h.textContent))
-              expect(headings).toHaveLength(shown[`${reader} ${path}`]!.length)
+              await expect(
+                page.locator('section[data-list-group], [data-list-rows] h2'),
+              ).toHaveCount(0)
+              const cards = await cardParts(page)
+              expect(cards.length, reader).toBeGreaterThan(0)
+              for (const card of cards) {
+                expect(card.tagsOnCover).toBeGreaterThan(0)
+                expect(card.next).toBe(false)
+                expect(card.title).not.toBeNull()
+                expect(['open', 'review']).toContain(card.buttons[0])
+              }
             })
-          expect(shown).toEqual(GROUP_SEQUENCE)
         })
 
-        test(`Needs you holds the rows that wait on the reader (${at})`, async ({ browser }) => {
+        test(`Suggested puts what waits on the reader first (${at})`, async ({ browser }) => {
           await inContext(browser, { viewport, reader: 'student' }, async (page) => {
             await gotoSettled(page, listPath(ARTICLES, locale))
-            for (const key of ['changes_requested', 'published_edits_returned'] as const)
-              await expect(
-                sectionOf(page, 'needsYou').locator(
-                  `a[href="/${locale}/tower/articles/${lists.articles[key]}"]`,
-                ),
-              ).toHaveCount(1)
+            const hrefs = await titleHrefs(page)
+            const at = (key: keyof typeof lists.articles) =>
+              hrefs.indexOf(`/${locale}/tower/articles/${lists.articles[key]}`)
+            const first = Math.max(at('changes_requested'), at('published_edits_returned'))
+            expect(at('changes_requested')).toBeGreaterThanOrEqual(0)
+            expect(first).toBeLessThan(at('draft'))
+            expect(first).toBeLessThan(at('published'))
           })
-          await inContext(browser, { viewport, reader: 'writer' }, async (page) => {
-            await gotoSettled(page, listPath(ARTICLES, locale))
-            for (const key of ['submitted', 'published_edits', 'published_removal'] as const)
-              await expect(
-                sectionOf(page, 'needsYou').locator(
-                  `a[href="/${locale}/tower/inbox?item=articles:${lists.articles[key]}"]`,
-                ),
-              ).toHaveCount(1)
-          })
+        })
+
+        test(`an item under review opens in the Inbox, and its button says Review (${at})`, async ({
+          browser,
+        }) => {
+          for (const reader of ['writer', 'student'] as const)
+            await inContext(browser, { viewport, reader }, async (page) => {
+              await gotoSettled(page, listPath(ARTICLES, locale))
+              const inbox = `/${locale}/tower/inbox?item=articles:${lists.articles.submitted}`
+              const card = page.locator('[data-list-rows] li', {
+                has: page.locator(`a[data-row-title][href="${inbox}"]`),
+              })
+              await expect(card).toHaveCount(1)
+              await expect(card.locator('a[data-row-title]')).not.toHaveAttribute('data-open-id')
+              await expect(card.locator('[data-key="review"]')).toHaveAttribute('href', inbox)
+              await expect(card.locator('[data-key="review"]')).toHaveAccessibleName(
+                MESSAGES[locale].Portal.lists.actions.review,
+              )
+            })
         })
 
         test(`a live course with edits waiting shows two badges (${at})`, async ({ browser }) => {
@@ -222,25 +194,26 @@ test.describe('portal lists', () => {
             await gotoSettled(page, listPath(COURSES, locale))
             const row = page.locator('li', {
               has: page.locator(
-                `a[href="/${locale}/tower/courses/${lists.courses.published_edits}"]`,
+                `a[data-row-title][href="/${locale}/tower/inbox?item=courses:${lists.courses.published_edits}"]`,
               ),
             })
             await expect(row.locator('[data-status-badge]')).toHaveCount(2)
           })
         })
 
-        test(`a course row with no applicant waiting has one link and no Participants link (${at})`, async ({
+        test(`a course card with no applicant waiting has no applicants line and no Participants link (${at})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
             await gotoSettled(page, listPath(COURSES, locale))
-            const rows = await rowParts(page)
-            expect(rows).toHaveLength(6)
-            for (const row of rows) expect(row.links).toBe(1)
-            const hrefs = await page
-              .locator('section[data-list-group] li a')
-              .evaluateAll((links) => links.map((a) => a.getAttribute('href')))
-            for (const href of hrefs) expect(href).toMatch(/^\/(en|ar)\/tower\/courses\/\d+$/)
+            const cards = await cardParts(page)
+            expect(cards).toHaveLength(6)
+            for (const card of cards) {
+              expect(card.applicants).toBe(false)
+              expect(card.title).toMatch(
+                /^\/(en|ar)\/tower\/(courses\/\d+|inbox\?item=courses:\d+)$/,
+              )
+            }
           })
         })
       }
@@ -257,12 +230,12 @@ test.describe('portal lists', () => {
         for (const reader of ['student', 'writer', 'admin'] as const)
           await inContext(browser, { viewport: DESKTOP, reader }, async (page) => {
             await gotoSettled(page, listPath(ARTICLES, locale))
-            await expect(page.locator('section[data-list-group]').first()).toBeVisible()
+            await expect(page.locator('[data-list-rows] li').first()).toBeVisible()
             await expect(newArticle(page)).toHaveAttribute('href', create)
           })
         await inContext(browser, { viewport: DESKTOP, reader: 'teacher' }, async (page) => {
           await gotoSettled(page, listPath(ARTICLES, locale))
-          await expect(page.locator('section[data-list-group]')).toHaveCount(0)
+          await expect(page.locator('[data-list-rows]')).toHaveCount(0)
           await expect(newArticle(page)).toHaveCount(0)
           await expect(
             page.locator('main').getByRole('link', { name: t.writeArticle, exact: true }),
@@ -310,13 +283,11 @@ test.describe('portal lists', () => {
         const at = `${locale} ${viewport.width}`
         const t = MESSAGES[locale].Portal.lists
 
-        test(`Published shows 50 rows and Show more (${at})`, async ({ browser }) => {
+        test(`a page shows 50 cards, then Show more (${at})`, async ({ browser }) => {
           await inContext(browser, { viewport, reader: 'student' }, async (page) => {
             await gotoSettled(page, listPath(ARTICLES, locale))
-            await expect(sectionOf(page, 'needsYou').locator('li')).toHaveCount(2)
-            await expect(sectionOf(page, 'published').locator('li')).toHaveCount(50)
-            await expect(showMoreIn(page, locale, 'published')).toHaveCount(1)
-            await expect(showMoreIn(page, locale, 'published')).toHaveText(t.showMore)
+            await expect(page.locator('[data-list-rows] li')).toHaveCount(50)
+            await expect(showMore(page, locale)).toHaveCount(1)
           })
         })
 
@@ -333,16 +304,16 @@ test.describe('portal lists', () => {
             await landed(page, (url) => url.searchParams.get('show') === 'needsYou')
             await expect(tab(t.group.needsYou)).toHaveAttribute('aria-pressed', 'true')
             await expect(tab(t.tabs.all)).toHaveAttribute('aria-pressed', 'false')
-            await expect(page.locator('section[data-list-group] li')).toHaveCount(2)
+            await expect(page.locator('[data-list-rows] li')).toHaveCount(2)
             await expect(searchBox(page, locale)).toBeVisible()
             await tab(t.tabs.all).click()
             await landed(page, (url) => !url.searchParams.has('show'))
-            await expect(sectionOf(page, 'published')).toBeVisible()
+            await expect(page.locator('[data-list-rows] li')).toHaveCount(50)
 
             await searchBox(page, locale).fill(lists.titles.beta)
             await searchBox(page, locale).press('Enter')
             await landed(page, (url) => url.searchParams.get('q') === lists.titles.beta)
-            await expect(page.locator('section[data-list-group] li')).toHaveCount(1)
+            await expect(page.locator('[data-list-rows] li')).toHaveCount(1)
             await expect(tabsGroup(page, locale)).toBeVisible()
             await expect(searchBox(page, locale)).toHaveValue(lists.titles.beta)
 
@@ -354,14 +325,14 @@ test.describe('portal lists', () => {
             await expect(page.locator('main bdi', { hasText: none })).toHaveCount(1)
             await page.getByRole('link', { name: t.clearSearch, exact: true }).click()
             await landed(page, (url) => !url.searchParams.has('q'))
-            await expect(sectionOf(page, 'published')).toBeVisible()
+            await expect(page.locator('[data-list-rows] li')).toHaveCount(50)
           })
         })
 
         test(`a small list has no tabs and no search (${at})`, async ({ browser }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
             await gotoSettled(page, listPath(COURSES, locale))
-            await expect(page.locator('section[data-list-group]').first()).toBeVisible()
+            await expect(page.locator('[data-list-rows] li').first()).toBeVisible()
             await expect(tabsGroup(page, locale)).toHaveCount(0)
             await expect(page.getByRole('search')).toHaveCount(0)
           })
@@ -374,18 +345,13 @@ test.describe('portal lists', () => {
       }) => {
         await inContext(browser, { viewport, reader: 'student' }, async (page) => {
           await gotoSettled(page, listPath(ARTICLES, 'en'))
-          const more = showMoreIn(page, 'en', 'published')
+          const more = showMore(page, 'en')
           await expect(more).toHaveCount(1)
           for (let i = 0; i < 200; i++) {
             await page.keyboard.press('Tab')
             if (await more.evaluate((el) => el === document.activeElement)) break
           }
           await expect(more).toBeFocused()
-          const total = Number(
-            (await sectionOf(page, 'published').locator('h2').textContent())!.match(/\d+/)![0],
-          )
-          const added = Math.min(50, total - 50)
-          expect(added).toBeGreaterThan(0)
           const announced = await page.locator('[data-portal-live]').evaluateHandle((live) => {
             const texts: string[] = []
             new MutationObserver(() => {
@@ -405,16 +371,16 @@ test.describe('portal lists', () => {
           page.on('requestfinished', settle)
           page.on('requestfailed', settle)
           await page.keyboard.press('Enter')
-          await landed(page, (url) => url.searchParams.get('published') === '2')
-          const rows = sectionOf(page, 'published').locator('li')
-          await expect(rows.nth(50).locator('a')).toBeFocused()
+          await landed(page, (url) => url.searchParams.get('page') === '2')
+          const rows = page.locator('[data-list-rows] li')
+          await expect(rows.nth(50).locator('a[data-row-title]')).toBeFocused()
+          const added = (await rows.count()) - 50
+          expect(added).toBeGreaterThan(0)
           await expect.poll(() => new URL(page.url()).searchParams.has('focus')).toBe(false)
-          await expect(more).toHaveCount(0)
-          expect(await rows.count()).toBe(50 + added)
           const message = translator('en')('lists.moreRows', { count: added })
           await expect(page.locator('[data-portal-live]')).toHaveText(message)
           await expect.poll(() => rscInFlight).toBe(0)
-          await expect(rows.nth(50).locator('a')).toBeFocused()
+          await expect(rows.nth(50).locator('a[data-row-title]')).toBeFocused()
           expect(new URL(page.url()).searchParams.has('focus')).toBe(false)
           const texts = await announced.jsonValue()
           expect(texts.filter((text) => text === message)).toHaveLength(1)
@@ -431,16 +397,12 @@ test.describe('portal lists', () => {
           const phone = viewport.width < 700
           await inContext(browser, { viewport, reader }, async (page) => {
             await gotoSettled(page, listPath(path, 'en'))
-            await expect(page.locator('section[data-list-group]').first()).toBeVisible()
+            await expect(page.locator('[data-list-rows] li').first()).toBeVisible()
             const shownControls = reader === 'student'
-            const inPageOrder = await page.evaluate(() => {
-              const parts: string[] = []
-              for (const section of document.querySelectorAll('section[data-list-group]')) {
-                if (section.querySelector('li a')) parts.push('row')
-                if (section.querySelector(':scope > a')) parts.push('more')
-              }
-              return parts
-            })
+            const inPageOrder = await page.evaluate(() => [
+              'row',
+              ...(document.querySelector('[data-list-rows] > a') ? ['more'] : []),
+            ])
             const stops: { part: string; outline: string; textField: boolean }[] = []
             let wrapped = false
             for (let i = 0; i < 400 && !wrapped; i++) {
@@ -462,13 +424,15 @@ test.describe('portal lists', () => {
                             ? 'search'
                             : el.closest('main [data-portal-page-header] [role="group"]')
                               ? 'controls'
-                              : el.closest('section[data-list-group] li')
-                                ? 'row'
-                                : el.closest('section[data-list-group]')
-                                  ? 'more'
-                                  : el.closest('nav')
-                                    ? 'bar'
-                                    : 'other'
+                              : el.closest('main [data-portal-page-header]')
+                                ? 'tools'
+                                : el.closest('[data-list-rows] li')
+                                  ? 'row'
+                                  : el.closest('[data-list-rows]')
+                                    ? 'more'
+                                    : el.closest('nav')
+                                      ? 'bar'
+                                      : 'other'
                 return {
                   part,
                   outline: getComputedStyle(el).outlineStyle,
@@ -486,7 +450,7 @@ test.describe('portal lists', () => {
               'header',
               ...(phone ? [] : ['sidebar', 'footer']),
               'primary',
-              ...(shownControls ? ['controls', 'search', 'controls'] : []),
+              ...(shownControls ? ['controls', 'search', 'tools', 'controls'] : []),
               ...inPageOrder,
               ...(phone ? ['bar'] : []),
             ]
@@ -516,7 +480,7 @@ test.describe('portal lists', () => {
     const targets = (page: Page) =>
       page
         .locator(
-          'section[data-list-group] li a, main [data-portal-page-header] [role="group"] button, section[data-list-group] > a',
+          '[data-list-rows] li a, main [data-portal-page-header] [role="group"] button, [data-list-rows] > a',
         )
         .filter({ visible: true })
         .evaluateAll((els) =>
@@ -533,7 +497,7 @@ test.describe('portal lists', () => {
     }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await gotoSettled(page, listPath(ARTICLES, 'en'))
-        await expect(showMoreIn(page, 'en', 'published')).toHaveCount(1)
+        await expect(showMore(page, 'en')).toHaveCount(1)
         const found = await targets(page)
         expect(found.length).toBeGreaterThan(50)
         expect(small(found, 24)).toEqual([])
@@ -554,7 +518,7 @@ test.describe('portal lists', () => {
         const page = await context.newPage()
         await gotoSettled(page, listPath(ARTICLES, 'en'))
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
-        await expect(showMoreIn(page, 'en', 'published')).toHaveCount(1)
+        await expect(showMore(page, 'en')).toHaveCount(1)
         expect(small(await targets(page), 44)).toEqual([])
       } finally {
         await context.close()
@@ -612,7 +576,7 @@ test.describe('portal lists', () => {
               expect(await axeOver(page, allowed), colorScheme).toEqual({})
               if (reader === 'student') {
                 await gotoSettled(page, `${route}?q=${encodeURIComponent(lists.titles.beta)}`)
-                await expect(page.locator('section[data-list-group] li')).toHaveCount(1)
+                await expect(page.locator('[data-list-rows] li')).toHaveCount(1)
                 await searchBox(page, locale).focus()
                 expect(await axeOver(page, allowed), `${colorScheme} search`).toEqual({})
               }
@@ -630,7 +594,7 @@ test.describe('portal lists', () => {
             { baseURL, viewport: { width, height: 800 }, state: states.student },
             async (page) => {
               await gotoSettled(page, listPath(ARTICLES, locale))
-              await expect(page.locator('section[data-list-group]').first()).toBeVisible()
+              await expect(page.locator('[data-list-rows] li').first()).toBeVisible()
               expect(
                 await page.evaluate(
                   () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -649,7 +613,7 @@ test.describe('portal lists', () => {
           page,
           listPath(ARTICLES, 'en', `?q=${encodeURIComponent(lists.titles.beta)}`),
         )
-        await expect(page.locator('section[data-list-group] li')).toHaveCount(1)
+        await expect(page.locator('[data-list-rows] li')).toHaveCount(1)
         const gap = await page.evaluate(
           () =>
             document.querySelector('main')!.getBoundingClientRect().top -
@@ -659,31 +623,14 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a group heading is 13px, in tabular figures (en, taste T-026)', async ({ browser }) => {
-      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
-        await gotoSettled(page, listPath(ARTICLES, 'en'))
-        const heading = await sectionOf(page, 'needsYou')
-          .locator('h2')
-          .evaluate((h) => {
-            const style = getComputedStyle(h)
-            return {
-              size: style.fontSize,
-              figures: style.fontVariantNumeric,
-              weight: style.fontWeight,
-            }
-          })
-        expect(heading).toEqual({ size: '13px', figures: 'tabular-nums', weight: '500' })
-      })
-    })
-
-    test('under more contrast the row hairlines, the cover slot and the badges take the strong border (en)', async ({
+    test('under more contrast each card shows its edge, its cover its ring, and the badges the strong border (en)', async ({
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await gotoSettled(page, listPath(ARTICLES, 'en'))
         const edges = () =>
           page.evaluate(() => {
-            const row = document.querySelector('section[data-list-group] li')!
+            const row = document.querySelector('[data-list-rows] li')!
             return {
               row: getComputedStyle(row).borderBlockEndColor,
               slot: getComputedStyle(row.querySelector('[data-slot]')!).boxShadow,
@@ -718,13 +665,13 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('a title opens the side panel in place; J steps; Escape closes it (en)', async ({
+    test('a title opens the side panel beside the list; J steps; the header toggle hides and reopens it; Escape inside it closes it (en)', async ({
       browser,
     }) => {
       const panel = MESSAGES.en.Portal.lists.panel
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await gotoSettled(page, listPath(ARTICLES, 'en'))
-        const titles = page.locator('section[data-list-group] a[data-open-id]')
+        const titles = page.locator('[data-list-rows] a[data-open-id]')
         const [first, second] = await titles.evaluateAll((links) =>
           links.slice(0, 2).map((a) => ({
             id: (a as HTMLElement).dataset.openId!,
@@ -732,29 +679,88 @@ test.describe('portal lists', () => {
           })),
         )
         await titles.first().click()
-        const dialog = page.getByRole('dialog')
-        await expect(page.getByRole('dialog', { name: first!.title })).toBeVisible()
-        await expect(dialog.getByRole('tab', { name: panel.details })).toBeVisible()
+        const aside = page.getByRole('complementary', { name: first!.title })
+        await expect(aside).toBeVisible()
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(aside.getByRole('tab', { name: panel.details })).toBeVisible()
+        await expect(aside.getByRole('button', { name: /close/i })).toHaveCount(0)
         expect(new URL(page.url()).searchParams.get('open')).toBe(first!.id)
         await page.keyboard.press('j')
-        await expect(page.getByRole('dialog', { name: second!.title })).toBeVisible()
+        const next = page.getByRole('complementary', { name: second!.title })
+        await expect(next).toBeVisible()
         expect(new URL(page.url()).searchParams.get('open')).toBe(second!.id)
-        await expect(dialog.getByRole('tab', { name: panel.history })).toBeVisible()
+        const toggle = page.getByRole('button', { name: panel.toggle, exact: true })
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+        await toggle.click()
+        await expect(page.getByRole('complementary')).toHaveCount(0)
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+        await toggle.click()
+        await expect(next).toBeVisible()
+        await next.getByRole('button', { name: panel.previous }).focus()
         await page.keyboard.press('Escape')
-        await expect(dialog).toHaveCount(0)
+        await expect(page.getByRole('complementary')).toHaveCount(0)
         expect(new URL(page.url()).searchParams.has('open')).toBe(false)
         await expect(page.locator(`a[data-open-id="${second!.id}"]`)).toBeFocused()
       })
     })
 
-    test('a tab drops the page counts (en)', async ({ browser }) => {
+    test('below 1080 the side panel is a drawer with its close button (en 900)', async ({
+      browser,
+    }) => {
+      await inContextAt(
+        browser,
+        { baseURL, viewport: { width: 900, height: 900 }, state: states.student },
+        async (page) => {
+          await gotoSettled(page, listPath(ARTICLES, 'en'))
+          const title = page.locator('[data-list-rows] a[data-open-id]').first()
+          await title.click()
+          const dialog = page.getByRole('dialog')
+          await expect(dialog).toBeVisible()
+          await page.keyboard.press('Escape')
+          await expect(dialog).toHaveCount(0)
+          await expect(title).toBeFocused()
+        },
+      )
+    })
+
+    test('a tab starts the list again at page one (en)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
-        await gotoSettled(page, listPath(ARTICLES, 'en', '?published=2'))
-        await expect(sectionOf(page, 'published').locator('li').nth(50)).toBeVisible()
+        await gotoSettled(page, listPath(ARTICLES, 'en', '?page=2'))
+        await expect(page.locator('[data-list-rows] li').nth(50)).toBeVisible()
         await expect(tabsGroup(page, 'en').getByRole('button')).toHaveCount(6)
         await tabOf(page, 'en', MESSAGES.en.Portal.lists.group.published).click()
         await landed(page, (url) => url.searchParams.get('show') === 'published')
-        expect(page.url()).not.toContain('published=')
+        expect(new URL(page.url()).searchParams.has('page')).toBe(false)
+      })
+    })
+
+    test('a filter narrows the list and Clear brings it back; the sort menu orders it (en)', async ({
+      browser,
+    }) => {
+      const t = MESSAGES.en.Portal.lists
+      await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
+        await gotoSettled(page, listPath(ARTICLES, 'en'))
+        const header = page.locator('main [data-portal-page-header]')
+        await header.getByRole('button', { name: t.filter.tier }).click()
+        await page.getByRole('menuitemcheckbox', { name: new RegExp(`^${t.tier.public}`) }).click()
+        await landed(page, (url) => url.searchParams.get('tier') === 'public')
+        await page.keyboard.press('Escape')
+        const metas = await page
+          .locator('[data-list-rows] [data-meta]')
+          .evaluateAll((lines) => lines.map((line) => line.textContent))
+        expect(metas.length).toBeGreaterThan(0)
+        for (const meta of metas) expect(meta).toContain(t.tier.public)
+        await header.getByRole('button', { name: t.filter.clear }).click()
+        await landed(page, (url) => !url.searchParams.has('tier'))
+
+        await header.getByRole('button', { name: new RegExp(`^${t.sort.label}`) }).click()
+        await page.getByRole('menuitemradio', { name: t.sort.titleAsc }).click()
+        await landed(page, (url) => url.searchParams.get('sort') === 'title')
+        const titles = await page
+          .locator('[data-list-rows] a[data-row-title]')
+          .evaluateAll((links) => links.map((a) => a.textContent!.trim()))
+        const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+        expect(titles).toEqual([...titles].sort(collator.compare))
       })
     })
 
@@ -768,7 +774,7 @@ test.describe('portal lists', () => {
           await inContext(browser, { viewport: DESKTOP, reader }, async (page) => {
             const response = await gotoSettled(page, listPath(path, 'en'))
             expect(response?.status()).toBe(200)
-            await expect(page.locator('section[data-list-group]').first()).toBeVisible()
+            await expect(page.locator('[data-list-rows] li').first()).toBeVisible()
           })
       } finally {
         await spaces.set('on')

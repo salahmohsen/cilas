@@ -17,9 +17,7 @@ import styles from './lists.module.css'
 export type TableColumnKey =
   | 'title'
   | 'status'
-  | 'authors'
   | 'waiting'
-  | 'type'
   | 'cycle'
   | 'sessions'
   | 'applicants'
@@ -30,7 +28,7 @@ export type TableColumn = {
   key: TableColumnKey
   label: string
   sortsBy?: ListSortKey
-  /** A share of the table, so every group's table lines up with the others. */
+  /** A share of the table's width. */
   width: string
 }
 
@@ -38,7 +36,7 @@ export type TableColumn = {
 export type TableRow = { id: number; cells: Partial<Record<TableColumnKey, ReactNode>> }
 
 /**
- * One group of a list as Arc's data table. The server orders the rows (`sort`
+ * A list as Arc's data table. The server orders the rows (`sort`
  * is in the address), so the table shows that order and a header press asks
  * the server for the new one: each sortable column gets its two addresses.
  * The title cell holds the row's title link, so a plain click or Enter opens

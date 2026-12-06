@@ -1894,17 +1894,14 @@
       "view": {
         "label": "العرض",
         "grid": "شبكة",
-        "list": "قائمة",
         "table": "جدول"
       },
       "table": {
-        "caption": "{collection, select, articles {المقالات} other {المقررات}} في {group}",
+        "caption": "{collection, select, articles {المقالات} other {المقررات}}",
         "title": "العنوان",
         "status": "الحالة",
-        "authors": "الكتّاب",
         "updated": "آخر تحديث",
         "waiting": "الانتظار",
-        "type": "النوع",
         "cycle": "الدورة",
         "sessions": "الجلسات",
         "applicants": "المتقدّمون",
@@ -1926,7 +1923,10 @@
         "details": "التفاصيل",
         "history": "السجل",
         "noDetails": "لا تفاصيل أخرى في هذا العرض.",
-        "loadError": "تعذّر تحميل هذا العنصر."
+        "loadError": "تعذّر تحميل هذا العنصر.",
+        "toggle": "اللوحة الجانبية",
+        "label": "اللوحة الجانبية",
+        "notInView": "ليس في هذا العرض"
       },
       "search": "بحث",
       "noResults": "لا نتائج لـ \"<bdi>{query}</bdi>\".",
@@ -1946,7 +1946,7 @@
         "updated": "حُدِّث {when}",
         "waiting": "ينتظر منذ {days, plural, one {يوم واحد} two {يومين} few {{days, number, digits} أيام} many {{days, number, digits} يومًا} other {{days, number, digits} يوم}}",
         "waitingToday": "ينتظر منذ اليوم",
-        "held": "عُقدت {held, number, digits} من {total, number, digits}",
+        "held": "الجلسات المنتهية: {held, number, digits} من {total, number, digits}",
         "applicants": "{count, plural, zero {لا متقدمين ينتظرون. عرض القائمة} one {متقدم واحد ينتظر. عرض القائمة} two {متقدمان ينتظران. عرض القائمة} few {{count, number, digits} متقدمين ينتظرون. عرض القائمة} many {{count, number, digits} متقدمًا ينتظرون. عرض القائمة} other {{count, number, digits} متقدم ينتظرون. عرض القائمة}}"
       },
       "tier": {
@@ -1979,7 +1979,26 @@
       "loading": {
         "articles": "جارٍ تحميل المقالات",
         "courses": "جارٍ تحميل المقررات"
-      }
+      },
+      "actions": {
+        "label": "إجراءات {title}",
+        "review": "راجِع"
+      },
+      "sort": {
+        "label": "الترتيب",
+        "suggested": "مقترح",
+        "newest": "الأحدث",
+        "oldest": "الأقدم",
+        "titleAsc": "العنوان أ–ي",
+        "titleDesc": "العنوان ي–أ"
+      },
+      "filter": {
+        "tier": "الظهور",
+        "type": "النوع",
+        "cycle": "الدورة",
+        "clear": "امسح عوامل التصفية"
+      },
+      "noneFiltered": "لا يطابق أي عنصر عوامل التصفية هذه."
     },
     "needs": {
       "heading": "مهام تحتاج إلى انتباهك",
@@ -2704,8 +2723,7 @@
         "full": "المساهمة كاملة",
         "cycle": "الدورة",
         "clearAll": "مسح",
-        "clearFilters": "مسح التصفية",
-        "selected": "{label}، المحدّد: {count, number, digits}"
+        "clearFilters": "مسح التصفية"
       },
       "card": {
         "move": "نقل {name}",
@@ -2807,6 +2825,9 @@
       "expanded": "اللوحة موسّعة",
       "collapsed": "اللوحة مطوية",
       "height": "ارتفاع اللوحة {percent, number, digits} بالمئة"
+    },
+    "filters": {
+      "selected": "{label}، المحدّد: {count, number, digits}"
     }
   }
 }

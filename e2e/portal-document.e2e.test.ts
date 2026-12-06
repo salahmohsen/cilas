@@ -116,14 +116,14 @@ test.describe('portal document pages', () => {
           browser,
         }) => {
           const { world } = setup()
-          const id = world.articles.submitted.id
+          const id = world.articles.unsentEdits.id
           await inContext(browser, 'student', async (page) => {
             await gotoSettled(page, `/${locale}/tower/articles`)
-            const link = page.locator(`a[href="${articlePath(locale, id)}"]`)
+            const link = page.locator(`a[data-row-title][href="${articlePath(locale, id)}"]`)
             await expect(link).toHaveCount(1)
             await link.click()
             await page
-              .getByRole('dialog')
+              .locator('[data-side-panel], [role="dialog"]')
               .getByRole('link', { name: t('lists.panel.open'), exact: true })
               .click()
             await landed(page, `**${articlePath(locale, id)}`)

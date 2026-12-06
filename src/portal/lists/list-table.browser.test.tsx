@@ -14,6 +14,7 @@ import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import type { ListSort } from './list-params'
 import { ListMotion } from './list-motion'
 import { ListPanel } from './list-panel'
+import { PanelStateProvider } from './list-panel-state'
 import { ListTable } from './list-table'
 
 const PATH = '/en/tower/articles'
@@ -46,42 +47,44 @@ function Harness({
   return (
     <BrowserNavigation browser={{ router } as unknown as BrowserRouter}>
       <IntlProvider locale={locale}>
-        <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-          <ListMotion>
-            <ListTable
-              caption="Articles in Published"
-              columns={[
-                { key: 'title', label: t.table.title, sortsBy: 'title', width: '50%' },
-                { key: 'status', label: t.table.status, width: '30%' },
-                { key: 'updated', label: t.table.updated, sortsBy: 'updated', width: '20%' },
-              ]}
-              rows={ROWS.map((row) => ({
-                id: row.id,
-                cells: {
-                  title: (
-                    <a href={`${PATH}/${row.id}`} data-open-id={row.id}>
-                      {row.title}
-                    </a>
-                  ),
-                  status: <span>Published</span>,
-                  updated: <time>{row.updated}</time>,
-                },
-              }))}
-              sort={sort}
-              sortHrefs={{
-                title: { asc: `${PATH}?sort=title`, desc: `${PATH}?sort=-title` },
-                updated: { asc: `${PATH}?sort=updated`, desc: PATH },
-              }}
-            />
-            <ListPanel
-              open={null}
-              collection="articles"
-              rows={ROWS.map((row) => ({ id: row.id, title: row.title, facts: [] }))}
-              body={null}
-              loadBody={async ({ id }) => <p>Body of {id}</p>}
-            />
-          </ListMotion>
-        </main>
+        <PanelStateProvider>
+          <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+            <ListMotion>
+              <ListTable
+                caption="Articles in Published"
+                columns={[
+                  { key: 'title', label: t.table.title, sortsBy: 'title', width: '50%' },
+                  { key: 'status', label: t.table.status, width: '30%' },
+                  { key: 'updated', label: t.table.updated, sortsBy: 'updated', width: '20%' },
+                ]}
+                rows={ROWS.map((row) => ({
+                  id: row.id,
+                  cells: {
+                    title: (
+                      <a href={`${PATH}/${row.id}`} data-open-id={row.id}>
+                        {row.title}
+                      </a>
+                    ),
+                    status: <span>Published</span>,
+                    updated: <time>{row.updated}</time>,
+                  },
+                }))}
+                sort={sort}
+                sortHrefs={{
+                  title: { asc: `${PATH}?sort=title`, desc: `${PATH}?sort=-title` },
+                  updated: { asc: `${PATH}?sort=updated`, desc: PATH },
+                }}
+              />
+              <ListPanel
+                open={null}
+                collection="articles"
+                rows={ROWS.map((row) => ({ id: row.id, title: row.title, facts: [] }))}
+                body={null}
+                loadBody={async ({ id }) => <p>Body of {id}</p>}
+              />
+            </ListMotion>
+          </main>
+        </PanelStateProvider>
       </IntlProvider>
     </BrowserNavigation>
   )
@@ -129,11 +132,14 @@ describe('list table', () => {
     render(<Harness locale="en" asked={[]} />)
     const row = screen.getByRole('row', { name: new RegExp(ROWS[1]!.title) })
     await userEvent.click(within(row).getByText(ROWS[1]!.updated))
-    const dialog = await screen.findByRole('dialog', { name: ROWS[1]!.title })
-    await within(dialog).findByText('Body of 2')
+    const panel = await screen.findByRole('complementary', { name: ROWS[1]!.title })
+    await within(panel).findByText('Body of 2')
     expect(window.location.search).toBe('?open=2')
+    within(panel)
+      .getByRole('button', { name: words('en').panel.previous })
+      .focus()
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
     expect(screen.getByRole('link', { name: ROWS[1]!.title })).toHaveFocus()
   })
 

@@ -134,7 +134,7 @@ export function ItemPanel({
 }
 
 /** Previous, next and Copy link. The group names the place in the list for screen readers. */
-function PanelNav({
+export function PanelNav({
   nav,
   first,
   last,

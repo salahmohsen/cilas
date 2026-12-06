@@ -1,6 +1,6 @@
 'use client'
 
-import { LayoutGrid, List, Table2 } from 'lucide-react'
+import { LayoutGrid, Table2 } from 'lucide-react'
 import { useOptimistic } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
@@ -50,13 +50,12 @@ export function ListTabs({
   )
 }
 
-const VIEW_ICONS: Record<ListViewMode, typeof List> = {
+const VIEW_ICONS: Record<ListViewMode, typeof LayoutGrid> = {
   grid: LayoutGrid,
-  list: List,
   table: Table2,
 }
 
-/** Grid, list or table. Each shows the same groups in the same order. */
+/** Grid or table. Both show the same rows in the same order. */
 export function ViewSwitch({
   label,
   value,
