@@ -318,9 +318,18 @@ describe.each([
     expect(imagesOf(container)[1]).toContain('/assets/images/bridge-studio-drawing.webp')
   })
 
-  it('says each part’s own time when the starts differ', () => {
+  it('draws only the sessions that start with the first one as parts', () => {
     const container = tile([at('studio'), at('archive', '19:30')])
-    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:30:00.000Z'])
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '1')
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z'])
+  })
+
+  it('sends an overlapping session that starts later to the day link, not a part', () => {
+    const container = tile([at('studio'), at('archive'), at('weaving', '19:30')])
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '2')
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:00:00.000Z'])
+    expect(links()).toHaveLength(3)
+    expect(links()[2]).toBe(`/${locale}/tower/calendar?view=day&date=2034-10-05`)
   })
 
   it('shows three parts, then the rest as a link to that day in the Calendar', () => {

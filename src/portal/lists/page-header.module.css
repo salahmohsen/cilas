@@ -249,6 +249,8 @@
 
 @media (width < 600px) {
   .homeBar {
+    /* Like `.bar`, it rises into the shell's phone gutter, so it sits where every other page's header row does. */
+    margin-block-start: calc(-1 * var(--portal-gutter, 0px));
     min-block-size: 36px;
   }
 }

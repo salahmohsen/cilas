@@ -1,5 +1,6 @@
 import config from '@payload-config'
 import { getTranslations } from 'next-intl/server'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { getPayload } from 'payload'
@@ -61,11 +62,11 @@ export async function PostPage({
 
   return (
     <div className={`${styles.page} ${styles.narrow}`}>
-      <h1 className={styles.pageTitle}>{t('pageTitle', { space: spaceTitle })}</h1>
-      <a href={spacePath} className={styles.backLink}>
+      <h1 className="sr-only">{t('pageTitle', { space: spaceTitle })}</h1>
+      <Link href={spacePath} className={styles.backLink}>
         <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
         <span>{spaceTitle}</span>
-      </a>
+      </Link>
       <div className={styles.column}>
         <PostArticle user={user} view={view} context={context} href={href} />
         {why && <Alert tone="info" title={why} />}

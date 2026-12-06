@@ -118,8 +118,11 @@ export function NextSessionCard({
 }) {
   const t = useTranslations('Portal.home')
   const action = !view ? null : view === 'student' && browse ? BROWSE_SPACES : EMPTY_ACTIONS[view]
-  const parts = group?.slice(0, MOST_PARTS) ?? [null]
-  const more = (group?.length ?? 0) - MOST_PARTS
+  // Only sessions that start with the first one are parts; an overlap that starts later is part of "more".
+  const parts = group?.filter(({ start }) => start === group[0].start).slice(0, MOST_PARTS) ?? [
+    null,
+  ]
+  const more = (group?.length ?? 0) - (group ? parts.length : 0)
   return (
     <section aria-labelledby="home-next-session" className={styles.nextTiles}>
       <div className={styles.nextParts} data-parts={parts.length}>

@@ -34,7 +34,7 @@ afterEach(() => {
 describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
   const words = messagesOf[locale].Portal
 
-  const mount = (dates: string[]) => {
+  const mount = (dates: string[], width = 420) => {
     document.documentElement.dir = dir
     const meetings = dates.map((date) => ({
       key: date,
@@ -47,7 +47,7 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
     }))
     return renderWithNavigation(
       <IntlProvider locale={locale}>
-        <div style={{ inlineSize: 420, display: 'grid' }}>
+        <div style={{ inlineSize: width, display: 'grid' }}>
           <HomeSlotBox slot="week">
             <WeekCard
               week={weekAgenda(meetings, [], TODAY)}
@@ -81,13 +81,25 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
     expectOneLine(words.home.week.emptyWeek)
   })
 
-  it('keeps the day strip at 40px, with a pressed day that has no thick border', () => {
-    mount([TODAY])
+  it('keeps the whole day strip at 40px, with a pressed day that has no thick border', () => {
+    mount([TODAY], 560)
     const pressed = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('aria-pressed') === 'true')!
-    const box = pressed.getBoundingClientRect()
-    expect(box.height).toBe(40)
+    expect(pressed.parentElement!.getBoundingClientRect().height).toBe(40)
     expect(getComputedStyle(pressed).borderTopWidth).toBe('1px')
+  })
+
+  it('keeps every day name inside its button at 320px', async () => {
+    await page.viewport(320, 700)
+    mount([TODAY], 288)
+    const days = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
+    expect(days).toHaveLength(7)
+    for (const day of days)
+      for (const label of day.querySelectorAll('span > span')) {
+        const [from, to] = [label.getBoundingClientRect(), day.getBoundingClientRect()]
+        expect(from.left).toBeGreaterThanOrEqual(to.left - 0.5)
+        expect(from.right).toBeLessThanOrEqual(to.right + 0.5)
+      }
   })
 })

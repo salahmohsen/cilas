@@ -57,19 +57,18 @@ export function LatestList({ rows }: { rows: StoredNotification[] }) {
     <ol className={styles.rows}>
       {rows.map((note) => {
         const href = resolveNotificationLink(note, locale)
-        const className = styles.note
         return (
           <li key={note.id}>
             {href === null ? (
-              <div className={className}>
+              <div className={styles.note}>
                 <Note note={note} />
               </div>
             ) : note.read_at ? (
-              <a href={href} className={className}>
+              <a href={href} className={styles.note}>
                 <Note note={note} />
               </a>
             ) : (
-              <ReadLink href={href} id={note.id} className={className}>
+              <ReadLink href={href} id={note.id} className={styles.note}>
                 <Note note={note} />
               </ReadLink>
             )}

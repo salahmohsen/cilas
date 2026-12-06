@@ -183,4 +183,26 @@ describe('PortalHomeHeader', () => {
     const { container } = home()
     expect(container.querySelector('header')!.getBoundingClientRect().height).toBe(36)
   })
+
+  it('sits where every other page’s header row does on a phone, in the shell’s gutter', async () => {
+    await page.viewport(390, 800)
+    const pad = (child: React.ReactNode) => (
+      <div style={{ '--portal-gutter': '16px', padding: 16 } as React.CSSProperties}>{child}</div>
+    )
+    const other = render(
+      <IntlProvider locale="en">{pad(<PortalPageHeader title="Courses" />)}</IntlProvider>,
+    )
+    const otherTop = box(other.container.querySelector('header')!).top
+    other.unmount()
+    const { container } = render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          {pad(<PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />)}
+        </FoldProvider>
+      </IntlProvider>,
+    )
+    const top = box(container.querySelector('header')!).top
+    expect(top).toBe(0)
+    expect(top).toBe(otherTop)
+  })
 })

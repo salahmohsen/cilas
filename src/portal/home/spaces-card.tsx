@@ -8,6 +8,7 @@ import { localDigits } from '@/lib/digits'
 import type { SpaceMenuFacts } from '@/lib/space-menu'
 import type { SpaceKind } from '@/lib/spaces'
 import type { SpaceLink } from '@/portal/nav/space-links'
+import needsStyles from '@/portal/needs/needs.module.css'
 import styles from './home.module.css'
 import { SpaceList } from './space-list'
 import { SpaceTile } from './space-tile'
@@ -40,7 +41,7 @@ export function SpacesCard({
       <h2 id="home-spaces" className={styles.heading}>
         {t('spaces')}
         {spaces.length > 0 && (
-          <span className={styles.count}>{localDigits(spaces.length, locale)}</span>
+          <span className={needsStyles.total}>{localDigits(spaces.length, locale)}</span>
         )}
       </h2>
       {spaces.length ? (
