@@ -1,8 +1,10 @@
 /*
- * The phone bottom bar: docked edge to edge on a blur surface. It changes height only, from
- * full to compact, and its bottom edge never moves. `use-bar-size.ts` writes `--bar-shrink`
- * (0 full, 1 compact) on the nav while it springs; `data-size` is the state it springs to.
- * The room the page reserves for the bar stays the full height (`--portal-bar-height`).
+ * The phone bottom bar: a glass pill that floats over the page, as Arc's glass tab bar does (every
+ * number here was measured on its rendered demo, 2026-12-06). `use-bar-size.ts` writes `--bar-shrink`
+ * on the nav (0 full, 1 compact) while it springs, and `data-size` is the state it springs to. One
+ * value drives the width, the height, the slot, the icon lift and the label. `use-pill.ts` writes
+ * `--bar-at` (the pill's place, in item widths) and its stretch on `.group`. The bar's bottom edge
+ * never moves. The room the page reserves for it stays the full height (`--portal-bar-height`).
  */
 .bar {
   display: none;
@@ -11,21 +13,34 @@
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
   .bar {
-    --bar-fill: var(--portal-bar-fill);
-    --bar-gap: 2px;
-    /* The row of items: its full height comes from the shell, its compact height keeps every target at 44px. */
-    --bar-items-compact: 3rem;
+    --bar-glass: var(--portal-bar-glass);
+    --bar-pad: 4px;
+    /* The slot a later search bubble takes at the end of the row (62px, 10px gap), plus the padding. */
+    --bar-search-room: 72px;
+    /* A tab's width: what the row leaves, 56px to 78px, whole pixels. Compact tabs are 48px. */
+    --bar-slot-full: clamp(
+      56px,
+      round(
+        down,
+        calc((100cqw - var(--bar-search-room) - 2 * var(--bar-pad)) / var(--bar-count)),
+        1px
+      ),
+      78px
+    );
+    --bar-slot: calc(var(--bar-slot-full) + (48px - var(--bar-slot-full)) * var(--bar-shrink, 0));
+    --bar-height: calc(var(--portal-bar-full) - 14px * var(--bar-shrink, 0));
+    --bar-ease: var(--ease-standard);
 
     position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
+    /* The bar's host is the screen less 36px each side: Arc's demo hands its bar that. */
+    inset-inline: max(36px, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset-block-end: var(--portal-bar-offset);
     z-index: 40;
-    display: block;
-    padding-block-end: var(--portal-safe-bottom, 0px);
-    padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
-    border-block-start: var(--portal-bar-border) solid var(--border);
-    background: var(--bar-fill);
-    backdrop-filter: blur(var(--space-4));
+    display: flex;
+    justify-content: center;
+    container-type: inline-size;
+    /* Only the glass takes the pointer: the page shows and scrolls beside it. */
+    pointer-events: none;
   }
 
   /* An open Inbox item has the whole screen: its composer takes the bar's place. */
@@ -33,76 +48,123 @@
     display: none;
   }
 
+  .group {
+    position: relative;
+    inline-size: calc(var(--bar-count) * var(--bar-slot) + 2 * var(--bar-pad));
+    block-size: var(--bar-height);
+    border-radius: var(--radius-pill);
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+
+  .glass {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--bar-glass);
+    backdrop-filter: var(--portal-bar-backdrop);
+    box-shadow: var(--portal-bar-edge);
+    pointer-events: none;
+  }
+
+  /* The shape behind the current item: a slot wide, the bar's height less 4px each side. */
+  .pill {
+    position: absolute;
+    inset-block: var(--bar-pad);
+    inset-inline-start: calc(var(--bar-pad) + var(--bar-at, var(--bar-index, 0)) * var(--bar-slot));
+    inline-size: var(--bar-slot);
+    border-radius: var(--radius-pill);
+    background: var(--portal-bar-pill);
+    box-shadow: var(--portal-bar-pill-edge);
+    transform: scale(var(--pill-x, 1), var(--pill-y, 1));
+    pointer-events: none;
+  }
+
+  /* A page the bar does not hold has no current item. */
+  .pill[data-hidden] {
+    opacity: 0;
+  }
+
   .list {
+    position: relative;
     display: flex;
-    block-size: calc(
-      var(--portal-bar-items) - var(--bar-shrink, 0) *
-        (var(--portal-bar-items) - var(--bar-items-compact))
-    );
+    block-size: 100%;
     margin: 0;
-    padding: 0 var(--space-2);
+    padding: 0 var(--bar-pad);
     list-style: none;
   }
 
   .list > li {
     display: flex;
-    flex: 1;
+    flex: none;
+    inline-size: var(--bar-slot);
   }
 
   .item {
     position: relative;
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--bar-gap);
+    place-items: center;
     min-block-size: 44px;
     border: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--portal-bar-muted);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 400;
-    line-height: 1.2;
+    font-weight: 500;
+    line-height: 16px;
     text-decoration: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* The current page shows by colour and weight: no shape behind it (taste T-043). */
   .item[aria-current] {
-    color: var(--foreground);
-    font-weight: 500;
+    color: var(--portal-bar-ink);
   }
 
-  /* The label keeps its place and its name: it fades, and its room folds away so the icon stays centred. */
+  /* The icon sits 8px above the centre while the label shows, and settles to the centre as the bar shrinks. */
+  .icon {
+    translate: 0 calc(-8px * (1 - var(--bar-shrink, 0)));
+  }
+
+  /* The label keeps its place and its name: it is gone by the time the bar is 40% shrunk. */
   .label {
-    margin-block-end: calc(var(--bar-shrink, 0) * -1 * (1.2em + var(--bar-gap)));
-  }
-
-  .bar[data-size='compact'] .label {
-    opacity: 0;
-  }
-
-  /* Out fast, back in slightly after the bar starts to grow. */
-  @media (prefers-reduced-motion: no-preference) {
-    .label {
-      transition: opacity var(--duration-instant) linear var(--duration-instant);
-    }
-
-    .bar[data-size='compact'] .label {
-      transition-delay: 0s;
-    }
+    position: absolute;
+    inset-inline: 2px;
+    inset-block-end: 7px;
+    overflow: hidden;
+    opacity: clamp(0, calc((0.4 - var(--bar-shrink, 0)) / 0.4), 1);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .item > .count {
     position: absolute;
-    inset-block-start: 4px;
-    inset-inline-start: calc(50% + 6px);
+    inset-block-start: calc(50% - 16px - 8px * (1 - var(--bar-shrink, 0)));
+    inset-inline-start: calc(50% + 3px);
     inline-size: 1.5rem;
     block-size: 1rem;
     font-size: 10px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .item {
+      transition: color 0.2s var(--bar-ease);
+    }
+
+    .icon {
+      transition: scale 0.15s var(--bar-ease);
+    }
+
+    .pill {
+      transition: opacity 0.15s var(--bar-ease);
+    }
+  }
+
+  .item:active .icon {
+    scale: 0.9;
   }
 }
 
@@ -110,22 +172,38 @@
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-    .bar {
-      --bar-fill: var(--background);
+    .glass {
+      --bar-glass: var(--background);
 
       backdrop-filter: none;
+      box-shadow:
+        0 0 0 1px var(--border-strong),
+        0 8px 24px -12px oklch(0% 0 0 / 0.4);
     }
   }
 
   @supports not (backdrop-filter: blur(1px)) {
-    .bar {
-      --bar-fill: var(--background);
+    .glass {
+      --bar-glass: var(--background);
     }
   }
 
   @media (forced-colors: active) {
+    .glass {
+      border: 1px solid CanvasText;
+    }
+
+    .pill {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .item {
+      color: CanvasText;
+    }
+
     .item[aria-current] {
-      color: Highlight;
+      color: HighlightText;
     }
   }
 }

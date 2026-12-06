@@ -10,10 +10,10 @@
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
   :root:has([data-portal-shell]) {
-    /* The whole bar above the safe area, at its full height: the items and the 1px top border. The bar never reserves less while it is compact. */
-    --portal-bar-border: 1px;
-    --portal-bar-items: 4rem;
-    --portal-bar-height: calc(var(--portal-bar-items) + var(--portal-bar-border));
+    /* The floating bar: 62px high when full, 22px above the bottom (8px above the home indicator when that is higher), and 16px clear above it. The page keeps this room while the bar is compact. */
+    --portal-bar-full: 62px;
+    --portal-bar-offset: max(22px, calc(var(--portal-safe-bottom) + 8px));
+    --portal-bar-height: calc(var(--portal-bar-offset) + var(--portal-bar-full) + var(--space-4));
     --toast-stack-offset: var(--portal-bottom-inset);
     scroll-padding-block-end: var(--portal-clearance);
   }

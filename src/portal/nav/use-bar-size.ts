@@ -1,13 +1,9 @@
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { motionTokens } from '@/components/arc/lib/motion-tokens'
-
+import { SIZE_SPRING } from './bar-motion'
 import { createScrollTracker, readScroll, type BarSize } from './bar-scroll'
 import { WIDE } from './breakpoint'
-
-/** Arc's `smooth` spring: critically damped, so a reversal turns without overshoot. */
-const SPRING = motionTokens.spring.smooth
 
 /**
  * The phone bar's size, `full` or `compact`. Page scrolling moves it (see
@@ -69,7 +65,7 @@ export function useBarSize(pathname: string) {
       return
     }
     // From wherever the bar is and at the speed it has: a reversal never restarts.
-    const run = animate(shrink, end, SPRING)
+    const run = animate(shrink, end, SIZE_SPRING)
     return () => run.stop()
   }, [size, reduced, shrink])
 

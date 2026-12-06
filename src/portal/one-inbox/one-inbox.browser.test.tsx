@@ -57,6 +57,11 @@ const TRANSLATION = /Translation as Education/
 const composer = () => screen.getByRole('textbox', { name: /^Message to / })
 const statusButton = () => screen.getByRole('button', { name: /, open details$/ })
 const box = (element: Element) => element.getBoundingClientRect()
+const ancestors = (element: Element) => {
+  const found: Element[] = []
+  for (let up = element.parentElement; up; up = up.parentElement) found.push(up)
+  return found
+}
 const column = (name: string) => screen.getByRole('region', { name })
 const overlay = () => screen.queryByRole('dialog', { name: 'Details' })
 const waiting = () => screen.queryByRole('button', { name: /^Undo/ })
@@ -457,13 +462,18 @@ describe('inside the real portal surface', () => {
     expect(box(surface()).width).toBe(main().clientWidth)
   })
 
-  it('on a phone the list ends above the bottom bar', async () => {
+  it('on a phone the list runs under the floating bar, and its last row scrolls clear of it', async () => {
     await page.viewport(390, 700)
     await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
-    const barTop = box(screen.getByRole('navigation', { name: 'Portal bar' })).top
-    expect(barTop).toBeLessThan(700)
-    expect(box(surface()).bottom).toBeLessThanOrEqual(barTop)
+    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }).firstElementChild!)
+    expect(bar.top).toBeLessThan(700)
+    expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
+    const scroller = [list(), ...ancestors(list())].find((node) =>
+      /auto|scroll/.test(getComputedStyle(node).overflowY),
+    )!
+    const room = Number.parseFloat(getComputedStyle(scroller).paddingBottom)
+    expect(room).toBeGreaterThanOrEqual(700 - bar.top)
   })
 
   it('on a phone an open item takes the whole screen: the bar and its room are gone, the composer card stays in view', async () => {

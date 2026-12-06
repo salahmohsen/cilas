@@ -3,6 +3,14 @@
   min-block-size: 0;
 }
 
+/* The phone's floating bar rides over the list's end: the last row scrolls clear of it. */
+/* 700px: keep in step with WIDE in breakpoint.ts */
+@media (width < 700px) {
+  .scrollViewport {
+    padding-block-end: var(--portal-clearance);
+  }
+}
+
 /*
  * Two rows as in Arc: search and sort, then the tabs. All three are 32px with a 14px
  * corner and the quiet border. The Arc parts take their sizes from these tokens.

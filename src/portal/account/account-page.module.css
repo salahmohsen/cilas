@@ -1,6 +1,6 @@
-/* The portal's bottom bar sits fixed under 700px; the settings save bar clears it (--settings-bar-offset). */
+/* The portal's bottom bar floats under 700px; the settings save bar clears it (--settings-bar-offset): the bar's room, which already keeps 16px clear, less the 16px the save bar adds itself. */
 .page {
-  --settings-bar-offset: calc(var(--portal-bar-height, 0px) + var(--portal-safe-bottom, 0px));
+  --settings-bar-offset: 0px;
 
   max-inline-size: 56rem;
   margin-inline: auto;
@@ -11,6 +11,8 @@
 /* The portal's main card already pads the page on a phone; a second inset would cost the tabs room. */
 @media (width < 700px) {
   .page {
+    --settings-bar-offset: calc(var(--portal-bottom-inset, 0px) - var(--space-4));
+
     padding-block-start: 0;
     padding-inline: 0;
   }

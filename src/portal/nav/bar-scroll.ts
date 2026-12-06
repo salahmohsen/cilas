@@ -3,8 +3,8 @@ export type BarSize = 'full' | 'compact'
 /** Travel in one direction before the bar changes size: --space-6. */
 export const DEAD_ZONE = 24
 
-/** Within this distance of the top the bar stays full: --space-8. */
-export const TOP_ZONE = 32
+/** Within this distance of the top the bar stays full (Arc's lies between 36 and 40). */
+export const TOP_ZONE = 38
 
 /** Where a scroller stands: `source` is the scroller, `top` and `max` its vertical position and end. */
 export type ScrollReading = { source: object; top: number; max: number }

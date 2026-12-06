@@ -40,9 +40,10 @@ const SPACE = {
   archived: false,
 } satisfies SpaceLink
 const VIEW = { width: 390, height: 800 }
-const FULL_ITEMS = 64
-const COMPACT_ITEMS = 48
-const BORDER = 1
+const FULL = 62
+const COMPACT = 48
+const SLOT = 59
+const LIFT = 22
 
 const START = window.location.pathname
 const go = (path: string, move: 'push' | 'replace' = 'replace') => {
@@ -90,9 +91,11 @@ const mount = async (
 }
 
 const bar = () => document.querySelector<HTMLElement>('[data-portal-bar]')!
+const group = () => bar().firstElementChild as HTMLElement
+const glass = () => group().children[0] as HTMLElement
+const pill = () => group().children[1] as HTMLElement
 const size = () => bar().dataset.size
 const shrink = () => Number(bar().style.getPropertyValue('--bar-shrink') || 0)
-const heights = (items: number) => items + BORDER
 const scrollTo = async (top: number) => {
   window.scrollTo(0, top)
   await act(() => sleep(60))
@@ -112,17 +115,15 @@ describe('the phone bottom bar, scroll states', () => {
   it('shrinks past the dead zone going down and grows going up, the bottom edge staying put', async () => {
     await mount('/en/tower')
     await settled('full')
-    expect(bar().getBoundingClientRect().height).toBeCloseTo(heights(FULL_ITEMS), 0)
+    expect(group().getBoundingClientRect().height).toBeCloseTo(FULL, 0)
     await scrollTo(400)
     await settled('compact')
-    await expect
-      .poll(() => bar().getBoundingClientRect().height)
-      .toBeCloseTo(heights(COMPACT_ITEMS), 0)
-    expect(bar().getBoundingClientRect().bottom).toBe(VIEW.height)
+    await expect.poll(() => group().getBoundingClientRect().height).toBeCloseTo(COMPACT, 0)
+    expect(group().getBoundingClientRect().bottom).toBe(VIEW.height - LIFT)
     await scrollTo(400 - DEAD_ZONE - 4)
     await settled('full')
-    expect(bar().getBoundingClientRect().height).toBeCloseTo(heights(FULL_ITEMS), 0)
-    expect(bar().getBoundingClientRect().bottom).toBe(VIEW.height)
+    expect(group().getBoundingClientRect().height).toBeCloseTo(FULL, 0)
+    expect(group().getBoundingClientRect().bottom).toBe(VIEW.height - LIFT)
   })
 
   it('waits for the dead zone, in both directions', async () => {
@@ -209,7 +210,7 @@ describe('the phone bottom bar, scroll states', () => {
     await mount('/en/tower')
     await scrollTo(400)
     await settled('compact')
-    await userEvent.click(bar(), { position: { x: 3, y: 10 } })
+    await userEvent.click(group(), { position: { x: 2, y: 24 } })
     await settled('full')
 
     await scrollTo(900)
@@ -281,10 +282,9 @@ describe('the phone bottom bar, motion', () => {
       await sleep(300)
     })
     expect(new Set(values.map((v) => v.toFixed(2)))).toEqual(new Set(['0.00', '1.00']))
-    expect(
-      getComputedStyle(screen.getByRole('button', { name: 'More' }).querySelector('span')!)
-        .transitionDuration,
-    ).toBe('0s')
+    expect(getComputedStyle(screen.getByRole('button', { name: 'More' })).transitionDuration).toBe(
+      '0s',
+    )
   })
 })
 
@@ -292,7 +292,7 @@ describe('the phone bottom bar, the current item', () => {
   const link = (name: string) => screen.getByRole('link', { name: new RegExp(`^${name}`) })
   const more = () => screen.getByRole('button', { name: 'More' })
 
-  it('marks the open page by colour and weight, with nothing behind it', async () => {
+  it('marks the open page with the pill behind it and the ink on its label', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
     await mount('/en/tower/inbox')
     const current = link('Inbox')
@@ -301,18 +301,70 @@ describe('the phone bottom bar, the current item', () => {
     expect(more()).not.toHaveAttribute('aria-current')
     const [now, idle] = [getComputedStyle(current), getComputedStyle(link('Home'))]
     expect(now.fontWeight).toBe('500')
-    expect(idle.fontWeight).toBe('400')
+    expect(idle.fontWeight).toBe('500')
     expect(now.color).not.toBe(idle.color)
-    for (const part of [current, current.querySelector('svg')!]) {
-      expect(getComputedStyle(part).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-      expect(getComputedStyle(part).backgroundImage).toBe('none')
-    }
+    const [behind, under] = [pill().getBoundingClientRect(), current.getBoundingClientRect()]
+    expect(behind.left).toBeCloseTo(under.left, 0)
+    expect(behind.width).toBeCloseTo(under.width, 0)
+    expect(getComputedStyle(pill()).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(current).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  })
+
+  it('moves the pill to the item that becomes current, and stays still under reduced motion', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await mount('/en/tower')
+    expect(pill().getBoundingClientRect().left).toBeCloseTo(
+      link('Home').getBoundingClientRect().left,
+      0,
+    )
+    await act(async () => {
+      go('/en/tower/calendar', 'push')
+      await sleep(60)
+    })
+    await expect
+      .poll(() => pill().getBoundingClientRect().left)
+      .toBeCloseTo(link('Calendar').getBoundingClientRect().left, 0)
+  })
+
+  it('springs the pill across, and stretches it on the way', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    await mount('/en/tower')
+    const widths: number[] = []
+    const lefts: number[] = []
+    await act(async () => {
+      go('/en/tower/calendar', 'push')
+      for (let i = 0; i < 40; i++) {
+        widths.push(pill().getBoundingClientRect().width)
+        lefts.push(pill().getBoundingClientRect().left)
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      }
+    })
+    const target = link('Calendar').getBoundingClientRect().left
+    expect(Math.max(...widths)).toBeGreaterThan(SLOT + 6)
+    expect(Math.max(...lefts)).toBeLessThanOrEqual(target + 1)
+    expect(lefts.some((x) => x > lefts[0]! + 5 && x < target - 5)).toBe(true)
+  })
+
+  it('puts the pill on the first item in Arabic, where that item is on the right', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await mount('/en/tower', { locale: 'ar' })
+    const home = bar().querySelector('a')!.getBoundingClientRect()
+    expect(pill().getBoundingClientRect().right).toBeCloseTo(home.right, 0)
+    expect(pill().getBoundingClientRect().left).toBeGreaterThan(
+      bar().querySelector('button')!.getBoundingClientRect().left,
+    )
+  })
+
+  it('has no pill for a page the bar does not hold', async () => {
+    await mount('/en/tower/review/3')
+    expect(pill()).toHaveAttribute('data-hidden')
+    expect(getComputedStyle(pill()).opacity).toBe('0')
   })
 
   it('marks More when the page lives in the sheet, and no top item', async () => {
     await mount('/en/tower/articles')
     expect(more()).toHaveAttribute('aria-current', 'true')
-    expect(getComputedStyle(more()).fontWeight).toBe('500')
+    expect(pill().getBoundingClientRect().left).toBeCloseTo(more().getBoundingClientRect().left, 0)
     for (const name of ['Home', 'Inbox', 'Calendar'])
       expect(link(name)).not.toHaveAttribute('aria-current')
   })
@@ -345,14 +397,38 @@ describe('the phone bottom bar, the current item', () => {
 })
 
 describe('the phone bottom bar, surface', () => {
-  it('is glass: a blur over a near opaque fill, and a hairline on top', async () => {
+  it('floats over the page as a glass pill, with a blur and no border', async () => {
     await emulateMedia({ 'prefers-reduced-transparency': 'no-preference' })
     await mount('/en/tower')
-    const style = getComputedStyle(bar())
-    expect(style.backdropFilter).toContain('blur')
-    expect(style.borderBlockStartWidth).toBe('1px')
-    expect(style.position).toBe('fixed')
-    expect(bar().getBoundingClientRect().width).toBe(VIEW.width)
+    const style = getComputedStyle(glass())
+    expect(style.backdropFilter).toContain('blur(18px)')
+    expect(style.borderTopWidth).toBe('0px')
+    expect(style.boxShadow).not.toBe('none')
+    expect(getComputedStyle(bar()).position).toBe('fixed')
+    expect(getComputedStyle(bar()).pointerEvents).toBe('none')
+    expect(getComputedStyle(group()).pointerEvents).toBe('auto')
+    const box = group().getBoundingClientRect()
+    expect(box.bottom).toBe(VIEW.height - LIFT)
+    expect(box.left + box.right).toBeCloseTo(VIEW.width, 0)
+    expect(getComputedStyle(group()).borderRadius).toBe('9999px')
+  })
+
+  it('has the measured size: 4 slots of 59 at 390, compact 200 by 48, the pill a slot by 54', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await mount('/en/tower')
+    expect(group().getBoundingClientRect().width).toBe(4 * SLOT + 8)
+    expect(group().getBoundingClientRect().height).toBe(FULL)
+    expect(pill().getBoundingClientRect().width).toBe(SLOT)
+    expect(pill().getBoundingClientRect().height).toBe(54)
+    const icon = bar().querySelector('svg')!
+    expect(icon.getBoundingClientRect().width).toBe(22)
+    expect(getComputedStyle(icon).translate).toBe('0px -8px')
+    await scrollTo(400)
+    await settled('compact')
+    expect(group().getBoundingClientRect().width).toBe(4 * 48 + 8)
+    expect(group().getBoundingClientRect().height).toBe(COMPACT)
+    expect(pill().getBoundingClientRect().height).toBe(40)
+    expect(getComputedStyle(icon).translate).toMatch(/^0px( 0px)?$/)
   })
 
   it.each([
@@ -361,24 +437,27 @@ describe('the phone bottom bar, surface', () => {
   ])('is solid for %s: %s', async (feature, value) => {
     await emulateMedia({ [feature]: value })
     await mount('/en/tower')
-    const style = getComputedStyle(bar())
+    const style = getComputedStyle(glass())
     expect(style.backdropFilter).toBe('none')
     expect(style.backgroundColor).not.toMatch(/rgba\(.*, 0\.\d+\)/)
   })
 
-  it('reserves the full height whatever the bar does, and gives it back when hidden', async () => {
+  it('reserves the full height and its lift whatever the bar does, and gives it back when hidden', async () => {
     await mount('/en/tower')
-    const reserved = () =>
-      getComputedStyle(document.documentElement).getPropertyValue('--portal-bar-height')
-    expect(reserved()).toBe(`calc(4rem + ${BORDER}px)`)
+    const probe = document.createElement('div')
+    document.body.append(probe)
+    probe.style.blockSize = 'var(--portal-bar-height)'
+    const reserved = () => probe.getBoundingClientRect().height
+    expect(reserved()).toBe(LIFT + FULL + 16)
     await scrollTo(400)
     await settled('compact')
-    expect(reserved()).toBe(`calc(4rem + ${BORDER}px)`)
+    expect(reserved()).toBe(LIFT + FULL + 16)
     const marker = document.createElement('div')
     marker.setAttribute('data-portal-bar-hidden', '')
     document.body.append(marker)
-    expect(reserved()).toBe('0px')
+    expect(reserved()).toBe(0)
     expect(getComputedStyle(bar()).display).toBe('none')
     marker.remove()
+    probe.remove()
   })
 })
