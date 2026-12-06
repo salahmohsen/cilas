@@ -2,107 +2,100 @@
 
 import { useId } from 'react'
 
-import {
-  FaceGradient,
-  points,
-  polar,
-  pose,
-  RisoGrainFilter,
-  shade,
-  type Point,
-  type Pose,
-} from './primitives'
 import styles from './offerings-art.module.css'
+import { FaceGradient, points, pose, RisoGrainFilter, type Point } from './primitives'
 
 const CREAM = '#faf7ee'
-/** The emblem's centre: a square two cells wide, with a round of the same width set in it. */
-const CENTER: Point = [200, 158]
-const CELL = 80
-/** The bite the notched square gives up to the quarter arch. */
-const BITE = 48
-/** How far out the crop marks stand from the emblem's corners. */
-const CROP = 16
 
-const [CX, CY] = CENTER
-const LEFT = CX - CELL
-const RIGHT = CX + CELL
-const TOP = CY - CELL
-
-/** Points along a circle about the centre, `from` to `to` degrees clockwise from the right. */
-const arc = (r: number, from: number, to: number) =>
-  Array.from({ length: 13 }, (_, i) => polar(CENTER, r, from + ((to - from) * i) / 12))
-
-/**
- * Four craft pieces, laid down in this order. Each is a slab: a cast shadow, a
- * dark edge, and a face lit from the top left. At rest each lies pushed out
- * from the centre and turned a little, as if just cut and set on the table.
- */
-const PIECES: Array<{
-  ink: readonly [string, string]
-  d: string
-  glint: readonly Point[]
-  origin: Point
-  rest: Pose
-  delay: number
-}> = [
-  {
-    // Terracotta half round, the emblem's lower half.
-    ink: ['#ef6a3c', '#c23c15'],
-    d: `M${LEFT} ${CY}A${CELL} ${CELL} 0 0 0 ${RIGHT} ${CY}Z`,
-    glint: [...arc(CELL, 160, 180), [RIGHT, CY]],
-    origin: [CX, CY + 34],
-    rest: { x: 6, y: 18, rotate: -5, scale: 1.02 },
-    delay: 0,
-  },
-  {
-    // Charcoal square, notched where the quarter arch sits.
-    ink: ['#3a3c2c', '#141510'],
-    d: `M${LEFT} ${TOP}H${CX}V${CY - BITE}A${BITE} ${BITE} 0 0 0 ${CX - BITE} ${CY}H${LEFT}Z`,
-    glint: [
-      [LEFT, CY],
-      [LEFT, TOP],
-      [CX, TOP],
-    ],
-    origin: [CX - 45, CY - 45],
-    rest: { x: -14, y: -16, rotate: -7, scale: 1.02 },
-    delay: 30,
-  },
-  {
-    // Forest olive wedge, the upper right quarter of the round.
-    ink: ['#4d5429', '#2a2e16'],
-    d: `M${CX} ${CY}V${TOP}A${CELL} ${CELL} 0 0 1 ${RIGHT} ${CY}Z`,
-    glint: [[CX, CY], ...arc(CELL, 270, 300)],
-    origin: [CX + 34, CY - 34],
-    rest: { x: 16, y: -10, rotate: 6, scale: 1.02 },
-    delay: 50,
-  },
-  {
-    // Cream quarter arch, in the notch.
-    ink: ['#fffdf6', '#e6dfc9'],
-    d: `M${CX} ${CY}H${CX - BITE}A${BITE} ${BITE} 0 0 1 ${CX} ${CY - BITE}Z`,
-    glint: arc(BITE, 180, 270),
-    origin: [CX - 20, CY - 20],
-    rest: { x: -18, y: 12, rotate: 10, scale: 1.02 },
-    delay: 70,
-  },
+/** Cutting-mat crop marks framing the workshop print table. */
+const CROPS = [
+  points([
+    [58, 52],
+    [58, 38],
+    [72, 38],
+  ]),
+  points([
+    [328, 38],
+    [342, 38],
+    [342, 52],
+  ]),
+  points([
+    [58, 278],
+    [58, 292],
+    [72, 292],
+  ]),
+  points([
+    [328, 292],
+    [342, 292],
+    [342, 278],
+  ]),
 ]
 
-/** Crop marks at the emblem's four corners, as on a cutting sheet. */
-const CROPS = [-1, 1].flatMap((sx) =>
-  [-1, 1].map((sy) => {
-    const corner: Point = [CX + sx * (CELL + CROP), CY + sy * (CELL + CROP)]
-    return points([[corner[0], corner[1] - sy * 12], corner, [corner[0] - sx * 12, corner[1]]])
-  }),
+/** 1. Dark charcoal studio corner square (L-shaped registration rule). */
+const RULE_PATH = 'M76 54H208V76H98V192H76Z'
+const RULE_GLINT = points([
+  [76, 192],
+  [76, 54],
+  [208, 54],
+])
+const RULE_TICKS_H = Array.from({ length: 10 }, (_, i) => 104 + i * 10)
+const RULE_TICKS_V = Array.from({ length: 11 }, (_, i) => 84 + i * 10)
+const RULE_POSE = pose({ x: 4, y: 4 }, { x: -4, y: -4 }, { origin: [76, 54], duration: 750 })
+
+/** 2. Warm cream cotton rag paper proof base. */
+const PAPER = { x: 102, y: 78, w: 186, h: 182 }
+const PAPER_ORIGIN: Point = [PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2]
+const PAPER_POSE = pose(
+  { x: 0, y: 0, rotate: -3 },
+  { x: -12, y: 9, rotate: -1 },
+  { origin: PAPER_ORIGIN, delay: 30, duration: 820 },
+)
+
+/** 3. Prussian cyanotype botanical sun-print sheet. */
+const PRINT = { x: 120, y: 84, w: 162, h: 156 }
+const PRINT_ORIGIN: Point = [PRINT.x + PRINT.w / 2, PRINT.y + PRINT.h / 2]
+const PRINT_CX = PRINT.x + PRINT.w / 2 // 201
+const PRINT_POSE = pose(
+  { x: -4, y: 5, rotate: 2.5, scale: 1 },
+  { x: 9, y: -11, rotate: 0, scale: 1.02 },
+  { origin: PRINT_ORIGIN, delay: 50, duration: 850 },
+)
+
+/** Paired Bauhaus geometric botanical frond leaves for the white cyanotype photogram. */
+const LEAF_PAIRS = [
+  { y: 186, span: 36, rise: 24 },
+  { y: 162, span: 32, rise: 22 },
+  { y: 138, span: 24, rise: 18 },
+] as const
+
+/** 4. Terracotta printmaker's brayer (ink roller) + studio fork handle. */
+const BRAYER_ORIGIN: Point = [258, 250]
+const BRAYER_POSE = pose(
+  { x: -8, y: -4, rotate: -11 },
+  { x: 8, y: 6, rotate: 0 },
+  { origin: BRAYER_ORIGIN, delay: 80, duration: 820 },
+)
+
+/** 5. Sunlit ochre studio registration magnet/tack moving in tandem with the cyanotype corner. */
+const TACK_CENTER: Point = [282, 86]
+const TACK_POSE = pose(
+  { x: -2, y: 4 },
+  { x: 9, y: -11 },
+  { origin: TACK_CENTER, delay: 50, duration: 850 },
 )
 
 /**
- * Short courses and workshops: four craft pieces on an olive table, a notched
- * square, a quarter arch, a wedge and a half round, each pushed out and turned
- * as if just cut. On hover they slide in and lock into one emblem, a square
- * with a round set in it, and their shadows tighten.
+ * Short Courses & Workshops (Neon variant): a tactile hands-on craft and
+ * cyanotype printmaking table on rich olive. A dark charcoal registration rule
+ * frames a warm cream rag paper sheet topped with a Prussian-blue cyanotype
+ * botanical sun-print, paired with a sculpted terracotta ink brayer and an
+ * ochre registration pin. On hover the proof lifts cleanly with deeper shadow
+ * separation while the rag sheet and brayer align into finished presentation.
  */
 export function WorkshopsArt() {
   const id = useId()
+  const grain = `url(#${id}grain)`
+
   return (
     <div className={`${styles.field} ${styles.olive}`}>
       <svg
@@ -112,46 +105,310 @@ export function WorkshopsArt() {
       >
         <defs>
           <RisoGrainFilter id={`${id}grain`} />
-          {PIECES.map(({ ink: [from, to] }, i) => (
-            <FaceGradient direction="diagonal" from={from} id={`${id}ink${i}`} key={i} to={to} />
-          ))}
+          <FaceGradient direction="down" from="#8b9256" id={`${id}table`} to="#757c46" />
+          <FaceGradient direction="diagonal" from="#3d3f2e" id={`${id}charcoal`} to="#161710" />
+          <FaceGradient direction="diagonal" from="#fffdf8" id={`${id}paper`} to="#e6dec8" />
+          <FaceGradient direction="diagonal" from="#2d6af2" id={`${id}cyanotype`} to="#103496" />
+          <FaceGradient direction="down" from="#f77142" id={`${id}brayer`} to="#bf340d" />
+          <FaceGradient direction="diagonal" from="#ffdd7a" id={`${id}ochre`} to="#d18b15" />
         </defs>
-        <g
-          fill="none"
-          stroke={CREAM}
-          strokeOpacity="0.45"
-          strokeWidth="1"
-          vectorEffect="non-scaling-stroke"
-        >
-          {CROPS.map((crop) => (
-            <polyline key={crop} points={crop} />
-          ))}
+
+        {/* Subtle full-bleed olive worktable gradient */}
+        <rect fill={`url(#${id}table)`} height="1000" width="2400" x="-1000" y="-300" />
+
+        {/* Swiss cutting-mat crop marks & horizontal registration baseline */}
+        <g fill="none" stroke={CREAM} vectorEffect="non-scaling-stroke">
+          <g strokeOpacity="0.48" strokeWidth="1.15">
+            {CROPS.map((crop) => (
+              <polyline key={crop} points={crop} />
+            ))}
+          </g>
+          <line strokeOpacity="0.18" x1="-1000" x2="1400" y1="292" y2="292" />
+          <g strokeOpacity="0.3">
+            {Array.from({ length: 13 }, (_, i) => (
+              <line key={i} x1={80 + i * 20} x2={80 + i * 20} y1="296" y2={i % 2 ? '300' : '304'} />
+            ))}
+          </g>
         </g>
 
-        {PIECES.map(({ d, origin, rest, delay }, i) => (
-          <g className={styles.pose} key={i} style={pose(rest, {}, { origin, delay })}>
-            <g className={styles.pose} style={pose({ x: 10, y: 12 }, { x: 4, y: 5 }, { delay })}>
-              <path d={d} fill="#2b2e18" opacity="0.38" />
-            </g>
+        {/* 1. Charcoal studio corner registration square */}
+        <g className={styles.pose} style={RULE_POSE}>
+          <path d={RULE_PATH} fill="#2b2e16" opacity="0.38" transform="translate(8 10)" />
+          <g filter={grain}>
+            <path d={RULE_PATH} fill="#0e0f0a" transform="translate(3 3)" />
+            <path d={RULE_PATH} fill={`url(#${id}charcoal)`} />
           </g>
-        ))}
+          {/* Etched precision measurement ticks along inner square edges */}
+          <g stroke={CREAM} strokeOpacity="0.58" strokeWidth="1">
+            {RULE_TICKS_H.map((x, i) => (
+              <line key={x} x1={x} x2={x} y1="76" y2={i % 2 ? '71' : '68'} />
+            ))}
+            {RULE_TICKS_V.map((y, i) => (
+              <line key={y} x1="98" x2={i % 2 ? '93' : '90'} y1={y} y2={y} />
+            ))}
+          </g>
+          <polyline
+            fill="none"
+            points={RULE_GLINT}
+            stroke="#ffffff"
+            strokeLinejoin="round"
+            strokeOpacity="0.82"
+            strokeWidth="1.15"
+          />
+        </g>
 
-        {PIECES.map(({ ink, d, glint, origin, rest, delay }, i) => (
-          <g className={styles.pose} key={i} style={pose(rest, {}, { origin, delay })}>
-            <g filter={`url(#${id}grain)`}>
-              <path d={d} fill={shade(ink[1], 0.5)} transform="translate(3 3)" />
-              <path d={d} fill={`url(#${id}ink${i})`} />
-            </g>
-            <polyline
-              fill="none"
-              points={points(glint)}
-              stroke="#ffffff"
-              strokeLinejoin="round"
-              strokeOpacity="0.9"
-              strokeWidth="1"
+        {/* 2. Warm cream cotton rag paper proof base */}
+        <g className={styles.pose} style={PAPER_POSE}>
+          <rect
+            fill="#2b2e16"
+            height={PAPER.h}
+            opacity="0.36"
+            rx="2"
+            width={PAPER.w}
+            x={PAPER.x + 10}
+            y={PAPER.y + 12}
+          />
+          <g filter={grain}>
+            <rect
+              fill="#a39b83"
+              height={PAPER.h}
+              rx="2"
+              width={PAPER.w}
+              x={PAPER.x + 3}
+              y={PAPER.y + 3}
+            />
+            <rect
+              fill={`url(#${id}paper)`}
+              height={PAPER.h}
+              rx="2"
+              width={PAPER.w}
+              x={PAPER.x}
+              y={PAPER.y}
             />
           </g>
-        ))}
+          {/* Subtle debossed printmaker's plate-mark border */}
+          <rect
+            fill="none"
+            height={PAPER.h - 22}
+            rx="1"
+            stroke="#c7be9f"
+            strokeOpacity="0.7"
+            strokeWidth="1"
+            width={PAPER.w - 22}
+            x={PAPER.x + 11}
+            y={PAPER.y + 11}
+          />
+          {/* Edition pencil signature tick marks on lower proof margin */}
+          <g stroke="#7a735f" strokeOpacity="0.6" strokeWidth="1.25">
+            <line
+              x1={PAPER.x + 16}
+              x2={PAPER.x + 38}
+              y1={PAPER.y + PAPER.h - 16}
+              y2={PAPER.y + PAPER.h - 16}
+            />
+            <line
+              x1={PAPER.x + PAPER.w - 44}
+              x2={PAPER.x + PAPER.w - 16}
+              y1={PAPER.y + PAPER.h - 16}
+              y2={PAPER.y + PAPER.h - 16}
+            />
+          </g>
+          <polyline
+            fill="none"
+            points={points([
+              [PAPER.x, PAPER.y + PAPER.h],
+              [PAPER.x, PAPER.y],
+              [PAPER.x + PAPER.w, PAPER.y],
+            ])}
+            stroke="#ffffff"
+            strokeLinejoin="round"
+            strokeOpacity="0.95"
+            strokeWidth="1.2"
+          />
+        </g>
+
+        {/* 3. Prussian-blue cyanotype botanical sun-print sheet */}
+        <g className={styles.pose} style={PRINT_POSE}>
+          {/* Cast shadow separates further as the proof lifts on hover */}
+          <g
+            className={styles.pose}
+            style={pose({ x: 8, y: 10 }, { x: 14, y: 18 }, { delay: 50, duration: 850 })}
+          >
+            <rect
+              fill="#1f2414"
+              height={PRINT.h}
+              opacity="0.34"
+              rx="2"
+              width={PRINT.w}
+              x={PRINT.x}
+              y={PRINT.y}
+            />
+          </g>
+
+          <g filter={grain}>
+            <rect
+              fill="#091d59"
+              height={PRINT.h}
+              rx="2"
+              width={PRINT.w}
+              x={PRINT.x + 3}
+              y={PRINT.y + 3}
+            />
+            <rect
+              fill={`url(#${id}cyanotype)`}
+              height={PRINT.h}
+              rx="2"
+              width={PRINT.w}
+              x={PRINT.x}
+              y={PRINT.y}
+            />
+          </g>
+
+          {/* Crisp paper-white cyanotype botanical & solar sun-print photogram */}
+          <g>
+            {/* Solar exposure halo around the botanical crown */}
+            <circle
+              cx={PRINT_CX}
+              cy="128"
+              fill="none"
+              r="28"
+              stroke={CREAM}
+              strokeDasharray="2 5"
+              strokeOpacity="0.6"
+              strokeWidth="1.1"
+            />
+            {/* Grounded geometric sun-pot base */}
+            <path
+              d={`M${PRINT_CX - 26} 214A26 26 0 0 1 ${PRINT_CX + 26} 214Z`}
+              fill={CREAM}
+              opacity="0.95"
+            />
+            {/* Central botanical stem */}
+            <line
+              stroke={CREAM}
+              strokeLinecap="round"
+              strokeWidth="3.5"
+              x1={PRINT_CX}
+              x2={PRINT_CX}
+              y1="114"
+              y2="214"
+            />
+            {/* Terminal crown bud */}
+            <path
+              d={`M${PRINT_CX} 98C${PRINT_CX + 10} 106 ${PRINT_CX + 10} 118 ${PRINT_CX} 124C${PRINT_CX - 10} 118 ${PRINT_CX - 10} 106 ${PRINT_CX} 98Z`}
+              fill={CREAM}
+            />
+            {/* Three pairs of bold Bauhaus lancet frond leaves */}
+            {LEAF_PAIRS.map(({ y, span, rise }) => (
+              <g fill={CREAM} key={y}>
+                {/* Left leaf */}
+                <path
+                  d={`M${PRINT_CX - 2} ${y}C${PRINT_CX - span * 0.45} ${y - rise} ${PRINT_CX - span} ${y - rise * 0.85} ${PRINT_CX - span} ${y - rise * 0.25}C${PRINT_CX - span * 0.65} ${y + 5} ${PRINT_CX - span * 0.22} ${y + 3} ${PRINT_CX - 2} ${y}Z`}
+                />
+                {/* Right leaf */}
+                <path
+                  d={`M${PRINT_CX + 2} ${y}C${PRINT_CX + span * 0.45} ${y - rise} ${PRINT_CX + span} ${y - rise * 0.85} ${PRINT_CX + span} ${y - rise * 0.25}C${PRINT_CX + span * 0.65} ${y + 5} ${PRINT_CX + span * 0.22} ${y + 3} ${PRINT_CX + 2} ${y}Z`}
+                />
+              </g>
+            ))}
+            {/* Inner thin exposure frame */}
+            <rect
+              fill="none"
+              height={PRINT.h - 14}
+              stroke={CREAM}
+              strokeOpacity="0.35"
+              strokeWidth="1"
+              width={PRINT.w - 14}
+              x={PRINT.x + 7}
+              y={PRINT.y + 7}
+            />
+          </g>
+
+          {/* Razor-sharp white top-left glint outside grain */}
+          <polyline
+            fill="none"
+            points={points([
+              [PRINT.x, PRINT.y + PRINT.h],
+              [PRINT.x, PRINT.y],
+              [PRINT.x + PRINT.w, PRINT.y],
+            ])}
+            stroke="#ffffff"
+            strokeLinejoin="round"
+            strokeOpacity="0.92"
+            strokeWidth="1.25"
+          />
+        </g>
+
+        {/* 4. Tactile terracotta printmaker's brayer (ink roller) */}
+        <g className={styles.pose} style={BRAYER_POSE}>
+          {/* Grounded shadow */}
+          <g fill="#2b2e16" opacity="0.4" transform="translate(7 9)">
+            <rect height="30" rx="9" width="88" x="224" y="235" />
+            <rect height="11" rx="5.5" width="42" x="178" y="244.5" />
+          </g>
+
+          {/* Charcoal metal yoke & turned handle */}
+          <g filter={grain}>
+            <path
+              d="M218 250H226M222 239V261"
+              stroke="#1b1c15"
+              strokeLinecap="round"
+              strokeWidth="4.5"
+            />
+            <rect fill="#0e0f0a" height="12" rx="6" width="42" x="180" y="246" />
+            <rect fill={`url(#${id}charcoal)`} height="12" rx="6" width="42" x="178" y="244" />
+
+            {/* Sculpted terracotta ink roller barrel */}
+            <rect fill="#7d1f05" height="30" rx="9" width="88" x="227" y="238" />
+            <rect fill={`url(#${id}brayer)`} height="30" rx="9" width="88" x="224" y="235" />
+          </g>
+
+          {/* Specular white highlight along the top curve of the roller drum & handle */}
+          <line
+            stroke="#ffffff"
+            strokeLinecap="round"
+            strokeOpacity="0.88"
+            strokeWidth="1.6"
+            x1="233"
+            x2="303"
+            y1="241"
+            y2="241"
+          />
+          <line
+            stroke="#ffffff"
+            strokeLinecap="round"
+            strokeOpacity="0.55"
+            strokeWidth="1"
+            x1="184"
+            x2="212"
+            y1="247"
+            y2="247"
+          />
+        </g>
+
+        {/* 5. Sunlit ochre studio registration pin / tack */}
+        <g className={styles.pose} style={TACK_POSE}>
+          <circle
+            cx={TACK_CENTER[0] + 4}
+            cy={TACK_CENTER[1] + 6}
+            fill="#2b2e16"
+            opacity="0.42"
+            r="11"
+          />
+          <g filter={grain}>
+            <circle cx={TACK_CENTER[0] + 2} cy={TACK_CENTER[1] + 2} fill="#7d5007" r="11" />
+            <circle cx={TACK_CENTER[0]} cy={TACK_CENTER[1]} fill={`url(#${id}ochre)`} r="11" />
+          </g>
+          <circle cx={TACK_CENTER[0]} cy={TACK_CENTER[1]} fill="#fff9e6" opacity="0.85" r="3" />
+          <path
+            d={`M${TACK_CENTER[0] - 8} ${TACK_CENTER[1] - 6}A11 11 0 0 1 ${TACK_CENTER[0] + 4} ${TACK_CENTER[1] - 10}`}
+            fill="none"
+            stroke="#ffffff"
+            strokeLinecap="round"
+            strokeOpacity="0.92"
+            strokeWidth="1.2"
+          />
+        </g>
       </svg>
     </div>
   )
