@@ -1,0 +1,464 @@
+/* The public site's theme: warm sand in light, warm charcoal in dark, one
+   monochrome accent (the ink), and laravel.com's type and frame.
+
+   Every token sits on :root but only while the page has the public frame
+   (SiteFrame's [data-site-frame]), the way Spaces scope theirs with
+   [data-page='spaces']. So dialogs, menus and search portalled to <body>
+   follow, and the portal (/tower) never sees them. */
+
+@theme inline {
+  --color-pub-surface: var(--pub-surface);
+  --color-pub-surface-elevated: var(--pub-surface-elevated);
+  --color-pub-surface-hover: var(--pub-surface-hover);
+  --color-pub-surface-subtle: var(--pub-surface-subtle);
+  --color-pub-rule: var(--pub-rule);
+  --color-pub-hairline: var(--pub-hairline);
+  --color-pub-ink: var(--pub-ink);
+  --color-pub-muted: var(--pub-muted);
+  --color-pub-subtle: var(--pub-subtle);
+  --color-pub-secondary: var(--pub-secondary);
+  --font-editorial: var(--font-title);
+}
+
+:root:has([data-site-frame]) {
+  --pub-surface: #fdfdfc;
+  --pub-surface-elevated: #ffffff;
+  --pub-surface-hover: #f9f9f8;
+  --pub-surface-subtle: #f1f0ef;
+  --pub-rule: #e9e8e6;
+  --pub-hairline: #dad9d6;
+  --pub-ink: #21201c;
+  --pub-muted: #63635e;
+  --pub-subtle: #82827c;
+  --pub-secondary: #8d8d86;
+  --pub-accent: var(--pub-ink);
+
+  /* Playfair Display and Amiri for editorial titles only; the rest is sans. */
+  --pub-font-editorial: var(--font-title);
+  --pub-font-sans: var(--font-text);
+  --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-mono: var(--pub-font-mono);
+  --pub-tracking-tight: -0.025em;
+  /* laravel.com's text steps; Arabic reads one pixel larger (taste T-002). */
+  --pub-text-sm: 14px;
+  --pub-text-base: 16px;
+  --pub-text-lg: 18px;
+
+  /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px. */
+  --page-max: 80rem;
+  --pub-content-padding: 1.5rem;
+  --pub-gutter: 2rem;
+
+  /* Arc and shadcn components on public pages take the same ground, ink and rules. */
+  --background: var(--pub-surface);
+  --foreground: var(--pub-ink);
+  --border: var(--pub-rule);
+  --accent: var(--pub-ink);
+  --accent-strong: var(--pub-ink);
+  --accent-foreground: var(--pub-surface);
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-subtle);
+  --border-subtle: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --card: var(--pub-surface-elevated);
+  --card-foreground: var(--pub-ink);
+  --popover: var(--pub-surface-elevated);
+  --popover-foreground: var(--pub-ink);
+  --muted: var(--pub-surface-subtle);
+  --muted-foreground: var(--pub-muted);
+  --focus-outline: var(--pub-ink);
+  --focus-outline-width: 2px;
+}
+
+:root[data-theme='dark']:has([data-site-frame]),
+:root.dark:has([data-site-frame]) {
+  --pub-surface: #0a0a09;
+  --pub-surface-elevated: #111110;
+  --pub-surface-hover: #191918;
+  --pub-surface-subtle: #222221;
+  --pub-rule: #222221;
+  --pub-hairline: #3b3a37;
+  --pub-ink: #eeeeec;
+  --pub-muted: #b5b3ad;
+  --pub-subtle: #7c7b74;
+  --pub-secondary: #6f6d66;
+
+  --background: var(--pub-surface);
+  --foreground: var(--pub-ink);
+  --border: var(--pub-rule);
+  --accent: var(--pub-ink);
+  --accent-strong: var(--pub-ink);
+  --accent-foreground: var(--pub-surface);
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-hover);
+  --surface-muted: var(--pub-surface-subtle);
+  --border-subtle: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --card: var(--pub-surface-elevated);
+  --card-foreground: var(--pub-ink);
+  --popover: var(--pub-surface-elevated);
+  --popover-foreground: var(--pub-ink);
+  --muted: var(--pub-surface-subtle);
+  --muted-foreground: var(--pub-muted);
+}
+
+:root:lang(ar):has([data-site-frame]) {
+  --pub-text-sm: 15px;
+  --pub-text-base: 17px;
+  --pub-text-lg: 19px;
+}
+
+@media (min-width: 48rem) {
+  :root:has([data-site-frame]) {
+    --pub-content-padding: 3rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root:has([data-site-frame]) {
+    --pub-content-padding: 4rem;
+  }
+}
+
+:root:has([data-site-frame]) ::selection {
+  background-color: color-mix(in srgb, var(--pub-ink) 14%, transparent);
+  color: var(--pub-ink);
+  -webkit-text-fill-color: var(--pub-ink);
+}
+
+/* laravel.com's optical tracking for the Latin sans: none under 13.5px,
+   -0.025em from 14px, -0.04em from 23.5px. Arabic, mono and the editorial
+   titles keep their own. Unlayered so it beats Tailwind's tracking utilities,
+   and inside :where() so a component's own letter-spacing still wins. */
+:where(
+  [data-site-frame]
+    *:not(
+      :lang(ar),
+      [dir='rtl'] *,
+      .font-mono,
+      .font-mono *,
+      .font-editorial,
+      .font-editorial *,
+      :is(h1, h2, h3):not(.font-sans),
+      :is(h1, h2, h3):not(.font-sans) *
+    )
+) {
+  letter-spacing: calc(
+    var(--pub-tracking-tight) +
+      clamp(calc(-0.04em - var(--pub-tracking-tight)), (23.5px - 1em) * 1000, 0px) +
+      clamp(0px, (13.5px - 1em) * 1000, calc(0px - var(--pub-tracking-tight)))
+  );
+}
+
+[data-site-frame] .font-mono {
+  font-feature-settings:
+    'ss01' 1,
+    'ss02' 1,
+    'ss03' 1;
+}
+
+/* The header's brand: the CILAS mark, then the institute's name in two lines of
+   the editorial face. Regular weight, no synthesised bold, no negative tracking. */
+[data-site-frame] .site-header [data-brand] {
+  font-family: var(--pub-font-editorial);
+  font-size: var(--text-base);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: normal;
+}
+
+/* The header's controls (search, language, theme): square, 32px, a hairline
+   on the field, the ink on hover. A finger gets 44px (taste T-004). */
+[data-site-frame] .site-control {
+  height: 2rem;
+  min-width: 2rem;
+  border-radius: 2px;
+  padding-inline: 8px;
+  color: var(--pub-muted);
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-control:hover {
+    background: var(--pub-surface-subtle);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  [data-site-frame] .site-control {
+    height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+@container site-header (min-width: 1200px) {
+  [data-site-frame] .site-search-trigger {
+    border-color: var(--pub-hairline);
+    background: var(--pub-surface-elevated);
+  }
+}
+[data-site-frame] .site-sheet-button {
+  height: 2.75rem;
+  border-color: var(--pub-hairline);
+  border-radius: 0;
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-sheet-button:hover {
+    background: var(--pub-surface-hover);
+  }
+}
+
+/* laravel.com's .minimal-button: square, ink on the surface, an instant hover
+   to the muted ink, and a chevron that nudges the way the page reads. */
+.pub-button {
+  display: inline-flex;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0;
+  padding-inline: 0.75rem;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+.pub-button[data-size='lg'] {
+  height: 2.5rem;
+  padding-inline: 1.25rem;
+}
+.pub-button:hover {
+  background: var(--pub-muted);
+}
+.pub-button:active {
+  background: var(--pub-ink);
+}
+.pub-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  transition: translate 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+[dir='rtl'] .pub-chevron {
+  scale: -1 1;
+}
+.pub-button:hover .pub-chevron {
+  translate: 2px 0;
+}
+[dir='rtl'] .pub-button:hover .pub-chevron {
+  translate: -2px 0;
+}
+
+/* The home hero's text: one block, styled through its tags only, so a single
+   rich text field can replace the copy without losing a style. */
+.hero-editorial-richtext h1 {
+  margin: 0 0 3rem;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 32px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.15;
+  text-wrap: pretty;
+}
+.hero-editorial-richtext p {
+  max-width: 640px;
+  margin: 0 0 2rem;
+  color: var(--pub-muted);
+  font-family: var(--pub-font-sans);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.hero-editorial-richtext p:last-child {
+  margin-bottom: 0;
+}
+.hero-editorial-richtext strong {
+  color: var(--pub-ink);
+  font-weight: 500;
+}
+.hero-editorial-richtext a {
+  color: var(--pub-ink);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-skip-ink: auto;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+.hero-editorial-richtext a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+@media (min-width: 40rem) {
+  .hero-editorial-richtext h1 {
+    font-size: 42px;
+  }
+}
+:lang(ar) .hero-editorial-richtext h1 {
+  font-size: 30px;
+  line-height: 1.35;
+}
+:lang(ar) .hero-editorial-richtext p {
+  font-size: 18px;
+  line-height: 1.7;
+}
+@media (min-width: 40rem) {
+  :lang(ar) .hero-editorial-richtext h1 {
+    font-size: 40px;
+  }
+}
+
+/* The hero's box: its content hugs the top; the rest of the first screen
+   (less the header and 40px) is room below the action. */
+.home-editorial-hero {
+  min-height: min(calc(100svh - 5.5rem), 65rem);
+  padding-bottom: 6.25rem;
+}
+@media (min-width: 48rem) {
+  .home-editorial-hero {
+    min-height: min(calc(100svh - 6.5rem), 65rem);
+  }
+}
+
+/* The hero's entrance, as laravel.com's blur-up: one block, once, 1s. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-editorial-enter {
+    animation: hero-editorial-enter 1s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+  }
+}
+@keyframes hero-editorial-enter {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    translate: 0 5%;
+  }
+}
+
+/* An offering's text: 80px clear at its end so lines stay short; from 768px
+   it starts at the gutter. */
+.offering-text {
+  padding-inline-end: 5rem;
+}
+@media (min-width: 48rem) {
+  .offering-text {
+    padding-inline: var(--pub-gutter) calc(var(--pub-gutter) + 3rem);
+  }
+}
+.offering-title {
+  line-height: 1.4;
+}
+
+/* The artworks' hover: Thematic's common ground fades in (800ms out, 600ms
+   in), Labs' modules are made one by one (each sets its own delay). */
+.art-reveal {
+  opacity: 0;
+  transition:
+    opacity 800ms cubic-bezier(0.4, 0, 0.2, 1),
+    translate 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.art-reveal[data-rise] {
+  translate: 0 0.5rem;
+}
+.art-make {
+  opacity: 0;
+  scale: 0.9;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 500ms cubic-bezier(0, 0, 0.2, 1),
+    scale 500ms cubic-bezier(0, 0, 0.2, 1);
+}
+.group:hover .art-reveal {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: 600ms;
+}
+.group:hover .art-make {
+  opacity: 1;
+  scale: 1.1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-reveal,
+  .art-make,
+  .pub-chevron {
+    transition: none;
+  }
+}
+
+/* A quiet text action (the offerings'): the underline shows on hover or
+   keyboard focus, and the chevron nudges 1px the way the page reads. */
+.pub-action:hover .pub-chevron {
+  translate: 1px 0;
+}
+[dir='rtl'] .pub-action:hover .pub-chevron {
+  translate: -1px 0;
+}
+.hover-underline {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+a:is(:hover, :focus-visible) > .hover-underline {
+  text-decoration-line: underline;
+}
+
+/* The press wall: each cell cycles its logos, 4s each, the cells a wave apart. */
+@keyframes cilas-logo-cycle {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    pointer-events: none;
+  }
+  3%,
+  19% {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  22%,
+  100% {
+    opacity: 0;
+    translate: 0 -10px;
+    pointer-events: none;
+  }
+}
+.logo-wall-slot {
+  animation: cilas-logo-cycle var(--cycle) infinite;
+}
+/* Light: the logo in the muted ink, its white box multiplied away. Dark: the
+   same, inverted, its box screened away. */
+.logo-wall-rest {
+  filter: url(#logo-wall-sand);
+  mix-blend-mode: multiply;
+}
+:root[data-theme='dark'] .logo-wall-rest,
+:root.dark .logo-wall-rest {
+  filter: grayscale(1) invert(1) brightness(0.78) sepia(0.12);
+  mix-blend-mode: screen;
+}
+.logo-wall-color {
+  mix-blend-mode: multiply;
+}
+:root[data-theme='dark'] .logo-wall-color,
+:root.dark .logo-wall-color {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-wall-slot {
+    animation: none;
+  }
+  .logo-wall-slot:not(:first-child) {
+    display: none;
+  }
+  .logo-wall-slot:first-child {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

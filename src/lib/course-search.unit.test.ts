@@ -65,6 +65,11 @@ describe('filterCourses', () => {
     expect(filterCourses([lab, thematic], { year: '2024', q: 'lab' })).toEqual([lab])
     expect(filterCourses([lab, thematic], { type: 'lab', q: 'city' })).toEqual([])
   })
+
+  it('keeps a course with any of several values of one filter', () => {
+    expect(filterCourses([lab, thematic], { type: 'lab,thematic' })).toEqual([lab, thematic])
+    expect(filterCourses([lab, thematic], { type: 'short,lab' })).toEqual([lab])
+  })
 })
 
 describe('facetOptions', () => {

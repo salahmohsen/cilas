@@ -103,6 +103,12 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
       href: href('/study'),
       icon: BookOpen,
       links: [
+        // The Study trigger opens the panel, so the whole list is a link of its own.
+        {
+          label: t('study.all'),
+          href: href('/study'),
+          description: t('study.allDescription'),
+        },
         {
           label: t('study.thematic'),
           href: href('/study?type=thematic'),
@@ -132,6 +138,8 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
           src: BRIDGE_COVER,
           alt: t('study.featureImageAlt'),
         },
+        // The same drawing in colour, pixel-aligned with the cover; it fades in on hover or focus.
+        hoverImage: '/assets/images/bridge-studio-drawing-colored.webp',
       },
     },
     // People opens a menu of the pages that are on; one page stands in for it.
@@ -142,7 +150,6 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
             {
               value: 'people',
               label: t('people.label'),
-              href: href('/people'),
               icon: Users,
               links: people,
             },
@@ -193,6 +200,8 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
       }}
       items={items}
       label={t('label')}
+      // Solid from the first pixel of scroll, as laravel.com's.
+      scrollThreshold={0}
       primaryAction={applyPath ? { label: t('apply'), href: href(applyPath) } : null}
       secondaryAction={account ? null : { label: t('signIn'), href: href('/login') }}
       utilities={

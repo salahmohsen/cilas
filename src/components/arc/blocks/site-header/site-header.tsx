@@ -51,6 +51,8 @@ export interface SiteHeaderFeature {
   description?: string
   href?: string
   image?: { src: string; alt: string }
+  /** A second picture, pixel-aligned with `image`, that fades in over it while the card is hovered or focused. */
+  hoverImage?: string
 }
 
 /** A top level destination. With `links` and the mega variant it opens a panel; otherwise it is a plain link. */
@@ -123,6 +125,8 @@ const GROW = physical(0.44, 0.12),
   SHRINK = physical(0.34, 0),
   GLIDE = physical(0.3, 0.1),
   SLIDE = physical(0.4, 0.06)
+/** Panels and the sheet appear flat: a 150ms ease-out fade with a 4px drop. */
+const FADE: Transition = { duration: 0.15, ease: [0, 0, 0.2, 1] }
 const HOVER_INTENT = 70,
   LEAVE_GRACE = 180,
   TRAVEL = 36
@@ -366,6 +370,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
     grow: true,
   })
   const [menuOpen, setMenuOpen] = useState(false)
+  // The header's bottom edge in the window when the sheet opened (the page is held still while it is open).
+  const [sheetTop, setSheetTop] = useState(0)
   const [expanded, setExpanded] = useState<string | null>(null)
   const rootRef = useRef<HTMLElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -584,13 +590,35 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
       closeMenu()
     }
     const cls = `${styles.action} ${styles[kind]} ${extra}`
+    const content = (
+      <>
+        {action.label}
+        {kind === 'primary' && (
+          <svg
+            className={styles.actionChevron}
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M6.66666 10.6663L9.33333 7.99967L6.66666 5.33301"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="square"
+            />
+          </svg>
+        )}
+      </>
+    )
     return action.href ? (
       <a className={cls} href={action.href} onClick={onClick}>
-        {action.label}
+        {content}
       </a>
     ) : (
       <button type="button" className={cls} onClick={onClick}>
-        {action.label}
+        {content}
       </button>
     )
   }
@@ -696,8 +724,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
                           <span className={styles.navLabel}>{item.label}</span>
                           <ChevronDown
                             className={styles.chevron}
-                            size={14}
-                            strokeWidth={2}
+                            size={16}
+                            strokeWidth={1.5}
                             aria-hidden="true"
                           />
                         </button>
@@ -736,7 +764,10 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
               aria-label={menuOpen ? menuLabels.close : menuLabels.open}
               onClick={() => {
                 if (menuOpen) closeMenu()
-                else setMenuOpen(true)
+                else {
+                  setSheetTop(rootRef.current?.getBoundingClientRect().bottom ?? 0)
+                  setMenuOpen(true)
+                }
               }}
             >
               <AnimatePresence initial={false} mode="popLayout">
@@ -785,27 +816,17 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
                 role="region"
                 aria-label={openItem.label}
                 onKeyDown={onPanelKeyDown}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1, height: panel.height ?? 'auto' }}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, height: panel.height ?? 'auto' }}
                 exit={
                   reduced
                     ? { opacity: 0, transition: { duration: motionTokens.duration.instant } }
-                    : {
-                        opacity: 0,
-                        y: -4,
-                        scale: 0.99,
-                        transition: { duration: motionTokens.duration.exit, ease: standard },
-                      }
+                    : { opacity: 0, y: -4, transition: FADE }
                 }
                 transition={
                   reduced
                     ? { duration: 0 }
-                    : {
-                        height: panel.grow ? GROW : SHRINK,
-                        y: GROW,
-                        scale: GROW,
-                        opacity: { duration: motionTokens.duration.fast, ease: enter },
-                      }
+                    : { height: panel.grow ? GROW : SHRINK, y: FADE, opacity: FADE }
                 }
               >
                 <AnimatePresence initial={false} custom={open?.direction ?? 0}>
@@ -860,12 +881,26 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
                         >
                           {openItem.feature.image && (
                             <span className={styles.featureImage}>
-                              <Image
-                                src={openItem.feature.image.src}
-                                alt={openItem.feature.image.alt}
-                                fill
-                                sizes="260px"
-                              />
+                              {/* Both pictures sit in one wrapper, so a hover zoom moves them together. */}
+                              <span className={styles.featureMedia}>
+                                <Image
+                                  src={openItem.feature.image.src}
+                                  alt={openItem.feature.image.alt}
+                                  fill
+                                  sizes="340px"
+                                />
+                                {openItem.feature.hoverImage && (
+                                  <Image
+                                    className={styles.featureHover}
+                                    src={openItem.feature.hoverImage}
+                                    alt=""
+                                    aria-hidden="true"
+                                    fill
+                                    sizes="340px"
+                                    loading="eager"
+                                  />
+                                )}
+                              </span>
                             </span>
                           )}
                           <span className={styles.featureTitle}>
@@ -890,153 +925,162 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(function Site
 
       <AnimatePresence>
         {menuOpen && (
-          <>
-            <motion.div
-              key="scrim"
-              className={styles.scrim}
-              onClick={() => closeMenu()}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: reduced ? 0 : motionTokens.duration.standard,
-                ease: standard,
-              }}
-              aria-hidden="true"
-            />
-            <motion.div
-              key="sheet"
-              id={`${id}-sheet`}
-              className={styles.sheet}
-              initial={reduced ? { opacity: 0 } : { height: 0 }}
-              animate={reduced ? { opacity: 1 } : { height: 'auto' }}
-              exit={reduced ? { opacity: 0 } : { height: 0, transition: SHRINK }}
-              transition={reduced ? { duration: 0 } : GROW}
-            >
-              <nav className={styles.sheetInner} aria-label={label}>
-                <ul className={styles.sheetList}>
-                  {items.map((item, index) => {
-                    const isCurrent = current === item.value
-                    const group = !!item.links?.length && variant === 'mega'
-                    const isExpanded = expanded === item.value
-                    const rowMotion = {
-                      initial: reduced ? false : { opacity: 0, y: -6 },
-                      animate: { opacity: 1, y: 0 },
-                      transition: {
-                        duration: motionTokens.duration.standard,
-                        ease: enter,
-                        delay: reduced ? 0 : 0.04 + index * motionTokens.stagger.item,
-                      },
-                    } as const
-                    return (
-                      <motion.li key={item.value} className={styles.sheetItem} {...rowMotion}>
-                        {group ? (
-                          <>
-                            <button
-                              type="button"
-                              className={styles.sheetRow}
-                              data-current={isCurrent ? '' : undefined}
-                              aria-expanded={isExpanded}
-                              aria-controls={`${id}-group-${item.value}`}
-                              onClick={() => setExpanded(isExpanded ? null : item.value)}
-                            >
-                              <span>{item.label}</span>
-                              <ChevronDown
-                                className={styles.sheetChevron}
-                                size={18}
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <AnimatePresence initial={false}>
-                              {isExpanded && (
-                                <motion.div
-                                  key="group"
-                                  id={`${id}-group-${item.value}`}
-                                  className={styles.sheetGroup}
-                                  initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                                  animate={
-                                    reduced ? { opacity: 1 } : { height: 'auto', opacity: 1 }
-                                  }
-                                  exit={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                                  transition={
-                                    reduced
-                                      ? { duration: 0 }
-                                      : {
-                                          height: motionTokens.spring.smooth,
-                                          opacity: { duration: motionTokens.duration.fast },
-                                        }
-                                  }
-                                >
-                                  <ul>
-                                    {item.links!.map((link) => (
-                                      <li key={link.label}>
-                                        <Destination
-                                          link={link}
-                                          className={styles.sheetLink}
-                                          onChoose={() =>
-                                            choose(
-                                              {
-                                                label: link.label,
-                                                href: link.href,
-                                                section: item.value,
-                                              },
-                                              item.value,
-                                            )
-                                          }
-                                        >
-                                          {link.icon}
-                                          <span>{link.label}</span>
-                                        </Destination>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </>
-                        ) : (
-                          <Destination
-                            link={item}
-                            className={styles.sheetRow}
-                            data-current={isCurrent ? '' : undefined}
-                            aria-current={isCurrent ? 'page' : undefined}
-                            onChoose={() =>
-                              choose(
-                                { label: item.label, href: item.href, section: item.value },
-                                item.value,
-                              )
-                            }
-                          >
-                            <span>{item.label}</span>
-                            {isCurrent && <span className={styles.sheetDot} aria-hidden="true" />}
-                          </Destination>
-                        )}
-                      </motion.li>
-                    )
-                  })}
-                </ul>
-                {sheetUtilities ? (
-                  <div className={styles.sheetUtilities}>{sheetUtilities}</div>
-                ) : null}
-                {(secondaryAction || primaryAction) && (
-                  <motion.div
-                    className={styles.sheetActions}
-                    initial={reduced ? false : { opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
+          <motion.div
+            key="sheet"
+            id={`${id}-sheet`}
+            className={styles.sheet}
+            // The header is a size container, which holds fixed boxes too, so the sheet hangs
+            // from its bottom edge and fills the rest of the window.
+            style={{ height: `calc(100dvh - ${sheetTop}px)` }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={reduced ? { duration: 0 } : FADE}
+          >
+            <nav className={styles.sheetInner} aria-label={label}>
+              <ul className={styles.sheetList}>
+                {items.map((item, index) => {
+                  const isCurrent = current === item.value
+                  const group = !!item.links?.length && variant === 'mega'
+                  const isExpanded = expanded === item.value
+                  const rowMotion = {
+                    initial: reduced ? false : { opacity: 0, y: -6 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: {
                       duration: motionTokens.duration.standard,
                       ease: enter,
-                      delay: reduced ? 0 : 0.04 + items.length * motionTokens.stagger.item,
-                    }}
-                  >
-                    {secondaryAction && actionNode(secondaryAction, 'secondary')}
-                    {primaryAction && actionNode(primaryAction, 'primary')}
-                  </motion.div>
-                )}
-              </nav>
-            </motion.div>
-          </>
+                      delay: reduced ? 0 : 0.04 + index * motionTokens.stagger.item,
+                    },
+                  } as const
+                  return (
+                    <motion.li key={item.value} className={styles.sheetItem} {...rowMotion}>
+                      {group ? (
+                        <>
+                          <button
+                            type="button"
+                            className={styles.sheetRow}
+                            data-current={isCurrent ? '' : undefined}
+                            aria-expanded={isExpanded}
+                            aria-controls={`${id}-group-${item.value}`}
+                            onClick={() => setExpanded(isExpanded ? null : item.value)}
+                          >
+                            <span>{item.label}</span>
+                            <ChevronDown
+                              className={styles.sheetChevron}
+                              size={18}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                          </button>
+                          <AnimatePresence initial={false}>
+                            {isExpanded && (
+                              <motion.div
+                                key="group"
+                                id={`${id}-group-${item.value}`}
+                                className={styles.sheetGroup}
+                                initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                                animate={reduced ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+                                exit={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                                transition={
+                                  reduced
+                                    ? { duration: 0 }
+                                    : {
+                                        height: motionTokens.spring.smooth,
+                                        opacity: { duration: motionTokens.duration.fast },
+                                      }
+                                }
+                              >
+                                <ul>
+                                  {item.links!.map((link) => (
+                                    <li key={link.label}>
+                                      <Destination
+                                        link={link}
+                                        className={styles.sheetLink}
+                                        onChoose={() =>
+                                          choose(
+                                            {
+                                              label: link.label,
+                                              href: link.href,
+                                              section: item.value,
+                                            },
+                                            item.value,
+                                          )
+                                        }
+                                      >
+                                        {link.icon}
+                                        <span>{link.label}</span>
+                                      </Destination>
+                                    </li>
+                                  ))}
+                                  {item.feature?.href && (
+                                    <li>
+                                      <Destination
+                                        link={{
+                                          label: item.feature.title,
+                                          href: item.feature.href,
+                                        }}
+                                        className={styles.sheetLink}
+                                        onChoose={() =>
+                                          choose(
+                                            {
+                                              label: item.feature!.title,
+                                              href: item.feature!.href,
+                                              section: item.value,
+                                            },
+                                            item.value,
+                                          )
+                                        }
+                                      >
+                                        <span>{item.feature.title}</span>
+                                      </Destination>
+                                    </li>
+                                  )}
+                                </ul>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </>
+                      ) : (
+                        <Destination
+                          link={item}
+                          className={styles.sheetRow}
+                          data-current={isCurrent ? '' : undefined}
+                          aria-current={isCurrent ? 'page' : undefined}
+                          onChoose={() =>
+                            choose(
+                              { label: item.label, href: item.href, section: item.value },
+                              item.value,
+                            )
+                          }
+                        >
+                          <span>{item.label}</span>
+                          {isCurrent && <span className={styles.sheetDot} aria-hidden="true" />}
+                        </Destination>
+                      )}
+                    </motion.li>
+                  )
+                })}
+              </ul>
+              {sheetUtilities ? (
+                <div className={styles.sheetUtilities}>{sheetUtilities}</div>
+              ) : null}
+              {(secondaryAction || primaryAction) && (
+                <motion.div
+                  className={styles.sheetActions}
+                  initial={reduced ? false : { opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: motionTokens.duration.standard,
+                    ease: enter,
+                    delay: reduced ? 0 : 0.04 + items.length * motionTokens.stagger.item,
+                  }}
+                >
+                  {secondaryAction && actionNode(secondaryAction, 'secondary')}
+                  {primaryAction && actionNode(primaryAction, 'primary')}
+                </motion.div>
+              )}
+            </nav>
+          </motion.div>
         )}
       </AnimatePresence>
     </header>

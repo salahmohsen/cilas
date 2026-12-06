@@ -1,38 +1,68 @@
+/* The public site's header (laravel.com's): 48px, 64px from 768px; solid at
+   every width below 1024px, and from 1024px clear at the top of the page and
+   solid with a hairline once it scrolls. From 1024px the bar is the page's
+   1280px rail, its sides the rail's lines and its bottom line only as wide as
+   the rail. No shadow, no blur, no fade between the states. Colours come from
+   the public theme (--pub-*), with Arc's tokens as the fallback. */
 .header {
   position: relative;
   z-index: 20;
   container: site-header / inline-size;
   border-bottom: 1px solid transparent;
-  background: transparent;
-  color: var(--foreground);
+  background: var(--pub-surface, var(--background));
+  color: var(--pub-ink, var(--foreground));
   font-family: var(--font-body);
-  letter-spacing: var(--tracking-body);
-  transition:
-    background-color var(--duration-standard) var(--ease-standard),
-    border-color var(--duration-standard) var(--ease-standard),
-    box-shadow var(--duration-standard) var(--ease-standard);
 }
 .sticky {
   position: sticky;
   top: 0;
 }
 .header[data-scrolled] {
-  border-bottom-color: var(--border);
-  background: var(--background);
-  box-shadow: var(--shadow-resting);
+  border-bottom-color: var(--pub-rule, var(--border));
 }
 
 .inner {
   position: relative;
-  max-width: var(--page-max, 1200px);
+  width: 100%;
+  max-width: var(--page-max, 80rem);
   margin: 0 auto;
-  padding: 0 var(--page-gutter, var(--space-6));
 }
 .bar {
   display: flex;
-  height: 64px;
+  height: 47px;
   align-items: center;
-  gap: var(--space-2);
+  gap: 1rem;
+  padding-inline: var(--pub-content-padding, 1.5rem);
+}
+@media (min-width: 40rem) {
+  .bar {
+    gap: 1.5rem;
+  }
+}
+@media (min-width: 48rem) {
+  .bar {
+    height: 63px;
+  }
+}
+@media (min-width: 64rem) {
+  .header {
+    border-bottom-width: 0;
+    background: transparent;
+  }
+  .header[data-scrolled] {
+    background: var(--pub-surface, var(--background));
+  }
+  .inner {
+    width: min(calc(100% - 8rem), var(--page-max, 80rem));
+    border-inline: 1px solid var(--pub-rule, var(--border));
+    border-bottom: 1px solid transparent;
+  }
+  .header[data-scrolled] .inner {
+    border-bottom-color: var(--pub-rule, var(--border));
+  }
+  .bar {
+    padding-inline: var(--pub-gutter, 2rem);
+  }
 }
 .header[data-variant='centered'] .bar {
   display: grid;
@@ -46,26 +76,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  margin: -4px;
   border: 0;
-  border-radius: 12px;
-  padding-block: var(--space-2);
-  padding-inline: 0 var(--space-2);
+  border-radius: 0;
+  padding: 4px;
   background: none;
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   font: inherit;
-  font-size: var(--text-base);
-  font-weight: 300;
   text-decoration: none;
   cursor: pointer;
 }
-
+/* Its own width: the two lines never wrap into three when the bar is tight. */
 .brandName {
+  width: max-content;
   white-space: pre-line;
   line-height: 1.15;
 }
-/* Headers without room for the name and the full menu keep the mark and give
-   the room to the menu and the controls. */
-@container site-header (max-width: 40rem) or ((min-width: 1024px) and (max-width: 1199px)) {
+/* Under 640px the name goes and the mark stays, so the room goes to the menu
+   and the controls. From 640px the name shows at every width, beside the mark. */
+@container site-header (max-width: 639px) {
   .brandName {
     position: absolute;
     width: 1px;
@@ -75,7 +104,6 @@
     white-space: nowrap;
   }
 }
-
 .brandMark {
   width: 22px;
   height: 22px;
@@ -85,7 +113,6 @@
 .nav {
   /* The menu keeps its width: the header collapses into the sheet before it would crowd the controls. */
   flex: none;
-  margin-inline-start: var(--space-4);
 }
 .header[data-variant='centered'] .nav {
   margin: 0;
@@ -93,97 +120,64 @@
 .navList {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.header[data-variant='centered'] .navList {
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
 }
 .navCell {
   display: flex;
 }
 .navItem {
   position: relative;
-  isolation: isolate;
   display: inline-flex;
-  height: 36px;
+  height: 32px;
   align-items: center;
   gap: 4px;
   border: 0;
-  border-radius: 12px;
-  padding: 0 var(--space-3);
+  border-radius: 0;
+  padding: 6px 8px;
   background: none;
-  color: var(--text-secondary);
+  color: var(--pub-muted, var(--text-secondary));
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--pub-text-sm, 14px);
   font-weight: 500;
+  line-height: 20px;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--duration-fast) var(--ease-standard);
 }
-.header[data-variant='centered'] .navItem {
-  height: 32px;
-  border-radius: var(--radius-pill);
-  padding: 0 14px;
-}
-.navItem:is([data-current], [data-open]) {
-  color: var(--foreground);
+.navItem:is([data-current], [data-open], :focus-visible) {
+  color: var(--pub-ink, var(--foreground));
 }
 @media (hover: hover) and (pointer: fine) {
   .navItem:hover {
-    color: var(--foreground);
+    color: var(--pub-ink, var(--foreground));
   }
 }
 .navLabel {
   position: relative;
 }
 .chevron {
-  color: var(--text-muted);
-  transition: transform var(--duration-standard) var(--ease-standard);
+  width: 16px;
+  height: 16px;
+  color: var(--pub-secondary, var(--text-muted));
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 .navItem[data-open] .chevron {
   transform: rotate(180deg);
 }
-.hover {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--surface-muted);
-}
+/* The state shows in the ink alone: no hover fill, no underline. */
+.hover,
 .indicator {
-  position: absolute;
-  right: var(--space-3);
-  bottom: 4px;
-  left: var(--space-3);
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.navItem:has(.chevron) .indicator {
-  inset-inline-end: calc(var(--space-3) + 18px);
-}
-.header[data-variant='centered'] .indicator {
-  z-index: -1;
-  inset: 0;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: inherit;
-  background: var(--surface);
-  box-shadow: var(--shadow-resting);
+  display: none;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.5rem;
   margin-inline-start: auto;
 }
 .header[data-variant='centered'] .actions {
@@ -191,82 +185,111 @@
 }
 .action {
   display: inline-flex;
-  height: 36px;
+  height: 32px;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  padding: 0 14px;
+  border-radius: 0;
+  padding: 0 12px;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--pub-text-sm, 14px);
   font-weight: 500;
+  line-height: 1;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard),
-    opacity var(--duration-fast) var(--ease-standard);
-}
-.action:active {
-  transform: scale(0.97);
 }
 .secondary {
+  border-color: var(--pub-hairline, var(--border));
   background: none;
-  color: var(--text-secondary);
+  color: var(--pub-ink, var(--foreground));
 }
 .primary {
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--pub-ink, var(--foreground));
+  color: var(--pub-surface, var(--background));
+}
+.primary:active {
+  background: var(--pub-ink, var(--foreground));
 }
 @media (hover: hover) and (pointer: fine) {
   .secondary:hover {
-    background: var(--surface-muted);
-    color: var(--foreground);
+    background: var(--pub-surface-hover, var(--surface-muted));
   }
   .primary:hover {
-    opacity: 0.9;
+    background: var(--pub-muted, var(--text-secondary));
   }
+}
+/* The chevron nudges 2px the way the page reads. */
+.actionChevron {
+  flex-shrink: 0;
+  transition: translate 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+[dir='rtl'] .actionChevron {
+  scale: -1 1;
+}
+.action:hover .actionChevron {
+  translate: 2px 0;
+}
+[dir='rtl'] .action:hover .actionChevron {
+  translate: -2px 0;
 }
 .menuButton {
   position: relative;
   display: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   place-items: center;
+  margin-inline-end: -6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 0;
   background: none;
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 .menuButton:active {
-  background: var(--surface-muted);
+  background: var(--pub-surface-subtle, var(--surface-muted));
+}
+@media (hover: hover) and (pointer: fine) {
+  .menuButton:hover {
+    background: var(--pub-surface-subtle, var(--surface-muted));
+  }
+}
+/* A finger gets 44px (taste T-004); the 48px bar still holds it. */
+@media (pointer: coarse) {
+  .menuButton,
+  .action {
+    height: 44px;
+  }
+  .menuButton {
+    width: 44px;
+    margin-inline-end: -12px;
+  }
 }
 .menuIcon {
   display: grid;
   place-items: center;
 }
 
-/* Mega menu panel: one surface whose height springs to each section's content. */
+/* Mega menu panel: one flat sheet under the rail; its height springs to each section's content. */
 .panel {
   position: absolute;
-  top: calc(100% - 4px);
-  right: var(--space-6);
-  left: var(--space-6);
+  top: 100%;
+  right: -1px;
+  left: -1px;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-floating);
+  border: 1px solid var(--pub-hairline, var(--border));
+  border-radius: 2px;
+  background: var(--pub-surface-elevated, var(--surface-raised));
+  box-shadow: none;
   transform-origin: 50% 0;
 }
 .face {
   position: relative;
-  padding: var(--space-3);
+  padding: 1rem calc(var(--pub-gutter, 2rem) - 12px);
 }
 .face[data-leaving] {
   position: absolute;
@@ -277,9 +300,9 @@
 }
 .faceGrid {
   display: grid;
-  gap: var(--space-2);
+  gap: 0.5rem;
 }
-/* With a feature: the links stack in one column, and the feature keeps a modest column with its picture at the picture's own 4:3. */
+/* With a feature: the links in two columns, the feature in a modest column with its picture at the picture's own 4:3. */
 .faceGrid[data-featured] {
   grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
 }
@@ -287,7 +310,6 @@
   aspect-ratio: 4 / 3;
 }
 .faceGrid[data-featured] .panelLinks {
-  grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
 .panelLinks {
@@ -303,50 +325,51 @@
   width: 100%;
   height: 100%;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: 0.75rem;
   border: 0;
-  border-radius: 16px;
-  padding: var(--space-3);
+  border-radius: 2px;
+  padding: 12px;
   background: none;
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   font: inherit;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 .panelLink:focus-visible,
 .feature:focus-visible {
-  background: var(--surface-muted);
+  background: var(--pub-surface-hover, var(--surface-muted));
 }
 .panelIcon {
   display: flex;
   flex: none;
   margin-top: 2px;
-  color: var(--text-secondary);
+  color: var(--pub-muted, var(--text-secondary));
 }
 .panelText {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .panelText > span:first-child {
-  font-size: var(--text-sm);
+  font-size: var(--pub-text-sm, 14px);
   font-weight: 500;
+  line-height: 20px;
 }
 .panelText > span:last-child:not(:first-child) {
-  color: var(--text-muted);
+  color: var(--pub-muted, var(--text-muted));
   font-size: var(--text-sm);
+  line-height: 1.5;
 }
 .feature {
   display: grid;
   align-content: start;
   gap: 6px;
   border: 0;
-  border-radius: 18px;
-  padding: var(--space-2) var(--space-2) var(--space-3);
-  background: var(--surface-muted);
-  color: var(--foreground);
+  border-radius: 2px;
+  padding: 8px 8px 12px;
+  background: var(--pub-surface-subtle, var(--surface-muted));
+  color: var(--pub-ink, var(--foreground));
   font: inherit;
   text-align: start;
   text-decoration: none;
@@ -358,36 +381,53 @@
   overflow: hidden;
   aspect-ratio: 16 / 10;
   margin-bottom: 4px;
-  border-radius: 12px;
-  background: var(--border);
+  border-radius: 0;
+  background: var(--pub-rule, var(--border));
+}
+/* The base picture and its coloured twin share this box, so the zoom moves both and they never drift apart. */
+.featureMedia {
+  position: absolute;
+  inset: 0;
+  transition: transform 300ms ease-out;
 }
 .featureImage img {
   object-fit: cover;
-  transition: transform var(--duration-considered) var(--ease-standard);
+}
+/* The twin lies exactly over the base (same box, same crop) and fades in while the whole card is hovered or focused. */
+.featureHover {
+  opacity: 0;
+  transition: opacity 300ms cubic-bezier(0, 0, 0.2, 1);
+}
+.feature:is(:focus-visible, :focus-within) .featureHover {
+  opacity: 1;
 }
 .featureTitle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 var(--space-1);
-  font-size: var(--text-sm);
+  padding: 0 4px;
+  font-size: var(--pub-text-sm, 14px);
   font-weight: 500;
 }
 .featureTitle svg {
-  color: var(--text-muted);
-  transition: transform var(--duration-fast) var(--ease-standard);
+  color: var(--pub-secondary, var(--text-muted));
+  transition: transform 100ms cubic-bezier(0, 0, 0.2, 1);
 }
 .featureText {
-  padding: 0 var(--space-1);
-  color: var(--text-muted);
+  padding: 0 4px;
+  color: var(--pub-muted, var(--text-muted));
   font-size: var(--text-sm);
+  line-height: 1.5;
 }
 @media (hover: hover) and (pointer: fine) {
   .panelLink:hover {
-    background: var(--surface-muted);
+    background: var(--pub-surface-hover, var(--surface-muted));
   }
-  .feature:hover .featureImage img {
-    transform: scale(1.03);
+  .feature:hover .featureHover {
+    opacity: 1;
+  }
+  .feature:hover .featureMedia {
+    transform: scale(1.015);
   }
   .feature:hover .featureTitle svg {
     transform: translateX(2px);
@@ -398,52 +438,47 @@
   }
 }
 
-/* Mobile sheet: drops from the bar and pushes nothing; the scrim closes it. */
-.scrim {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: 100dvh;
-  background: oklch(0% 0 0 / 0.16);
-}
+/* Mobile sheet: fills the window under the header (its height is set inline),
+   so nothing of the page shows through; its own content scrolls. */
 .sheet {
   position: absolute;
   top: 100%;
   right: 0;
   left: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
-  background: var(--background);
+  background: var(--pub-surface, var(--background));
 }
-/* --site-header-sheet-max lets a header inside a fixed height scroller keep its actions in view. */
 .sheetInner {
-  max-height: var(--site-header-sheet-max, calc(100dvh - 65px));
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-2) var(--space-4) var(--space-5);
 }
 .sheetList {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--pub-content-padding, 1.5rem);
   list-style: none;
 }
 .sheetItem {
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--pub-rule, var(--border-subtle));
 }
 .sheetRow {
   display: flex;
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0.75rem;
   border: 0;
-  padding: 0 var(--space-1);
+  padding: 0;
   background: none;
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
   font: inherit;
-  font-size: var(--text-base);
+  font-size: var(--pub-text-base, 16px);
   font-weight: 500;
   text-align: start;
   text-decoration: none;
@@ -451,8 +486,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .sheetChevron {
-  color: var(--text-muted);
-  transition: transform var(--duration-standard) var(--ease-standard);
+  color: var(--pub-secondary, var(--text-muted));
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 .sheetRow[aria-expanded='true'] .sheetChevron {
   transform: rotate(180deg);
@@ -461,7 +496,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--pub-ink, var(--accent));
 }
 .sheetGroup {
   overflow: hidden;
@@ -469,7 +504,7 @@
 .sheetGroup ul {
   display: grid;
   margin: 0;
-  padding: 0 0 var(--space-3);
+  padding: 0 0 0.75rem;
   list-style: none;
 }
 .sheetLink {
@@ -477,45 +512,48 @@
   width: 100%;
   min-height: 44px;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.75rem;
   border: 0;
-  border-radius: 12px;
-  padding: 0 var(--space-2);
+  border-radius: 0;
+  padding: 0;
   background: none;
-  color: var(--text-secondary);
+  color: var(--pub-muted, var(--text-secondary));
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 15px;
+  font-weight: 500;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
 }
 .sheetLink:active {
-  background: var(--surface-muted);
-  color: var(--foreground);
+  color: var(--pub-ink, var(--foreground));
 }
 .sheetUtilities {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0 var(--pub-content-padding, 1.5rem) 1.5rem;
 }
+/* The actions stay pinned at the bottom of the sheet. */
 .sheetActions {
+  position: sticky;
+  bottom: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin-top: auto;
+  border-top: 1px solid var(--pub-rule, var(--border));
+  padding: 1rem var(--pub-content-padding, 1.5rem);
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  background: var(--pub-surface, var(--background));
 }
 .sheetActions .action {
-  height: var(--control-height-md);
-}
-.sheetActions .secondary {
-  border-color: var(--border);
+  height: 44px;
 }
 
 @container site-header (max-width: 1023px) {
-  .inner {
-    padding: 0 var(--space-4);
-  }
   .nav,
   .wideOnly,
   .panel {
@@ -529,8 +567,7 @@
   }
 }
 @container site-header (min-width: 1024px) {
-  .sheet,
-  .scrim {
+  .sheet {
     display: none;
   }
 }
@@ -608,17 +645,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header,
-  .navItem,
   .chevron,
-  .action,
+  .actionChevron,
   .panelLink,
-  .featureImage img,
+  .featureMedia,
+  .featureHover,
   .featureTitle svg,
   .sheetChevron {
     transition: none;
   }
-  .action:active {
+  .feature:hover .featureMedia {
     transform: none;
   }
 }

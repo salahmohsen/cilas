@@ -18,20 +18,19 @@ for (const size of [
   { width: 1280, height: 720 },
   { width: 1366, height: 660 },
 ]) {
-  test(`the hero contains its title and numbers (${size.width}×${size.height})`, async ({
+  test(`the hero contains its title and action (${size.width}×${size.height})`, async ({
     page,
   }) => {
     test.setTimeout(120_000)
     await page.setViewportSize(size)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(`/en`, { timeout: 90_000 })
-    const hero = page.locator('.home-hero')
+    const hero = page.locator('.home-editorial-hero')
     await expect(hero.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(hero.locator('.home-numbers')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const contained = await hero.evaluate((el) => {
       const bounds = el.getBoundingClientRect()
-      return ['h1', '.home-hero-actions', '.home-numbers'].map((selector) => {
+      return ['h1', '.pub-button'].map((selector) => {
         const content = el.querySelector(selector)!.getBoundingClientRect()
         return (
           content.top >= bounds.top - 1 &&
@@ -41,31 +40,20 @@ for (const size of [
         )
       })
     })
-    expect(contained).toEqual([true, true, true])
+    expect(contained).toEqual([true, true])
   })
 }
 
-for (const locale of ['en', 'ar']) {
-  test(`the header's brand waits for the hero's name to scroll away (${locale})`, async ({
+for (const [locale, name] of [
+  ['en', /^Cairo Institute of\s+Liberal Arts and Sciences$/],
+  ['ar', /^معهد القاهرة\s+للعلوم والآداب الحرة$/],
+] as const)
+  test(`the header shows its logo mark from the start, named for the institute (${locale})`, async ({
     page,
   }) => {
     test.setTimeout(120_000)
     await page.goto(`/${locale}`, { timeout: 90_000 })
-    const brand = page.locator('.site-header [data-brand]')
-    await expect(brand).toHaveCSS('opacity', '0')
-    await expect(brand.locator('a')).toBeHidden()
-
-    await page.evaluate(scrollTo, 600)
-    await expect(brand).toHaveCSS('opacity', '1')
-    await expect(brand.locator('a')).toBeVisible()
-
-    await page.evaluate(scrollTo, 0)
-    await expect(brand).toHaveCSS('opacity', '0')
+    const brand = page.locator('.site-header [data-brand]').getByRole('link', { name })
+    await expect(brand).toBeVisible()
+    await expect(page.locator('.site-header [data-brand] [data-site-mark]')).toBeVisible()
   })
-}
-
-test('elsewhere the header shows its brand from the start', async ({ page }) => {
-  test.setTimeout(120_000)
-  await page.goto(`/en/articles`, { timeout: 90_000 })
-  await expect(page.locator('.site-header [data-brand]')).toHaveCSS('opacity', '1')
-})

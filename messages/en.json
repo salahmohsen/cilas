@@ -39,7 +39,9 @@
       "featureDescription": "One-year flagship liberal arts programme (2 semesters, 15+ hrs/week). Discussion-based, trans-disciplinary coursework across Historical Consciousness, Philosophical & Poetic Inquiry, and Ethnographic Study.",
       "featureImageAlt": "All CILAS courses",
       "short": "Short Courses",
-      "shortDescription": "A few weeks on one subject, open to everyone."
+      "shortDescription": "A few weeks on one subject, open to everyone.",
+      "all": "All courses",
+      "allDescription": "Every course since 2014, by type, season and place."
     },
     "people": {
       "label": "People",
@@ -811,7 +813,36 @@
     },
     "with": "With {names}",
     "noneOpenLink": "Sign up for the newsletter to hear when it opens.",
-    "browseCourses": "Browse every course"
+    "browseCourses": "Browse every course",
+    "heroEditorial": {
+      "title": "A pedagogy of discovery <br></br>and attunement.",
+      "bridge": "Since 2013, the Cairo Institute of Liberal Arts and Sciences has operated the <bridge>Bridge Programme</bridge>, a year-long liberal arts programme rooted in historical consciousness, philosophical inquiry, and ethnographic study.",
+      "open": "We also host seasonal open learning across Cairo and online: <thematic>Thematic Courses</thematic>, <labs>Labs</labs>, <workshops>Workshops</workshops>, and <short>Short Courses</short>.",
+      "together": "Knowledge is made together—in discussion, debate, field visits, reading, and listening."
+    },
+    "offerings": {
+      "label": "Ways to study",
+      "bridge": {
+        "title": "Bridge Programme",
+        "description": "One-year flagship liberal arts programme across two semesters.",
+        "action": "Explore Bridge"
+      },
+      "thematic": {
+        "title": "Thematic Courses",
+        "description": "Twelve-week interdisciplinary courses open to visiting students.",
+        "action": "Browse thematic courses"
+      },
+      "labs": {
+        "title": "Labs",
+        "description": "Project-based experiential production in translation, space, media, and pedagogy.",
+        "action": "Explore labs"
+      },
+      "short": {
+        "title": "Short Courses & Workshops",
+        "description": "Focused multi-week courses and hands-on craft workshops open to everyone.",
+        "action": "Browse short formats"
+      }
+    }
   },
   "Contact": {
     "metaTitle": "Contact",

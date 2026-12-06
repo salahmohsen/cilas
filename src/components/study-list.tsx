@@ -16,7 +16,7 @@ import { Pagination } from '@/components/arc/pagination/pagination'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
 import { BlogGridSkeleton } from '@/components/arc/blocks/blog-grid/blog-grid-skeleton'
 import { CourseRows } from '@/components/course-rows'
-import { COURSE_FACETS, readCourseQuery, type CourseFacet } from '@/lib/course-search'
+import { chosenValues, COURSE_FACETS, readCourseQuery, type CourseFacet } from '@/lib/course-search'
 import { StudyViewToggle } from '@/components/study-view-toggle'
 import { localDigits } from '@/lib/digits'
 import { readStudyView, STUDY_VIEW_PARAM, type StudyView } from '@/lib/study-view'
@@ -118,7 +118,10 @@ export function StudyList({
   const chips: FilterChip[] = COURSE_FACETS.flatMap((f) => {
     const value = query[f]
     if (!value) return []
-    const label = options[f].find((o) => o.value === value)?.label ?? value
+    // Several values of one filter read as a choice: "Short course or Workshop".
+    const label = new Intl.ListFormat(locale, { type: 'disjunction' }).format(
+      chosenValues(value).map((v) => options[f].find((o) => o.value === v)?.label ?? v),
+    )
     return [{ id: f, label: t(`facets.${f}`), value: label }]
   })
 

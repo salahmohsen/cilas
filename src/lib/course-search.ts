@@ -83,11 +83,17 @@ export const readCourseQuery = (params: URLSearchParams): CourseQuery => {
   return query
 }
 
-/** True when the course has every chosen filter value. */
+/** A filter's chosen values: one, or several joined by commas (`type=short,workshop`). */
+export const chosenValues = (value: string): string[] => value.split(',').filter(Boolean)
+
+/** True when the course has one of the chosen values of every filter. */
 const matchesFacets = (course: Pick<StudyCourse, 'facets'>, query: CourseQuery): boolean =>
-  COURSE_FACETS.every(
-    (f) => !query[f] || (course.facets[f] ?? []).some((v) => v.value === query[f]),
-  )
+  COURSE_FACETS.every((f) => {
+    const chosen = query[f]
+    if (!chosen) return true
+    const wanted = chosenValues(chosen)
+    return (course.facets[f] ?? []).some((v) => wanted.includes(v.value))
+  })
 
 /** The courses that match every chosen filter and the search words. */
 export const filterCourses = (courses: StudyCourse[], query: CourseQuery): StudyCourse[] =>

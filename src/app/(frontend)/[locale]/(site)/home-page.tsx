@@ -12,25 +12,17 @@ import { PublicEventCard } from '@/components/events/public-event-card'
 import { orderEvents } from '@/lib/events'
 import { getContactForm } from '@/api/contact.api'
 import { getHomeFaq } from '@/api/faq.api'
-import {
-  getHomeArticles,
-  getHomeHero,
-  getHomeStats,
-  getOpenNow,
-  getPressOutlets,
-} from '@/api/home.api'
+import { getHomeArticles, getOpenNow, getPressOutlets } from '@/api/home.api'
 import { FaqSection } from '@/components/arc/blocks/faq-section/faq-section'
-import { LogoMarquee } from '@/components/arc/blocks/logo-marquee/logo-marquee'
 import { ContactForm } from '@/components/contact/contact-form'
 import { ArticlesGrid } from '@/components/article/articles-grid'
-import { CrowdScene } from '@/components/home/crowd-scene'
-import { HomeHero } from '@/components/home/home-hero'
-import { HomeScene } from '@/components/home/home-scene'
 import { HomeArticles } from '@/components/home/home-articles'
+import { HomeBrandsWall } from '@/components/home/home-brands-wall'
+import { HomeEditorialHero } from '@/components/home/home-editorial-hero'
+import { HomeOfferingsGrid } from '@/components/home/home-offerings-grid'
 import { OpenNow } from '@/components/home/open-now'
 import { Link } from '@/i18n/navigation'
 import { toArticleCard } from '@/lib/article-cards'
-import { newsletterList } from '@/lib/newsletter-list'
 
 /** Shared by the cached page and the signed-in one. */
 export async function homeMetadata(): Promise<Metadata> {
@@ -44,46 +36,27 @@ export async function homeMetadata(): Promise<Metadata> {
 }
 
 /**
- * The home page: the institute in numbers under the opening scene, what is
- * open for registration now, the featured articles, the press and the
- * questions people ask. `reader` is null on the cached page; the signed-in
+ * The home page: the editorial hero, the four ways to study and the press
+ * wall, then what is open for registration now, the featured articles and
+ * the questions people ask. `reader` is null on the cached page; the signed-in
  * page passes the account, which adds `community` courses to what is open.
  */
 export async function HomePage({ locale, reader }: { locale: string; reader: Reader }) {
   const payload = await getPayload({ config })
-  const [
-    t,
-    tHeader,
-    tArticle,
-    tArticles,
-    format,
-    open,
-    articles,
-    stats,
-    outlets,
-    contact,
-    faq,
-    hero,
-    signup,
-    events,
-    tEvents,
-  ] = await Promise.all([
-    getTranslations('Home'),
-    getTranslations('Header'),
-    getTranslations('Article'),
-    getTranslations('Articles'),
-    getFormatter(),
-    getOpenNow(payload, locale as Locale, reader),
-    getHomeArticles(payload, locale as Locale),
-    getHomeStats(payload),
-    getPressOutlets(payload, locale as Locale),
-    getContactForm(payload, locale as Locale),
-    getHomeFaq(payload, locale as Locale),
-    getHomeHero(payload, locale as Locale),
-    newsletterList(payload),
-    getPublicEvents(payload, locale as Locale),
-    getTranslations('Events'),
-  ])
+  const [t, tArticle, tArticles, format, open, articles, outlets, contact, faq, events, tEvents] =
+    await Promise.all([
+      getTranslations('Home'),
+      getTranslations('Article'),
+      getTranslations('Articles'),
+      getFormatter(),
+      getOpenNow(payload, locale as Locale, reader),
+      getHomeArticles(payload, locale as Locale),
+      getPressOutlets(payload, locale as Locale),
+      getContactForm(payload, locale as Locale),
+      getHomeFaq(payload, locale as Locale),
+      getPublicEvents(payload, locale as Locale),
+      getTranslations('Events'),
+    ])
 
   const now = new Date()
   const upcoming = orderEvents(events, now).upcoming.slice(0, 3)
@@ -98,41 +71,19 @@ export async function HomePage({ locale, reader }: { locale: string; reader: Rea
     })
   const featured = articles.featured.map(toCard)
   const latest = articles.latest.map(toCard)
-  const controls = t.raw('controls') as Record<string, string>
 
   return (
     <>
-      <HomeHero
-        locale={locale}
-        // The felucca's boat stands in for the logo's mark; the crowd shows the mark by the name.
-        mark={hero.scene === 'crowd'}
-        scene={hero.scene === 'crowd' ? <CrowdScene /> : <HomeScene />}
-        numbers={{
-          title: t('statsTitle'),
-          stats: [
-            { value: stats.years, label: t('statYears') },
-            { value: stats.courses, label: t('statCourses') },
-            { value: stats.fellows, label: t('statFellows') },
-          ],
-        }}
-        primary={
+      <HomeEditorialHero
+        action={
           open.length
             ? { label: t('seeOpen'), href: '/#open' }
-            : {
-                // Nothing to register for: the archive of past courses instead.
-                label: t('exploreArchive'),
-                href: '/study',
-                note: t('noneOpen'),
-                // To the footer's signup, which shows only when there is a list.
-                ...(signup ? { link: { label: t('noneOpenLink'), href: '#newsletter' } } : {}),
-              }
+            : // Nothing to register for: the archive of past courses instead.
+              { label: t('exploreArchive'), href: '/study' }
         }
-        secondary={{ label: t('readArticles'), href: '/articles' }}
-        text={hero.description}
-        // The institute's name, as the header writes it, line break and all.
-        title={tHeader('brand')}
-        who={t.raw('heroWho') as string[]}
       />
+      <HomeOfferingsGrid />
+      <HomeBrandsWall listLabel={t('controls.outlets')} outlets={outlets} title={t('pressTitle')} />
 
       <div className="home-page">
         {/* With nothing open there is no section; the hero says so instead. */}
@@ -195,29 +146,6 @@ export async function HomePage({ locale, reader }: { locale: string; reader: Rea
             </header>
             <HomeArticles posts={latest} title={t('latestTitle')} />
           </section>
-        ) : null}
-
-        {outlets.length ? (
-          <div className="home-press">
-            <LogoMarquee
-              brands={outlets.map((o) => ({
-                name: o.name,
-                ...(o.logo ? { logo: o.logo } : {}),
-                ...(o.href ? { href: o.href } : {}),
-              }))}
-              description={t('pressText')}
-              labels={{
-                list: controls.outlets,
-                play: controls.play,
-                pause: controls.pause,
-                playLabel: controls.playMotion,
-                pauseLabel: controls.pauseMotion,
-                paused: controls.motionPaused,
-              }}
-              title={t('pressTitle')}
-              tone="mono"
-            />
-          </div>
         ) : null}
 
         {faq.length ? (

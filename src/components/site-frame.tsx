@@ -14,7 +14,7 @@ import { localeOf } from '@/i18n/routing'
 import { newsletterList } from '@/lib/newsletter-list'
 import { organizationSchema, websiteSchema } from '@/lib/schema'
 
-/** The public chrome: deadlines bar, header, the page column, footer and the JSON-LD that names the site. */
+/** The public chrome: deadlines bar, header, the page rail, footer and the JSON-LD that names the site. */
 export async function SiteFrame({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
   const [t, socials, place, list, peoplePages] = await Promise.all([
@@ -27,7 +27,10 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
   ])
 
   return (
-    <>
+    // [data-site-frame] turns on the public theme (public-theme.css). The rail:
+    // 1280px wide, 64px from the window's edges at 1024px and up, its 1px
+    // sides running unbroken through the header, the page and the footer.
+    <div data-site-frame="" className="flex min-h-svh flex-col bg-pub-surface text-pub-ink">
       {/* Search engines read this, not people: the institute and the site. */}
       <Schema
         data={[
@@ -43,16 +46,17 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       {/* Open deadlines, across the whole width, above the header. */}
       <SiteDeadlines locale={locale as 'en' | 'ar'} />
       <CILASSiteHeader peoplePages={peoplePages} />
-      <main className="mx-auto min-h-site-frame max-w-page">{children}</main>
-      {/* The same width as the page content. */}
-      <div className="mx-auto max-w-page">
-        <SiteFooter
-          peoplePages={peoplePages}
-          newsletter={Boolean(list)}
-          place={place}
-          socials={socials}
-        />
+      <div className="flex flex-1 flex-col lg:px-16">
+        <div className="mx-auto flex w-full max-w-page flex-1 flex-col border-pub-rule lg:border-x">
+          <main className="min-h-site-frame w-full max-w-page flex-1">{children}</main>
+          <SiteFooter
+            peoplePages={peoplePages}
+            newsletter={Boolean(list)}
+            place={place}
+            socials={socials}
+          />
+        </div>
       </div>
-    </>
+    </div>
   )
 }

@@ -1,0 +1,107 @@
+/* The offering cards' artworks. Each card is a link with the `group` class:
+   hover anywhere on it, or keyboard focus, runs the art. */
+
+.field {
+  position: absolute;
+  inset: 0;
+}
+.cobalt {
+  background-color: #0057ff;
+}
+.vermilion {
+  background-color: #e6340c;
+}
+.obsidian {
+  background-color: #111110;
+}
+.olive {
+  background-color: #80874f;
+}
+
+/* Drawn to the card's height and centred; the drawing runs past both sides. */
+.heightSized {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  height: 100%;
+  overflow: visible;
+  translate: -50% 0;
+}
+
+/* A part that moves between two poses: at rest, and on the card's hover or
+   keyboard focus. `pose()` in primitives.tsx sets the variables. The delay
+   holds only on the way in, so a part leaves the moment the pointer does. */
+.pose {
+  translate: var(--rest-translate);
+  rotate: var(--rest-rotate);
+  scale: var(--rest-scale);
+  opacity: var(--rest-opacity);
+  transform-box: view-box;
+  transform-origin: var(--origin);
+  transition-property: translate, rotate, scale, opacity;
+  transition-duration: var(--duration);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:global(.group):focus-visible .pose {
+  translate: var(--hover-translate);
+  rotate: var(--hover-rotate);
+  scale: var(--hover-scale);
+  opacity: var(--hover-opacity);
+  transition-delay: var(--delay);
+}
+
+/* A ring that runs out once from `--origin` after `--delay`, on the card's
+   hover or keyboard focus. It is clear before and after, so leaving needs no
+   way back. Under reduced motion it never shows. */
+.pulse {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: var(--origin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(.group):focus-visible .pulse {
+    animation: pulse 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :global(.group):hover .pulse {
+    animation: pulse 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards;
+  }
+}
+@keyframes pulse {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    scale: 3.4;
+  }
+}
+
+@media (hover: hover) {
+  :global(.group):hover .pose {
+    translate: var(--hover-translate);
+    rotate: var(--hover-rotate);
+    scale: var(--hover-scale);
+    opacity: var(--hover-opacity);
+    transition-delay: var(--delay);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pose {
+    transition: none;
+  }
+}
+
+/* The card title and its globe, which sits on the last line after the last word. */
+.title {
+  letter-spacing: -0.02em;
+}
+.globe {
+  vertical-align: -0.14em;
+}
