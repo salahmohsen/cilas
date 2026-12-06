@@ -14,7 +14,12 @@ import {
   matchMentions,
   matchTopics,
 } from '@/components/arc/comment-thread/comment-thread'
-import { PeopleThread, arcReactions, reactionKindOf } from '@/components/comments/people-thread'
+import {
+  PeopleThread,
+  arcReactions,
+  isSaved,
+  reactionKindOf,
+} from '@/components/comments/people-thread'
 import {
   commentCreateAction,
   commentEditAction,
@@ -266,7 +271,7 @@ export function SpaceThread({
     )
   const hiddenCount = countOf(hidden)
   const nextCount = step ? countOf(hidden.slice(-step)) : hiddenCount
-  const mine = (c: ArcComment) => c.author.id === me.id && /^\d+$/.test(c.id)
+  const mine = (c: ArcComment) => c.author.id === me.id && isSaved(c)
 
   return (
     <div className={styles.threadWrap}>
@@ -297,7 +302,7 @@ export function SpaceThread({
         people={authors}
         canReply={canComment}
         canEdit={(c) => canComment && mine(c)}
-        canDelete={(c) => /^\d+$/.test(c.id) && (mine(c) || viewer.moderator)}
+        canDelete={(c) => isSaved(c) && (mine(c) || viewer.moderator)}
         composerFocusKey={focusKey}
         renderText={(text) => <LinkedText text={text} titles={titles} />}
         topics={topics}

@@ -131,7 +131,9 @@
   line-height: 1.6;
   color: var(--text-secondary);
 }
-/* An admin may write a description in the other language from the page's. */
+/* An admin may write a question, a choice or a description in the other language from the page's:
+   each takes the direction of its own text. */
+.payload-form :is(label, legend, strong, strong > *),
 .payload-form-description :is(p, li) {
   unicode-bidi: plaintext;
   text-align: start;

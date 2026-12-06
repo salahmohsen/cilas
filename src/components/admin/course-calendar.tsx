@@ -28,6 +28,7 @@ import styles from './course-calendar.module.css'
 import { LeaveWarning } from './leave-warning'
 import { ScheduleReviewBanner } from './session-review/schedule-review-banner'
 import { SessionDrawer } from './session-drawer'
+import { SessionsGap } from './sessions-gap'
 
 type Props = {
   /** Null while the course has not been saved once. */
@@ -187,101 +188,104 @@ function CourseCalendarInner({ courseId, language, messages, withdraw }: Props) 
   }
 
   return (
-    <section
-      className={styles.root}
-      aria-label={t('heading')}
-      ref={frame}
-      onPointerEnter={staged.preload}
-      onPointerDown={staged.preload}
-      onFocus={staged.preload}
-    >
-      <header className={styles.header}>
-        <h3 className={styles.title} ref={heading} tabIndex={-1}>
-          {t('heading')}
-        </h3>
-      </header>
+    <>
+      <SessionsGap courseId={Number(courseId)} version={loaded} />
+      <section
+        className={styles.root}
+        aria-label={t('heading')}
+        ref={frame}
+        onPointerEnter={staged.preload}
+        onPointerDown={staged.preload}
+        onFocus={staged.preload}
+      >
+        <header className={styles.header}>
+          <h3 className={styles.title} ref={heading} tabIndex={-1}>
+            {t('heading')}
+          </h3>
+        </header>
 
-      {loaded.status === 'ready' && loaded.review ? (
-        <ScheduleReviewBanner
-          review={loaded.review}
-          onWithdrawAll={withdraw ? () => void takeBack(null) : undefined}
-          returnFocus={() => heading.current?.focus()}
-          text={{
-            message: t(`review.${loaded.review.state}`),
-            openRequest: t('review.openRequest'),
-            withdrawAll: t('review.withdrawAll'),
-            question: t('review.withdrawAllQuestion'),
-            keep: t('review.keep'),
-            close: t('review.close'),
-          }}
-        />
-      ) : null}
+        {loaded.status === 'ready' && loaded.review ? (
+          <ScheduleReviewBanner
+            review={loaded.review}
+            onWithdrawAll={withdraw ? () => void takeBack(null) : undefined}
+            returnFocus={() => heading.current?.focus()}
+            text={{
+              message: t(`review.${loaded.review.state}`),
+              openRequest: t('review.openRequest'),
+              withdrawAll: t('review.withdrawAll'),
+              question: t('review.withdrawAllQuestion'),
+              keep: t('review.keep'),
+              close: t('review.close'),
+            }}
+          />
+        ) : null}
 
-      {schedule.failed ? (
-        <p className={styles.note} role="alert">
-          {text.offerFailed}
-        </p>
-      ) : null}
-
-      {loaded.status === 'loading' ? (
-        <p className={styles.note} role="status">
-          {t('loading')}
-        </p>
-      ) : loaded.status === 'failed' ? (
-        <div className={styles.note} role="alert">
-          <p>
-            {t('loadFailed')} {text.errorText(loaded.error)}
+        {schedule.failed ? (
+          <p className={styles.note} role="alert">
+            {text.offerFailed}
           </p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
-            {t('retry')}
-          </Button>
-        </div>
-      ) : (
-        <Calendar
-          items={loaded.items}
-          labels={labels}
-          locale={language}
-          day={openingDay(loaded.items, cairoDay(new Date())!)}
-          weekLabel={(days) => {
-            const week = courseWeekOf(loaded.items, days)
-            return week && t('courseWeek', week)
-          }}
-          drafts={staged.drafts}
-          onCancelEdits={staged.clear}
-          onOpen={(id, _block, item) => (loaded.canEdit && item ? staged.open(item) : open(id))}
-          {...(loaded.canEdit
-            ? {
-                mode: 'edit' as const,
-                onSave: save,
-                newItemKind: 'session',
-                onUnsavedChange: setUnsaved,
-                onSaveIntent: schedule.preload,
-              }
-            : {
-                mode: 'view' as const,
-                // Readers who may not edit get the details first; Open shows Payload's session.
-                actionsOf: () => [{ id: 'open', label: labels.menu!.open, run: open }],
-              })}
-        />
-      )}
+        ) : null}
 
-      <LeaveWarning active={unsaved > 0} />
+        {loaded.status === 'loading' ? (
+          <p className={styles.note} role="status">
+            {t('loading')}
+          </p>
+        ) : loaded.status === 'failed' ? (
+          <div className={styles.note} role="alert">
+            <p>
+              {t('loadFailed')} {text.errorText(loaded.error)}
+            </p>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void load()}>
+              {t('retry')}
+            </Button>
+          </div>
+        ) : (
+          <Calendar
+            items={loaded.items}
+            labels={labels}
+            locale={language}
+            day={openingDay(loaded.items, cairoDay(new Date())!)}
+            weekLabel={(days) => {
+              const week = courseWeekOf(loaded.items, days)
+              return week && t('courseWeek', week)
+            }}
+            drafts={staged.drafts}
+            onCancelEdits={staged.clear}
+            onOpen={(id, _block, item) => (loaded.canEdit && item ? staged.open(item) : open(id))}
+            {...(loaded.canEdit
+              ? {
+                  mode: 'edit' as const,
+                  onSave: save,
+                  newItemKind: 'session',
+                  onUnsavedChange: setUnsaved,
+                  onSaveIntent: schedule.preload,
+                }
+              : {
+                  mode: 'view' as const,
+                  // Readers who may not edit get the details first; Open shows Payload's session.
+                  actionsOf: () => [{ id: 'open', label: labels.menu!.open, run: open }],
+                })}
+          />
+        )}
 
-      {opened ? (
-        <SessionDrawer
-          key={opened.id}
-          id={opened.id}
-          onChanged={() => {
-            drawerSaved.current = true
-            schedule.preload()
-            void load()
-          }}
-          onClosed={() => void closed()}
-        />
-      ) : null}
+        <LeaveWarning active={unsaved > 0} />
 
-      {staged.drawer}
-      {schedule.dialog}
-    </section>
+        {opened ? (
+          <SessionDrawer
+            key={opened.id}
+            id={opened.id}
+            onChanged={() => {
+              drawerSaved.current = true
+              schedule.preload()
+              void load()
+            }}
+            onClosed={() => void closed()}
+          />
+        ) : null}
+
+        {staged.drawer}
+        {schedule.dialog}
+      </section>
+    </>
   )
 }

@@ -38,6 +38,84 @@ const thread = (locale: Locale) => {
   )
 }
 
+const monaCard = {
+  id: 1,
+  name: me.name,
+  photo: null,
+  role: 'Fellow',
+  bio: null,
+  links: [],
+  href: null,
+}
+
+const tappableAcross = (element: Element) => {
+  const { left, width, top, height } = element.getBoundingClientRect()
+  const x = left + width / 2
+  const middle = top + height / 2
+  return [-21, 0, 21].map((offset) =>
+    element.contains(document.elementFromPoint(x, middle + offset)),
+  )
+}
+
+describe.each(['en', 'ar'] as const)(
+  'names in the comment thread on a touch phone (%s)',
+  (locale) => {
+    const words = messagesOf[locale].CommentThread
+    const show = (cards: ReadonlyMap<string, typeof monaCard>) => {
+      document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'
+      render(
+        <IntlProvider locale={locale}>
+          <div style={{ paddingBlock: 80 }}>
+            <PeopleThread
+              cards={cards}
+              showHeader={false}
+              currentUser={me}
+              people={[me]}
+              defaultComments={[
+                {
+                  id: '9',
+                  author: me,
+                  body: `First line of the comment\nthen a second line\nthen @${me.name} here\nand a last line`,
+                  mentions: [me],
+                  createdAt: '1h',
+                },
+              ]}
+              labels={{
+                thread: 'Thread',
+                commentCount: (count) => String(count),
+                empty: 'Empty',
+                deletedText: 'Deleted',
+                deletedComment: 'Deleted',
+                showReplies: (count) => String(count),
+              }}
+            />
+          </div>
+        </IntlProvider>,
+      )
+    }
+
+    it('gives the author name and a mention a 44px hit area, and leaves Reply its own', async () => {
+      show(new Map([['1', monaCard]]))
+      const author = await screen.findByRole('button', { name: me.name })
+      const mention = screen.getByRole('button', { name: `@${me.name}` })
+      await expect.poll(() => tappableAcross(author)).toEqual([true, true, true])
+      await expect.poll(() => tappableAcross(mention)).toEqual([true, true, true])
+      const reply = screen.getByRole('button', { name: words.reply })
+      const { left, width, top, height } = reply.getBoundingClientRect()
+      expect(reply.contains(document.elementFromPoint(left + width / 2, top + height / 2))).toBe(
+        true,
+      )
+    })
+
+    it('leaves a name with no card as plain text', async () => {
+      show(new Map())
+      await screen.findByRole('button', { name: words.reply })
+      expect(screen.queryByRole('button', { name: me.name })).toBeNull()
+      expect(screen.queryByRole('button', { name: `@${me.name}` })).toBeNull()
+    })
+  },
+)
+
 const places: Record<string, (children: ReactNode) => ReactNode> = {
   space: (children) => children,
   'applicant sheet': (children) => (

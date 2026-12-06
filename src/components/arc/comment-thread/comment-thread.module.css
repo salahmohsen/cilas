@@ -722,6 +722,11 @@
     width: 36px;
     height: 36px;
   }
+  /* The name's box clips for its ellipsis: this room lets a button inside it have a 44px hit area. */
+  .meta > .name {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
 }
 @media (max-width: 420px) {
   .composer {
