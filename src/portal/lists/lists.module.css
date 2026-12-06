@@ -33,6 +33,7 @@
   gap: var(--space-3);
   min-inline-size: 0;
   padding: var(--space-2);
+  border: 1px solid transparent;
   border-radius: var(--row-radius);
   background: var(--row-wash);
 }
@@ -482,5 +483,16 @@
   .skeletonSearch {
     flex: 1 1 auto;
     inline-size: auto;
+  }
+}
+
+/* No frame at rest; under more contrast every row and card shows its edge, and the grid cover its ring. */
+@media (prefers-contrast: more) {
+  .row {
+    border-color: var(--border);
+  }
+
+  .groups[data-view='grid'] .slot {
+    box-shadow: inset 0 0 0 1px var(--border);
   }
 }
