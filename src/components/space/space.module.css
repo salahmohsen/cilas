@@ -1,7 +1,8 @@
 .page {
   width: 100%;
   margin-inline: auto;
-  padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-8)) var(--space-8);
+  /* The portal shell already pads the page on every side but the bottom. */
+  padding-block-end: var(--space-8);
   display: grid;
   gap: var(--space-6);
 }
@@ -1113,11 +1114,43 @@
   max-width: 760px;
 }
 
-/* A page head with no cover: where it sits and its name. */
-.plainHead {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
+/* A page with no cover: the way back to its space, and a hidden heading. */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  max-width: 100%;
+  min-height: var(--control-height-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.backLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backLink svg {
+  flex: none;
+}
+
+.backLink svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover {
+    color: var(--foreground);
+  }
+}
+
+@media (pointer: coarse), (width < 600px) {
+  .backLink {
+    min-height: var(--touch-target);
+  }
 }
 
 .sessionAi {
@@ -2905,8 +2938,6 @@ button.rsvpCell {
   z-index: -1;
   inset: 0;
   display: block;
-  overflow: hidden;
-  border-radius: inherit;
 }
 
 .headCover img {
@@ -2938,41 +2969,33 @@ button.rsvpCell {
 .headBottom {
   position: absolute;
   inset-inline: 28px;
-  inset-block-end: 24px;
+  /* The title takes the height between the menu button and the bottom (cover.module.css). */
+  inset-block: 64px 24px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-6);
 }
 
+/* The dot sits beside the title, in the block that carries the title's shade. */
 .headTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-inline-size: 0;
+  --cover-title-size: 56px;
+  --cover-title-leading: 1.25;
+  --cover-title-gap: 14px;
+  --cover-title-bleed: 24px;
 }
 
-/* The box is trimmed to the letters, so the dot centres on them where text-box works, and on the line elsewhere. The padding, taken back by the margin, keeps descenders inside the two-line clip. */
+.headTitleRow:dir(rtl) {
+  --cover-title-leading: 1.35;
+}
+
 .headTitle {
-  display: -webkit-box;
-  min-inline-size: 0;
-  margin: -0.3em 0;
-  padding: 0.3em 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-family: var(--font-playfair-display), var(--font-amiri), serif;
-  font-size: 56px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-  text-box: trim-both cap alphabetic;
 }
 
 .headTitle:dir(rtl) {
-  line-height: 1.35;
   letter-spacing: 0;
 }
 
@@ -3044,8 +3067,8 @@ button.rsvpCell {
     block-size: 280px;
   }
 
-  .headTitle {
-    font-size: 44px;
+  .headTitleRow {
+    --cover-title-size: 44px;
   }
 }
 
@@ -3064,12 +3087,9 @@ button.rsvpCell {
   }
 
   .headTitleRow {
-    gap: 10px;
-    max-inline-size: 100%;
-  }
-
-  .headTitle {
-    font-size: 34px;
+    --cover-title-size: 34px;
+    --cover-title-gap: 10px;
+    --cover-title-bleed: 16px;
   }
 }
 

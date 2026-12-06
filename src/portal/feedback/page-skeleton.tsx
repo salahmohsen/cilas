@@ -14,7 +14,6 @@ export function PageSkeleton({
   label,
   title,
   crumbs,
-  home,
   toolbar,
   children,
 }: {
@@ -22,7 +21,6 @@ export function PageSkeleton({
   label: string
   title: string
   crumbs?: readonly Crumb[]
-  home?: boolean
   /** Placeholder controls in the header's second row, as the page draws them. */
   toolbar?: ReactNode
   children: ReactNode
@@ -33,7 +31,6 @@ export function PageSkeleton({
       <PortalPageHeader
         title={title}
         crumbs={crumbs}
-        home={home}
         toolbar={
           toolbar ? (
             <div className={styles.toolbar} aria-hidden="true">

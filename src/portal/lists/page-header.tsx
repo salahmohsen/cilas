@@ -43,7 +43,6 @@ function SidebarToggle() {
 export function PortalPageHeader({
   title,
   crumbs = [],
-  home = false,
   meta,
   primary,
   actions,
@@ -54,8 +53,6 @@ export function PortalPageHeader({
   title: string
   /** The crumbs between "Pigeon Tower" and the title, for a page below a section. */
   crumbs?: readonly Crumb[]
-  /** The portal's own front page: its title is the root, so no crumb stands before it. */
-  home?: boolean
   /** A short count beside the path, such as "6 applicants · 2 waiting". */
   meta?: ReactNode
   primary?: { label: string; href: string; icon?: ReactNode }
@@ -68,7 +65,7 @@ export function PortalPageHeader({
   const t = useTranslations('Portal.header')
   const locale = useLocale()
   const root = { label: t('root'), href: `/${locale}${PORTAL_PATH}` }
-  const items = home ? [{ label: title }] : [root, ...crumbs, { label: title }]
+  const items = [root, ...crumbs, { label: title }]
   return (
     <header className={styles.bar} data-portal-page-header>
       <div className={styles.row}>
@@ -94,6 +91,20 @@ export function PortalPageHeader({
       {toolbar ? (
         <div className={`${styles.toolbar} ${toolbarStyles.toolbar}`}>{toolbar}</div>
       ) : null}
+    </header>
+  )
+}
+
+/**
+ * The portal home's header: the sidebar toggle beside the page's one `<h1>`, with no path and
+ * no hairline. The heading is the greeting, so the page takes the `<h1>` node itself (loaded or
+ * loading) and the toggle and the phone row cannot be left out.
+ */
+export function PortalHomeHeader({ heading }: { heading: ReactNode }): React.JSX.Element {
+  return (
+    <header className={styles.homeBar} data-portal-page-header>
+      <SidebarToggle />
+      {heading}
     </header>
   )
 }

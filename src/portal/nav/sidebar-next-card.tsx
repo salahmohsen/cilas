@@ -35,14 +35,16 @@ export function SidebarNextCard({
     )
   return (
     <Link href={href} className={`${styles.nextCard} ${coverStyles.edge}`} data-sidebar-next>
-      <Image
-        src={next?.cover?.url ?? BRIDGE_COVER}
-        alt=""
-        fill
-        sizes="232px"
-        className={coverStyles.picture}
-        style={next?.cover && focalPointStyle(next.cover)}
-      />
+      <span className={`${styles.nextCover} ${coverStyles.picture}`} aria-hidden="true">
+        <Image
+          src={next?.cover?.url ?? BRIDGE_COVER}
+          alt=""
+          fill
+          sizes="232px"
+          style={next?.cover && focalPointStyle(next.cover)}
+        />
+        <span className={styles.nextShade} />
+      </span>
       {next ? (
         <span className={styles.nextCopy}>
           <small>

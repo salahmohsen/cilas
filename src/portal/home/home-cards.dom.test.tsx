@@ -196,7 +196,7 @@ it('keeps the greeting and the cards when its read fails', () => {
       </CardBoundary>
     </>,
   )
-  expect(screen.getByRole('heading', { level: 2, name: 'Hello.' })).toBeVisible()
+  expect(screen.getByRole('heading', { level: 1, name: 'Hello.' })).toBeVisible()
   expect(screen.getByText(messagesOf.en.Portal.latest.empty)).toBeVisible()
 })
 
@@ -205,24 +205,21 @@ describe.each([
   { locale: 'ar', words: messagesOf.ar.Portal },
 ] as const)('Home cards with nothing to show ($locale)', ({ locale, words }) => {
   const render = (card: React.ReactNode) => renderWithIntl(card, { locale })
-  const heading = (name: string) => screen.getByRole('heading', { level: 3, name })
 
-  it('says that nothing needs the reader, and what shows there', () => {
+  it('says in one line that nothing needs the reader', () => {
     render(<NeedsCard result={{ rows: [], failed: [] }} />)
-    expect(heading(words.needs.empty)).toBeVisible()
-    expect(screen.getByText(words.home.needsEmptyHint)).toBeVisible()
+    expect(screen.getByText(words.needs.empty)).toBeVisible()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('shows Latest empty with Open Inbox as the one next step', () => {
+  it('shows Latest empty in one line, with Open Inbox in its heading row', () => {
     render(<LatestCard rows={[]} />)
-    expect(heading(words.home.latestEmpty)).toBeVisible()
-    expect(screen.getByText(words.home.latestEmptyHint)).toBeVisible()
+    expect(screen.getByText(words.home.latestEmpty)).toBeVisible()
     expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.getByRole('link', { name: words.home.openInbox })).toBeVisible()
   })
 
-  it('shows an empty week as an empty state with Calendar as the next step', () => {
+  it('shows an empty week in one line, with Calendar as the next step', () => {
     render(
       <WeekCard
         week={weekAgenda([], [], '2034-10-11')}
@@ -232,8 +229,7 @@ describe.each([
         locale={locale}
       />,
     )
-    expect(heading(words.home.week.emptyWeek)).toBeVisible()
-    expect(screen.getByText(words.home.week.emptyWeekHint)).toBeVisible()
+    expect(screen.getByText(words.home.week.emptyWeek)).toBeVisible()
     expect(screen.getByRole('link', { name: words.nav.calendar })).toBeVisible()
   })
 
@@ -290,37 +286,56 @@ describe.each([
   const coverOf = (container: HTMLElement) =>
     decodeURIComponent(container.querySelector('img')!.getAttribute('src')!)
 
+  const imagesOf = (container: HTMLElement) =>
+    [...container.querySelectorAll('img')].map((img) =>
+      decodeURIComponent(img.getAttribute('src')!),
+    )
+
   it('gives one session the whole tile, over its own cover', () => {
     const container = tile([at('studio')])
-    expect(screen.queryByRole('list')).toBeNull()
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '1')
     expect(links()).toEqual([`/${locale}/tower/course/studio`])
     expect(coverOf(container)).toContain(cover.url)
   })
 
-  it('lists two under each other, each with its own link, over the Bridge picture', () => {
-    const container = tile([at('studio'), at('archive')])
-    const rows = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(rows.map((row) => within(row).getByRole('link').getAttribute('href'))).toEqual([
-      `/${locale}/tower/course/studio`,
-      `/${locale}/tower/course/archive`,
+  it('draws two as two parts, each its own link, cover and time, with the chip once', () => {
+    const container = tile([
+      at('studio'),
+      { ...at('archive'), cover: { url: '/media/b.webp', alt: '' } },
     ])
-    expect(rows[0]).toHaveTextContent('studio course')
-    expect(coverOf(container)).toContain('/assets/images/bridge-studio-drawing.webp')
-    expect(coverOf(container)).not.toContain(cover.url)
-    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z'])
-    expect(within(screen.getByRole('list')).queryByText(/[:：]/u)).toBeNull()
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '2')
+    expect(links()).toEqual([`/${locale}/tower/course/studio`, `/${locale}/tower/course/archive`])
+    const [first, second] = imagesOf(container)
+    expect(first).toContain('/media/studio.webp')
+    expect(second).toContain('/media/b.webp')
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:00:00.000Z'])
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
+    expect(screen.queryByRole('list')).toBeNull()
   })
 
-  it('says the time on each row when the starts differ', () => {
+  it('puts the Bridge picture behind a part whose session has no cover', () => {
+    const container = tile([at('studio'), { ...at('archive'), cover: undefined }])
+    expect(imagesOf(container)[1]).toContain('/assets/images/bridge-studio-drawing.webp')
+  })
+
+  it('draws only the sessions that start with the first one as parts', () => {
     const container = tile([at('studio'), at('archive', '19:30')])
-    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:30:00.000Z'])
-    for (const row of screen.getAllByRole('listitem'))
-      expect(row.querySelector('time')).not.toBeNull()
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '1')
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z'])
   })
 
-  it('shows three rows, then the rest as a link to that day in the Calendar', () => {
-    tile([at('a'), at('b'), at('c'), at('d'), at('e')])
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  it('sends an overlapping session that starts later to the day link, not a part', () => {
+    const container = tile([at('studio'), at('archive'), at('weaving', '19:30')])
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '2')
+    expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:00:00.000Z'])
+    expect(links()).toHaveLength(3)
+    expect(links()[2]).toBe(`/${locale}/tower/calendar?view=day&date=2034-10-05`)
+  })
+
+  it('shows three parts, then the rest as a link to that day in the Calendar', () => {
+    const container = tile([at('a'), at('b'), at('c'), at('d'), at('e')])
+    expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '3')
+    expect(links()).toHaveLength(4)
     const more = screen.getByRole('link', { name: new RegExp(locale === 'en' ? 'more' : 'أخريان') })
     expect(more).toHaveAttribute('href', `/${locale}/tower/calendar?view=day&date=2034-10-05`)
   })
@@ -614,19 +629,20 @@ describe('This week', () => {
 describe.each(['en', 'ar'] as const)('the empty Home cards (%s)', (locale) => {
   const words = messagesOf[locale].Portal
 
-  const expectFreeRoom = (title: string) => {
-    const state = screen.getByRole('heading', { level: 3, name: title }).closest('section')!
-    expect(state.parentElement!.className).toBe(homeStyles.free)
-    expect(state.parentElement!.parentElement!.tagName).toBe('SECTION')
+  const expectOneLine = (sentence: string) => {
+    const row = screen.getByText(sentence).parentElement!
+    expect(row.className).toBe(homeStyles.emptyRow)
+    expect(row.querySelector('svg')).toHaveAttribute('width', '16')
+    expect(row.closest('section')!.querySelector('[role="heading"][aria-level="3"], h3')).toBeNull()
   }
 
-  it('shows Needs you’s empty state there', () => {
+  it('shows Needs you’s empty state as one line', () => {
     renderWithIntl(<NeedsCard result={{ rows: [], failed: [] }} />, { locale })
-    expectFreeRoom(words.needs.empty)
+    expectOneLine(words.needs.empty)
   })
 
-  it('shows Latest’s empty state there', () => {
+  it('shows Latest’s empty state as one line', () => {
     renderWithIntl(<LatestCard rows={[]} />, { locale })
-    expectFreeRoom(words.home.latestEmpty)
+    expectOneLine(words.home.latestEmpty)
   })
 })

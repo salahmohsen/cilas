@@ -10,7 +10,7 @@ import { cairoDay } from '@/lib/cairo-day'
 import { spacesOff } from '@/lib/spaces'
 import { mySpaces } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
-import { PortalPageHeader } from '@/portal/lists/page-header'
+import { PortalHomeHeader } from '@/portal/lists/page-header'
 import { spaceLinks } from '@/portal/nav/space-links'
 import { latestRows } from '@/portal/needs/latest'
 import { needs } from '@/portal/needs/needs'
@@ -108,21 +108,20 @@ async function ThisWeek({ payload, user, locale }: CardProps) {
 }
 
 export async function HomePage({ user, locale }: ReaderProps) {
-  const [payload, t, tHeader] = await Promise.all([
-    getPayload({ config }),
-    getTranslations('Portal.home'),
-    getTranslations('Portal.header'),
-  ])
+  const [payload, t] = await Promise.all([getPayload({ config }), getTranslations('Portal.home')])
   const props = { payload, user, locale }
   return (
     <>
       <RefreshOnWork />
-      <PortalPageHeader title={tHeader('root')} home />
-      <GreetingBoundary>
-        <Suspense fallback={<GreetingHeading greeting={t('greeting')} />}>
-          <Greeting {...props} />
-        </Suspense>
-      </GreetingBoundary>
+      <PortalHomeHeader
+        heading={
+          <GreetingBoundary>
+            <Suspense fallback={<GreetingHeading greeting={t('greeting')} />}>
+              <Greeting {...props} />
+            </Suspense>
+          </GreetingBoundary>
+        }
+      />
       <HomeBoard view={adminViewOf(user)}>
         <CardBoundary slot="needs">
           <NeedsYou user={user} locale={locale} />
