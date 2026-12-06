@@ -1,6 +1,6 @@
 /* The portal's bottom bar sits fixed under 700px; the settings save bar clears it (--settings-bar-offset). */
 .page {
-  --settings-bar-offset: calc(var(--portal-bar-height, 0px) + env(safe-area-inset-bottom));
+  --settings-bar-offset: calc(var(--portal-bar-height, 0px) + var(--portal-safe-bottom, 0px));
 
   max-inline-size: 56rem;
   margin-inline: auto;

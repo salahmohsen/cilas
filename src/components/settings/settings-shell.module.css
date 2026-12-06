@@ -79,7 +79,7 @@
 .barWrap {
   position: sticky;
   inset-block-end: calc(
-    var(--settings-bar-offset, 0px) + max(var(--space-4), env(safe-area-inset-bottom))
+    var(--settings-bar-offset, 0px) + max(var(--space-4), var(--portal-safe-bottom, 0px))
   );
   z-index: 20;
   display: flex;
