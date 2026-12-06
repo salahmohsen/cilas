@@ -36,8 +36,10 @@ export type OpenItem = {
   href: string
   /** What it is and when: "Thematic Course · Fall 2026, Cairo". */
   sublabel?: string
-  /** What it is: its course type; unset for a programme. */
+  /** What it is: its course type's name; unset for a programme. */
   type?: string
+  /** Its course type's value ("thematic", "lab"), the same in every language. */
+  courseType?: string
   /** When and where: "Fall 2026, Cairo". */
   when?: string
   /** Who teaches it. */
@@ -117,6 +119,7 @@ export const getOpenNow = async (
       href: c.href.replace(/^\/(en|ar)(?=\/)/, ''),
       sublabel: c.sublabel,
       type: c.facets.type?.[0]?.label,
+      courseType: c.facets.type?.[0]?.value,
       when: [
         [c.facets.season?.[0]?.label, c.facets.year?.[0]?.label].filter(Boolean).join(' '),
         c.facets.place?.[0]?.label,

@@ -206,7 +206,6 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
       secondaryAction={account ? null : { label: t('signIn'), href: href('/login') }}
       utilities={
         <>
-          <SiteSearch />
           {/* On narrow screens these two move into the menu sheet (sheetUtilities). */}
           <span className="site-wide-only">
             {/* useSearchParams needs a Suspense boundary on static pages. */}
@@ -215,6 +214,8 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
             </Suspense>
             <ThemeToggle />
           </span>
+          {/* Search sits beside Sign in, in the same square chrome. */}
+          <SiteSearch />
           {/* Decisions on their work and new submissions, the same as in the admin. */}
           {account && <SiteNotifications />}
           {account && (

@@ -32,6 +32,13 @@
   --pub-subtle: #82827c;
   --pub-secondary: #8d8d86;
   --pub-accent: var(--pub-ink);
+  /* The four risograph inks of the offerings: Bridge, Thematic, Labs, Short
+     courses and Workshops. The registration figures without a photograph
+     print with them. */
+  --pub-riso-cobalt: #0057ff;
+  --pub-riso-vermilion: #e6340c;
+  --pub-riso-obsidian: #111110;
+  --pub-riso-olive: #80874f;
 
   /* Playfair Display and Amiri for editorial titles only; the rest is sans. */
   --pub-font-editorial: var(--font-title);
@@ -40,9 +47,13 @@
   --font-mono: var(--pub-font-mono);
   --pub-tracking-tight: -0.025em;
   /* laravel.com's text steps; Arabic reads one pixel larger (taste T-002). */
+  --pub-text-xs: 13px;
   --pub-text-sm: 14px;
+  --pub-text-md: 15px;
   --pub-text-base: 16px;
   --pub-text-lg: 18px;
+  --pub-text-xl: 20px;
+  --pub-text-2xl: 24px;
 
   /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px. */
   --page-max: 80rem;
@@ -104,9 +115,13 @@
 }
 
 :root:lang(ar):has([data-site-frame]) {
+  --pub-text-xs: 14px;
   --pub-text-sm: 15px;
+  --pub-text-md: 16px;
   --pub-text-base: 17px;
   --pub-text-lg: 19px;
+  --pub-text-xl: 21px;
+  --pub-text-2xl: 25px;
 }
 
 @media (min-width: 48rem) {
@@ -189,10 +204,103 @@
     min-width: 2.75rem;
   }
 }
+/* Search wears Sign in's chrome (Arc's .action.secondary): a square with a
+   hairline, the ink, the hover ground. Below 1200px it is the icon alone in a
+   32px square (44px for a finger); from 1200px the word and its shortcut
+   join it, still a button, not a field. */
+[data-site-frame] .site-search-trigger {
+  width: 2rem;
+  padding-inline: 0;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-search-trigger:hover {
+    background: var(--pub-surface-hover);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  [data-site-frame] .site-search-trigger {
+    width: 2.75rem;
+  }
+}
 @container site-header (min-width: 1200px) {
   [data-site-frame] .site-search-trigger {
+    width: auto;
+    min-width: auto;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 10px 8px;
     border-color: var(--pub-hairline);
-    background: var(--pub-surface-elevated);
+    background: transparent;
+  }
+  [data-site-frame] .site-search-label {
+    flex: 0 0 auto;
+  }
+  [data-site-frame] .site-search-trigger > svg {
+    color: var(--pub-muted);
+  }
+  [data-site-frame] .site-search-trigger:is(:hover, :focus-visible) > svg {
+    color: var(--pub-ink);
+  }
+  [data-site-frame] .site-search-keys {
+    margin-inline-start: 2px;
+  }
+}
+
+/* Arc's key caps in the public face: flat hairline squares in the mono, the
+   muted ink on the subtle ground. Scoped to pages with the public frame, so
+   it also reaches the search panel portalled to <body>; the portal keeps
+   Arc's caps. */
+:root:has([data-site-frame]) kbd[data-size] {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--pub-hairline);
+  border-bottom-width: 1px;
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  transition:
+    color 120ms cubic-bezier(0, 0, 0.2, 1),
+    border-color 120ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+:root:has([data-site-frame]) kbd[data-size='sm'] {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+:root:has([data-site-frame]) .site-search-trigger:is(:hover, :focus-visible) kbd[data-size] {
+  border-color: var(--pub-hairline);
+  background: var(--pub-surface);
+  color: var(--pub-ink);
+}
+:root:has([data-site-frame]) kbd[data-size][data-pressed] {
+  transform: none;
+  border-color: var(--pub-ink);
+  border-bottom-width: 1px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+:root:has([data-site-frame]) bdi:has(> kbd[data-size]) {
+  gap: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-site-frame]) kbd[data-size] {
+    transition: none;
   }
 }
 [data-site-frame] .site-sheet-button {
@@ -404,7 +512,7 @@
   text-underline-offset: 0.2em;
   text-decoration-skip-ink: auto;
 }
-a:is(:hover, :focus-visible) > .hover-underline {
+a:is(:hover, :focus-visible) .hover-underline {
   text-decoration-line: underline;
 }
 
@@ -442,14 +550,6 @@ a:is(:hover, :focus-visible) > .hover-underline {
   filter: grayscale(1) invert(1) brightness(0.78) sepia(0.12);
   mix-blend-mode: screen;
 }
-.logo-wall-color {
-  mix-blend-mode: multiply;
-}
-:root[data-theme='dark'] .logo-wall-color,
-:root.dark .logo-wall-color {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: screen;
-}
 @media (prefers-reduced-motion: reduce) {
   .logo-wall-slot {
     animation: none;
@@ -460,5 +560,221 @@ a:is(:hover, :focus-visible) > .hover-underline {
   .logo-wall-slot:first-child {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+/* laravel.com's split below the top fold: "On this page" in a 213px column
+   from 1280px, the sections beside it with a 40px gutter. html's
+   scroll-padding stops a jump 1.5rem under the header; a section takes that
+   back, and 1px more, so its top rule tucks under the header. */
+@media (min-width: 80rem) {
+  .home-split {
+    display: grid;
+    grid-template-columns: 213px minmax(0, 1fr);
+  }
+  .home-split-main {
+    --pub-gutter: 2.5rem;
+  }
+  .home-section-nav {
+    position: sticky;
+    top: calc(var(--site-header-height, 4rem) + 2rem);
+  }
+}
+.home-split-main > section {
+  scroll-margin-top: calc(-1.5rem - 1px);
+}
+.home-split-main > section:first-child {
+  border-top-width: 0;
+}
+/* The current section's 3px bar lies over the frame's rail, both ways. */
+.home-section-bar {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--pub-gutter) - 1px);
+  width: 3px;
+  background: var(--pub-ink);
+  transition:
+    top 300ms cubic-bezier(0, 0, 0.2, 1),
+    height 300ms cubic-bezier(0, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-section-bar {
+    transition: none;
+  }
+}
+
+/* An event row: the date, title and kind stacked beside the chevron; from
+   1024px five columns (date, title, kind, place, action). The action column
+   has a fixed width, so "RSVP" and "View" rows keep the same columns. */
+.home-event-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  padding-block: 1rem;
+}
+@media (min-width: 64rem) {
+  .home-event-row {
+    grid-template-columns: 7rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 4rem;
+    column-gap: 1.5rem;
+  }
+}
+
+/* laravel.com's .row-focus: under the pointer, the other rows of the list
+   fade to the secondary ink and the one pointed at keeps the full ink. Chip
+   grounds stay. Keyboard focus does not fade anything. */
+@media (hover: hover) {
+  .pub-row-focus:has(> :hover) > :not(:hover),
+  .pub-row-focus:has(> :hover) > :not(:hover) * {
+    color: var(--pub-secondary);
+  }
+  .pub-row-focus > :hover,
+  .pub-row-focus > :hover * {
+    color: var(--pub-ink);
+  }
+}
+
+/* laravel.com's "Cloud" layout (home-registration-list.tsx). From 1024px
+   the figure takes one of three gutter-parted columns and the numbered list
+   the rest; the list's rows share its four columns (number, title, detail,
+   chevron) through subgrid. The first and last rows sit flush with the
+   figure's top and bottom. Below 1024px, cards scroll sideways, 288px wide
+   and from 640px three to a screen, with no scrollbar. */
+@media (min-width: 64rem) {
+  .pub-reg-grid {
+    grid-template-columns:
+      calc((100% + 2 * var(--pub-gutter)) / 3 - var(--pub-gutter))
+      minmax(0, 1fr);
+    column-gap: var(--pub-gutter);
+  }
+}
+.pub-reg-list {
+  grid-template-columns: auto minmax(0, 1fr) auto 1rem;
+}
+.pub-reg-list > li:last-child > * {
+  margin-block-end: -6.5px;
+}
+.pub-reg-figure {
+  aspect-ratio: 191 / 120;
+}
+.pub-reg-cards {
+  scrollbar-width: none;
+}
+.pub-reg-cards::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .pub-reg-cards > li {
+    width: calc((100% + 2 * var(--pub-content-padding)) / 3 - var(--pub-content-padding));
+  }
+  .pub-reg-cards .pub-reg-figure {
+    aspect-ratio: 426 / 308;
+  }
+}
+.pub-reg-card-title {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-reg-cards a:hover .pub-reg-card-title {
+  text-decoration-color: currentColor;
+}
+
+/* laravel.com's "Cloud" list (home-registration-list.tsx). The number,
+   the detail and the chevron rest in the secondary ink and the title in the
+   ink. The row under the pointer or keyboard focus takes the ink throughout,
+   its chevron 1px forward; under the pointer, the other rows' titles fade. */
+.pub-reg-list [data-lead] {
+  color: var(--pub-ink);
+}
+.pub-reg-list :is([data-index], [data-detail]),
+:is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+  color: var(--pub-secondary);
+}
+.pub-reg-list :is([data-index], [data-lead], [data-detail]) {
+  transition: color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+:is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+  transition:
+    color 200ms cubic-bezier(0, 0, 0.2, 1),
+    translate 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+.pub-reg-list a:is(:hover, :focus-visible) :is([data-index], [data-detail], .pub-chevron),
+.pub-reg-cards a:hover .pub-chevron {
+  color: var(--pub-ink);
+}
+:is(.pub-reg-list, .pub-reg-cards) a:hover .pub-chevron {
+  translate: 1px 0;
+}
+[dir='rtl'] :is(.pub-reg-list, .pub-reg-cards) a:hover .pub-chevron {
+  translate: -1px 0;
+}
+@media (hover: hover) {
+  .pub-reg-list:has(> li:hover) > li:not(:hover) [data-lead] {
+    color: var(--pub-secondary);
+  }
+}
+/* A figure without a photograph: the offering's ink, the cards' grain, a
+   hairline inset frame, the mark and the row's number and kind in white.
+   Obsidian would vanish into the dark page, so Labs takes a warm graphite. */
+.pub-reg-tile {
+  --tile-ink: var(--pub-riso-cobalt);
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--tile-ink);
+  color: #fff;
+}
+.pub-reg-tile[data-tone='thematic'] {
+  --tile-ink: var(--pub-riso-vermilion);
+}
+.pub-reg-tile[data-tone='labs'] {
+  --tile-ink: var(--pub-riso-obsidian);
+}
+.pub-reg-tile[data-tone='short'] {
+  --tile-ink: var(--pub-riso-olive);
+}
+:root[data-theme='dark'] .pub-reg-tile[data-tone='labs'],
+:root.dark .pub-reg-tile[data-tone='labs'] {
+  --tile-ink: #1e1e1b;
+}
+.pub-reg-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  pointer-events: none;
+}
+.pub-reg-tile-mark {
+  position: absolute;
+  inset-block-start: 1.5rem;
+  inset-inline-start: 1.5rem;
+  opacity: 0.92;
+}
+.pub-reg-tile-label {
+  position: absolute;
+  inset-block-end: 1.5rem;
+  inset-inline: 1.5rem;
+  overflow: hidden;
+  font-family: var(--pub-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* Mono has no Arabic: as the page's .font-mono, the sans (styles.css). */
+[dir='rtl'] .pub-reg-tile-label {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-reg-list :is([data-index], [data-lead], [data-detail]),
+  :is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+    transition: none;
   }
 }

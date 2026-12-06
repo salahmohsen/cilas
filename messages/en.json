@@ -814,6 +814,23 @@
     "with": "With {names}",
     "noneOpenLink": "Sign up for the newsletter to hear when it opens.",
     "browseCourses": "Browse every course",
+    "sections": {
+      "label": "On this page",
+      "registration": {
+        "nav": "Registration",
+        "lead": "Open for registration.",
+        "rest": "Courses and programmes accepting applications now.",
+        "all": "See all courses"
+      },
+      "events": {
+        "nav": "Events",
+        "lead": "Upcoming events.",
+        "rest": "Screenings, talks, workshops, and open days.",
+        "all": "See all events",
+        "rsvp": "RSVP",
+        "view": "View"
+      }
+    },
     "heroEditorial": {
       "title": "A pedagogy of discovery <br></br>and attunement.",
       "bridge": "Since 2013, the Cairo Institute of Liberal Arts and Sciences has operated the <bridge>Bridge Programme</bridge>, a year-long liberal arts programme rooted in historical consciousness, philosophical inquiry, and ethnographic study.",
