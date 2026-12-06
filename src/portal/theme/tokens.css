@@ -7,8 +7,6 @@
   --portal-card: var(--surface);
   /* The tinted ground of a card's chips. */
   --portal-chip: #f1f1f1;
-  /* A card's border under the pointer. Not --border-strong, which controls keep for 3:1. */
-  --portal-border-hover: #c4c4c4;
   --portal-radius-shell: 12px;
   --portal-radius-well: 12px;
   --portal-radius-card: 10px;
@@ -30,7 +28,6 @@
   --portal-well: oklch(23.4% 0 0);
   --portal-card: oklch(25.6% 0 0);
   --portal-chip: #2b2b2b;
-  --portal-border-hover: #484848;
   --portal-row-current: color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 

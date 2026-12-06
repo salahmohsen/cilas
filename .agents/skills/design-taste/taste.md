@@ -248,11 +248,11 @@ Sources used below:
 
 ### T-028: Arc color system, contrast kept
 
-- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. Change colors only in the token files.
+- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the resting border of form inputs and controls (`--border-strong`) holds Arc's value, although it is under 3:1; `prefers-contrast: more` still lifts it. Change colors only in the token files.
 - Why: The operator wants the same colors as Arc.
-- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113).
+- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, input borders).
 - Scope: site-wide
-- Confidence: high (Arc colors), medium (the AA exceptions)
+- Confidence: high (Arc colors, Arc input borders), medium (the AA exceptions)
 - Status: live
 
 ### T-029: Quiet borders, one small shadow
@@ -423,4 +423,5 @@ Sources used below:
 - 2026-12-05: T-004 evidence (the placeholder fix kept 16px inputs, still medium). T-036 refine (placeholder in full at 360px) (PR #115).
 - 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).
 - 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
+- 2026-12-05: T-028 refine (input and control borders take Arc's value, the one stated exception to keeping an AA-passing value).
 - 2026-12-06: T-040 to T-042 new (marks fit their calendar item, notes have no box, withdraw is a hold under delete) (PR #121).

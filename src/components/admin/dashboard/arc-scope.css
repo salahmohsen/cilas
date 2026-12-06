@@ -22,7 +22,8 @@
   --text-muted: oklch(52% 0 0);
   --border: #e9e9e9;
   --border-subtle: oklch(96.5% 0 0);
-  --border-strong: oklch(62% 0 0);
+
+  --border-strong: oklch(82% 0 0);
   --accent: oklch(33% 0 0);
   --accent-strong: oklch(24% 0 0);
   --accent-subtle: oklch(33% 0 0 / 0.1);
@@ -63,7 +64,8 @@
   --calendar-green-fill: color-mix(in oklab, var(--calendar-green) 22%, var(--surface));
   --calendar-green-line: color-mix(in oklab, var(--calendar-green) 55%, var(--foreground));
   --calendar-green-hatch: color-mix(in oklab, var(--calendar-green) 50%, transparent);
-  --calendar-neutral: var(--border-strong);
+
+  --calendar-neutral: oklch(62% 0 0);
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
@@ -211,7 +213,7 @@
   --text-muted: oklch(64% 0 0);
   --border: oklch(29% 0 0);
   --border-subtle: oklch(25% 0 0);
-  --border-strong: oklch(56% 0 0);
+  --border-strong: oklch(40% 0 0);
   --focus-ring: transparent;
   --accent: oklch(80% 0 0);
   --mention: oklch(0.78 0.11 255);
@@ -246,7 +248,7 @@
   --calendar-green-fill: color-mix(in oklab, var(--calendar-green) 22%, var(--surface));
   --calendar-green-line: color-mix(in oklab, var(--calendar-green) 60%, var(--foreground));
   --calendar-green-hatch: color-mix(in oklab, var(--calendar-green) 50%, transparent);
-  --calendar-neutral: var(--border-strong);
+  --calendar-neutral: oklch(56% 0 0);
   --calendar-neutral-fill: color-mix(in oklab, var(--calendar-neutral) 45%, var(--surface));
   --calendar-neutral-line: var(--text-secondary);
   --calendar-neutral-hatch: color-mix(in oklab, var(--text-secondary) 45%, transparent);
@@ -272,6 +274,7 @@
   [data-theme='dark'] .arc-scope {
     --text-muted: var(--text-secondary);
     --border-strong: var(--text-secondary);
+    --calendar-neutral: var(--text-secondary);
   }
 }
 .arc-scope {

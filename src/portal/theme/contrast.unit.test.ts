@@ -44,8 +44,8 @@ const pairs = (context: Context) => [
   ...['--foreground', '--text-secondary', '--text-muted'].flatMap((fg) =>
     SURFACES.map((bg) => ({ context, fg, bg, min: 4.5 })),
   ),
-  ...['--border-strong', 'ring', '--danger'].flatMap((fg) =>
-    SURFACES.map((bg) => ({ context, fg, bg, min: 3 })),
+  ...[...(context.contrast === 'more' ? ['--border-strong'] : []), 'ring', '--danger'].flatMap(
+    (fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 3 })),
   ),
   ...PAPER_SURFACES.flatMap((bg) => [
     { context, fg: '--paper-text-muted', bg, min: 4.5 },
@@ -121,6 +121,17 @@ describe('portal contrast table', () => {
       '--radius-surface': '12px',
     })
     expect(tokensCss).not.toMatch(/--radius-(inner|control|panel|surface):/)
+  })
+
+  it.each([
+    { theme: 'light' as const, arc: 'oklch(82% 0 0)' },
+    { theme: 'dark' as const, arc: 'oklch(40% 0 0)' },
+  ])("takes Arc's control border in the $theme theme", ({ theme, arc }) => {
+    const resolve = tokenResolver(sheets, { theme, contrast: 'normal', page: 'site' })
+    expect(resolve('--border-strong').to('oklch').coords[0]).toBeCloseTo(
+      new Color(arc).coords[0] ?? 0,
+      5,
+    )
   })
 
   it('parses unitless and percent oklch with alpha', () => {
