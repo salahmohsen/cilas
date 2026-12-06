@@ -901,20 +901,30 @@ describe('on a phone', () => {
     expect(card.width).toBeCloseTo(pane.width - 24, 0)
   })
 
-  it('makes every button of the thread a 44 px touch target', async () => {
+  it('makes every button of the thread a 44 px touch target, with a hit area that takes no room in the header row', async () => {
     await show('single')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
-    const targets = [
+    const row = [
       screen.getByRole('button', { name: 'Back to the list' }),
       screen.getByRole('button', { name: 'Previous item' }),
       screen.getByRole('button', { name: 'Next item' }),
       statusButton(),
       screen.getByRole('button', { name: 'Preview' }),
       screen.getByRole('link', { name: 'Edit (opens in a new tab)' }),
+    ]
+    const targets = [
       screen.getByRole('button', { name: 'Send' }),
       screen.getAllByRole('button', { name: /^Show changes|^Hide changes/ })[0]!,
     ]
+    for (const target of row) {
+      const { left, width, bottom } = box(target)
+      expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
+      expect(
+        target.contains(document.elementFromPoint(left + width / 2, bottom + 5)),
+        target.outerHTML.slice(0, 80),
+      ).toBe(true)
+    }
     for (const target of targets) {
       expect(high(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
       expect(wide(target), target.outerHTML.slice(0, 80)).toBeGreaterThanOrEqual(MIN_TOUCH)
