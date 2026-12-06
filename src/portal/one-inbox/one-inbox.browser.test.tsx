@@ -14,6 +14,7 @@ import { emulateMedia } from '../../../testing/media.test-utils'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { ChangeParts } from './change-parts'
 import { renderInbox, stream } from './one-inbox.test-utils'
+import type { InboxData } from './types'
 
 afterEach(() => {
   cleanup()
@@ -857,11 +858,19 @@ describe('on a phone', () => {
     await waitFor(() => expect(asks()).toBe(false))
   })
 
-  it('keeps the bar when the list and the item show side by side', async () => {
-    await show('docked')
-    await userEvent.click(option(WALKING))
-    await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
+  it('opens the last unread update under the Unread filter without leaving the reader without a way out', async () => {
+    const onlyUpdate = (data: InboxData) => {
+      const update = data.rows.find((r) => r.nature === 'update' && r.unread)!
+      return { ...data, rows: [update], threads: {} } satisfies InboxData
+    }
+    await show('single', { shape: onlyUpdate })
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Views' })).getByRole('button', { name: /Unread/ }),
+    )
+    await userEvent.click(within(list()).getAllByRole('option')[0]!)
+    await waitFor(() => expect(surface().getAttribute('data-pane')).toBe('list'))
     expect(surface().hasAttribute('data-portal-bar-hidden')).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Back to the list' })).toBeNull()
   })
 
   it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {
@@ -974,8 +983,8 @@ describe('the undo bar over the page', () => {
                 {inbox}
               </div>
             </main>
-            <nav className={shell.bar} aria-label="Portal bar">
-              <ul className={shell.barList} />
+            <nav className={bar.bar} aria-label="Portal bar">
+              <ul className={bar.list} />
             </nav>
           </div>
         ),
