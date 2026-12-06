@@ -65,7 +65,6 @@ describe('revalidationOf', () => {
       '/ar/study/bridge',
       '/ar/study/bridge/apply',
     ])
-    // Every past year's page, in both languages: each lists all the years.
     expect(layouts).toEqual([PUBLIC_LAYOUT_PATTERNS.bridgeYear])
   })
 

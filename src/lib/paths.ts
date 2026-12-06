@@ -39,7 +39,6 @@ const ROUTES: Record<
   programmes: {
     lists: ['', '/apply', BRIDGE_PATH, BRIDGE_APPLY_PATH],
     fixed: ['/sitemap.xml'],
-    // Each past year's page names the other years, so any save drops them all.
     layouts: [PUBLIC_LAYOUT_PATTERNS.bridgeYear],
   },
   forms: {
