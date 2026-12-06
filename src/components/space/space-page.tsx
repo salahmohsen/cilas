@@ -26,6 +26,7 @@ import {
 import { CourseSyllabus, syllabusOf } from '@/components/course/course-syllabus'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { profileMessages } from '@/components/profile/load-messages'
+import { digestStepDone, profileStepDone } from '@/lib/onboarding-steps'
 import { readProfile } from '@/lib/profile'
 import { aiButtonsOn } from '@/lib/ai-buttons'
 import { spaceMenuPages } from '@/lib/space-menu'
@@ -449,8 +450,14 @@ export async function SpacePage({
                   ? gatedBy == null
                   : (state.steps?.introduced ?? false),
               read_pinned: state.steps?.read_pinned ?? false,
-              checked_profile: state.steps?.checked_profile ?? false,
-              chose_digest: state.digest != null || (state.steps?.chose_digest ?? false),
+              checked_profile: profileStepDone(
+                viewerPerson != null ? (byId.get(viewerPerson) ?? null) : null,
+                state.steps?.checked_profile,
+              ),
+              chose_digest: digestStepDone(
+                { digest: state.digest, saved: state.digestSaved },
+                state.steps?.chose_digest,
+              ),
             }}
             pinnedId={pinnedPost?.post.id ?? null}
             introPost={context.introPost}

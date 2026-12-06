@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { nobody, ownAccountRows, signedInOwnAccountRows } from '@/access'
+import { DEFAULT_DIGEST } from '@/lib/space-email-prefs'
 
 /**
  * One row per account (spec §8): the digest choice, weekly by default (an
@@ -34,7 +35,7 @@ export const SpacePreferences: CollectionConfig = {
       label: 'Email digest',
       type: 'select',
       required: true,
-      defaultValue: 'weekly',
+      defaultValue: DEFAULT_DIGEST,
       options: [
         { label: 'Daily at 16:00 Cairo', value: 'daily' },
         { label: 'Weekly, Sunday at 16:00 Cairo', value: 'weekly' },
@@ -50,7 +51,8 @@ export const SpacePreferences: CollectionConfig = {
       defaultValue: false,
     },
     {
-      // The language the member last saved here; the digest follows it.
+      // The language the member last saved here; the digest follows it. Only a save by the
+      // member writes it, so the first-steps checklist reads it as "the member saved".
       name: 'locale',
       type: 'select',
       options: [
