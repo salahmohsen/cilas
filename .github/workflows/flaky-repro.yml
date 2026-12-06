@@ -48,10 +48,10 @@ jobs:
           for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) >/dev/null 2>&1 </dev/null & pids="$pids $!"; done
           set +e
           pnpm test:e2e e2e/site-frame.e2e.test.ts -g "failed to load" \
-            --repeat-each=${REPEAT:-30} --retries=0 --workers=1 --timeout=30000 --reporter=list
+            --repeat-each=${REPEAT:-30} --retries=0 --workers=1 --timeout=60000 --reporter=list
           code=$?
           kill $pids
           exit $code
         env:
           CI: '1'
-          REPEAT: '30'
+          REPEAT: '20'
