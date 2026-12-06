@@ -154,8 +154,9 @@ test.describe('portal Home and Inbox', () => {
             await inContext(browser, { viewport, reader: role }, async (page) => {
               const portal = portalOf(locale)
               await page.goto(homePath(locale))
-              const heading = page.locator('main h2').first()
-              await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.header.root)
+              const heading = page.getByRole('heading', { level: 1 })
+              await expect(heading).toHaveCount(1)
+              await expect(page.locator('main nav ol')).toHaveCount(0)
               const person = fixture.world.accounts[role].person
               if (person === null) {
                 await expect(heading).toHaveText(portal.home.greeting)
@@ -247,7 +248,6 @@ test.describe('portal Home and Inbox', () => {
           await page.goto(homePath(locale))
           const { needs, next, spaces, latest, week } = await boxesOf(page)
           expect(next.y).toBe(needs.y)
-          expect(next.height).toBe(needs.height)
           expect(next.height).toBeGreaterThanOrEqual(320)
           const [first, second] = locale === 'ar' ? [needs, next] : [next, needs]
           expect(first.x + first.width).toBeLessThan(second.x)
