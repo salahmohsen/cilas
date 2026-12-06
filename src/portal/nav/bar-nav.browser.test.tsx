@@ -301,29 +301,67 @@ describe('the phone bottom bar, the current item', () => {
     expect(more()).not.toHaveAttribute('aria-current')
     const [now, idle] = [getComputedStyle(current), getComputedStyle(link('Home'))]
     expect(now.fontWeight).toBe('500')
-    expect(idle.fontWeight).toBe('500')
+    expect(idle.fontWeight).toBe('400')
     expect(now.color).not.toBe(idle.color)
     const [behind, under] = [pill().getBoundingClientRect(), current.getBoundingClientRect()]
     expect(behind.left).toBeCloseTo(under.left, 0)
     expect(behind.width).toBeCloseTo(under.width, 0)
     expect(getComputedStyle(pill()).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(pill()).boxShadow).toMatch(/inset.* 0px 0px 0px 1px|1px inset/)
     expect(getComputedStyle(current).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   })
 
-  it('moves the pill to the item that becomes current, and stays still under reduced motion', async () => {
+  const navigate = async (path: string) => {
+    const name = path.endsWith('calendar') ? 'Calendar' : 'Home'
+    await act(async () => {
+      go(path, 'push')
+      await expect.poll(() => link(name).hasAttribute('aria-current')).toBe(true)
+    })
+  }
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+  it('puts the pill on the item that becomes current in the first frame under reduced motion', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    // WARNING: motion learns the preference from a change listener; mounting before it hears the change leaves the bar springing.
+    await expect.poll(() => matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true)
+    await sleep(50)
     await mount('/en/tower')
     expect(pill().getBoundingClientRect().left).toBeCloseTo(
       link('Home').getBoundingClientRect().left,
       0,
     )
+    await navigate('/en/tower/calendar')
+    await nextFrame()
+    expect(pill().getBoundingClientRect().left).toBeCloseTo(
+      link('Calendar').getBoundingClientRect().left,
+      0,
+    )
+  })
+
+  it('shows the pill at its new place, not sliding in from the first item, after a page the bar does not hold', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    await mount('/en/tower/review/3')
+    await navigate('/en/tower/calendar')
+    await nextFrame()
+    expect(pill().getBoundingClientRect().left).toBeCloseTo(
+      link('Calendar').getBoundingClientRect().left,
+      0,
+    )
+  })
+
+  it('fades out where the pill was heading when a move ends on a page the bar does not hold', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
+    await mount('/en/tower')
+    await navigate('/en/tower/calendar')
     await act(async () => {
-      go('/en/tower/calendar', 'push')
-      await sleep(60)
+      go('/en/tower/review/3', 'push')
+      await sleep(30)
     })
-    await expect
-      .poll(() => pill().getBoundingClientRect().left)
-      .toBeCloseTo(link('Calendar').getBoundingClientRect().left, 0)
+    expect(pill()).toHaveAttribute('data-hidden')
+    expect(pill().getBoundingClientRect().left).toBeCloseTo(
+      link('Calendar').getBoundingClientRect().left,
+      0,
+    )
   })
 
   it('springs the pill across, and stretches it on the way', async () => {

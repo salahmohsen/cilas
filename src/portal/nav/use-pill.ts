@@ -13,17 +13,21 @@ export function usePill(index: number) {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const at = useMotionValue(Math.max(index, 0))
+  const shown = useRef(index >= 0)
+  const standsAt = useRef(Math.max(index, 0))
 
   useEffect(() => {
-    // No current item: the pill is hidden and stays where it was.
-    if (index < 0) return
     const el = ref.current
-    if (reduced || at.get() === index) {
-      at.jump(index)
+    const settle = (to: number) => {
+      at.jump(to)
       el?.style.setProperty('--pill-x', '1')
       el?.style.setProperty('--pill-y', '1')
-      return
     }
+    const wasShown = shown.current
+    shown.current = index >= 0
+    if (index < 0) return settle(standsAt.current)
+    standsAt.current = index
+    if (reduced || !wasShown || at.get() === index) return settle(index)
     const move = animate(at, index, MOVE_SPRING)
     const grow = animate(0, STRETCH_SECONDS, {
       duration: STRETCH_SECONDS,
