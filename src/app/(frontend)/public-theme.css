@@ -772,106 +772,269 @@ a:is(:hover, :focus-visible) .hover-underline {
   letter-spacing: 0;
   text-transform: none;
 }
-/* laravel.com's "writing" row (home-writing.tsx). Below 640px, cards 288px
-   wide scroll sideways and snap, each in its own shape; from 640px three to
-   a screen, all one shape; from 1024px a three-column grid whose middle card
-   drops 64px. The row bleeds to the screen's edges while it scrolls, with
-   room above and below for the focus outline. */
-.pub-writing-list {
-  display: flex;
-  gap: 1.5rem;
-  margin: -0.25rem calc(-1 * var(--pub-content-padding));
-  padding: 0.25rem var(--pub-content-padding);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: var(--pub-content-padding);
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.pub-writing-list::-webkit-scrollbar {
-  display: none;
-}
-.pub-writing-list > li {
-  width: 18rem;
-  flex-shrink: 0;
-  scroll-snap-align: start;
-}
-@media (width < 40rem), (width >= 64rem) {
-  .pub-writing-list > li:nth-child(3n + 1) .pub-writing-media {
-    aspect-ratio: 4 / 3;
-  }
-  .pub-writing-list > li:nth-child(3n + 2) .pub-writing-media {
-    aspect-ratio: 10 / 9;
-  }
-  .pub-writing-list > li:nth-child(3n) .pub-writing-media {
-    aspect-ratio: 3 / 2;
-  }
-}
-@media (40rem <= width < 64rem) {
-  .pub-writing-list {
-    gap: 2rem;
-  }
-  .pub-writing-list > li {
-    width: calc((100% + 2 * var(--pub-content-padding)) / 3 - var(--pub-content-padding));
-  }
-  .pub-writing-media {
-    aspect-ratio: 426 / 308;
-  }
+/* The writing section's full-bleed container (home-writing.tsx): bleeds across
+   the section padding so hairlines connect flush to the sidebar divider and
+   outer rail with zero double borders. */
+.pub-writing-bleed {
+  margin-inline: calc(-1 * var(--pub-content-padding));
+  border-top: 1px solid var(--pub-rule);
+  border-bottom: 1px solid var(--pub-rule);
 }
 @media (min-width: 64rem) {
-  .pub-writing-list {
-    display: grid;
+  .pub-writing-bleed {
+    margin-inline: calc(-1 * var(--pub-gutter));
+  }
+}
+
+/* laravel.com/blog's 3-up hairline-collapsed featured strip: negative end and
+   bottom margins inside an overflow-hidden wrapper collapse the outer cell
+   borders, while each cover bleeds 1px over its trailing hairline at lg+. */
+.pub-writing-featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+}
+.pub-writing-featured-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-writing-featured-body {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block-start: 1.5rem;
+  padding-inline: var(--pub-content-padding) calc(var(--pub-content-padding) + 1rem);
+}
+.pub-writing-featured-title {
+  font-size: var(--pub-text-lg);
+  line-height: 1.4;
+}
+.pub-writing-featured-excerpt {
+  font-size: var(--pub-text-base);
+  line-height: 1.5;
+}
+.pub-writing-featured-footer {
+  padding-block: 2rem;
+  padding-inline: var(--pub-content-padding);
+}
+@media (min-width: 64rem) {
+  .pub-writing-featured {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem 1.5rem;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    scroll-snap-type: none;
   }
-  .pub-writing-list > li {
-    width: auto;
+  .pub-writing-featured-media {
+    margin-inline-end: -1px;
   }
-  .pub-writing-list > li:nth-child(3n + 2) {
-    margin-block-start: 4rem;
+  .pub-writing-featured-body {
+    padding-inline: 1.75rem 2.25rem;
+  }
+  .pub-writing-featured-footer {
+    padding-block: 2.5rem;
+    padding-inline: 1.75rem;
   }
 }
-/* The title is underlined at rest below 1024px, where a chevron follows it;
-   from 1024px only the card under the pointer underlines it. Nothing else
-   on the card moves. */
-.pub-writing-title {
-  text-decoration-line: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+
+/* Articles past the third: dated editorial rows with `/study`'s pure-CSS
+   cover-reveal hover animation, aligned on the 7rem date column with `#events`. */
+.pub-writing-rows {
+  border-top: 1px solid var(--pub-rule);
 }
-.pub-writing-list a:hover .pub-writing-title {
-  text-decoration-color: currentColor;
+.pub-writing-row-item {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  overflow: hidden;
+  padding: 1.125rem var(--pub-content-padding);
+  border-bottom: 1px solid var(--pub-rule);
+  transition-property: min-height, opacity, color, background-color;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
-.pub-writing-chevron {
-  display: inline-block;
-  margin-inline-start: 0.25rem;
-  vertical-align: -0.15em;
+.pub-writing-row-item:last-child {
+  border-bottom-width: 0;
+}
+@media (min-width: 64rem) {
+  .pub-writing-row-item {
+    grid-template-columns: 7rem minmax(0, 1.8fr) minmax(0, 0.9fr) auto 1rem;
+    align-items: start;
+    column-gap: 1.5rem;
+    padding: 1.25rem var(--pub-gutter);
+  }
+}
+.pub-writing-row-main {
+  display: grid;
+  min-width: 0;
+}
+.pub-writing-row-link {
+  color: var(--pub-ink);
+  transition: color 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-writing-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.pub-writing-row-link:focus-visible {
+  outline: none;
+}
+.pub-writing-row-item:has(.pub-writing-row-link:focus-visible) {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+.pub-writing-row-meta,
+.pub-writing-row-chevron {
   color: var(--pub-secondary);
   transition:
-    color 200ms cubic-bezier(0, 0, 0.2, 1),
-    translate 200ms cubic-bezier(0, 0, 0.2, 1);
+    color 320ms cubic-bezier(0.2, 0, 0, 1),
+    translate 100ms cubic-bezier(0, 0, 0.2, 1);
 }
-.pub-writing-list a:hover .pub-writing-chevron {
+.pub-writing-row-excerpt,
+.pub-writing-row-cta {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  margin-top: 0;
+  transition-property: max-height, opacity, margin-top, color;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+@supports (interpolate-size: allow-keywords) {
+  .pub-writing-row-excerpt,
+  .pub-writing-row-cta {
+    height: 0;
+    max-height: none;
+    transition-property: height, opacity, margin-top, color;
+  }
+}
+.pub-writing-row-excerpt {
+  display: -webkit-box;
+  max-width: 48ch;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: var(--pub-text-sm);
+  line-height: 1.5rem;
+  color: var(--pub-muted);
+  text-wrap: pretty;
+}
+.pub-writing-row-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
   color: var(--pub-ink);
-  translate: 1px 0;
 }
-[dir='rtl'] .pub-writing-list a:hover .pub-writing-chevron {
-  translate: -1px 0;
+.pub-writing-row-cta .pub-chevron {
+  width: 0.875rem;
+  height: 0.875rem;
 }
-@media (min-width: 64rem) {
-  .pub-writing-title {
-    text-decoration-line: none;
+/* Cover photo stays display: none at rest so lazy loading waits for reveal. */
+.pub-writing-row-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  opacity: 0;
+  background: oklch(0.2 0 0);
+  transition:
+    opacity 320ms cubic-bezier(0.2, 0, 0, 1),
+    display 320ms;
+  transition-behavior: allow-discrete;
+}
+.pub-writing-row-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.04;
+  transition: scale 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-writing-row-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    oklch(0 0 0 / 0.86) 0%,
+    oklch(0 0 0 / 0.64) 48%,
+    oklch(0 0 0 / 0.42) 100%
+  );
+}
+[dir='rtl'] .pub-writing-row-cover::after {
+  background: linear-gradient(
+    to left,
+    oklch(0 0 0 / 0.86) 0%,
+    oklch(0 0 0 / 0.64) 48%,
+    oklch(0 0 0 / 0.42) 100%
+  );
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .pub-writing-rows:has(.pub-writing-row-item:hover) .pub-writing-row-item:not(:hover) {
+    opacity: 0.45;
   }
-  .pub-writing-list a:hover .pub-writing-title {
-    text-decoration-line: underline;
+  .pub-writing-row-item:is(:hover, :focus-within) {
+    min-height: 15rem;
   }
-  .pub-writing-chevron {
-    display: none;
+  .pub-writing-row-item:is(:hover, :focus-within) .pub-writing-row-excerpt {
+    height: auto;
+    max-height: 6em;
+    margin-top: 0.5rem;
+    opacity: 1;
+  }
+  .pub-writing-row-item:is(:hover, :focus-within) .pub-writing-row-cta {
+    height: auto;
+    max-height: 2em;
+    margin-top: 0.75rem;
+    opacity: 1;
+  }
+  .pub-writing-row-item:is(:hover, :focus-within) .pub-writing-row-chevron {
+    translate: 1px 0;
+  }
+  [dir='rtl'] .pub-writing-row-item:is(:hover, :focus-within) .pub-writing-row-chevron {
+    translate: -1px 0;
+  }
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within),
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-link,
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-cta {
+    color: #fff;
+  }
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within)
+    :is(.pub-writing-row-meta, .pub-writing-row-chevron) {
+    color: oklch(1 0 0 / 0.85);
+  }
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-excerpt {
+    color: oklch(1 0 0 / 0.88);
+  }
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-cover {
+    display: block;
+    opacity: 1;
+  }
+  .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-cover img {
+    scale: 1;
+  }
+  @starting-style {
+    .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-cover {
+      opacity: 0;
+    }
+    .pub-writing-row-item[data-cover]:is(:hover, :focus-within) .pub-writing-row-cover img {
+      scale: 1.04;
+    }
+  }
+  .pub-writing-row-item:not([data-cover]):is(:hover, :focus-within) {
+    background: var(--pub-surface-hover);
+  }
+  .pub-writing-row-item:not([data-cover]):is(:hover, :focus-within) .pub-writing-row-meta {
+    color: var(--pub-muted);
+  }
+  .pub-writing-row-item:not([data-cover]):is(:hover, :focus-within) .pub-writing-row-chevron {
+    color: var(--pub-ink);
   }
 }
 /* A card without a cover: its ink, the line figure, the cards' grain and the
@@ -933,7 +1096,14 @@ a:is(:hover, :focus-visible) .hover-underline {
 @media (prefers-reduced-motion: reduce) {
   .pub-reg-list :is([data-index], [data-lead], [data-detail]),
   :is(.pub-reg-list, .pub-reg-cards) .pub-chevron,
-  .pub-writing-chevron {
+  .pub-writing-row-item,
+  .pub-writing-row-link,
+  .pub-writing-row-meta,
+  .pub-writing-row-excerpt,
+  .pub-writing-row-cta,
+  .pub-writing-row-cover,
+  .pub-writing-row-cover img,
+  .pub-writing-row-chevron {
     transition: none;
   }
 }

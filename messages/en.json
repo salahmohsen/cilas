@@ -823,7 +823,8 @@
         "nav": "Articles",
         "lead": "Featured writing.",
         "rest": "Essays, translations, and reflections from the institute.",
-        "all": "See all articles"
+        "all": "See all articles",
+        "read": "Read article"
       },
       "events": {
         "nav": "Events",

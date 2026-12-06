@@ -137,33 +137,32 @@ export const getOpenNow = async (
 }
 
 /**
- * Up to `limit` articles for the home page's writing: the featured ones
- * first, newest first; while fewer are featured, the newest of the rest
- * fill the row.
+ * The home page's writing: every featured article, newest first; while
+ * fewer than `minCount` are featured, the newest of the rest fill the row.
  */
 export const getHomeWriting = async (
   payload: Payload,
   locale: Locale,
-  limit = 3,
+  minCount = 3,
 ): Promise<Article[]> => {
-  const query = async (where: Where, count: number) =>
+  const query = async (where: Where, limit: number) =>
     (
       await payload.find({
         collection: 'articles',
         where: { and: [{ _status: { equals: 'published' } }, where] },
         sort: ['-published_date', '-createdAt'],
         depth: 2,
-        limit: count,
+        limit,
         locale,
         fallbackLocale: otherLocale(locale),
         overrideAccess: false,
       })
     ).docs
-  const featured = await query({ featured: { equals: true } }, limit)
-  if (featured.length >= limit) return featured
+  const featured = await query({ featured: { equals: true } }, 0)
+  if (featured.length >= minCount) return featured
   return [
     ...featured,
-    ...(await query({ featured: { not_equals: true } }, limit - featured.length)),
+    ...(await query({ featured: { not_equals: true } }, minCount - featured.length)),
   ]
 }
 
