@@ -29,6 +29,7 @@ afterEach(() => {
   cleanup()
   document.querySelector('style[data-test]')?.remove()
   document.documentElement.removeAttribute('dir')
+  document.documentElement.removeAttribute('lang')
 })
 
 describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
@@ -36,6 +37,7 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
 
   const mount = (dates: string[], width = 420) => {
     document.documentElement.dir = dir
+    document.documentElement.lang = locale
     const meetings = dates.map((date) => ({
       key: date,
       item: 's1',
@@ -63,8 +65,9 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
   }
 
   const expectOneLine = (sentence: string) => {
-    const row = screen.getByText(sentence).parentElement!
-    expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(40)
+    const text = screen.getByText(sentence)
+    const line = parseFloat(getComputedStyle(text).lineHeight)
+    expect(text.getBoundingClientRect().height).toBeLessThan(line * 1.5)
   }
 
   it('says a day with nothing in one line', async () => {
