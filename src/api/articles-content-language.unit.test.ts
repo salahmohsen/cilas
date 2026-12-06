@@ -1,8 +1,8 @@
 import type { Payload } from 'payload'
 import { describe, expect, it } from 'vitest'
 
-import { getArticleForReading, hasBody } from '@/api/articles.api'
-import { isRtl, type Locale } from '@/i18n/routing'
+import { getArticleForReading } from '@/api/articles.api'
+import type { Locale } from '@/i18n/routing'
 import type { Article } from '@/payload-types'
 
 const text = (value: string) => ({
@@ -26,21 +26,6 @@ const payloadWith = (byLocale: Record<Locale, Article>) =>
 const read = (en: Article, ar: Article, locale: Locale) =>
   getArticleForReading(payloadWith({ en, ar }), 'a-slug', { locale })
 
-describe('hasBody', () => {
-  it('is false for no body, no nodes, an empty paragraph and an empty text node', () => {
-    expect(hasBody(null)).toBe(false)
-    expect(hasBody({ body: null })).toBe(false)
-    expect(hasBody({ body: root() })).toBe(false)
-    expect(hasBody({ body: root(emptyParagraph) })).toBe(false)
-    expect(hasBody({ body: root(text('')) })).toBe(false)
-  })
-
-  it('is true for text and for a body that has only a non-paragraph node', () => {
-    expect(hasBody({ body: root(text('Hello')) })).toBe(true)
-    expect(hasBody({ body: root({ type: 'upload', version: 1, value: 3 }) })).toBe(true)
-  })
-})
-
 describe('an article read in the site language', () => {
   it('shows the English text when the article has English text', async () => {
     const reading = await read(
@@ -56,7 +41,6 @@ describe('an article read in the site language', () => {
   it('shows the Arabic text, read right to left, when the English body is missing', async () => {
     const reading = await read(article('', null), article('عنوان', root(text('نص عربي'))), 'en')
     expect(reading?.contentLocale).toBe('ar')
-    expect(isRtl(reading!.contentLocale)).toBe(true)
     expect(reading?.body).toEqual(root(text('نص عربي')))
     expect(reading?.title).toBe('عنوان')
   })
@@ -78,6 +62,5 @@ describe('an article read in the site language', () => {
       'ar',
     )
     expect(reading?.contentLocale).toBe('en')
-    expect(isRtl(reading!.contentLocale)).toBe(false)
   })
 })

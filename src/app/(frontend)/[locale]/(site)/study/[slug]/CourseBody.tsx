@@ -38,6 +38,9 @@ export const CourseBody: React.FC<{
   const locale = useLocale()
   const fellows = fellowsOf(course)
   const { dir, lang } = languageOf(course)
+  const textLanguage = course.description
+    ? languageOf({ title: '', description: course.description }).lang
+    : lang
   const syllabus = syllabusOf(sessions)
 
   const note = course.facilitator_note?.trim()
@@ -168,9 +171,9 @@ export const CourseBody: React.FC<{
     ) : null
   return (
     <>
-      {lang !== locale ? (
+      {textLanguage !== locale ? (
         <p className="mt-10 border-s-2 border-foreground ps-4 text-sm" role="note">
-          {tFallback('onlyIn', { language: tLanguage(lang) })}
+          {tFallback('onlyIn', { language: tLanguage(textLanguage) })}
         </p>
       ) : null}
 

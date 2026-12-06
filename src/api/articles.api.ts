@@ -1,6 +1,6 @@
 import { type Locale, otherLocale } from '@/i18n/routing'
 import { relId } from '@/lib/relation'
-import { hasText } from '@payloadcms/richtext-lexical/shared'
+import { richTextHasContent } from '@/lib/rich-text-content'
 import type { Payload, Where } from 'payload'
 
 import type { Article, Media, Publication } from '@/payload-types'
@@ -74,12 +74,7 @@ export const getPublicationSeo = async (
   return docs[0]
 }
 
-/**
- * Whether a body has content. An editor that was cleared in the admin saves a
- * root with one empty paragraph, not null, so Payload's own fallback skips it
- * and a length check would take it for text.
- */
-export const hasBody = (a?: Pick<Article, 'body'> | null): boolean => hasText(a?.body)
+const hasBody = (a?: Pick<Article, 'body'> | null): boolean => richTextHasContent(a?.body)
 
 export type ArticleReading = {
   /** The article with its metadata in the site language. */

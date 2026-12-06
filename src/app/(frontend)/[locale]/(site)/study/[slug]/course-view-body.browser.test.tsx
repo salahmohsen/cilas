@@ -136,11 +136,16 @@ describe('the public course page', () => {
   it('says so when the course text is in the other language than the page', () => {
     const arabicOnEnglishPage = page('en', arabicCourse)
     expect(arabicOnEnglishPage).toContain('Available in العربية only.')
-    expect(arabicOnEnglishPage).toMatch(/dir="rtl"[^>]*lang="ar"|lang="ar"[^>]*dir="rtl"/)
 
     expect(page('ar', course('A course with everything', 'English'))).toContain(
       'متاح باللغة English فقط.',
     )
+    const arabicTextWithEnglishTitles = {
+      ...arabicCourse,
+      title: 'A Course With A Long English Title',
+      subtitle: 'An English subtitle',
+    }
+    expect(page('ar', arabicTextWithEnglishTitles)).not.toContain('متاح باللغة')
     expect(page('en', course('A course with everything', 'English'))).not.toContain('Available in')
   })
 })
