@@ -1271,7 +1271,7 @@
     "readMore": "Read more",
     "showLess": "Show less",
     "addComment": "Comment",
-    "postLabel": "Post",
+    "pageTitle": "Post in {space}",
     "files": "Files",
     "deletedNotice": "This post was deleted. Its comments stay.",
     "lockedNotice": "Comments are locked on this post.",
@@ -2035,9 +2035,7 @@
       "nextSession": "Next session",
       "nextInCilas": "Next in CILAS",
       "moreAtOnce": "{count, plural, one {+{shown} more} other {+{shown} more}}",
-      "needsEmptyHint": "Tasks that wait for you show here.",
       "latestEmpty": "Nothing new yet",
-      "latestEmptyHint": "Replies, reviews and decisions show here.",
       "sessionNumber": "Session {number, number, digits}",
       "noSession": "No sessions yet",
       "browseSpaces": "Browse spaces",
@@ -2071,9 +2069,7 @@
         "title": "This week",
         "count": "{count, plural, =0 {, no sessions or events} one {, {shown} session or event} other {, {shown} sessions or events}}",
         "emptyDay": "No sessions or events on this day.",
-        "emptyDayHint": "Choose another day, or open the Calendar.",
-        "emptyWeek": "No sessions or events this week.",
-        "emptyWeekHint": "Sessions and events show here once they are on the calendar."
+        "emptyWeek": "No sessions or events this week."
       }
     },
     "inbox": {

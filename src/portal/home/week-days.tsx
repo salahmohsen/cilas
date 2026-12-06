@@ -4,12 +4,12 @@ import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useSyncExternalStore } from 'react'
 
-import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import { ToggleStrip } from '@/components/sdk/toggle-strip'
 import { cairoDay } from '@/lib/cairo-day'
 import { announce } from '@/portal/feedback/announce'
 
 import styles from './home.module.css'
+import { TileEmpty } from './tile-empty'
 import { WEEK_HEADING_ID } from './week'
 
 export type RowView = {
@@ -47,11 +47,9 @@ const cairoToday = () => cairoDay(new Date())!
 function DayCell({ day }: { day: DayView }) {
   return (
     <>
-      <span className={styles.dayName} aria-hidden="true">
-        {day.weekday}
-      </span>
-      <span className={styles.dayNumber} aria-hidden="true">
-        {day.number}
+      <span className={styles.dayLabel} aria-hidden="true">
+        <span>{day.weekday}</span>
+        <span className={styles.dayNumber}>{day.number}</span>
       </span>
       <span className={styles.dayDots} aria-hidden="true" data-week-count={day.count}>
         {Array.from({ length: Math.min(day.count, MOST_DOTS) }, (_, dot) => (
@@ -71,7 +69,7 @@ export function WeekDays({
   days: DayView[]
   today: string
   /** Said instead of the rows of a day with none: it names the day, or the week when the whole week has none. */
-  empty: { title: string; description: string }
+  empty: string
 }) {
   const now = useSyncExternalStore(onReturn, cairoToday, () => today)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -89,6 +87,7 @@ export function WeekDays({
       <ToggleStrip
         labelledBy={WEEK_HEADING_ID}
         className={styles.weekDays}
+        look="segmented"
         value={shown.date}
         onValueChange={choose}
         items={days.map((day) => ({
@@ -113,14 +112,18 @@ export function WeekDays({
                   <span className={styles.weekTitle}>
                     <bdi>{row.title}</bdi>
                   </span>{' '}
-                  {row.context && (
+                  {(row.context || row.place) && (
                     <span className={styles.weekMeta}>
-                      <bdi>{row.context}</bdi>
-                    </span>
-                  )}{' '}
-                  {row.place && (
-                    <span className={styles.weekMeta}>
-                      <bdi>{row.place}</bdi>
+                      {row.context && (
+                        <span>
+                          <bdi>{row.context}</bdi>
+                        </span>
+                      )}{' '}
+                      {row.place && (
+                        <span>
+                          <bdi>{row.place}</bdi>
+                        </span>
+                      )}
                     </span>
                   )}{' '}
                   {row.mark && <span className="sr-only">{row.mark.name}</span>}
@@ -130,13 +133,7 @@ export function WeekDays({
           ))}
         </ul>
       ) : (
-        <div className={styles.free}>
-          <EmptyState
-            title={empty.title}
-            description={empty.description}
-            icon={<CalendarDays width={24} height={24} strokeWidth={1.5} />}
-          />
-        </div>
+        <TileEmpty icon={CalendarDays}>{empty}</TileEmpty>
       )}
     </>
   )

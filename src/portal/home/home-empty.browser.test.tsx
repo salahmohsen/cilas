@@ -11,7 +11,6 @@ import { weekAgenda } from './week'
 import { WeekCard } from './week-card'
 
 const TODAY = '2034-10-11'
-const STRETCHED_SLOT = 560
 
 const LANGUAGES = [
   { locale: 'en', dir: 'ltr' },
@@ -22,7 +21,7 @@ beforeEach(async () => {
   await page.viewport(1280, 800)
   document.head.insertAdjacentHTML(
     'beforeend',
-    '<style data-test>*, ::before, ::after { box-sizing: border-box }</style>',
+    '<style data-test>*, ::before, ::after { box-sizing: border-box } .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }</style>',
   )
 })
 
@@ -48,7 +47,7 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
     }))
     return renderWithNavigation(
       <IntlProvider locale={locale}>
-        <div style={{ inlineSize: 420, blockSize: STRETCHED_SLOT, display: 'grid' }}>
+        <div style={{ inlineSize: 420, display: 'grid' }}>
           <HomeSlotBox slot="week">
             <WeekCard
               week={weekAgenda(meetings, [], TODAY)}
@@ -63,42 +62,32 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
     )
   }
 
-  const offCentre = (title: string) => {
-    const state = screen.getByRole('heading', { level: 3, name: title }).closest('section')!
-    const holder = state.parentElement!
-    const card = holder.parentElement!
-    const slot = card.parentElement!
-    const above = holder.previousElementSibling!.getBoundingClientRect().bottom
-    const below =
-      slot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(slot).paddingBottom)
-    const gap = parseFloat(getComputedStyle(card).rowGap)
-    const box = state.getBoundingClientRect()
-    expect(below - above).toBeGreaterThan(box.height + 40)
-    const sides = holder.getBoundingClientRect()
-    return {
-      block: (box.top + box.bottom) / 2 - (above + gap + below) / 2,
-      inline: (box.left + box.right) / 2 - (sides.left + sides.right) / 2,
-    }
+  const expectOneLine = (sentence: string) => {
+    const row = screen.getByText(sentence).parentElement!
+    expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(40)
   }
 
-  const expectCentred = (title: string) => {
-    const { block, inline } = offCentre(title)
-    expect(Math.abs(block)).toBeLessThanOrEqual(1)
-    expect(Math.abs(inline)).toBeLessThanOrEqual(1)
-  }
-
-  it('gives a day with nothing an empty state in the middle of the room the card has left', async () => {
+  it('says a day with nothing in one line', async () => {
     mount([TODAY])
     const saturday = screen.getAllByRole('button', {
       name: new RegExp(`^${words.home.week.weekdays.sat} `),
     })
     await userEvent.click(saturday[0]!)
-    expect(screen.getByText(words.home.week.emptyDayHint)).toBeVisible()
-    expectCentred(words.home.week.emptyDay)
+    expectOneLine(words.home.week.emptyDay)
   })
 
-  it('centres the empty week’s state too', () => {
+  it('says an empty week in one line', () => {
     mount([])
-    expectCentred(words.home.week.emptyWeek)
+    expectOneLine(words.home.week.emptyWeek)
+  })
+
+  it('keeps the day strip at 40px, with a pressed day that has no thick border', () => {
+    mount([TODAY])
+    const pressed = screen
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('aria-pressed') === 'true')!
+    const box = pressed.getBoundingClientRect()
+    expect(box.height).toBe(40)
+    expect(getComputedStyle(pressed).borderTopWidth).toBe('1px')
   })
 })

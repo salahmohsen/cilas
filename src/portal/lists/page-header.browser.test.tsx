@@ -5,7 +5,9 @@ import { page } from 'vitest/browser'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
 import { IntlProvider } from '../../../testing/intl.test-utils'
-import { PortalPageHeader } from './page-header'
+import { FoldProvider } from '../nav/fold-state'
+import { GreetingHeading } from '../home/greeting-heading'
+import { PortalHomeHeader, PortalPageHeader } from './page-header'
 
 const tailwindBorderBox = document.createElement('style')
 tailwindBorderBox.textContent = '*, ::before, ::after { box-sizing: border-box; }'
@@ -104,12 +106,6 @@ const shownPath = (container: HTMLElement) =>
     .map((part) => (part.tagName === 'svg' ? '›' : part.textContent))
 
 describe('PortalPageHeader path on a phone', () => {
-  it('shows the title alone on Home', async () => {
-    await page.viewport(390, 800)
-    const { container } = header({ title: 'Pigeon Tower', home: true })
-    expect(shownPath(container)).toEqual(['Pigeon Tower'])
-  })
-
   it('shows the title alone on a top-level page', async () => {
     await page.viewport(390, 800)
     const view = header({ title: 'Courses' })
@@ -144,5 +140,47 @@ describe('PortalPageHeader path on a phone', () => {
     await page.viewport(768, 800)
     const { container } = header({ title: 'A course', crumbs: [{ label: 'Courses', href: '#c' }] })
     expect(shownPath(container)).toEqual(['Pigeon Tower', '›', 'Courses', '›', 'A course'])
+  })
+})
+
+describe('PortalHomeHeader', () => {
+  const home = () =>
+    render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          <PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />
+        </FoldProvider>
+      </IntlProvider>,
+    )
+
+  it("has the heading as the page's one h1, with no path and no hairline", async () => {
+    await page.viewport(1440, 800)
+    const { container } = home()
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    expect(container.querySelector('nav')).toBeNull()
+    expect(getComputedStyle(container.querySelector('header')!).borderBlockEndWidth).toBe('0px')
+  })
+
+  it('shows the sidebar toggle from 700 to 899px only, and it opens the rail', async () => {
+    const toggle = () => document.querySelector<HTMLElement>('[data-portal-header-toggle]')!
+    await page.viewport(768, 800)
+    const view = home()
+    expect(toggle().checkVisibility()).toBe(true)
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    toggle().click()
+    await expect.poll(() => toggle().getAttribute('aria-expanded')).toBe('true')
+    view.unmount()
+    for (const width of [390, 1440]) {
+      await page.viewport(width, 800)
+      home()
+      expect(toggle().checkVisibility()).toBe(false)
+      cleanup()
+    }
+  })
+
+  it('keeps the thin 36px row on a phone', async () => {
+    await page.viewport(390, 800)
+    const { container } = home()
+    expect(container.querySelector('header')!.getBoundingClientRect().height).toBe(36)
   })
 })

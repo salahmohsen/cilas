@@ -1271,7 +1271,7 @@
     "readMore": "اقرأ المزيد",
     "showLess": "اعرض أقل",
     "addComment": "علّق",
-    "postLabel": "منشور",
+    "pageTitle": "منشور في {space}",
     "files": "الملفات",
     "deletedNotice": "حُذف هذا المنشور. تبقى تعليقاته.",
     "lockedNotice": "التعليقات مغلقة على هذا المنشور.",
@@ -2035,9 +2035,7 @@
       "nextSession": "الجلسة القادمة",
       "nextInCilas": "القادم في سيلاس",
       "moreAtOnce": "{count, plural, zero {لا جلسات أخرى} one {جلسة أخرى} two {جلستان أخريان} few {{shown} جلسات أخرى} many {{shown} جلسة أخرى} other {{shown} جلسة أخرى}}",
-      "needsEmptyHint": "تظهر هنا المهام التي تنتظرك.",
       "latestEmpty": "لا جديد بعد",
-      "latestEmptyHint": "تظهر هنا الردود والمراجعات والقرارات.",
       "sessionNumber": "الجلسة {number, number, digits}",
       "noSession": "لا توجد جلسات بعد",
       "browseSpaces": "تصفّح المساحات",
@@ -2071,9 +2069,7 @@
         "title": "هذا الأسبوع",
         "count": "{count, plural, zero {، لا مواعيد} one {، موعد واحد} two {، موعدان} few {، {shown} مواعيد} many {، {shown} موعدًا} other {، {shown} موعد}}",
         "emptyDay": "لا جلسات ولا فعاليات في هذا اليوم.",
-        "emptyDayHint": "اختر يومًا آخر، أو افتح التقويم.",
-        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع.",
-        "emptyWeekHint": "تظهر هنا الجلسات والفعاليات عند إضافتها إلى التقويم."
+        "emptyWeek": "لا جلسات ولا فعاليات هذا الأسبوع."
       }
     },
     "inbox": {

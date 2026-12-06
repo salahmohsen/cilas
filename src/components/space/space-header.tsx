@@ -30,32 +30,30 @@ export function SpaceHeader({
   const status = t(archived ? 'archived' : 'open')
   return (
     <header className={`${styles.spaceHead} ${coverStyles.ink} ${coverStyles.edge}`}>
-      <span className={`${styles.headCover} ${coverStyles.ground}`} aria-hidden="true">
-        <Image
-          src={cover}
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 90rem) 86rem, 100vw"
-          className={coverStyles.picture}
-        />
+      <span
+        className={`${styles.headCover} ${coverStyles.ground} ${coverStyles.picture}`}
+        aria-hidden="true"
+      >
+        <Image src={cover} alt="" fill priority sizes="(min-width: 90rem) 86rem, 100vw" />
         <span className={coverStyles.scrim} />
       </span>
       {menu}
       <div className={styles.headBottom}>
-        <div className={styles.headTitleRow}>
-          <h1 className={styles.headTitle}>
-            <bdi>{title}</bdi>
-          </h1>
-          <Tooltip content={status} describes={false}>
-            <span
-              className={styles.headStatus}
-              role="img"
-              aria-label={status}
-              tabIndex={0}
-              data-archived={archived || undefined}
-            />
-          </Tooltip>
+        <div className={`${styles.headTitleRow} ${coverStyles.titleSlot}`}>
+          <div className={coverStyles.titleBlock}>
+            <h1 className={`${styles.headTitle} ${coverStyles.title}`}>
+              <bdi>{title}</bdi>
+            </h1>
+            <Tooltip content={status} describes={false}>
+              <span
+                className={styles.headStatus}
+                role="img"
+                aria-label={status}
+                tabIndex={0}
+                data-archived={archived || undefined}
+              />
+            </Tooltip>
+          </div>
         </div>
         {members}
       </div>

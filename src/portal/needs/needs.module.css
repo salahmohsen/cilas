@@ -13,16 +13,16 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+  margin: 0;
   color: var(--foreground);
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.35;
 }
 
 .total {
-  color: var(--text-secondary);
-  font-size: var(--text-base);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
@@ -48,9 +48,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-block-size: 44px;
+  min-block-size: 36px;
   min-inline-size: 0;
-  padding-block: var(--space-3);
+  padding-block: var(--space-1);
   color: var(--foreground);
   text-decoration: none;
 }
@@ -61,11 +61,22 @@
   text-underline-offset: 0.2em;
 }
 
+.note {
+  padding-block: var(--space-2);
+}
+
+/* A need's verb and details share a line when they fit, and the details drop under the verb when they do not. */
+.need .text {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  row-gap: 0;
+}
+
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
   min-inline-size: 0;
 }
 
@@ -73,8 +84,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: var(--radius-control);
   background: var(--surface-muted);
   color: var(--text-secondary);
@@ -92,7 +103,7 @@
 
 .details {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -103,7 +114,7 @@
 
 .verb,
 .noteTitle {
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -111,10 +122,15 @@
 
 .noteDetail,
 .time {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: 1.45;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
+}
+
+/* One line, so every row of Latest is as tall as the next. */
+.noteDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .noteDetail,
@@ -123,7 +139,9 @@
 }
 
 .time {
+  flex: none;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .go {
@@ -139,15 +157,16 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: var(--radius-pill);
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
   color: var(--text-secondary);
 }
 
-.unread .noteTitle {
-  font-weight: 600;
+.glyph svg {
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 .dot {
@@ -162,7 +181,7 @@
 .empty,
 .cap {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -192,11 +211,16 @@
 
 .failed p {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 @media (pointer: coarse) {
+  .need,
+  .note {
+    min-block-size: 44px;
+  }
+
   .more {
     min-block-size: 44px;
   }

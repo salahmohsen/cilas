@@ -33,11 +33,11 @@ function Note({ note }: { note: StoredNotification }) {
           <span className={styles.noteDetail}>
             <bdi dir="auto">{detail}</bdi>
           </span>
-        )}{' '}
-        <time className={styles.time} dateTime={note.createdAt}>
-          {format.relativeTime(new Date(note.createdAt), now)}
-        </time>
-      </span>
+        )}
+      </span>{' '}
+      <time className={styles.time} dateTime={note.createdAt}>
+        {format.relativeTime(new Date(note.createdAt), now)}
+      </time>
       {unread && <span className={styles.dot} aria-hidden="true" />}
     </>
   )
@@ -57,7 +57,7 @@ export function LatestList({ rows }: { rows: StoredNotification[] }) {
     <ol className={styles.rows}>
       {rows.map((note) => {
         const href = resolveNotificationLink(note, locale)
-        const className = `${styles.note} ${note.read_at ? '' : styles.unread}`
+        const className = styles.note
         return (
           <li key={note.id}>
             {href === null ? (
