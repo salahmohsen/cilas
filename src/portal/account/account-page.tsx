@@ -93,7 +93,7 @@ export async function AccountPage({ user }: Props) {
 
   return (
     <div className={styles.page}>
-      <PortalPageHeader title={t('title')} share />
+      <PortalPageHeader title={t('title')} />
       <p className={styles.intro}>{t('intro')}</p>
       <SettingsShell
         navLabel={t('navLabel')}

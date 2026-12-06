@@ -1,5 +1,5 @@
-/* The page header has no free corner at any width (the logo sits in the first one), so the
-   link shows at the bottom centre, above the phone's bottom bar when there is one. */
+/* The page header has no free corner, so the link shows at the bottom centre, above the phone's
+   bottom bar when there is one. */
 .skip {
   --skip-lift: calc(var(--portal-bottom-inset) + var(--space-2));
   position: fixed;
@@ -144,27 +144,6 @@
 .head {
   flex: none;
   margin-block-start: 2px;
-}
-
-/* The brand row is the phone header's logo. Wide, the area menu replaces it. */
-.top {
-  display: none;
-  align-items: center;
-  min-inline-size: 0;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  min-inline-size: 0;
-  min-block-size: 44px;
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-control);
-  color: var(--foreground);
-}
-
-.logo {
-  flex: none;
 }
 
 .workspaceSlot {
@@ -423,7 +402,7 @@
 /*
  * A page marked `data-portal-bleed` fills the box the shell leaves it, inside the
  * rounded corners, and scrolls inside itself. The shell is one screen high, so
- * the header of a phone and the bottom bar take their room and the page gets the rest.
+ * a phone's bottom bar takes its room and the page gets the rest.
  */
 .shell:has([data-portal-bleed]) {
   block-size: 100dvh;
@@ -452,11 +431,8 @@
 
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
-  .shell:has([data-portal-bleed]) {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .main:has([data-portal-bleed]) {
+  /* The floating bar rides over the page's end: the page's own scroller keeps the room (--portal-clearance). With the bar hidden, the page ends above the home indicator. */
+  :global(html):has([data-portal-bar-hidden]) .main:has([data-portal-bleed]) {
     padding-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
   }
 }
@@ -831,10 +807,6 @@
   }
 }
 
-.bar {
-  display: none;
-}
-
 /* The count of a nav item: plain muted digits at the row's end, so a task count never reads as an alarm. Folded, it moves to the icon's corner and stays visible. */
 .navCount {
   display: inline-grid;
@@ -985,19 +957,11 @@
     --row-floor: 44px;
   }
 
-  .skip,
-  .brand {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-  }
-
   .skip {
     display: inline-flex;
     align-items: center;
-  }
-
-  .brand {
-    justify-content: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
   }
 
   .tools button {
@@ -1016,146 +980,18 @@
 
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
-  .bar {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: 40;
-    display: block;
-    padding-block-end: env(safe-area-inset-bottom);
-    padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
-    border-block-start: var(--portal-bar-border) solid var(--border);
-    background: var(--background);
-  }
-
-  .barList {
-    display: flex;
-    block-size: calc(var(--portal-bar-height) - var(--portal-bar-border));
-    margin: 0;
-    padding: 0 var(--space-2);
-    list-style: none;
-  }
-
-  .barList > li {
-    display: flex;
-    flex: 1;
-  }
-
-  .barItem {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-block-size: 44px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: var(--text-xs);
-    line-height: 1.2;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  /* The current page shows by weight and a pill behind its icon, not by colour alone (WCAG 1.4.1). */
-  .barItem {
-    position: relative;
-  }
-
-  .barItem > .navCount {
-    position: absolute;
-    inset-block-start: 4px;
-    inset-inline-start: calc(50% + 6px);
-    inline-size: 1.5rem;
-    block-size: 1rem;
-    font-size: 10px;
-  }
-
-  .barItem[aria-current='page'] {
-    color: var(--foreground);
-    font-weight: 500;
-  }
-
-  .barItem[aria-current='page'] > svg {
-    box-sizing: content-box;
-    padding: 2px var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-
-  /* The phone header keeps its own height; the main card takes the rest, so short pages never push it down. */
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
   }
 
+  /* A phone has no sidebar and no logo header: the page starts at the top. */
   .railSlot {
-    position: static;
-    block-size: auto;
-  }
-
-  /* The rail is only the phone header here: it takes the full width, folded or not. */
-  .rail {
-    position: static;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-2);
-    inline-size: auto;
-    block-size: auto;
-    padding: var(--space-2) var(--space-4);
-    overflow: visible;
-  }
-
-  .top {
-    display: flex;
-  }
-
-  /* On a page with its own header, the brand shares that header's first row. One Inbox hides its header while an item is open (data-pane), and the brand keeps its own bar there. */
-  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) {
-    --portal-brand-room: 3rem;
-    /* One height with or without actions. */
-    --portal-brand-row: 4rem;
-    position: relative;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .railSlot {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    pointer-events: none;
-  }
-
-  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .railSlot a {
-    pointer-events: auto;
-  }
-
-  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .rail {
-    padding-block: var(--space-2);
-  }
-
-  .shell:has(:not([data-pane='item']) > [data-portal-page-header]) .main {
-    border-block-start: 0;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
+    display: none;
   }
 
   .row {
     min-block-size: 44px;
     font-size: var(--text-base);
-  }
-
-  .rail .sidebar,
-  .workspaceSlot,
-  .footer,
-  .fold,
-  .railEdge {
-    display: none;
   }
 
   .main {
@@ -1165,8 +1001,8 @@
     padding: var(--portal-gutter);
     /* Room to scroll the last row clear of the bar and of a showing toast. */
     padding-block-end: var(--portal-clearance);
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
+    border-block-start: 0;
+    border-radius: 0;
   }
 }
 
@@ -1175,7 +1011,8 @@
 }
 
 :global(html) {
-  --portal-bottom-inset: calc(var(--portal-bar-height, 0px) + env(safe-area-inset-bottom));
+  /* What the bottom edge keeps free: the floating bar and its room (which already clears the home indicator), or the home indicator alone. */
+  --portal-bottom-inset: max(var(--portal-bar-height, 0px), var(--portal-safe-bottom, 0px));
   --portal-clearance: calc(
     var(--portal-bottom-inset) + var(--toast-stack-height, 0px) +
       var(--pending-bar-block-size, 0px) + var(--space-6)

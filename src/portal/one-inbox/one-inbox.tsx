@@ -379,6 +379,12 @@ export function OneInbox({
     focus.afterRender(next ? () => list.current?.focus(next.key) : focusMarked('list'))
   }
 
+  // A phone has no pane for an item that is not shown (the filter now leaves it out): back to the list.
+  const stranded = measured && mode === 'single' && state.pane === 'item' && !allDone && !row
+  useEffect(() => {
+    if (stranded) dispatch({ type: 'pane', pane: 'list' })
+  }, [stranded, dispatch])
+
   // Another tab dismissed the open update: the first row takes its place.
   const gone = selected !== null && !view.rows.some((candidate) => candidate.key === selected)
   useEffect(() => {
@@ -669,7 +675,13 @@ export function OneInbox({
   }
 
   return (
-    <div className={styles.surface} data-pane={state.pane} data-portal-bleed>
+    <div
+      className={styles.surface}
+      data-pane={state.pane}
+      data-portal-bleed
+      // The open item has the screen to itself: the phone bottom bar steps aside (shell-root.css).
+      data-portal-bar-hidden={state.pane === 'item' && !allDone && row ? '' : undefined}
+    >
       <InboxHeader
         type={filter.type}
         counts={typeCounts}

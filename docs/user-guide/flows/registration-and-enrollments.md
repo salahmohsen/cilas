@@ -53,7 +53,7 @@ To get there:
 
 ### What you see
 
-Under the title, a line says how many applicants you see and how many wait. To share the page as you see it, filters included, choose **Share** (Arabic: **مشاركة**). The link is copied and the button says **Link copied** (Arabic: **نُسخ الرابط**). If you are on the Cycle the page opens on, the link does not name it. It then opens on the latest Cycle at the time someone opens it.
+Under the title, a line says how many applicants you see and how many wait. To share the page as you see it, filters included, copy the address from your browser. If you are on the Cycle the page opens on, the address does not name it. It then opens on the latest Cycle at the time someone opens it.
 
 The page has three columns: **Waiting** (Arabic: **قيد الانتظار**), **Accepted** (Arabic: **مقبول**) and **Declined** (Arabic: **مرفوض**). On a phone, swipe sideways to move between them.
 

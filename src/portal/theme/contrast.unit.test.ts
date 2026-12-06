@@ -4,7 +4,7 @@ import Color from 'colorjs.io'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
-import { type Context, over, ratio, tokenResolver } from './contrast'
+import { type Context, over, ratio, tokenResolver, tokenText } from './contrast'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -97,6 +97,59 @@ describe('portal contrast table', () => {
       ).toBeGreaterThanOrEqual(4.5)
     })
   })
+
+  describe.each(contexts.filter((context) => context.page === 'spaces'))(
+    'the phone bottom bar, $theme $contrast',
+    (context) => {
+      const resolve = tokenResolver(sheets, context)
+
+      const glassOver = (backdrop: string) => {
+        const brightness = Number(
+          /brightness\(([\d.]+)\)/.exec(
+            tokenText(sheets, context, '--portal-bar-backdrop') ?? '',
+          )?.[1] ?? 1,
+        )
+        const page = new Color(backdrop)
+        const [r, g, b] = page.to('srgb').coords
+        const seen = new Color('srgb', [
+          Math.min((r ?? 0) * brightness, 1),
+          Math.min((g ?? 0) * brightness, 1),
+          Math.min((b ?? 0) * brightness, 1),
+        ])
+        return over(resolve('--portal-bar-glass'), seen)
+      }
+
+      it.each(['black', 'white'])('keeps the labels at 4.5:1 on the glass over %s', (backdrop) => {
+        const glass = glassOver(backdrop)
+        expect(ratio(resolve('--portal-bar-muted'), glass)).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(resolve('--portal-bar-ink'), glass)).toBeGreaterThanOrEqual(4.5)
+      })
+
+      it('keeps the count badge text at 4.5:1 on its fill', () => {
+        expect(
+          ratio(resolve('--portal-bar-badge-ink'), resolve('--portal-bar-badge')),
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+
+      it.each(['black', 'white'])(
+        'keeps the current label at 4.5:1 on its pill over %s',
+        (backdrop) => {
+          const pill = over(resolve('--portal-bar-pill'), glassOver(backdrop))
+          expect(ratio(resolve('--portal-bar-ink'), pill)).toBeGreaterThanOrEqual(4.5)
+        },
+      )
+
+      it.each(['black', 'white'])(
+        'keeps the pill edge at 3:1 against the glass and the pill over %s (WCAG 1.4.11)',
+        (backdrop) => {
+          const glass = glassOver(backdrop)
+          const edge = resolve('--portal-bar-pill-edge')
+          expect(ratio(edge, glass)).toBeGreaterThanOrEqual(3)
+          expect(ratio(edge, over(resolve('--portal-bar-pill'), glass))).toBeGreaterThanOrEqual(3)
+        },
+      )
+    },
+  )
 
   it('lists every badge tone that badge.module.css defines', () => {
     const defined = postcss

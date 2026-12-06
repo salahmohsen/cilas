@@ -32,7 +32,7 @@ Pigeon Tower (Arabic: برج الحمام) is the signed-in area. Its menu has:
 - **Calendar** (Arabic: **التقويم**)
 - **Articles** (Arabic: **المقالات**)
 
-Your Spaces are listed there too. On a phone, a bar at the bottom shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**).
+Your Spaces are listed there too. On a phone, a bar floats above the bottom of the page. It shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**). A soft shape sits behind the page you are on and moves when you choose another one. A page that you open from **More** puts the shape on **More**. The page scrolls under the bar. The bar gets smaller while you scroll down and grows again when you scroll up. It hides while you read an Inbox item, so you can always see the message box. Go back to the list to see the bar again.
 
 To fold the sidebar on a computer:
 
@@ -41,12 +41,14 @@ To fold the sidebar on a computer:
 
 A folded sidebar shows only icons: the menu, your Spaces as small circles, and your picture at the bottom. On a narrow window the sidebar starts folded. Open it with **Expand sidebar** (Arabic: **توسيع الشريط الجانبي**) at the top of the page.
 
-Most pages share the same top: the page title, a line that counts what is on the page, and often **Share** (Arabic: **مشاركة**). **Share** copies the address of the page as you see it, filters included, and then says **Link copied** (Arabic: **نُسخ الرابط**).
+Most pages share the same top: the path to the page, and a line that counts what is on the page. On a phone the top is one thin line with only the section and the page title, for example **Articles** (Arabic: **المقالات**) and then the title of your Article. Tap the section name to go back to it. A long title is cut at its end. To send someone the page, copy the address from your browser.
 
 To move between Pigeon Tower and the public site:
 
 1. Open **Switch area** (Arabic: **تبديل المنطقة**).
 2. Choose **Pigeon Tower** (Arabic: **برج الحمام**) or **Public website** (Arabic: **الموقع العام**).
+
+On a phone, choose **More** (Arabic: **المزيد**), then **Public website** (Arabic: **الموقع العام**).
 
 ## Read your home page
 
@@ -85,10 +87,11 @@ See [Pigeon Tower and Spaces](../flows/pigeon-tower-and-spaces.md).
 
 ## Screenshot hints (for Afroto)
 
-| Screen                   | Path                 | Role (`as_role`) | Viewport | Highlight              |
-| ------------------------ | -------------------- | ---------------- | -------- | ---------------------- |
-| Sign-in page             | `/en/login`          | public           | desktop  | "Continue with Google" |
-| Pigeon Tower home        | `/en/tower`          | student          | desktop  | "Your spaces"          |
-| Phone bottom bar         | `/en/tower`          | student          | mobile   | "More"                 |
-| Your Articles list       | `/en/tower/articles` | student          | desktop  | "New article"          |
-| Arabic Pigeon Tower home | `/ar/tower`          | student          | desktop  | "مساحاتك"              |
+| Screen                               | Path                 | Role (`as_role`) | Viewport | Highlight              |
+| ------------------------------------ | -------------------- | ---------------- | -------- | ---------------------- |
+| Sign-in page                         | `/en/login`          | public           | desktop  | "Continue with Google" |
+| Pigeon Tower home                    | `/en/tower`          | student          | desktop  | "Your spaces"          |
+| Phone bottom bar                     | `/en/tower`          | student          | mobile   | "More"                 |
+| Phone More sheet (choose More first) | `/en/tower`          | student          | mobile   | "Public website"       |
+| Your Articles list                   | `/en/tower/articles` | student          | desktop  | "New article"          |
+| Arabic Pigeon Tower home             | `/ar/tower`          | student          | desktop  | "مساحاتك"              |

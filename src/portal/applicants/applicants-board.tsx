@@ -311,7 +311,6 @@ export function ApplicantsBoard({
           total: shown.length,
           waiting: shown.filter((card) => card.decision === 'pending').length,
         })}
-        share
         toolbar={
           <ApplicantsToolbar
             cards={cards}

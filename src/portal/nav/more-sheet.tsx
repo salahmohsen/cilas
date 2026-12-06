@@ -1,6 +1,6 @@
 'use client'
 
-import { LogOut } from 'lucide-react'
+import { Globe, LogOut } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Suspense, useId, useMemo, useRef, useState, type RefObject } from 'react'
@@ -22,8 +22,8 @@ import type { SpaceLink } from './space-links'
 const ProfileIcon = NAV_ICONS[PROFILE.icon]
 
 /**
- * Under 700px: the account first (who is signed in, profile, language,
- * theme, sign out), then the nav items the bottom bar has no room for, then
+ * Under 700px: the account first (who is signed in, profile, the public
+ * website, language, theme, sign out), then the nav items the bottom bar has no room for, then
  * the spaces. Radix returns focus only to a Trigger, so closing sends it
  * back to More by hand, or to the fold button once the window is wide
  * enough to hide More.
@@ -103,6 +103,12 @@ export function MoreSheet({
               <ProfileIcon size={18} strokeWidth={1.75} />
             </span>
             <span className={styles.label}>{t(PROFILE.labelKey)}</span>
+          </Link>
+          <Link href="/" className={styles.row}>
+            <span className={styles.icon} aria-hidden="true">
+              <Globe size={18} strokeWidth={1.75} />
+            </span>
+            <span className={styles.label}>{t('workspace.site')}</span>
           </Link>
           <div className={styles.utilities}>
             <Suspense fallback={null}>

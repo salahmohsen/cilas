@@ -16,6 +16,14 @@
   color: var(--foreground);
 }
 
+/* 700px: keep in step with WIDE in breakpoint.ts */
+@media (width < 700px) {
+  /* It floats above the phone bar, so all four corners round; with the bar hidden it sits on the screen's edge again. */
+  :global(html):not(:has([data-portal-bar-hidden])) .bar {
+    border-radius: var(--radius-surface);
+  }
+}
+
 .copy {
   min-inline-size: 0;
   color: var(--text-muted);

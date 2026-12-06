@@ -189,7 +189,7 @@ test.describe('portal shell', () => {
                 const skip = page.getByRole('link', { name: portal.shell.skip })
                 await expect(skip).toBeFocused()
                 for (const covered of [
-                  page.locator('[data-portal-rail] > header'),
+                  ...(phone ? [] : [page.locator('[data-portal-rail] > header')]),
                   page.getByRole('heading', { level: 1 }),
                 ])
                   expect(overlaps(await skip.boundingBox(), await covered.boundingBox())).toBe(
@@ -624,16 +624,13 @@ test.describe('portal shell', () => {
     for (const locale of LOCALES) {
       const portal = MESSAGES[locale].Portal
 
-      test(`the toggle sits in the rail header, outside the brand row (${locale})`, async ({
-        browser,
-      }) => {
+      test(`the toggle sits in the rail header (${locale})`, async ({ browser }) => {
         await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
           await page.goto(localePath('/en/tower', locale))
           const button = foldIn(page)
           await expect(button).toHaveCount(1)
           await expect(page.locator('main [data-portal-fold]')).toHaveCount(0)
           await expect(page.locator('main > :first-child')).toHaveAttribute('id', 'main')
-          await expect(page.locator('[data-portal-brand-row] button')).toHaveCount(0)
           await expect(button).toHaveAccessibleName(portal.fold.fold)
           await expect(button).toHaveAttribute('aria-expanded', 'true')
           await expect(button).toHaveAttribute('aria-keyshortcuts', FOLD_ARIA_KEY)
@@ -831,7 +828,7 @@ test.describe('portal shell', () => {
                 .evaluate((rail) => rail.scrollHeight === rail.clientHeight),
             ).toBe(true)
             const fixed = [
-              page.locator('[data-portal-rail] header a').first(),
+              page.locator('[data-portal-rail] [data-portal-workspace]'),
               accountButton(page, locale),
             ]
             const boxes = await Promise.all(fixed.map(boxOf))
@@ -1490,24 +1487,24 @@ test.describe('portal shell', () => {
               .toBeGreaterThan(viewport === PHONE ? 1 : 2)
             const found = await sizes(page, targets)
             expect(atLeast(found, 44)).toEqual([])
-            const chrome = page.locator(
-              '[data-portal-rail] header :is(a, button), [data-portal-rail] footer :is(a, button)',
-            )
-            await expect(chrome.filter({ visible: true }).first()).toBeVisible()
-            const shownIn = () =>
-              chrome.evaluateAll((els) =>
-                els
-                  .filter((el) => el.getClientRects().length > 0)
-                  .map((el) => {
-                    const box = el.getBoundingClientRect()
-                    return { w: box.width, h: box.height }
-                  }),
+            if (viewport === DESKTOP) {
+              const chrome = page.locator(
+                '[data-portal-rail] header :is(a, button), [data-portal-rail] footer :is(a, button)',
               )
-            await expect
-              .poll(async () => (await shownIn()).length)
-              .toBeGreaterThan(viewport === PHONE ? 0 : 2)
-            const shown = await shownIn()
-            expect(atLeast(shown, 44)).toEqual([])
+              await expect(chrome.filter({ visible: true }).first()).toBeVisible()
+              const shownIn = () =>
+                chrome.evaluateAll((els) =>
+                  els
+                    .filter((el) => el.getClientRects().length > 0)
+                    .map((el) => {
+                      const box = el.getBoundingClientRect()
+                      return { w: box.width, h: box.height }
+                    }),
+                )
+              await expect.poll(async () => (await shownIn()).length).toBeGreaterThan(2)
+              const shown = await shownIn()
+              expect(atLeast(shown, 44)).toEqual([])
+            }
             await page.keyboard.press('Tab')
             const skip = page.getByRole('link', { name: portal.shell.skip })
             await expect(skip).toBeFocused()
@@ -1529,8 +1526,6 @@ test.describe('portal shell', () => {
   })
 
   test.describe('header, landmarks and sign-out', () => {
-    const PHONES = [PHONE, { width: 320, height: 640 }]
-
     for (const locale of LOCALES)
       for (const viewport of Object.values(WIDTHS))
         test(`portal top edge and room anchors clear the former site header (${locale} ${viewport.width})`, async ({
@@ -1541,27 +1536,20 @@ test.describe('portal shell', () => {
             await page.goto(localePath('/en/tower', locale))
             const rail = page.locator('[data-portal-rail]')
             const main = page.getByRole('main')
-            expect((await rail.boundingBox())!.y).toBe(0)
             expect((await main.boundingBox())!.y).toBeLessThanOrEqual(
-              viewport.width === 1440 ? 8 : 64,
+              viewport.width === 1440 ? 8 : 0,
             )
             await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px')
-            const name = MESSAGES[locale].Header.brand.replace(/\s+/g, ' ')
-            const brand = rail.getByRole('link', { name, exact: true })
-            const wordmark = brand.getByText(name, { exact: true })
             if (viewport.width === 1440) {
+              expect((await rail.boundingBox())!.y).toBe(0)
               await expect(rail.locator('[data-portal-workspace]')).toBeVisible()
-              await expect(brand).toHaveCount(0)
               await rail.locator('[data-portal-fold]').click()
               await expect(rail.locator('[data-portal-fold]')).toHaveAttribute(
                 'aria-expanded',
                 'false',
               )
               await expect(rail.locator('[data-portal-workspace]')).toBeVisible()
-            } else {
-              await expect(brand).toBeVisible()
-              await expect(wordmark).toBeHidden()
-            }
+            } else await expect(rail).toBeHidden()
 
             await page.goto(localePath(world.otherCourse.path, locale))
             const post = main.locator('article[id^="post-"]').first()
@@ -1579,37 +1567,6 @@ test.describe('portal shell', () => {
             if (viewport.width === 1440) expect(Math.abs(result.railTop)).toBeLessThanOrEqual(1)
           })
         })
-
-    for (const locale of LOCALES)
-      for (const viewport of PHONES)
-        for (const folded of [false, true])
-          test(`the phone header spans the width (${locale} ${viewport.width}${folded ? ', fold cookie' : ''})`, async ({
-            browser,
-          }) => {
-            const context = await browser.newContext({
-              baseURL,
-              viewport,
-              storageState: states.fellow,
-            })
-            try {
-              if (folded)
-                await context.addCookies([
-                  {
-                    name: `portal-folded-${world.accounts.fellow.id}`,
-                    value: '1',
-                    url: baseURL!,
-                  },
-                ])
-              const page = await context.newPage()
-              await page.goto(localePath('/en/tower', locale))
-              const header = page.locator('[data-portal-rail]')
-              const box = (await header.boundingBox())!
-              expect(box.height).toBeLessThanOrEqual(64)
-              expect(box.width).toBeGreaterThan(viewport.width - 40)
-            } finally {
-              await context.close()
-            }
-          })
 
     for (const locale of LOCALES)
       test(`the More sheet closes when the window widens, and focus goes to the fold button (${locale})`, async ({

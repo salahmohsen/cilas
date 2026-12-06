@@ -745,6 +745,35 @@
   }
 }
 
+/* Below 600px the row is as narrow as a page header's: the buttons are 32px high, and each keeps a 44px hit area that takes no room. */
+@media (width < 600px) {
+  .bar {
+    min-block-size: 36px;
+    padding-block: 0;
+  }
+
+  .bar button,
+  .bar a {
+    position: relative;
+    min-block-size: 2rem;
+    block-size: 2rem;
+  }
+
+  /* The group scrolls sideways in a narrow room, which would clip the hit areas of its segments. Two icons never need it. */
+  .openGroup > [role='group'] {
+    overflow: visible;
+  }
+
+  /* The 1px less is the control's own border, which an absolute box starts inside. */
+  .bar button::after,
+  .bar a::after {
+    content: '';
+    position: absolute;
+    inset-block: calc((2rem - var(--touch-target)) / 2 - 1px);
+    inset-inline: 0;
+  }
+}
+
 /* One pane, so the thread is as wide as the page. */
 @container one-inbox (width < 720px) {
   .composer {

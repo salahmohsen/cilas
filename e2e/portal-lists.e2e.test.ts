@@ -480,8 +480,7 @@ test.describe('portal lists', () => {
             const runs = (parts: string[]) => parts.filter((part, i, all) => part !== all[i - 1])
             const expected = [
               'skip',
-              'header',
-              ...(phone ? [] : ['sidebar', 'footer']),
+              ...(phone ? [] : ['header', 'sidebar', 'footer']),
               'primary',
               ...(shownControls ? ['chips', 'search'] : []),
               ...inPageOrder,
@@ -645,9 +644,7 @@ test.describe('portal lists', () => {
         await page.goto(listPath(ARTICLES, 'en', `?q=${encodeURIComponent(lists.titles.beta)}`))
         await expect(page.locator('section[data-list-group] li')).toHaveCount(1)
         const gap = await page.evaluate(
-          () =>
-            document.querySelector('main')!.getBoundingClientRect().top -
-            document.querySelector('[data-portal-rail]')!.getBoundingClientRect().bottom,
+          () => document.querySelector('main')!.getBoundingClientRect().top,
         )
         expect(gap).toBeLessThanOrEqual(1)
       })
