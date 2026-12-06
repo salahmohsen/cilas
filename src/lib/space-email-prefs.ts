@@ -3,6 +3,9 @@ import type { Payload } from 'payload'
 import type { Lang } from '@/emails/space-mail'
 import { relId } from '@/lib/relation'
 
+/** What an account gets without choosing; the collection's default and a missing row agree. */
+export const DEFAULT_DIGEST = 'weekly' as const
+
 /**
  * What the member chose for space email (spec §8). No row yet counts as the
  * defaults: a weekly digest, email on.
@@ -22,7 +25,7 @@ export const prefsOf = (
     digest_sent_at?: string | null
   } | null,
 ): SpaceEmailPrefs => ({
-  digest: row?.digest === 'daily' || row?.digest === 'off' ? row.digest : 'weekly',
+  digest: row?.digest === 'daily' || row?.digest === 'off' ? row.digest : DEFAULT_DIGEST,
   stopped: Boolean(row?.stop_all_email),
   locale: row?.locale === 'ar' ? 'ar' : 'en',
   sentAt: row?.digest_sent_at ? new Date(row.digest_sent_at) : null,
@@ -85,7 +88,7 @@ export const setSpaceEmail = async (payload: Payload, account: number, patch: Pr
   await payload
     .create({
       collection: 'space-preferences',
-      data: { account, digest: 'weekly', ...data },
+      data: { account, digest: DEFAULT_DIGEST, ...data },
       overrideAccess: true,
     })
     .catch(async (error) => {
