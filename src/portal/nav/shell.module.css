@@ -34,6 +34,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-block-size: 100dvh;
+  /* A phone on its side keeps the rail and the page clear of the notch. */
+  padding-inline: var(--safe-inline, 0px);
   background: var(--portal-shell);
 }
 
@@ -1022,7 +1024,7 @@
 
 :global(html) {
   /* What the bottom edge keeps free: the floating bar and its room (which already clears the home indicator), or the home indicator alone. */
-  --portal-bottom-inset: max(var(--portal-bar-height, 0px), var(--portal-safe-bottom, 0px));
+  --portal-bottom-inset: max(var(--portal-bar-height, 0px), var(--safe-bottom, 0px));
   --portal-clearance: calc(
     var(--portal-bottom-inset) + var(--toast-stack-height, 0px) +
       var(--pending-bar-block-size, 0px) + var(--space-6)

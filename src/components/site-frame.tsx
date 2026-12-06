@@ -45,7 +45,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       <CILASSiteHeader peoplePages={peoplePages} />
       <main className="mx-auto min-h-site-frame max-w-page">{children}</main>
       {/* The same width as the page content. */}
-      <div className="mx-auto max-w-page">
+      <div className="mx-auto max-w-page pb-safe">
         <SiteFooter
           peoplePages={peoplePages}
           newsletter={Boolean(list)}

@@ -1630,7 +1630,7 @@
 }
 .details[data-presentation='sheet'] {
   inline-size: min(100%, 36rem);
-  padding-block-end: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  padding-block-end: calc(var(--space-5) + var(--safe-bottom, 0px));
   border-block-end: 0;
   border-radius: var(--radius-surface) var(--radius-surface) 0 0;
   transition: opacity var(--duration-fast) var(--ease-standard);

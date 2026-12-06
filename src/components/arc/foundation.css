@@ -1,5 +1,12 @@
 :root {
   color-scheme: light;
+  /* The room the notch, the rounded corners and the home indicator take. The one place env() is read; 0 where the browser already keeps the page clear (no viewport-fit=cover). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* One value for both sides, so a start or end edge needs no left or right (RTL). */
+  --safe-inline: max(var(--safe-left), var(--safe-right));
   --neutral-0: oklch(100% 0 0);
   --neutral-1: oklch(99% 0 0);
   --neutral-2: oklch(97.8% 0 0);
