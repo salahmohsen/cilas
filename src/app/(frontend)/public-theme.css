@@ -608,6 +608,50 @@ a:is(:hover, :focus-visible) .hover-underline {
   }
 }
 
+/* An inner page's title (the contact page's): the editorial face at its
+   regular weight, 28px on a phone and 36px from 40rem, then a 17px lead. */
+.pub-page-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 28px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (min-width: 40rem) {
+  .pub-page-title {
+    font-size: 36px;
+  }
+}
+.pub-page-lead {
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The contact page's start column: a quiet label over each way to reach CILAS. */
+.pub-contact-term {
+  color: var(--pub-secondary);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-contact-value {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-base);
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+/* The map link's chevron follows the address's last word when it wraps. */
+.pub-contact-value .pub-chevron {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  vertical-align: -0.2em;
+}
+
 /* laravel.com/blog's newsletter band (site-footer.tsx): a 596px form, the
    field and the button apart, both 40px with 2px corners. On a phone the
    button takes the full width; on touch both are 48px (taste T-004). */
