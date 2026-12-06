@@ -15,6 +15,7 @@
   .bar {
     --bar-glass: var(--portal-bar-glass);
     --bar-pad: 4px;
+    --bar-pill-radius: calc(var(--portal-bar-radius) - var(--bar-pad));
     /* The slot a later search bubble takes at the end of the row (62px, 10px gap), plus the padding. */
     --bar-search-room: 72px;
     /* A tab's width: what the row leaves, 56px to 78px, whole pixels. Compact tabs are 48px. */
@@ -52,7 +53,7 @@
     position: relative;
     inline-size: calc(var(--bar-count) * var(--bar-slot) + 2 * var(--bar-pad));
     block-size: var(--bar-height);
-    border-radius: var(--radius-pill);
+    border-radius: var(--portal-bar-radius);
     pointer-events: auto;
     touch-action: pan-y;
   }
@@ -73,7 +74,7 @@
     inset-block: var(--bar-pad);
     inset-inline-start: calc(var(--bar-pad) + var(--bar-at, var(--bar-index, 0)) * var(--bar-slot));
     inline-size: var(--bar-slot);
-    border-radius: var(--radius-pill);
+    border-radius: var(--bar-pill-radius);
     background: var(--portal-bar-pill);
     box-shadow: var(--portal-bar-pill-edge);
     transform: scale(var(--pill-x, 1), var(--pill-y, 1));
@@ -107,7 +108,7 @@
     place-items: center;
     min-block-size: 44px;
     border: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--bar-pill-radius);
     background: transparent;
     color: var(--portal-bar-muted);
     font: inherit;

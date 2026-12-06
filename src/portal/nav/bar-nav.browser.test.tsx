@@ -345,6 +345,20 @@ describe('the phone bottom bar, the current item', () => {
     expect(lefts.some((x) => x > lefts[0]! + 5 && x < target - 5)).toBe(true)
   })
 
+  it('keeps the longest label inside the pill corners', async () => {
+    await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
+    await mount('/en/tower/calendar')
+    const label = link('Calendar').querySelector<HTMLElement>('span[aria-hidden]')!
+    const text = document.createRange()
+    text.selectNodeContents(label)
+    const [ink, shape] = [text.getBoundingClientRect(), pill().getBoundingClientRect()]
+    const radius = Number.parseFloat(getComputedStyle(pill()).borderRadius)
+    const room = (rise: number) => radius - Math.sqrt(radius ** 2 - (radius - rise) ** 2)
+    const rise = shape.bottom - ink.bottom
+    expect(ink.left - shape.left).toBeGreaterThanOrEqual(rise < radius ? room(rise) : 0)
+    expect(shape.right - ink.right).toBeGreaterThanOrEqual(rise < radius ? room(rise) : 0)
+  })
+
   it('puts the pill on the first item in Arabic, where that item is on the right', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     await mount('/en/tower', { locale: 'ar' })
@@ -410,7 +424,8 @@ describe('the phone bottom bar, surface', () => {
     const box = group().getBoundingClientRect()
     expect(box.bottom).toBe(VIEW.height - LIFT)
     expect(box.left + box.right).toBeCloseTo(VIEW.width, 0)
-    expect(getComputedStyle(group()).borderRadius).toBe('9999px')
+    expect(getComputedStyle(group()).borderRadius).toBe('20px')
+    expect(getComputedStyle(pill()).borderRadius).toBe('16px')
   })
 
   it('has the measured size: 4 slots of 59 at 390, compact 200 by 48, the pill a slot by 54', async () => {
