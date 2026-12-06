@@ -33,6 +33,8 @@ A Space is a closed discussion area. There are three kinds: course, cohort (one 
 3. Before your first post, read **Privacy and rules** (Arabic: **الخصوصية والقواعد**) and choose **Accept and continue** (Arabic: **أوافق وأتابع**), or **Not now** (Arabic: **ليس الآن**).
 4. Follow the **First steps here** (Arabic: **خطواتك الأولى هنا**) list.
 
+Two of the steps tick themselves if you already did them. **Check your name and photo** (Arabic: **تحقّق من اسمك وصورتك**) is done when your profile has a name and a photo you added. **Choose your email digest** (Arabic: **اختار النشرة البريدية**) is done when you already chose a digest.
+
 ## Move around a Space
 
 Every Space has the tabs **All** (Arabic: **الكل**), **Announcements** (Arabic: **الإعلانات**) and **Events** (Arabic: **الفعاليات**). Only course Spaces also have **Syllabus** (Arabic: **المنهج**) and **Calendar** (Arabic: **التقويم**).
