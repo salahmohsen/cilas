@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -205,7 +205,9 @@ describe('the day and 3 days views', () => {
     show()
     pick('3 days')
     await tablet()
-    expect(await screen.findByRole('button', { name: 'Week', pressed: true })).toBeVisible()
+    await waitFor(async () =>
+      expect(await screen.findByRole('button', { name: 'Week', pressed: true })).toBeVisible(),
+    )
     expect(shownDays()).toHaveLength(7)
   })
 })
