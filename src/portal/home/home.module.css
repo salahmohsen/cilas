@@ -591,8 +591,13 @@ a.hero::after {
   }
 }
 
-/* On a 320px phone a day is about 36px wide, less than "خميس" at the body size: the names take the chip size. */
+/* On a 320px phone a day is about 36px wide, less than "خميس" at the body size: the names take the chip size, and the strip
+   takes part of the card's padding. */
 @container week (width < 300px) {
+  .weekDays[data-look='segmented'] {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+
   .dayLabel {
     font-size: var(--text-2xs);
   }
