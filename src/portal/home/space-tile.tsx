@@ -67,24 +67,29 @@ export function SpaceTile({
         <Link href={space.href} className={`${styles.spaceCard} ${cover.ink} ${cover.edge}`}>
           <SpaceCover
             src={space.cover}
-            sizes="232px"
+            sizes="208px"
             className={`${styles.art} ${cover.ground} ${cover.picture}`}
-          />
-          <span className={`${cover.scrim} ${styles.shade}`} aria-hidden="true" />
+          >
+            <span className={cover.scrim} />
+          </SpaceCover>
           <span className={styles.info}>
-            <span className={styles.spaceName} data-clip>
-              <bdi>{space.label}</bdi>
-              {count && <span className="sr-only">{count.spoken}</span>}
+            <span className={cover.titleSlot}>
+              <span className={cover.titleBlock}>
+                <span className={`${styles.spaceName} ${cover.title}`} data-clip>
+                  <bdi>{space.label}</bdi>
+                  {count && <span className="sr-only">{count.spoken}</span>}
+                </span>
+              </span>
             </span>{' '}
             <span className={styles.fact}>
-              <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {status ? th(status === 'opening' ? 'panelOpening' : 'panelFailed') : activity}
               </span>
             </span>
           </span>{' '}
           <span className={`${styles.kind} ${cover.glass}`} data-space-kind>
-            <Kind size={13} strokeWidth={1.75} aria-hidden="true" />
+            <Kind size={12} strokeWidth={1.75} aria-hidden="true" />
             <span>{kindName}</span>
           </span>
           {count && (

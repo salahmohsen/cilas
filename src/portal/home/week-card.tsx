@@ -78,7 +78,7 @@ export function WeekCard({
 
   return (
     <section aria-labelledby={WEEK_HEADING_ID} className={styles.section} data-week>
-      <div className={styles.weekHeader}>
+      <div className={styles.headRow}>
         <h2 id={WEEK_HEADING_ID} className={styles.heading}>
           {t('week.title')}
         </h2>
@@ -92,11 +92,7 @@ export function WeekCard({
       <WeekDays
         days={days}
         today={today}
-        empty={
-          emptyWeek
-            ? { title: t('week.emptyWeek'), description: t('week.emptyWeekHint') }
-            : { title: t('week.emptyDay'), description: t('week.emptyDayHint') }
-        }
+        empty={emptyWeek ? t('week.emptyWeek') : t('week.emptyDay')}
       />
     </section>
   )

@@ -237,3 +237,18 @@
     }
   }
 }
+
+/* The portal home: the greeting is the title, with no path row and no hairline. The shell's gutter is
+   the only space above it. Below 600px it keeps the 36px row of every other page's thin path header. */
+.homeBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+
+@media (width < 600px) {
+  .homeBar {
+    min-block-size: 36px;
+  }
+}
