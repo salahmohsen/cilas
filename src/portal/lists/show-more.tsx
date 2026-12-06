@@ -26,8 +26,10 @@ export function NewRowsFocus({
 }): null {
   useEffect(() => {
     if (focus !== group) return
-    const row = findGroupSection(document, group)?.querySelectorAll('ol > li')[firstNewIndex]
-    const link = row?.querySelector<HTMLElement>('a')
+    // Each row has one title link, in the grid, the list and the table alike.
+    const link = findGroupSection(document, group)?.querySelectorAll<HTMLElement>(
+      'a[data-open-id]',
+    )[firstNewIndex]
     if (!link) return
     focusNewRow(link, message)
   }, [focus, firstNewIndex, group, message])

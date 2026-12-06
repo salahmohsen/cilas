@@ -21,6 +21,7 @@ import { loadList } from '../lists/rows'
 import { countsOf, rowsOf, workSetsOf } from './needs'
 import { ownRows, ownSet } from './owner-rows'
 import { needsTotal, type NeedsResult } from './sources'
+import { DEFAULT_PARAMS } from '@/portal/lists/list-params'
 
 mockNetwork(resendInbox().handler, ...localServices)
 
@@ -145,6 +146,7 @@ describe('needs', () => {
             search: null,
             only: null,
             pages: { published: 20, closed: 20, teachingNow: 20 },
+            sort: DEFAULT_PARAMS.sort,
           },
           'en',
         )
@@ -299,6 +301,7 @@ describe('needs', () => {
             search: null,
             only: null,
             pages: { published: 20, closed: 20, teachingNow: 20 },
+            sort: DEFAULT_PARAMS.sort,
           },
           'en',
         )

@@ -323,7 +323,13 @@ export async function ListPage({
                   options={LIST_VIEWS.map((view) => ({
                     value: view,
                     label: t(`lists.view.${view}`),
-                    href: href({ view, focus: null, open: null }),
+                    // Only the table shows the order, so the grid and the list go back to newest first.
+                    href: href({
+                      view,
+                      sort: view === 'table' ? params.sort : DEFAULT_PARAMS.sort,
+                      focus: null,
+                      open: null,
+                    }),
                   }))}
                 />
               </div>

@@ -14,6 +14,7 @@ import { portalWorld } from '../../../testing/portal.fixture'
 import { resendInbox } from '../../../testing/resend.test-utils'
 import { groupOf } from '../lists/groups'
 import { loadList } from '../lists/rows'
+import { DEFAULT_PARAMS } from '@/portal/lists/list-params'
 
 mockNetwork(resendInbox().handler, ...localServices)
 
@@ -47,7 +48,13 @@ describe('the admin set and the 1b admin list', () => {
     const { groups } = await loadList(
       payload,
       admin,
-      { collection, search: null, only: null, pages: { published: 20, closed: 20 } },
+      {
+        collection,
+        search: null,
+        only: null,
+        pages: { published: 20, closed: 20 },
+        sort: DEFAULT_PARAMS.sort,
+      },
       'en',
     )
     return new Set(groups.find((group) => group.id === NEEDS_YOU)?.rows.map((row) => row.id))

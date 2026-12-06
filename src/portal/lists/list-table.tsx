@@ -14,8 +14,20 @@ import { useListMotion } from './list-motion'
 import styles from './lists.module.css'
 
 /** A column of a list table: its words, and the order it sorts by when it sorts. */
+/** Every column a list table can have; `tableColumnsOf` picks some, and each row has a cell for each. */
+export type TableColumnKey =
+  | 'title'
+  | 'status'
+  | 'authors'
+  | 'waiting'
+  | 'type'
+  | 'cycle'
+  | 'sessions'
+  | 'applicants'
+  | 'updated'
+
 export type TableColumn = {
-  key: string
+  key: TableColumnKey
   label: string
   sortsBy?: ListSortKey
   /** A share of the table, so every group's table lines up with the others. */
@@ -23,7 +35,7 @@ export type TableColumn = {
 }
 
 /** A row of a list table: each cell already drawn on the server, by column key. */
-export type TableRow = { id: number; cells: Record<string, ReactNode> }
+export type TableRow = { id: number; cells: Partial<Record<TableColumnKey, ReactNode>> }
 
 /**
  * One group of a list as Arc's data table. The server orders the rows (`sort`
@@ -68,7 +80,10 @@ export function ListTable({
       className={styles.table}
       onClick={(event) => {
         const target = event.target as Element
-        if (target.closest('a, button, input') || window.getSelection()?.toString()) return
+        const plain =
+          event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+        if (!plain || target.closest('a, button, input') || window.getSelection()?.toString())
+          return
         target.closest('tr')?.querySelector<HTMLAnchorElement>('a[data-open-id]')?.click()
       }}
     >

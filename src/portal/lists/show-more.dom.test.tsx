@@ -7,15 +7,34 @@ import { NewRowsFocus } from './show-more'
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-const rows = (count: number) => (
+const link = (i: number) => (
+  <a href={`/en/tower/articles/${i + 1}`} data-open-id={i + 1}>
+    Row {i + 1}
+  </a>
+)
+
+const rows = (count: number, view: 'list' | 'table' = 'list') => (
   <section {...groupSectionProps('published')}>
-    <ol>
-      {Array.from({ length: count }, (_, i) => (
-        <li key={i}>
-          <a href={`/admin/collections/articles/${i + 1}`}>Row {i + 1}</a>
-        </li>
-      ))}
-    </ol>
+    {view === 'list' ? (
+      <ol>
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i}>{link(i)}</li>
+        ))}
+      </ol>
+    ) : (
+      <table>
+        <tbody>
+          {Array.from({ length: count }, (_, i) => (
+            <tr key={i}>
+              <td>{link(i)}</td>
+              <td>
+                <a href={`/en/tower/applicants?course=${i + 1}`}>Applicants</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
   </section>
 )
 
@@ -32,10 +51,11 @@ const watchRegion = () => {
 const page = (
   count: number,
   props: { firstNewIndex: number; focus: 'published' | null; message: string },
+  view: 'list' | 'table' = 'list',
 ) => (
   <>
     <LiveRegion />
-    {rows(count)}
+    {rows(count, view)}
     <NewRowsFocus group="published" {...props} />
   </>
 )
@@ -58,6 +78,17 @@ describe('NewRowsFocus', () => {
     expect(document.activeElement?.textContent).toBe('Row 51')
     expect(seen).toEqual(['10 more rows.'])
     expect(window.location.search).toBe('?published=2')
+  })
+
+  it("in the table view, focus moves to the first new row's title", async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/en/tower/articles?view=table&published=2&focus=published',
+    )
+    render(page(60, { firstNewIndex: 50, focus: 'published', message: '10 more rows.' }, 'table'))
+    await nextFrame()
+    expect(document.activeElement?.textContent).toBe('Row 51')
   })
 
   it('with no focus, a render of page 2 moves no focus', async () => {

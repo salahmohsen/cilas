@@ -332,10 +332,15 @@
   white-space: nowrap;
 }
 
-/* On a phone the header is a strip of sort buttons: a column that does not sort has no place in it. */
+/* On a phone the header is a strip of sort buttons: a column that does not sort leaves the strip but keeps its name for screen readers. */
 @media (width <= 620px) {
   .table table th:not([data-sortable]) {
-    display: none;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -345,6 +350,13 @@
 
 .table .title::after {
   display: none;
+}
+
+/* The table has no card overlay, so its title link draws its own ring. */
+.table .title:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--foreground) 72%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .table table tbody tr {

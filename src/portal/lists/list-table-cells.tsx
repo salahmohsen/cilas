@@ -1,13 +1,18 @@
-import { courseTypeKey } from '@/fields/course-type'
-import { localDigits, numberingSystemOf } from '@/lib/digits'
-
 import type { ListCollection } from './groups'
-import { ApplicantsLink, RowTitle, StatusBadges, type RowIntl } from './list-row'
-import type { TableColumn, TableRow } from './list-table'
+import {
+  ApplicantsLink,
+  courseCycleOf,
+  courseHeldOf,
+  courseTypeOf,
+  RowTitle,
+  StatusBadges,
+  updatedWhen,
+  waitingFor,
+  type RowIntl,
+} from './list-row'
+import type { TableColumn, TableColumnKey, TableRow } from './list-table'
 import styles from './lists.module.css'
 import type { ListRow } from './rows'
-
-const DAY = 86_400_000
 
 type Viewer = 'owner' | 'admin'
 
@@ -21,7 +26,11 @@ export const tableColumnsOf = (
   viewer: Viewer,
   { t }: Pick<RowIntl, 't'>,
 ): TableColumn[] => {
-  const column = (key: string, width: string, sortsBy?: TableColumn['sortsBy']): TableColumn => ({
+  const column = (
+    key: TableColumnKey,
+    width: string,
+    sortsBy?: TableColumn['sortsBy'],
+  ): TableColumn => ({
     key,
     label: t(`lists.table.${key}` as Parameters<typeof t>[0]),
     width,
@@ -54,53 +63,24 @@ export const tableColumnsOf = (
 
 const dash = <span className={styles.none}>–</span>
 
-/** The cells of one row, drawn on the server, by the keys `tableColumnsOf` names. */
+/** The cells of one row, drawn on the server, for the columns `tableColumnsOf` names. */
 export const tableRowOf = (row: ListRow, viewer: Viewer, intl: RowIntl): TableRow => {
-  const { t, tStudy, format, locale, now } = intl
+  const { t, format, locale } = intl
   const course = row.course
-  const days = row.waitingSince
-    ? Math.floor((now.getTime() - new Date(row.waitingSince).getTime()) / DAY)
-    : null
-  const cycle =
-    course &&
-    [
-      course.season && tStudy(`seasons.${course.season}`),
-      course.year !== null && localDigits(course.year, locale),
-    ]
-      .filter(Boolean)
-      .join(' ')
-  return {
-    id: row.id,
-    cells: {
-      title: <RowTitle row={row} viewer={viewer} t={t} locale={locale} />,
-      status: <StatusBadges row={row} t={t} />,
-      authors: row.owners.length > 0 ? format.list(row.owners) : dash,
-      waiting:
-        days === null
-          ? dash
-          : days < 1
-            ? t('lists.meta.waitingToday')
-            : t('lists.meta.waiting', { days }),
-      type: course?.type ? tStudy(courseTypeKey(course.type)) : dash,
-      cycle: cycle || dash,
-      sessions:
-        course && course.total > 0
-          ? t('lists.meta.held', { held: course.held, total: course.total })
-          : dash,
-      applicants:
-        course && course.waitingApplicants > 0 ? (
-          <ApplicantsLink row={row} t={t} locale={locale} />
-        ) : (
-          dash
-        ),
-      updated: (
-        <time dateTime={row.updatedAt}>
-          {format.relativeTime(new Date(row.updatedAt), {
-            now,
-            numberingSystem: numberingSystemOf(locale),
-          })}
-        </time>
-      ),
-    },
+  const cells: Record<TableColumnKey, React.ReactNode> = {
+    title: <RowTitle row={row} viewer={viewer} t={t} locale={locale} />,
+    status: <StatusBadges row={row} t={t} />,
+    authors: row.owners.length > 0 ? format.list(row.owners) : dash,
+    waiting: waitingFor(row, intl) ?? dash,
+    type: (course && courseTypeOf(course, intl)) ?? dash,
+    cycle: (course && courseCycleOf(course, intl)) ?? dash,
+    sessions: (course && courseHeldOf(course, intl)) ?? dash,
+    applicants: course?.waitingApplicants ? (
+      <ApplicantsLink row={row} t={t} locale={locale} />
+    ) : (
+      dash
+    ),
+    updated: <time dateTime={row.updatedAt}>{updatedWhen(row, intl)}</time>,
   }
+  return { id: row.id, cells }
 }

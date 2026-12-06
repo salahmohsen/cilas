@@ -435,6 +435,22 @@ describe('list rows', () => {
       expect(up.map((group) => group.id)).toEqual(down.map((group) => group.id))
     })
 
+    it.each(['asc', 'desc'] as const)(
+      'under a title sort, Show more keeps page one in place and adds what follows (%s)',
+      async (direction) => {
+        const sort = { key: 'title', direction } as const
+        const ids = async (published: number) =>
+          (await studentList({ sort, pages: { published } })).groups
+            .find((group) => group.id === 'published')!
+            .rows.map((row) => row.id)
+        const one = await ids(1)
+        const two = await ids(2)
+        expect(one).toHaveLength(50)
+        expect(two.slice(0, 50)).toEqual(one)
+        expect(two.length).toBeGreaterThan(50)
+      },
+    )
+
     it('Published shows 50 rows and has more', async () => {
       const { groups } = await studentList()
       const published = groups.find((group) => group.id === 'published')!

@@ -23,7 +23,7 @@ import { titleOf } from '@/lib/title-of'
 import type { Media, User } from '@/payload-types'
 
 import { heldCount } from './course-meta'
-import { DEFAULT_PARAMS, type ListSort } from './list-params'
+import type { ListSort } from './list-params'
 import {
   clampPage,
   GROUPS,
@@ -77,24 +77,22 @@ export type ListQuery = {
   search: string | null
   only: GroupId | null
   pages: Partial<Record<PagedGroup, number>>
-  /** The order inside each group; newest first when left out. */
-  sort?: ListSort
+  /** The order inside each group. */
+  sort: ListSort
 }
 
-/** The database order of a paged group: the same key as `rowOrder`, the id breaking ties. */
-const pagedSortOf = ({ key, direction }: ListSort) => {
-  const field = key === 'title' ? 'title' : 'updatedAt'
-  return direction === 'asc' ? [field, 'id'] : [`-${field}`, '-id']
-}
+/** What the order of a group reads from a row: the title it shows, its date, and its id for ties. */
+type Ordered = { id: number; title: string | null; updatedAt: string }
 
 /**
- * The order of the rows in a group, by what each row shows: its date or its
- * title in the reader's language. A row with no title goes last either way.
+ * The one order of the rows in a group, by what each row shows: its date, or
+ * its title in the reader's language (the other language when it has none).
+ * A row with no title goes last either way; the id breaks ties.
  */
 const rowOrder = ({ key, direction }: ListSort, locale: Locale) => {
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
   const sign = direction === 'asc' ? 1 : -1
-  return (a: ListRow, b: ListRow) => {
+  return (a: Ordered, b: Ordered) => {
     if (key === 'title' && (a.title === null) !== (b.title === null))
       return a.title === null ? 1 : -1
     const by =
@@ -366,6 +364,46 @@ const pagedCounts = async (ctx: Ctx, workIds: number[], known: ReadonlySet<Paged
     )
   ).flat()
 
+/** The first `limit` ids of a paged group, newest or oldest first: the database pages it. */
+const dateOrderedIds = async (
+  ctx: Ctx,
+  where: Where,
+  direction: ListSort['direction'],
+  limit: number,
+) => {
+  const found = await findMain(ctx, {
+    where,
+    select: { id: true },
+    pagination: true,
+    limit,
+    page: 1,
+    sort: direction === 'asc' ? ['updatedAt', 'id'] : ['-updatedAt', '-id'],
+  })
+  return { ids: found.docs.map((doc) => doc.id), total: found.totalDocs }
+}
+
+/**
+ * The first `limit` ids of a paged group by title. The titles of the whole
+ * group are read in both languages and put in `rowOrder`, the order the rows
+ * then show in, so a row never moves between pages on Show more.
+ */
+const titleOrderedIds = async (
+  ctx: Ctx,
+  where: Where,
+  order: ReturnType<typeof rowOrder>,
+  limit: number,
+) => {
+  const { docs } = await findMain(ctx, {
+    where,
+    select: { title: true, updatedAt: true },
+    locale: 'all',
+  })
+  const sorted = docs
+    .map((doc) => ({ id: doc.id, title: titleOf(doc.title, ctx.locale), updatedAt: doc.updatedAt }))
+    .sort(order)
+  return { ids: sorted.slice(0, limit).map((doc) => doc.id), total: sorted.length }
+}
+
 type PagedRead = { id: PagedGroup; shown: Shown[]; total: number; hasMore: boolean }
 
 /**
@@ -380,29 +418,22 @@ const pagedGroups = async (
   search: Search | null,
 ): Promise<PagedRead[]> => {
   const reads: PagedRead[] = []
-  const sort = query.sort ?? DEFAULT_PARAMS.sort
+  const order = rowOrder(query.sort, ctx.locale)
   for (const id of GROUPS[ctx.kind]) {
     if (!PAGED.has(id) || (query.only && query.only !== id)) continue
     const paged = id as PagedGroup
-    const found = await findMain(ctx, {
-      where: pagedWhere(ctx, paged, workIds, search),
-      select: { id: true },
-      pagination: true,
-      limit: PAGE_SIZE * clampPage(query.pages[paged]),
-      page: 1,
-      sort: pagedSortOf(sort),
-      ...(sort.key === 'title' && { locale: ctx.locale }),
-    })
-    const entries = await keyedRows(
-      ctx,
-      found.docs.map((doc) => doc.id),
-      LIST_ROWS,
-    )
-    const shown = found.docs.flatMap((doc): Shown[] => {
-      const entry = entries.get(doc.id)
+    const limit = PAGE_SIZE * clampPage(query.pages[paged])
+    const where = pagedWhere(ctx, paged, workIds, search)
+    const { ids, total } =
+      query.sort.key === 'title'
+        ? await titleOrderedIds(ctx, where, order, limit)
+        : await dateOrderedIds(ctx, where, query.sort.direction, limit)
+    const entries = await keyedRows(ctx, ids, LIST_ROWS)
+    const shown = ids.flatMap((doc): Shown[] => {
+      const entry = entries.get(doc)
       return entry ? [{ entry, group: paged }] : []
     })
-    reads.push({ id: paged, shown, total: found.totalDocs, hasMore: found.hasNextPage })
+    reads.push({ id: paged, shown, total, hasMore: total > ids.length })
   }
   return reads
 }
@@ -485,7 +516,7 @@ export const loadList = async (
     ...paged.filter((page) => read.has(page.id)).map(({ id, total }) => ({ id, count: total })),
   ]
   const rows = await buildRows(ctx, [...shownWork, ...paged.flatMap(({ shown }) => shown)])
-  const order = rowOrder(query.sort ?? DEFAULT_PARAMS.sort, locale)
+  const order = rowOrder(query.sort, locale)
   const groups = GROUPS[ctx.kind].flatMap((id): ListGroup[] => {
     const inGroup = rows.filter((row) => row.group === id).sort(order)
     if (inGroup.length === 0) return []

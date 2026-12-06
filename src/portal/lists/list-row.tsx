@@ -27,34 +27,53 @@ export type RowIntl = {
 
 const DAY = 86_400_000
 
-const articleMeta = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] => {
-  const { t, format, locale, now } = intl
-  const when = format.relativeTime(new Date(row.updatedAt), {
-    now,
-    numberingSystem: numberingSystemOf(locale),
-  })
-  const parts = [t('lists.meta.updated', { when }), row.tier && t(`lists.tier.${row.tier}`)]
-  if (viewer === 'admin') {
-    if (row.owners.length > 0) parts.push(format.list(row.owners))
-    if (row.waitingSince) {
-      const days = Math.floor((now.getTime() - new Date(row.waitingSince).getTime()) / DAY)
-      parts.push(days < 1 ? t('lists.meta.waitingToday') : t('lists.meta.waiting', { days }))
-    }
-  }
-  return parts.filter((part): part is string => Boolean(part))
+/** When a row last changed, as relative time in the reader's digits. */
+export const updatedWhen = (row: ListRow, { format, locale, now }: RowIntl) =>
+  format.relativeTime(new Date(row.updatedAt), { now, numberingSystem: numberingSystemOf(locale) })
+
+/** How long a row has waited on the admin, or null when it does not wait. */
+export const waitingFor = (row: ListRow, { t, now }: RowIntl) => {
+  if (!row.waitingSince) return null
+  const days = Math.floor((now.getTime() - new Date(row.waitingSince).getTime()) / DAY)
+  return days < 1 ? t('lists.meta.waitingToday') : t('lists.meta.waiting', { days })
 }
 
-const courseMeta = (course: NonNullable<ListRow['course']>, intl: RowIntl): string[] => {
-  const { t, tStudy, locale } = intl
-  const season = course.season && tStudy(`seasons.${course.season}`)
-  const year = course.year === null ? null : localDigits(course.year, locale)
-  const when = [season, year].filter(Boolean).join(' ')
+type Course = NonNullable<ListRow['course']>
+
+/** A course's type, or null. */
+export const courseTypeOf = (course: Course, { tStudy }: RowIntl) =>
+  course.type ? tStudy(courseTypeKey(course.type)) : null
+
+/** A course's cycle (season and year), or null. */
+export const courseCycleOf = (course: Course, { tStudy, locale }: RowIntl) =>
+  [
+    course.season && tStudy(`seasons.${course.season}`),
+    course.year !== null && localDigits(course.year, locale),
+  ]
+    .filter(Boolean)
+    .join(' ') || null
+
+/** How many of a course's sessions were held, or null when it has none. */
+export const courseHeldOf = (course: Course, { t }: RowIntl) =>
+  course.total > 0 ? t('lists.meta.held', { held: course.held, total: course.total }) : null
+
+const present = (part: string | null | false | undefined): part is string => Boolean(part)
+
+const articleMeta = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] => {
+  const { t, format } = intl
+  const owner = viewer === 'admin'
   return [
-    course.type && tStudy(courseTypeKey(course.type)),
-    when,
-    course.total > 0 && t('lists.meta.held', { held: course.held, total: course.total }),
-  ].filter((part): part is string => Boolean(part))
+    t('lists.meta.updated', { when: updatedWhen(row, intl) }),
+    row.tier && t(`lists.tier.${row.tier}`),
+    owner && row.owners.length > 0 && format.list(row.owners),
+    owner && waitingFor(row, intl),
+  ].filter(present)
 }
+
+const courseMeta = (course: Course, intl: RowIntl): string[] =>
+  [courseTypeOf(course, intl), courseCycleOf(course, intl), courseHeldOf(course, intl)].filter(
+    present,
+  )
 
 /** The facts a row shows under its title: when, tier, owners and waiting time for an article; type, cycle and sessions for a course. */
 /** The words for a row with no title yet. */
