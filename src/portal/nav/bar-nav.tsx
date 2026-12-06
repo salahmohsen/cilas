@@ -11,7 +11,7 @@ import styles from './bottom-bar.module.css'
 import { NAV_ICONS } from './nav-icons'
 import { NavCountChip, NavCountSpoken } from './nav-counts'
 import type { PortalNavItem } from './portal-nav'
-import { isCurrentItem } from './space-links'
+import { isCurrentInSheet, isCurrentItem, type SpaceLink } from './space-links'
 import { useBarSize } from './use-bar-size'
 
 /**
@@ -22,9 +22,12 @@ import { useBarSize } from './use-bar-size'
  */
 export function BarNav({
   items,
+  sheet,
   more,
 }: {
   items: PortalNavItem[]
+  /** What the More sheet lists: More is current for a page that is one of these. */
+  sheet: { items: PortalNavItem[]; spaces: SpaceLink[] }
   more: {
     ref: Ref<HTMLButtonElement>
     open: boolean
@@ -37,7 +40,7 @@ export function BarNav({
   const locale = useLocale()
   const pathname = usePathname() ?? ''
   const bar = useBarSize(pathname)
-  const underMore = !items.some((item) => isCurrentItem(pathname, locale, item))
+  const underMore = isCurrentInSheet(pathname, locale, sheet)
   return (
     <nav
       ref={bar.ref}

@@ -31,10 +31,12 @@ export function BottomBar({ items, spaces }: { items: PortalNavItem[]; spaces: S
     wide.addEventListener('change', close)
     return () => wide.removeEventListener('change', close)
   }, [open])
+  const sheetItems = items.filter((item) => item.group !== 'top')
   return (
     <>
       <BarNav
         items={items.filter((item) => item.group === 'top')}
+        sheet={{ items: sheetItems, spaces }}
         more={{
           ref: more,
           open,
@@ -49,7 +51,7 @@ export function BottomBar({ items, spaces }: { items: PortalNavItem[]; spaces: S
         <MoreSheet
           open={open}
           onOpenChange={setOpen}
-          items={items.filter((item) => item.group !== 'top')}
+          items={sheetItems}
           spaces={spaces}
           returnFocus={more}
           onSignOut={signOut}

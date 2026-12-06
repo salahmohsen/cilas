@@ -168,8 +168,10 @@
     display: none;
   }
 
+  /* The parent keeps its width up to a cap, then gives way with its own ellipsis: the title keeps the larger share. */
   .path li:not(:last-child) {
     flex-shrink: 0;
+    max-inline-size: 40%;
   }
 
   /* Arc's crumb is a flex column, where the title would be clipped with no ellipsis. */

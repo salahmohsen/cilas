@@ -16,6 +16,7 @@ import { emulateMedia } from '../../../testing/media.test-utils'
 import { BarNav } from './bar-nav'
 import { DEAD_ZONE, TOP_ZONE } from './bar-scroll'
 import type { PortalNavItem } from './portal-nav'
+import type { SpaceLink } from './space-links'
 
 const item = (
   key: PortalNavItem['key'],
@@ -30,6 +31,14 @@ const ITEMS = [
   item('calendar', 'calendar', '/tower/calendar', 'top'),
   item('articles', 'articles', '/tower/articles', 'myWork'),
 ]
+const SPACE = {
+  id: 7,
+  label: 'Reading circle',
+  href: '/en/spaces/reading-circle',
+  unread: 0,
+  cover: null,
+  archived: false,
+} satisfies SpaceLink
 const VIEW = { width: 390, height: 800 }
 const FULL_ITEMS = 64
 const COMPACT_ITEMS = 48
@@ -68,6 +77,7 @@ const mount = async (
           <Tall>{extra}</Tall>
           <BarNav
             items={ITEMS.filter((item) => item.group === 'top')}
+            sheet={{ items: ITEMS.filter((item) => item.group !== 'top'), spaces: [SPACE] }}
             more={{ ref: null, open: false, onIntent: () => {}, onOpen: () => {} }}
           />
         </div>
@@ -75,6 +85,8 @@ const mount = async (
     </BrowserNavigation>,
   )
   await screen.findByRole('navigation')
+  window.scrollTo(0, 1)
+  await act(() => sleep(60))
 }
 
 const bar = () => document.querySelector<HTMLElement>('[data-portal-bar]')!
@@ -150,7 +162,33 @@ describe('the phone bottom bar, scroll states', () => {
     await act(() => sleep(60))
     expect(size()).toBe('full')
     const rows = screen.getByTestId('rows')
+    rows.scrollTop = 1
+    await act(() => sleep(60))
     rows.scrollTop = 300
+    await settled('compact')
+  })
+
+  it('does not shrink for a scroller that mounts scrolled', async () => {
+    await mount('/en/tower', {
+      extra: (
+        <div data-testid="late" style={{ blockSize: 200, overflow: 'auto' }}>
+          <div style={{ blockSize: 2000 }} />
+        </div>
+      ),
+    })
+    screen.getByTestId('late').scrollTop = 1500
+    await act(() => sleep(60))
+    expect(size()).toBe('full')
+  })
+
+  it('listens for scrolling only where the bar shows, not beside the sidebar', async () => {
+    await mount('/en/tower')
+    await page.viewport(1000, VIEW.height)
+    await scrollTo(600)
+    expect(size()).toBe('full')
+    await page.viewport(VIEW.width, VIEW.height)
+    await scrollTo(1)
+    await scrollTo(600)
     await settled('compact')
   })
 
@@ -278,6 +316,19 @@ describe('the phone bottom bar, the current item', () => {
     for (const name of ['Home', 'Inbox', 'Calendar'])
       expect(link(name)).not.toHaveAttribute('aria-current')
   })
+
+  it('marks More when the page is a space of the sheet', async () => {
+    await mount('/en/spaces/reading-circle/discussion')
+    expect(more()).toHaveAttribute('aria-current', 'true')
+  })
+
+  it.each(['/en/tower/review/3', '/en/tower/preview/9'])(
+    'does not mark More for %s, which no top item or sheet row matches',
+    async (path) => {
+      await mount(path)
+      expect(more()).not.toHaveAttribute('aria-current')
+    },
+  )
 
   it('passes axe with More current', async () => {
     await mount('/en/tower/articles')
