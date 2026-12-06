@@ -962,13 +962,19 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-writing-row-item {
     grid-template-columns: 7rem minmax(0, 1.8fr) minmax(0, 0.9fr) 4.5rem 1rem;
   }
-  /* `/study` rows: the fourth track holds a place name, so it is wider. Both
-     writing and study tracks are fixed so every row shares one vertical rail. */
+  /* `/study` rows: term, title, type, fellows, place, chevron. The term, type
+     and place tracks are fixed so each column sits on one vertical rail. */
   .pub-study-row-item {
-    grid-template-columns: 7rem minmax(0, 1.8fr) minmax(0, 0.9fr) 7rem 1rem;
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) 7.5rem minmax(0, 0.9fr) 6rem 1rem;
+    column-gap: 1.25rem;
   }
   .pub-event-row-item {
     grid-template-columns: 7rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 1rem;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-study-row-item {
+    column-gap: 1.5rem;
   }
 }
 .pub-reveal-main {

@@ -36,7 +36,7 @@ export const courseTerm = (row: StudyRow, locale: string) =>
 
 /**
  * The courses of one page of the study list as the home page's writing rows:
- * from 1024px five columns (term, title, who teaches, place, chevron). Under a
+ * from 1024px six columns (term, title, type, who teaches, place, chevron). Under a
  * fine pointer from 768px, pointing at a row (or tabbing to it) opens it to
  * its cover, description and link while the others step back; the whole row
  * is the link to the course.
@@ -83,10 +83,6 @@ export function CourseRows({ rows }: { rows: StudyRow[] }) {
                 >
                   <bdi>{row.title}</bdi>
                 </Link>
-                {/* Phones read the type in the meta line above. */}
-                <span className="max-lg:hidden">
-                  <span className="pub-reveal-chip">{row.type.label}</span>
-                </span>
                 {row.registration?.value === 'open' ? (
                   <span className="pub-reveal-chip">{t('registration.open')}</span>
                 ) : null}
@@ -101,6 +97,10 @@ export function CourseRows({ rows }: { rows: StudyRow[] }) {
                 <PubChevron />
               </span>
             </div>
+            {/* Phones read the type in the meta line above. */}
+            <span className="pub-reveal-meta min-w-0 truncate text-(length:--pub-text-sm)/6 max-lg:hidden">
+              <bdi>{row.type.label}</bdi>
+            </span>
             <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-sm)/6 max-lg:hidden">
               <bdi>{fellowList.format(row.fellows.map((f) => f.label))}</bdi>
             </span>
