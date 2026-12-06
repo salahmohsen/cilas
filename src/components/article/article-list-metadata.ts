@@ -1,6 +1,6 @@
-import { articleListPath, articleListSelection, publicationOf } from '@/lib/articles'
+import { articleListPath, type articleListSelection } from '@/lib/articles'
 import { buildPageMetadata, seoValues } from '@/lib/seo'
-import type { Article } from '@/payload-types'
+import type { Publication } from '@/payload-types'
 import type { Metadata } from 'next'
 
 /**
@@ -8,23 +8,19 @@ import type { Metadata } from 'next'
  * there the SEO fields of the Publication come before the index's own words.
  */
 export const articleListMetadata = (
-  articles: Article[],
-  selected: { publication?: string; page?: string },
+  { page, publication: slug }: ReturnType<typeof articleListSelection>,
+  publication: Pick<Publication, 'meta'> | undefined,
   { locale, title, description }: { locale: string; title: string; description: string },
 ) => {
-  const selection = articleListSelection(articles, selected)
-  const publication = articles
-    .map(publicationOf)
-    .find((candidate) => candidate && candidate.slug === selection.publication)
   const { openGraph, twitter, ...metadata } = buildPageMetadata({
     ...seoValues(publication?.meta, { title, description }),
-    path: articleListPath(selection.page, selection.publication),
+    path: articleListPath(page, slug),
     locale,
   })
   return {
     ...metadata,
     // Share tags only for an editor's image: without one the site's card stays.
     ...(openGraph?.images ? { openGraph, twitter } : {}),
-    ...(selection.publication ? { robots: { index: false } } : {}),
+    ...(slug ? { robots: { index: false } } : {}),
   } satisfies Metadata
 }

@@ -6,7 +6,7 @@ import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-import { getPublishedArticles } from '@/api/articles.api'
+import { getPublicationSeo, getPublishedArticles } from '@/api/articles.api'
 import type { Reader } from '@/lib/reader'
 import { ArticlesGrid } from '@/components/article/articles-grid'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
@@ -26,7 +26,16 @@ export async function articlesMetadata(
   const locale = await getLocale()
   const t = await getTranslations('Articles')
   const { docs } = await publishedFor(locale as Locale, user)
-  return articleListMetadata(docs, selected, {
+  const selection = articleListSelection(docs, selected)
+  const publication = selection.publication
+    ? await getPublicationSeo(
+        await getPayload({ config }),
+        selection.publication,
+        locale as Locale,
+        user,
+      )
+    : undefined
+  return articleListMetadata(selection, publication, {
     locale,
     title: t('metaTitle'),
     description: t('metaDescription'),
