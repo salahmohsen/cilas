@@ -33,7 +33,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-body);
   letter-spacing: var(--tracking-body);
-  text-align: left;
+  text-align: start;
 }
 .table[data-fixed] {
   table-layout: fixed;
@@ -74,7 +74,7 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
 }
 .table th[data-sortable] {
@@ -96,7 +96,7 @@
   border-bottom: 0;
 }
 .table [data-numeric] {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .table[data-selectable] tbody tr {
@@ -108,7 +108,7 @@
 }
 .table[data-selectable] [data-primary]:not([data-sortable]),
 .table[data-selectable] th[data-primary] .sortButton {
-  padding-left: var(--space-2);
+  padding-inline-start: var(--space-2);
 }
 
 .sortButton {
@@ -364,10 +364,10 @@
   /* Select all stays pinned while the sort controls scroll beneath it. */
   .table th.selectCell {
     position: sticky;
-    left: calc(-1 * var(--space-2));
+    inset-inline-start: calc(-1 * var(--space-2));
     z-index: 1;
     width: 40px;
-    margin-left: calc(-1 * var(--space-2));
+    margin-inline-start: calc(-1 * var(--space-2));
     padding: 0 0 0 var(--space-3);
     background: var(--surface);
   }
@@ -379,12 +379,15 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 100%;
+    inset-inline-start: 100%;
     width: 36px;
     background: linear-gradient(to right, var(--surface) 45%, transparent);
     content: '';
     opacity: 0;
     pointer-events: none;
+  }
+  .table th.selectCell:dir(rtl)::after {
+    background: linear-gradient(to left, var(--surface) 45%, transparent);
   }
   /* Browsers without scroll-driven animations would play the fade once, at zero duration, and leave it on; they keep it off. */
   @supports (animation-timeline: scroll()) {
@@ -440,7 +443,7 @@
     content: '';
   }
   .table[data-selectable] tbody tr {
-    padding-left: 44px;
+    padding-inline-start: 44px;
   }
   .table[data-selectable] tbody tr[data-selected] {
     --row-fill: color-mix(in oklab, var(--accent) 8%, var(--surface));
@@ -458,10 +461,10 @@
     background: transparent;
     color: var(--text-secondary);
     font-size: var(--text-xs);
-    text-align: left;
+    text-align: start;
   }
   .table[data-selectable] td[data-primary]:not([data-sortable]) {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .table td[data-primary] {
     order: 0;
@@ -473,15 +476,15 @@
   .table td[data-numeric]:not([data-primary]) {
     order: 0;
     flex: none;
-    margin-left: auto;
-    padding-left: var(--space-2);
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-2);
     color: var(--foreground);
     font-size: var(--text-sm);
   }
   .table td[data-numeric] ~ td[data-numeric] {
     order: 2;
-    margin-left: 0;
-    padding-left: 0;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
     color: var(--text-secondary);
     font-size: var(--text-xs);
   }
@@ -493,7 +496,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: var(--space-1);
+    inset-inline-start: var(--space-1);
     display: flex;
     width: 36px;
     align-items: center;
@@ -508,7 +511,7 @@
     padding: var(--space-6) 0;
   }
   .table[data-selectable] tbody tr:has(.empty) {
-    padding-left: var(--space-4);
+    padding-inline-start: var(--space-4);
   }
 }
 @media (max-width: 620px) and (hover: hover) and (pointer: fine) {

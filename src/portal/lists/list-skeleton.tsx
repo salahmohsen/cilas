@@ -6,9 +6,13 @@ import { ControlSkeleton, PageSkeleton } from '@/portal/feedback/page-skeleton'
 import type { ListCollection } from './groups'
 import styles from './lists.module.css'
 
-const ROWS = [1, 2, 3, 4, 5, 6]
+const CARDS = [1, 2, 3, 4, 5, 6, 7, 8]
 
-/** A list page while it loads: its header, tabs, search and view switch, then rows in their own shape. */
+/**
+ * A list page while it loads: its header, tabs, search and view switch, then
+ * cards in the grid's own shape. Grid is the default view; the address is not
+ * known here, so a list or table view shows the grid's frame for that moment.
+ */
 export function ListSkeleton({ collection }: { collection: ListCollection }): React.JSX.Element {
   const t = useTranslations('Portal')
   return (
@@ -25,15 +29,15 @@ export function ListSkeleton({ collection }: { collection: ListCollection }): Re
         </div>
       }
     >
-      <div className={styles.groups}>
+      <div className={styles.groups} data-view="grid">
         <div>
           <Skeleton className={styles.skeletonHeading} lines={1} />
           <ul className={styles.rows}>
-            {ROWS.map((row) => (
-              <li key={row} className={styles.row}>
+            {CARDS.map((card) => (
+              <li key={card} className={styles.row}>
                 <span className={styles.slot} />
                 <div className={styles.body}>
-                  <Skeleton lines={4} />
+                  <Skeleton lines={3} />
                 </div>
               </li>
             ))}

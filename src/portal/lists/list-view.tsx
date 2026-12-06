@@ -2,6 +2,7 @@ import buttonStyles from '@/components/arc/button/button.module.css'
 
 import { groupSectionProps } from './group-section'
 import type { GroupId } from './groups'
+import type { ListViewMode } from './list-params'
 import { ListRowBody, type RowIntl } from './list-row'
 import styles from './lists.module.css'
 import type { ListGroup, ListResult } from './rows'
@@ -34,15 +35,18 @@ export function ListViewBody({
   hrefs,
   empty,
   moreOf,
+  tableOf,
   ...intl
 }: {
   result: ListResult | 'failed'
   viewer: 'owner' | 'admin'
   query: { q: string | null; show: GroupId | null }
-  view: 'list' | 'grid'
+  view: ListViewMode
   hrefs: { retry: string; clearSearch: string; showAll: string }
   empty: React.ReactNode
   moreOf: (group: ListGroup) => React.ReactNode
+  /** The group as a table, for the table view. */
+  tableOf: (group: ListGroup) => React.ReactNode
 } & RowIntl): React.JSX.Element {
   const { t } = intl
   if (result === 'failed')
@@ -71,7 +75,7 @@ export function ListViewBody({
     return <>{empty}</>
   }
   return (
-    // Keyed by the view: list and grid crossfade, their rows do not travel between them.
+    // Keyed by the view: the views crossfade, their rows do not travel between them.
     <div key={view} className={styles.groups} data-view={view}>
       {result.groups.map((group) => {
         const headingId = `list-group-${group.id}`
@@ -80,11 +84,15 @@ export function ListViewBody({
             <h2 id={headingId} className={styles.groupHeading} data-glide-id={`group-${group.id}`}>
               {t('lists.groupCount', { name: t(`lists.group.${group.id}`), count: group.total })}
             </h2>
-            <ol className={styles.rows}>
-              {group.rows.map((row) => (
-                <ListRowBody key={row.id} row={row} viewer={viewer} view={view} {...intl} />
-              ))}
-            </ol>
+            {view === 'table' ? (
+              tableOf(group)
+            ) : (
+              <ol className={styles.rows}>
+                {group.rows.map((row) => (
+                  <ListRowBody key={row.id} row={row} viewer={viewer} view={view} {...intl} />
+                ))}
+              </ol>
+            )}
             {moreOf(group)}
           </section>
         )

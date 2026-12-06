@@ -21,15 +21,19 @@ import { ListTabs, ViewSwitch } from './list-controls'
 import { ListMotion } from './list-motion'
 import { ListPanel } from './list-panel'
 import { ListPanelBody } from './list-panel-body'
+import { ListTable } from './list-table'
+import { tableColumnsOf, tableRowOf } from './list-table-cells'
 import { rowMetaOf, untitledKeyOf } from './list-row'
 import { listPanelAction } from './panel-action'
 import {
   controlsShown,
   DEFAULT_PARAMS,
   hrefOf,
+  LIST_VIEWS,
   moreKindOf,
   nextPages,
   parseListParams,
+  searchKeeps,
   type ListParams,
 } from './list-params'
 import { ListSearch } from './list-search'
@@ -117,6 +121,33 @@ async function ListView({
       </>
     )
   }
+  const viewer = kind === 'admin' ? 'admin' : 'owner'
+  const intl = { t, tStudy, format, locale, now: new Date() }
+  const columns = tableColumnsOf(collection, viewer, intl)
+  const sortHrefs = Object.fromEntries(
+    columns.flatMap(({ key, sortsBy }) =>
+      sortsBy
+        ? [
+            [
+              key,
+              {
+                asc: href({ sort: { key: sortsBy, direction: 'asc' }, pages: {}, open: null }),
+                desc: href({ sort: { key: sortsBy, direction: 'desc' }, pages: {}, open: null }),
+              },
+            ],
+          ]
+        : [],
+    ),
+  )
+  const tableOf = (group: ListGroup) => (
+    <ListTable
+      caption={t('lists.table.caption', { collection, group: t(`lists.group.${group.id}`) })}
+      columns={columns}
+      rows={group.rows.map((row) => tableRowOf(row, viewer, intl))}
+      sort={params.sort}
+      sortHrefs={sortHrefs}
+    />
+  )
   return (
     <ListViewBody
       result={result}
@@ -143,6 +174,7 @@ async function ListView({
         />
       }
       moreOf={moreOf}
+      tableOf={tableOf}
       t={t}
       tStudy={tStudy}
       format={format}
@@ -197,7 +229,13 @@ export async function ListPage({
         loadList(
           payload,
           user,
-          { collection, search: params.q, only: params.show, pages: params.pages },
+          {
+            collection,
+            search: params.q,
+            only: params.show,
+            pages: params.pages,
+            sort: params.sort,
+          },
           locale,
         ),
       (error) => console.error('[portal-lists]', failureOf(error)),
@@ -274,7 +312,7 @@ export async function ListPage({
                 <ListSearch
                   key={params.q ?? ''}
                   q={params.q}
-                  keep={{ show: params.show, view: params.view === 'list' ? null : params.view }}
+                  keep={searchKeeps(params)}
                   action={hrefOf(path, DEFAULT_PARAMS, locale)}
                   label={t('lists.search')}
                   clearLabel={t('lists.clearSearch')}
@@ -282,7 +320,7 @@ export async function ListPage({
                 <ViewSwitch
                   label={t('lists.view.label')}
                   value={params.view}
-                  options={(['list', 'grid'] as const).map((view) => ({
+                  options={LIST_VIEWS.map((view) => ({
                     value: view,
                     label: t(`lists.view.${view}`),
                     href: href({ view, focus: null, open: null }),

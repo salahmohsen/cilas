@@ -131,6 +131,14 @@ export function ListPanel({
     if (shownId !== null) loadShown(shownId)
   }, [shownId])
 
+  // The row of the open document reads as current in the list, the grid and the table.
+  useEffect(() => {
+    if (shownId === null) return
+    const link = titleLink(shownId)
+    link?.setAttribute('aria-current', 'true')
+    return () => link?.removeAttribute('aria-current')
+  }, [shownId, rows])
+
   // Next folds `replaceState` into its router: `useSearchParams` follows, and nothing is fetched.
   const show = (id: number | null) => {
     window.history.replaceState(null, '', withOpen(id))

@@ -64,11 +64,79 @@ export const untitledKeyOf = (collection: ListCollection) =>
 export const rowMetaOf = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] =>
   row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
 
+/** Where a row's title goes: the document's portal page, for this viewer. */
+const rowHref = (row: ListRow, viewer: 'owner' | 'admin', locale: Locale) =>
+  localizedLink(
+    documentHref({
+      collection: row.collection,
+      id: row.id,
+      viewer,
+      waiting: waitsOn(row.key) === 'admin',
+    }),
+    locale,
+  )
+
+/** A row's title link. A plain click opens the side panel (`ListPanel`); the link still goes to the page. */
+export function RowTitle({
+  row,
+  viewer,
+  t,
+  locale,
+}: { row: ListRow; viewer: 'owner' | 'admin' } & Pick<RowIntl, 't' | 'locale'>) {
+  return (
+    <a href={rowHref(row, viewer, locale)} className={styles.title} data-open-id={row.id}>
+      <span className={styles.titleText}>
+        <bdi>{row.title ?? t(untitledKeyOf(row.collection))}</bdi>
+      </span>
+    </a>
+  )
+}
+
+/** The status badges of a row: what state it is in, and what changed last. */
+export function StatusBadges({ row, t }: { row: ListRow; t: PortalTranslator }) {
+  return (
+    <div className={styles.badges}>
+      {statusBadge(row.key).map((badge) => {
+        const Icon = STATUS_ICONS[badge.icon]
+        return (
+          <Badge
+            key={badge.labelKey}
+            tone={badge.tone}
+            size="sm"
+            icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}
+            data-status-badge
+          >
+            {t(badge.labelKey)}
+          </Badge>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The link to a course's applicants that wait, or nothing. */
+export function ApplicantsLink({
+  row,
+  t,
+  locale,
+}: { row: ListRow } & Pick<RowIntl, 't' | 'locale'>) {
+  const waiting = row.course?.waitingApplicants ?? 0
+  if (waiting === 0) return null
+  return (
+    <a
+      href={localizedLink(applicantsHref({ course: row.id }), locale)}
+      className={styles.applicants}
+    >
+      {t('lists.meta.applicants', { count: waiting })}
+    </a>
+  )
+}
+
 /**
  * One row of a portal list (a card in the grid): the cover slot, the title link, the meta
  * line, the badges and, when the row waits on the viewer or the owner has
  * a line, the next action. A course with applicants that wait links to
- * them at the end of its meta line. A course row has no Participants link
+ * them on a line of its own, so the grid's one-line meta never hides it. A course row has no Participants link
  * (its page ships later).
  */
 export function ListRowBody({
@@ -82,13 +150,6 @@ export function ListRowBody({
   view: 'list' | 'grid'
 } & RowIntl): React.JSX.Element {
   const { t, locale } = intl
-  const title = row.title ?? t(untitledKeyOf(row.collection))
-  const href = documentHref({
-    collection: row.collection,
-    id: row.id,
-    viewer,
-    waiting: waitsOn(row.key) === 'admin',
-  })
   const meta = rowMetaOf(row, viewer, intl)
   const next = nextAction(row.key, viewer)
   const waiting = row.course?.waitingApplicants ?? 0
@@ -105,44 +166,18 @@ export function ListRowBody({
         )}
       </span>
       <div className={styles.body}>
-        {/* A plain click opens the side panel (`ListPanel`); the link still goes to the page. */}
-        <a href={localizedLink(href, locale)} className={styles.title} data-open-id={row.id}>
-          <span className={styles.titleText}>
-            <bdi>{title}</bdi>
-          </span>
-        </a>
-        {(meta.length > 0 || waiting > 0) && (
+        <RowTitle row={row} viewer={viewer} t={t} locale={locale} />
+        {meta.length > 0 && (
           <p className={styles.meta} data-meta>
             {meta.join(' · ')}
-            {waiting > 0 && (
-              <>
-                {meta.length > 0 && ' · '}
-                <a
-                  href={localizedLink(applicantsHref({ course: row.id }), locale)}
-                  className={styles.applicants}
-                >
-                  {t('lists.meta.applicants', { count: waiting })}
-                </a>
-              </>
-            )}
           </p>
         )}
-        <div className={styles.badges}>
-          {statusBadge(row.key).map((badge) => {
-            const Icon = STATUS_ICONS[badge.icon]
-            return (
-              <Badge
-                key={badge.labelKey}
-                tone={badge.tone}
-                size="sm"
-                icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}
-                data-status-badge
-              >
-                {t(badge.labelKey)}
-              </Badge>
-            )
-          })}
-        </div>
+        {waiting > 0 && (
+          <p className={styles.meta} data-applicants>
+            <ApplicantsLink row={row} t={t} locale={locale} />
+          </p>
+        )}
+        <StatusBadges row={row} t={t} />
         {next && (
           <p className={styles.next} data-next-action>
             {t(next.labelKey)}

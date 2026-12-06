@@ -12,18 +12,24 @@ import {
   type PagedGroup,
 } from './groups'
 
-export const LIST_VIEWS = ['list', 'grid'] as const
+export const LIST_VIEWS = ['grid', 'list', 'table'] as const
 export type ListViewMode = (typeof LIST_VIEWS)[number]
+
+/** What a list can be ordered by: the date a row shows or its title. */
+export const LIST_SORT_KEYS = ['updated', 'title'] as const
+export type ListSortKey = (typeof LIST_SORT_KEYS)[number]
+export type ListSort = { key: ListSortKey; direction: 'asc' | 'desc' }
 
 /**
  * What a list URL holds: the search, the tab (one of the list's own groups),
- * list or grid, the document open in the side panel, the page count of each
- * paged group, and the Show more focus.
+ * grid, list or table, the order inside each group, the document open in the
+ * side panel, the page count of each paged group, and the Show more focus.
  */
 export type ListParams = {
   q: string | null
   show: GroupId | null
   view: ListViewMode
+  sort: ListSort
   open: number | null
   pages: Partial<Record<PagedGroup, number>>
   focus: PagedGroup | null
@@ -32,11 +38,24 @@ export type ListParams = {
 export const DEFAULT_PARAMS: ListParams = {
   q: null,
   show: null,
-  view: 'list',
+  view: 'grid',
+  sort: { key: 'updated', direction: 'desc' },
   open: null,
   pages: {},
   focus: null,
 }
+
+/** The URL form of an order: the key, with a leading `-` when it runs high to low. */
+export const sortParamOf = ({ key, direction }: ListSort) =>
+  `${direction === 'desc' ? '-' : ''}${key}`
+
+const sortOfParam = (value: string | undefined): ListSort => {
+  const direction = value?.startsWith('-') ? 'desc' : 'asc'
+  const key = LIST_SORT_KEYS.find((candidate) => candidate === value?.replace(/^-/, ''))
+  return key ? { key, direction } : DEFAULT_PARAMS.sort
+}
+
+const isDefaultSort = (sort: ListSort) => sortParamOf(sort) === sortParamOf(DEFAULT_PARAMS.sort)
 
 /** The URL name of each paged group's page count, in the order a URL writes them. */
 const PAGE_PARAM: Record<PagedGroup, string> = {
@@ -75,7 +94,8 @@ export const parseListParams = (searchParams: SearchParams, kind: ListKind): Lis
   return {
     q: searchTermOf(printable(first(searchParams.q))),
     show: groupOfKind(kind, first(searchParams.show)),
-    view: LIST_VIEWS.find((mode) => mode === view) ?? 'list',
+    view: LIST_VIEWS.find((mode) => mode === view) ?? DEFAULT_PARAMS.view,
+    sort: sortOfParam(first(searchParams.sort)),
     open: recordIdOf(first(searchParams.open) ?? ''),
     pages,
     focus: groupOfParam(first(searchParams.focus)),
@@ -90,7 +110,8 @@ export const hrefOf = (path: string, params: ListParams, locale: Locale): string
   const query = new URLSearchParams()
   if (params.q !== null) query.set('q', params.q)
   if (params.show !== null) query.set('show', params.show)
-  if (params.view !== 'list') query.set('view', params.view)
+  if (params.view !== DEFAULT_PARAMS.view) query.set('view', params.view)
+  if (!isDefaultSort(params.sort)) query.set('sort', sortParamOf(params.sort))
   for (const group of PAGED_GROUPS) {
     const page = params.pages[group]
     if (page && page > 1) query.set(PAGE_PARAM[group], String(page))
@@ -100,6 +121,13 @@ export const hrefOf = (path: string, params: ListParams, locale: Locale): string
   const search = query.toString()
   return `/${locale}${path}${search ? `?${search}` : ''}`
 }
+
+/** What a new search keeps from this list, as form fields: the tab, the view and the order, each only when it is not the default. */
+export const searchKeeps = (params: ListParams): Record<string, string | null> => ({
+  show: params.show,
+  view: params.view === DEFAULT_PARAMS.view ? null : params.view,
+  sort: isDefaultSort(params.sort) ? null : sortParamOf(params.sort),
+})
 
 /** Tabs and search show above 6 rows, and also under a search or a tab so the reader can go back (Deviation 18). */
 export const controlsShown = (total: number, params: ListParams): boolean =>

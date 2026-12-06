@@ -19,7 +19,8 @@ describe('parseListParams', () => {
     expect(DEFAULT_PARAMS).toEqual({
       q: null,
       show: null,
-      view: 'list',
+      view: 'grid',
+      sort: { key: 'updated', direction: 'desc' },
       open: null,
       pages: {},
       focus: null,
@@ -44,10 +45,23 @@ describe('parseListParams', () => {
   it.each([
     ['grid', 'grid'],
     ['list', 'list'],
-    ['table', 'list'],
-    [undefined, 'list'],
-  ])('view is list or grid (%j)', (view, expected) => {
+    ['table', 'table'],
+    ['cards', 'grid'],
+    [undefined, 'grid'],
+  ])('view is grid, list or table, grid by default (%j)', (view, expected) => {
     expect(parseListParams({ view }, 'admin').view).toBe(expected)
+  })
+
+  it.each([
+    ['title', { key: 'title', direction: 'asc' }],
+    ['-title', { key: 'title', direction: 'desc' }],
+    ['updated', { key: 'updated', direction: 'asc' }],
+    ['-updated', { key: 'updated', direction: 'desc' }],
+    ['owner', { key: 'updated', direction: 'desc' }],
+    ['--title', { key: 'updated', direction: 'desc' }],
+    [undefined, { key: 'updated', direction: 'desc' }],
+  ])('sort is a key with an optional minus, newest first by default (%j)', (sort, expected) => {
+    expect(parseListParams({ sort }, 'admin').sort).toEqual(expected)
   })
 
   it.each([
@@ -133,14 +147,15 @@ describe('hrefOf', () => {
             focus: 'teachingNow',
             pages: { closed: 2, teachingNow: 3 },
             show: 'teachingNow',
-            view: 'grid',
+            view: 'table',
+            sort: { key: 'title', direction: 'asc' },
             open: 7,
             q: 'a b',
           }),
           locale,
         ),
       ).toBe(
-        `/${locale}/tower/courses?q=a+b&show=teachingNow&view=grid&teaching=3&closed=2&focus=teaching&open=7`,
+        `/${locale}/tower/courses?q=a+b&show=teachingNow&view=table&sort=title&teaching=3&closed=2&focus=teaching&open=7`,
       )
     },
   )
@@ -149,7 +164,8 @@ describe('hrefOf', () => {
     const value = params({
       q: 'café & co',
       show: 'inProgress',
-      view: 'grid',
+      view: 'list',
+      sort: { key: 'title', direction: 'desc' },
       open: 42,
       pages: { published: 4 },
       focus: 'published',

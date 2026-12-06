@@ -17,23 +17,56 @@
 .rows {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* One row: the slot, then the text column. Rows sit on hairlines, not cards. */
+/* One row: the slot, then the text column. Rows are separated by a 1px gap, not hairlines, and wash on hover (Arc's Product listing). */
 .row {
+  --row-radius: 10px;
+  --row-wash: transparent;
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   min-inline-size: 0;
-  padding-block: var(--space-3);
-  border-block-end: 1px solid var(--border);
+  padding: var(--space-2);
+  border-radius: var(--row-radius);
+  background: var(--row-wash);
 }
 
-.row:last-child {
-  border-block-end: 0;
+/* The title link covers its whole row or card, so a press anywhere opens the side panel. Other links sit above it. */
+.title::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--row-radius);
+  content: '';
+}
+
+.row:has(.title[aria-current]) {
+  --row-wash: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+@media (hover: hover) {
+  .row:hover:not(:has(.title[aria-current])) {
+    --row-wash: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: 2px solid color-mix(in oklab, var(--foreground) 72%, transparent);
+  outline-offset: -2px;
+}
+
+.applicants {
+  position: relative;
+  z-index: 1;
 }
 
 .slot {
@@ -82,11 +115,6 @@
   line-clamp: 2;
 }
 
-.title:hover .titleText {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 .meta,
 .next {
   margin: 0;
@@ -127,20 +155,24 @@
   min-inline-size: 0;
 }
 
-/* The error, no-result and empty-filter lines: one sentence and one link. */
+/* The error, no-result and empty-filter lines: one centred sentence and one button. */
 .notice {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
-  padding-block: var(--space-4);
+  padding-block: var(--space-12, 48px);
+  text-align: center;
 }
 
 .notice p {
   margin: 0;
-  font-size: var(--text-base);
-  line-height: 1.5;
+  max-inline-size: 40ch;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* The tabs, then the search and the view switch at the end. On a phone the tabs take their own row. */
@@ -216,32 +248,158 @@
   display: contents;
 }
 
-/* Grid: the same groups, each row a card with its cover on top. One column on a phone. */
+/* Grid (the default): the same groups, each row a card with its cover on top. Two columns on a phone. */
 .groups[data-view='grid'] .rows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-2);
 }
 
 .groups[data-view='grid'] .row {
   flex-direction: column;
-  gap: var(--space-2);
-  padding: 6px 6px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-resting);
+  gap: 0;
+  --row-radius: 14px;
+  align-items: stretch;
+  padding: var(--space-2);
 }
 
 .groups[data-view='grid'] .slot {
   inline-size: 100%;
   block-size: auto;
-  aspect-ratio: 16 / 10;
-  border-radius: 6px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  box-shadow: none;
 }
 
 .groups[data-view='grid'] .body {
-  padding-inline: 6px;
+  gap: 3px;
+  padding: 10px 2px 2px;
+}
+
+.groups[data-view='grid'] .title {
+  font-size: var(--text-sm);
+}
+
+.groups[data-view='grid'] .titleText {
+  line-height: 1.4;
+}
+
+.groups[data-view='grid'] :is(.meta, .next):not([data-applicants]) {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groups[data-view='grid'] .badges {
+  padding-block: 3px 1px;
+}
+
+@media (width < 600px) {
+  .groups[data-view='grid'] .rows {
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  }
+}
+
+@media (width < 480px) {
+  .groups[data-view='grid'] .rows {
+    gap: var(--space-1);
+  }
+
+  .groups[data-view='grid'] .row {
+    --row-radius: 12px;
+    padding: 6px;
+  }
+}
+
+/*
+ * Table: Arc's sortable data table, set to the Product listing's look: no
+ * outer frame, a 36px quiet header, rows that wash instead of hairlines.
+ * Its own fold below 620px (two-line rows, a sort strip) stays as it is.
+ */
+.table {
+  min-inline-size: 0;
+}
+
+.table > div {
+  --column-tint: transparent;
+  border: 0;
+  background: transparent;
+}
+
+.table time {
+  white-space: nowrap;
+}
+
+/* On a phone the header is a strip of sort buttons: a column that does not sort has no place in it. */
+@media (width <= 620px) {
+  .table table th:not([data-sortable]) {
+    display: none;
+  }
+}
+
+.table .title {
+  font-size: var(--text-sm);
+}
+
+.table .title::after {
+  display: none;
+}
+
+.table table tbody tr {
+  cursor: pointer;
+}
+
+.table table tbody tr:has(.title[aria-current]) td {
+  --cell-fill: color-mix(in oklab, var(--foreground) 7%, var(--cell-base));
+}
+
+@media (width > 620px) {
+  .table table th,
+  .table table td {
+    --cell-base: transparent;
+    padding-inline: var(--space-2);
+    border-block-end: 0;
+  }
+
+  .table table th {
+    block-size: 36px;
+    border-block-end: 1px solid var(--border);
+    font-size: var(--text-xs);
+    font-weight: 400;
+  }
+
+  .table table th button {
+    inline-size: auto;
+    block-size: 26px;
+    padding-inline: 6px;
+    border-radius: 6px;
+  }
+
+  .table table th[data-sorted] button {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+
+  .table table td:first-child {
+    border-start-start-radius: 10px;
+    border-end-start-radius: 10px;
+  }
+
+  .table table td:last-child {
+    border-start-end-radius: 10px;
+    border-end-end-radius: 10px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .table table tbody tr:hover:not(:has(.title[aria-current])) td {
+    --cell-fill: color-mix(in oklab, var(--foreground) 5%, var(--cell-base));
+  }
+}
+
+.none {
+  color: var(--text-muted);
 }
 
 /* The side panel's body: status and actions, then Details and History. */
@@ -300,7 +458,7 @@
 }
 
 .skeletonSwitch {
-  inline-size: 76px;
+  inline-size: 112px;
   block-size: var(--control-height-md);
 }
 

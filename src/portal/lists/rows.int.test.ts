@@ -30,6 +30,7 @@ import {
 } from '../../../testing/portal.fixture'
 
 import { GROUPS, groupOf } from './groups'
+import { DEFAULT_PARAMS } from './list-params'
 import { loadList, type ListGroup, type ListQuery } from './rows'
 
 mockNetwork(resendInbox().handler, ...localServices)
@@ -100,6 +101,7 @@ describe('list rows', () => {
       search: null,
       only: null,
       pages: {},
+      sort: DEFAULT_PARAMS.sort,
       ...overrides,
     }) satisfies ListQuery
 
@@ -237,7 +239,13 @@ describe('list rows', () => {
     it('a reader who may open no list of the collection gets nothing, before any read', async () => {
       const student = await userOf(world.accounts.student)
       const none = { id: -2, roles: [], person: null } as unknown as User
-      const courses = { collection: 'courses', search: null, only: null, pages: {} } as const
+      const courses = {
+        collection: 'courses',
+        search: null,
+        only: null,
+        pages: {},
+        sort: DEFAULT_PARAMS.sort,
+      } as const
       expect(await loadList(payload, student, courses, 'en')).toEqual({
         groups: [],
         total: 0,
@@ -409,6 +417,24 @@ describe('list rows', () => {
       expect(groupOfId(groups, lists.articles.published_removal_kept)).toEqual(['published'])
     })
 
+    it('each group follows the order asked for: newest first by default, or by title', async () => {
+      const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+      const byTitle = (a: string | null, b: string | null) =>
+        a === null || b === null ? Number(a === null) - Number(b === null) : collator.compare(a, b)
+      const pairs = (groups: ListGroup[]) =>
+        groups.flatMap((group) => group.rows.slice(1).map((row, at) => [group.rows[at]!, row]))
+
+      for (const [a, b] of pairs((await studentList()).groups))
+        expect(a.updatedAt >= b.updatedAt).toBe(true)
+      const up = (await studentList({ sort: { key: 'title', direction: 'asc' } })).groups
+      for (const [a, b] of pairs(up)) expect(byTitle(a.title, b.title)).toBeLessThanOrEqual(0)
+      const down = (await studentList({ sort: { key: 'title', direction: 'desc' } })).groups
+      for (const [a, b] of pairs(down))
+        if (a.title !== null && b.title !== null)
+          expect(byTitle(a.title, b.title)).toBeGreaterThanOrEqual(0)
+      expect(up.map((group) => group.id)).toEqual(down.map((group) => group.id))
+    })
+
     it('Published shows 50 rows and has more', async () => {
       const { groups } = await studentList()
       const published = groups.find((group) => group.id === 'published')!
@@ -515,6 +541,7 @@ describe('list rows', () => {
           search: null,
           only: null,
           pages: {},
+          sort: DEFAULT_PARAMS.sort,
           ...overrides,
         },
         'en',
@@ -600,6 +627,7 @@ describe('list rows', () => {
           search: null,
           only: null,
           pages: { published: 20, closed: 20 },
+          sort: DEFAULT_PARAMS.sort,
           ...overrides,
         },
         'en',
@@ -924,7 +952,12 @@ describe('list rows', () => {
         const title = uniq('Leak probe draft')
         const id = await makeArticle(title, { review: { status: 'draft' } })
         const admin = await userOf(lists.writer)
-        const query = { collection: 'articles', only: null, pages: { published: 20 } } as const
+        const query = {
+          collection: 'articles',
+          only: null,
+          pages: { published: 20 },
+          sort: DEFAULT_PARAMS.sort,
+        } as const
         const quiet = await loadList(payload, admin, { ...query, search: null }, 'en')
         const found = await loadList(payload, admin, { ...query, search: title }, 'en')
         expect(rowsOf(found.groups)).toEqual([])

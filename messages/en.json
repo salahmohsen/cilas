@@ -1893,8 +1893,24 @@
       },
       "view": {
         "label": "View",
+        "grid": "Grid",
         "list": "List",
-        "grid": "Grid"
+        "table": "Table"
+      },
+      "table": {
+        "caption": "{collection, select, articles {Articles} other {Courses}} in {group}",
+        "title": "Title",
+        "status": "Status",
+        "authors": "Authors",
+        "updated": "Updated",
+        "waiting": "Waiting",
+        "type": "Type",
+        "cycle": "Cycle",
+        "sessions": "Sessions",
+        "applicants": "Applicants",
+        "sortBy": "Sort by {column}",
+        "sortByCurrent": "Sort by {column}, now {direction, select, asc {ascending} other {descending}}",
+        "sorted": "Sorted by {column}, {direction, select, asc {ascending} other {descending}}"
       },
       "panel": {
         "previous": "Previous item",

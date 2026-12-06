@@ -1893,8 +1893,24 @@
       },
       "view": {
         "label": "العرض",
+        "grid": "شبكة",
         "list": "قائمة",
-        "grid": "شبكة"
+        "table": "جدول"
+      },
+      "table": {
+        "caption": "{collection, select, articles {المقالات} other {المقررات}} في {group}",
+        "title": "العنوان",
+        "status": "الحالة",
+        "authors": "الكتّاب",
+        "updated": "آخر تحديث",
+        "waiting": "الانتظار",
+        "type": "النوع",
+        "cycle": "الدورة",
+        "sessions": "الجلسات",
+        "applicants": "المتقدّمون",
+        "sortBy": "رتّب حسب {column}",
+        "sortByCurrent": "رتّب حسب {column}، الترتيب الآن {direction, select, asc {تصاعدي} other {تنازلي}}",
+        "sorted": "رُتّب حسب {column}، {direction, select, asc {تصاعديًا} other {تنازليًا}}"
       },
       "panel": {
         "previous": "العنصر السابق",

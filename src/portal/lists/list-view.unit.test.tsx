@@ -9,6 +9,7 @@ import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
 import { emptyStateOf, titleKeyOf } from './empty-states'
 import type { ListCollection, ListKind } from './groups'
+import type { ListViewMode } from './list-params'
 import { ListRowBody } from './list-row'
 import { failureOf, ListViewBody, resultOrFailed } from './list-view'
 import { PortalPageHeader } from './page-header'
@@ -87,7 +88,12 @@ const renderView = (
   {
     query = { q: null, show: null },
     locale = 'en',
-  }: { query?: { q: string | null; show: 'needsYou' | null }; locale?: Locale } = {},
+    view = 'list',
+  }: {
+    query?: { q: string | null; show: 'needsYou' | null }
+    locale?: Locale
+    view?: ListViewMode
+  } = {},
 ) =>
   doc(
     renderToStaticMarkup(
@@ -95,10 +101,11 @@ const renderView = (
         result={result === 'failed' ? result : { ...result, counts: [] }}
         viewer="owner"
         query={query}
-        view="list"
+        view={view}
         hrefs={HREFS}
         empty={<p data-empty-slot>empty</p>}
         moreOf={(g) => <span data-more={g.id} />}
+        tableOf={(g) => <table data-table={g.id} />}
         {...intl(locale)}
       />,
     ),
@@ -292,14 +299,14 @@ describe('ListRowBody', () => {
     'a course with applicants that wait links to them (%s, %s, %i)',
     (locale, viewer, waitingApplicants, text) => {
       const row = { ...COURSE, id: 8, course: { ...COURSE.course, waitingApplicants } }
-      const link = renderRow(row, { viewer, locale }).querySelector('[data-meta] a')!
+      const link = renderRow(row, { viewer, locale }).querySelector('[data-applicants] a')!
       expect(link.textContent).toBe(text)
       expect(link.getAttribute('href')).toBe(`/${locale}/tower/applicants?course=8`)
     },
   )
 
   it('a course with no applicants that wait has no applicants link', () => {
-    expect(renderRow(COURSE).querySelector('[data-meta] a')).toBeNull()
+    expect(renderRow(COURSE).querySelector('[data-applicants]')).toBeNull()
   })
 
   it('an Arabic row writes its numbers in Arabic digits', () => {
@@ -399,6 +406,28 @@ describe('ListViewBody', () => {
       expect(page.querySelector('[data-more="published"]')).not.toBeNull()
     },
   )
+
+  it('the table view puts a table in each group, under its heading, and keeps Show more', () => {
+    const page = renderView(
+      {
+        total: 4,
+        groups: [
+          group('needsYou', [listRow({ id: 1, key: 'changes_requested' })]),
+          group('published', [listRow({ id: 2, key: 'published' })], 3),
+        ],
+      },
+      { view: 'table' },
+    )
+    expect(page.querySelector('[data-view]')?.getAttribute('data-view')).toBe('table')
+    for (const section of sections(page)) {
+      expect(section.querySelector('h2')).not.toBeNull()
+      expect(section.querySelector('ol')).toBeNull()
+      expect(section.querySelector('table')?.getAttribute('data-table')).toBe(
+        section.getAttribute('data-list-group'),
+      )
+    }
+    expect(page.querySelector('[data-more="published"]')).not.toBeNull()
+  })
 
   it('a list with no row renders the empty slot', () => {
     const page = renderView({ total: 0, groups: [] })

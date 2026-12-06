@@ -1,10 +1,11 @@
 'use client'
 
-import { LayoutGrid, List } from 'lucide-react'
+import { LayoutGrid, List, Table2 } from 'lucide-react'
 import { useOptimistic } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 
+import type { ListViewMode } from './list-params'
 import { useListMotion } from './list-motion'
 import styles from './lists.module.css'
 
@@ -49,17 +50,21 @@ export function ListTabs({
   )
 }
 
-const VIEW_ICONS = { list: List, grid: LayoutGrid }
+const VIEW_ICONS: Record<ListViewMode, typeof List> = {
+  grid: LayoutGrid,
+  list: List,
+  table: Table2,
+}
 
-/** List or grid. Both show the same groups in the same order. */
+/** Grid, list or table. Each shows the same groups in the same order. */
 export function ViewSwitch({
   label,
   value,
   options,
 }: {
   label: string
-  value: 'list' | 'grid'
-  options: readonly { value: 'list' | 'grid'; label: string; href: string }[]
+  value: ListViewMode
+  options: readonly { value: ListViewMode; label: string; href: string }[]
 }): React.JSX.Element {
   const { go } = useListMotion()
   const [shown, setShown] = useOptimistic<string>(value)
