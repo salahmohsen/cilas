@@ -16,7 +16,7 @@ import {
   type PortalAccount,
   type StorageState,
 } from '../testing/portal.fixture'
-import { axeOver, gotoLive, known } from '../testing/portal-e2e.test-utils'
+import { axeOver, gotoLive, gotoSettled, known, landed } from '../testing/portal-e2e.test-utils'
 import { reviewWorld, type ReviewWorld } from '../testing/review.fixture'
 
 type Reader = 'student' | 'fellow' | 'stranger' | 'admin'
@@ -112,15 +112,21 @@ test.describe('portal document pages', () => {
         inContextAt(browser, { baseURL, viewport, state: setup().states[reader], ...options }, run)
 
       test.describe(`document pages (${at})`, () => {
-        test(`the list row opens the portal page (${at})`, async ({ browser }) => {
+        test(`the list row opens the side panel, and its Open goes to the portal page (${at})`, async ({
+          browser,
+        }) => {
           const { world } = setup()
           const id = world.articles.submitted.id
           await inContext(browser, 'student', async (page) => {
-            await page.goto(`/${locale}/tower/articles`)
+            await gotoSettled(page, `/${locale}/tower/articles`)
             const link = page.locator(`a[href="${articlePath(locale, id)}"]`)
             await expect(link).toHaveCount(1)
             await link.click()
-            await page.waitForURL(`**${articlePath(locale, id)}`)
+            await page
+              .getByRole('dialog')
+              .getByRole('link', { name: t('lists.panel.open'), exact: true })
+              .click()
+            await landed(page, `**${articlePath(locale, id)}`)
             await expect(banner(page)).toBeVisible()
             await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
           })
