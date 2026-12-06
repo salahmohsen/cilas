@@ -45,6 +45,9 @@ const firstArticlePath = async (page: Page, locale: Locale) => {
   return href!
 }
 
+const expectArticleHydrated = (page: Page) =>
+  expect(page.locator('#article-text')).toHaveAttribute('style', /--reading-scale/)
+
 const expectFrame = async (
   page: Page,
   locale: Locale,
@@ -218,6 +221,7 @@ test.describe('site frame', () => {
       }) => {
         await inContext(browser, { viewport }, async (page) => {
           await page.goto(articles[locale])
+          await expectArticleHydrated(page)
           await page.locator('#article-text').evaluate((text) => {
             text.insertAdjacentHTML(
               'beforeend',
