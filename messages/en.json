@@ -2760,8 +2760,7 @@
     },
     "header": {
       "root": "Pigeon Tower",
-      "breadcrumb": "Breadcrumb",
-      "back": "Back to {to}"
+      "breadcrumb": "Breadcrumb"
     }
   }
 }

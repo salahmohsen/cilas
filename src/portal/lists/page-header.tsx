@@ -1,7 +1,6 @@
 'use client'
 
-import { ChevronLeft, PanelLeft } from 'lucide-react'
-import Link from 'next/link'
+import { PanelLeft } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -67,16 +66,10 @@ export function PortalPageHeader({
   const locale = useLocale()
   const root = { label: t('root'), href: `/${locale}${PORTAL_PATH}` }
   const items = home ? [{ label: title }] : [root, ...crumbs, { label: title }]
-  const back = crumbs.at(-1)
   return (
     <header className={styles.bar} data-portal-page-header>
       <div className={styles.row}>
         <SidebarToggle />
-        {back && (
-          <Link className={styles.back} href={back.href} aria-label={t('back', { to: back.label })}>
-            <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
-          </Link>
-        )}
         <div className={styles.path}>
           <Breadcrumb ariaLabel={t('breadcrumb')} items={items} currentIsHeading />
         </div>

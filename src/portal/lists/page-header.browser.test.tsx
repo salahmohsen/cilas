@@ -54,11 +54,10 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     }
   })
 
-  it('below 600px keeps the current crumb alone and names its icon actions', async () => {
+  it('below 600px drops the count and names its icon actions', async () => {
     await page.viewport(390, 800)
     const view = header({ primary: { ...PRIMARY, icon: <svg width={16} /> }, meta: '24 articles' })
     expect(box(view.getByRole('link', { name: 'New article' })).width).toBe(32)
-    expect(view.queryByRole('link', { name: 'Pigeon Tower' })).toBeNull()
     expect(getComputedStyle(view.getByText('24 articles')).display).toBe('none')
   })
 
@@ -69,5 +68,59 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     expect(getComputedStyle(container.querySelector('li > svg')!).transform).toBe(
       'matrix(-1, 0, 0, 1, 0, 0)',
     )
+  })
+})
+
+const LONG = {
+  en: 'An introduction to the political economy of memory in the twentieth century',
+  ar: 'مدخل إلى الاقتصاد السياسي للذاكرة في القرن العشرين وما بعده من تحولات',
+}
+
+const shownPath = (container: HTMLElement) =>
+  [...container.querySelectorAll('ol li > *')]
+    .filter((part) => part.checkVisibility())
+    .map((part) => (part.tagName === 'svg' ? '›' : part.textContent))
+
+describe('PortalPageHeader path on a phone', () => {
+  it('shows the title alone on Home', async () => {
+    await page.viewport(390, 800)
+    const { container } = header({ title: 'Pigeon Tower', home: true })
+    expect(shownPath(container)).toEqual(['Pigeon Tower'])
+  })
+
+  it('shows the title alone on a top-level page', async () => {
+    await page.viewport(390, 800)
+    const view = header({ title: 'Courses' })
+    expect(shownPath(view.container)).toEqual(['Courses'])
+    expect(view.queryByRole('link')).toBeNull()
+  })
+
+  for (const [locale, dir, section] of [
+    ['en', 'ltr', 'Courses'],
+    ['ar', 'rtl', 'المساقات'],
+  ] as const)
+    it(`shows Parent › Title on a document and cuts only the title (${locale})`, async () => {
+      await page.viewport(390, 800)
+      document.documentElement.dir = dir
+      const view = render(
+        <IntlProvider locale={locale}>
+          <PortalPageHeader title={LONG[locale]} crumbs={[{ label: section, href: '#section' }]} />
+        </IntlProvider>,
+      )
+      expect(shownPath(view.container)).toEqual([section, '›', LONG[locale]])
+      const parent = view.getByRole('link', { name: section })
+      const title = view.container.querySelector('h1')!
+      expect(parent.scrollWidth).toBeLessThanOrEqual(parent.clientWidth)
+      expect(title.scrollWidth).toBeGreaterThan(title.clientWidth)
+      expect(getComputedStyle(title).display).toBe('block')
+      expect(getComputedStyle(title).textOverflow).toBe('ellipsis')
+      expect(box(title).left).toBeGreaterThanOrEqual(0)
+      expect(box(title).right).toBeLessThanOrEqual(390)
+    })
+
+  it('keeps the whole path from 600px up', async () => {
+    await page.viewport(768, 800)
+    const { container } = header({ title: 'A course', crumbs: [{ label: 'Courses', href: '#c' }] })
+    expect(shownPath(container)).toEqual(['Pigeon Tower', '›', 'Courses', '›', 'A course'])
   })
 })

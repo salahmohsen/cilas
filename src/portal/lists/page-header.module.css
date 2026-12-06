@@ -50,9 +50,15 @@
 }
 
 @media (pointer: coarse) {
+  /* 44px controls keep the row at 52px, so a page with one and a page without one are as tall. */
+  .row {
+    padding-block: var(--space-1);
+  }
+
   .path li > a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-block-size: var(--touch-target);
     min-inline-size: var(--touch-target);
   }
@@ -108,8 +114,7 @@
   font-weight: 400;
 }
 
-.toggle,
-.back {
+.toggle {
   display: none;
   flex: none;
   place-items: center;
@@ -122,15 +127,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .toggle:hover,
-  .back:hover {
+  .toggle:hover {
     background: var(--portal-row-hover);
     color: var(--foreground);
   }
-}
-
-.back:dir(rtl) svg {
-  transform: scaleX(-1);
 }
 
 /* The rail starts folded in this band (NARROW in nav/breakpoint.ts). */
@@ -154,20 +154,31 @@
   min-inline-size: 0;
 }
 
-/* As Arc below 600px: the current crumb alone, no count, and actions as icons that keep their names. */
+/* Below 600px: "Parent › Title", or the title alone at the top level, with no root. No count, and actions as icons that keep their names. */
 @media (width < 600px) {
   .bar {
     --header-inset: var(--space-4);
   }
 
-  .back {
-    display: grid;
-  }
-
-  .path li:not(:last-child),
-  .path li > svg,
+  .path li:first-child:not(:only-child),
+  .path li:not(:nth-last-child(-n + 2)),
+  .path li:first-child + li > svg,
+  .path li:nth-last-child(2) > svg,
   .meta {
     display: none;
+  }
+
+  .path li:not(:last-child) {
+    flex-shrink: 0;
+  }
+
+  /* Arc's crumb is a flex column, where the title would be clipped with no ellipsis. */
+  .path ol li > h1 {
+    display: block;
+  }
+
+  .path ol li > h1::after {
+    content: none;
   }
 
   .actionLabel {
