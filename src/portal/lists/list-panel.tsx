@@ -1,13 +1,22 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { useEffect, useOptimistic, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
 import { preloadable } from '@/lib/preloadable'
 
-import { useListMotion } from './list-motion'
+import type { ListCollection } from './groups'
 import styles from './lists.module.css'
+import type { ListPanelInput } from './panel-action'
 
 const ItemPanel = preloadable(() => import('@/portal/panel/item-panel').then((m) => m.ItemPanel))
 
@@ -43,37 +52,83 @@ const plainClick = (event: MouseEvent) =>
 const titleLink = (id: number) =>
   document.querySelector<HTMLElement>(`a[data-open-id="${CSS.escape(String(id))}"]`)
 
+/** A row the panel can show: its title for the header and its meta line for Details. */
+export type PanelRow = { id: number; title: string; facts: readonly string[] }
+
+/** A body the panel holds: loaded, or refused or failed. */
+type Body = ReactNode | typeof FAILED
+const FAILED = Symbol('failed')
+
 /**
  * The read-only side panel of a list. The open document is in the address
- * (`?open=<id>`), read on the server under the reader's access, and its body
- * comes in as `body`. A row's title stays a link to the document's page: a
- * plain click or Enter opens the panel instead, and the panel shows at once
- * with a skeleton until the server's body for that row arrives.
+ * (`?open=<id>`), which decides what shows. On a page load the server reads it under the reader's
+ * access and its body comes in as `body`. A click or a J/K step after that
+ * changes the address in place and loads only that document's body
+ * (`loadBody`), so the list itself is not read again. A row's title
+ * stays a link to the document's page: a plain click or Enter opens the panel
+ * instead, which shows at once with a skeleton until the body arrives.
  */
 export function ListPanel({
+  collection,
   open,
-  ids,
-  titles,
+  rows,
   body,
+  loadBody,
 }: {
-  /** The document the address opens, with its title; null when none is open or the reader may not read it. */
+  collection: ListCollection
+  /** The document the address opened on the server, with its title; null when none is open or the reader may not read it. */
   open: { id: number; title: string } | null
   /** The rows shown, in order: J and K step through these. */
-  ids: readonly number[]
-  /** The title of each shown row, for the panel's header before its body arrives. */
-  titles: Readonly<Record<number, string>>
+  rows: readonly PanelRow[]
   body: ReactNode
+  /** The `listPanelAction` server action, passed by the page. */
+  loadBody: (input: ListPanelInput) => Promise<ReactNode | null>
 }): React.JSX.Element | null {
   const t = useTranslations('Portal.lists.panel')
-  const { go } = useListMotion()
-  const [shownId, setShownId] = useOptimistic<number | null>(open?.id ?? null)
-  const lastId = useRef<number | null>(null)
-  if (shownId !== null) lastId.current = shownId
+  const locale = useLocale()
+  const shownId = Number(useSearchParams().get('open')) || null
+  const [bodies, setBodies] = useState<ReadonlyMap<number, Body>>(() =>
+    open ? new Map([[open.id, body]]) : new Map(),
+  )
+  // A new server render (a move refreshed the page) replaces what the panel holds.
+  const [served, setServed] = useState(body)
+  if (served !== body) {
+    setServed(body)
+    setBodies(open ? new Map([[open.id, body]]) : new Map())
+  }
+  // The panel stays mounted while it closes, so it keeps the last document's title through its exit.
+  const [lastId, setLastId] = useState(shownId)
+  if (shownId !== null && shownId !== lastId) setLastId(shownId)
 
-  const show = (id: number | null) => go(withOpen(id), { during: () => setShownId(id) })
+  const loading = useRef(new Set<number>())
+  const load = async (id: number) => {
+    if (bodies.has(id) || loading.current.has(id)) return
+    loading.current.add(id)
+    const facts = rows.find((row) => row.id === id)?.facts ?? []
+    let next: Body = FAILED
+    try {
+      next = (await loadBody({ collection, id, locale, facts: [...facts] })) ?? FAILED
+    } catch {
+      next = FAILED
+    }
+    loading.current.delete(id)
+    setBodies((held) => new Map(held).set(id, next))
+  }
+
+  // Whatever opens a document (a click, a step, Back), its body loads once.
+  const loadShown = useEffectEvent((id: number) => void load(id))
+  useEffect(() => {
+    if (shownId !== null) loadShown(shownId)
+  }, [shownId])
+
+  // Next folds `replaceState` into its router: `useSearchParams` follows, and nothing is fetched.
+  const show = (id: number | null) => {
+    window.history.replaceState(window.history.state, '', withOpen(id))
+  }
 
   const mounted = useSyncExternalStore(noSubscription, yes, no)
 
+  const onTitle = useEffectEvent((id: number) => show(id))
   useEffect(() => {
     const linkOf = (event: Event) =>
       event.target instanceof Element
@@ -83,7 +138,7 @@ export function ListPanel({
       const link = linkOf(event)
       if (!link || !plainClick(event)) return
       event.preventDefault()
-      show(Number(link.dataset.openId))
+      onTitle(Number(link.dataset.openId))
     }
     // The panel's code loads when a title is about to be pressed.
     const onIntent = (event: Event) => {
@@ -97,24 +152,24 @@ export function ListPanel({
       for (const type of ['pointerover', 'focusin', 'pointerdown'])
         document.removeEventListener(type, onIntent)
     }
-  })
+  }, [])
 
-  // The panel stays mounted while it closes, so it keeps the last document's title through its exit.
-  const id = shownId ?? lastId.current
+  const id = shownId ?? lastId
   if (id === null || !mounted) return null
-  const position = ids.indexOf(id)
-  const ready = open?.id === id
-  const title = (ready ? open.title : titles[id]) ?? ''
+  const position = rows.findIndex((row) => row.id === id)
+  const held = bodies.get(id)
+  const ready = held !== undefined && held !== FAILED
+  const title = rows[position]?.title ?? (open?.id === id ? open.title : '')
   return (
     <ItemPanel
       open={shownId !== null}
       title={title}
       nav={{
         position,
-        total: ids.length,
+        total: rows.length,
         onStep: (by) => {
-          const next = ids[position + by]
-          if (next !== undefined) show(next)
+          const next = rows[position + by]
+          if (next) show(next.id)
         },
         link: ready ? shareLink(id) : '',
         labels: {
@@ -134,11 +189,20 @@ export function ListPanel({
           titleLink(id) ??
           document.querySelector<HTMLElement>('[data-list-group] h2') ??
           document.querySelector<HTMLElement>('h1')
-        if (target && !target.matches('a, button, [tabindex]')) target.tabIndex = -1
+        if (target && !target.matches('a, button, [tabindex]')) {
+          target.tabIndex = -1
+          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+        }
         target?.focus()
       }}
     >
-      {ready ? body : <Skeleton className={styles.panelSkeleton} lines={6} />}
+      {held === FAILED ? (
+        <p className={styles.next}>{t('loadError')}</p>
+      ) : ready ? (
+        held
+      ) : (
+        <Skeleton className={styles.panelSkeleton} lines={6} />
+      )}
     </ItemPanel>
   )
 }

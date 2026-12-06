@@ -1,5 +1,5 @@
 import { ExternalLink, FileText, Pencil } from 'lucide-react'
-import { getFormatter, getTranslations } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 
 import { Badge } from '@/components/arc/badge/badge'
 import { ButtonGroup, type ButtonGroupItem } from '@/components/arc/button-group/button-group'
@@ -15,9 +15,7 @@ import type { ReviewedRead } from '@/portal/review/read-document'
 import { ReviewMoves } from '@/portal/review/review-history'
 
 import type { ListCollection } from './groups'
-import { rowMetaOf } from './list-row'
 import styles from './lists.module.css'
-import type { ListRow } from './rows'
 import { STATUS_ICONS } from './status-icons'
 
 /**
@@ -29,28 +27,25 @@ export async function ListPanelBody({
   collection,
   id,
   read,
-  row,
+  facts,
   viewer,
   locale,
 }: {
   collection: ListCollection
   id: number
   read: ReviewedRead<ListCollection>
-  /** The document's row when the list shows it: its facts come from there. */
-  row: ListRow | null
+  /** The row's meta line on the list, as Details. */
+  facts: readonly string[]
   viewer: 'owner' | 'admin'
   locale: Locale
 }): Promise<React.JSX.Element> {
-  const [t, tStudy, tDocument, format] = await Promise.all([
+  const [t, tDocument] = await Promise.all([
     getTranslations('Portal'),
-    getTranslations('Study.filters'),
     getTranslations('Portal.document'),
-    getFormatter(),
   ])
   const next = nextAction(read.key, viewer)
   const slug = read.main.slug
   const live = read.main._status === 'published' && Boolean(slug)
-  const facts = row ? rowMetaOf(row, viewer, { t, tStudy, format, locale, now: new Date() }) : []
   const actions: ButtonGroupItem[] = [
     {
       id: 'open',

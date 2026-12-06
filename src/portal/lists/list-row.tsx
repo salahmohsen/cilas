@@ -9,6 +9,7 @@ import { applicantsHref, documentHref, localizedLink } from '@/lib/document-href
 import { nextAction, statusBadge, waitsOn } from '@/lib/review-status'
 
 import styles from './lists.module.css'
+import type { ListCollection } from './groups'
 import type { ListRow } from './rows'
 import { STATUS_ICONS } from './status-icons'
 
@@ -56,6 +57,10 @@ const courseMeta = (course: NonNullable<ListRow['course']>, intl: RowIntl): stri
 }
 
 /** The facts a row shows under its title: when, tier, owners and waiting time for an article; type, cycle and sessions for a course. */
+/** The words for a row with no title yet. */
+export const untitledKeyOf = (collection: ListCollection) =>
+  collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse'
+
 export const rowMetaOf = (row: ListRow, viewer: 'owner' | 'admin', intl: RowIntl): string[] =>
   row.course ? courseMeta(row.course, intl) : articleMeta(row, viewer, intl)
 
@@ -77,8 +82,7 @@ export function ListRowBody({
   view: 'list' | 'grid'
 } & RowIntl): React.JSX.Element {
   const { t, locale } = intl
-  const title =
-    row.title ?? t(row.collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse')
+  const title = row.title ?? t(untitledKeyOf(row.collection))
   const href = documentHref({
     collection: row.collection,
     id: row.id,

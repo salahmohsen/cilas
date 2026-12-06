@@ -1909,7 +1909,8 @@
         "sections": "Sections",
         "details": "Details",
         "history": "History",
-        "noDetails": "No more details in this view."
+        "noDetails": "No more details in this view.",
+        "loadError": "This item could not load."
       },
       "search": "Search",
       "noResults": "No results for \"<bdi>{query}</bdi>\".",

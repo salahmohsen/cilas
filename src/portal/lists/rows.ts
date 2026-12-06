@@ -294,24 +294,50 @@ const pagedTerm = (ctx: Ctx, group: PagedGroup): Where => {
     : KEY_WHERE.rejected.where
 }
 
-/** The size of each paged group, with no search: one gated count each, without the work rows. */
-const pagedCounts = (ctx: Ctx, workIds: number[]) =>
-  Promise.all(
-    GROUPS[ctx.kind].filter(pagedOf).map(async (id): Promise<GroupCount> => {
-      const { totalDocs } = await ctx.payload.count({
-        collection: ctx.collection,
-        where: {
-          and: [
-            ctx.base,
-            pagedTerm(ctx, id),
-            ...(workIds.length ? [{ id: { not_in: workIds } }] : []),
-          ],
-        },
-        ...gate(ctx),
-      })
-      return { id, count: totalDocs }
-    }),
-  )
+/** The rows of one paged group: the reader's, in that group, without the work rows, under the search. */
+const pagedWhere = (
+  ctx: Ctx,
+  group: PagedGroup,
+  workIds: number[],
+  search: Search | null,
+): Where => ({
+  and: [
+    ctx.base,
+    pagedTerm(ctx, group),
+    ...(workIds.length ? [{ id: { not_in: workIds } }] : []),
+    ...(search
+      ? [
+          {
+            or: [
+              ...titleLike(search.term),
+              ...(search.parents.length ? [{ id: { in: search.parents } }] : []),
+            ],
+          },
+        ]
+      : []),
+  ],
+})
+
+/**
+ * The size of each paged group, with no search and no tab: one gated count
+ * each, but for the groups in `known`, whose size the list's own read gives.
+ */
+const pagedCounts = async (ctx: Ctx, workIds: number[], known: ReadonlySet<PagedGroup>) =>
+  (
+    await Promise.all(
+      GROUPS[ctx.kind]
+        .filter(pagedOf)
+        .filter((id) => !known.has(id))
+        .map(async (id): Promise<GroupCount> => {
+          const { totalDocs } = await ctx.payload.count({
+            collection: ctx.collection,
+            where: pagedWhere(ctx, id, workIds, null),
+            ...gate(ctx),
+          })
+          return { id, count: totalDocs }
+        }),
+    )
+  ).flat()
 
 type PagedRead = { id: PagedGroup; shown: Shown[]; total: number; hasMore: boolean }
 
@@ -331,23 +357,7 @@ const pagedGroups = async (
     if (!PAGED.has(id) || (query.only && query.only !== id)) continue
     const paged = id as PagedGroup
     const found = await findMain(ctx, {
-      where: {
-        and: [
-          ctx.base,
-          pagedTerm(ctx, paged),
-          ...(workIds.length ? [{ id: { not_in: workIds } }] : []),
-          ...(search
-            ? [
-                {
-                  or: [
-                    ...titleLike(search.term),
-                    ...(search.parents.length ? [{ id: { in: search.parents } }] : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
-      },
+      where: pagedWhere(ctx, paged, workIds, search),
       select: { id: true },
       pagination: true,
       limit: PAGE_SIZE * clampPage(query.pages[paged]),
@@ -438,10 +448,18 @@ export const loadList = async (
     ({ entry, group }) =>
       (!matches || matches.has(entry.id)) && (!query.only || query.only === group),
   )
-  const [paged, pagedCount] = await Promise.all([
+  // With no search, a group the list reads in full gives its own size.
+  const read = new Set(
+    GROUPS[ctx.kind].filter(pagedOf).filter((id) => !search && (!query.only || query.only === id)),
+  )
+  const [paged, counted] = await Promise.all([
     pagedGroups(ctx, query, workIds, search),
-    pagedCounts(ctx, workIds),
+    pagedCounts(ctx, workIds, read),
   ])
+  const pagedCount = [
+    ...counted,
+    ...paged.filter((page) => read.has(page.id)).map(({ id, total }) => ({ id, count: total })),
+  ]
   const rows = await buildRows(ctx, [...shownWork, ...paged.flatMap(({ shown }) => shown)])
   const groups = GROUPS[ctx.kind].flatMap((id): ListGroup[] => {
     const inGroup = rows.filter((row) => row.group === id)

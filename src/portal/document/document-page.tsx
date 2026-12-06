@@ -3,7 +3,7 @@ import { ExternalLink, Pencil } from 'lucide-react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
-import { getPayload, type Payload } from 'payload'
+import { getPayload } from 'payload'
 import { cache } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
@@ -21,7 +21,7 @@ import { PortalPageHeader } from '@/portal/lists/page-header'
 import { BackToInbox } from '@/portal/document/back-to-inbox'
 import headerStyles from '@/portal/lists/page-header.module.css'
 import { DocumentBody } from '@/portal/review/document-body'
-import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
+import { type ReviewedRead } from '@/portal/review/read-document'
 import { ReviewBanner } from '@/portal/review/review-banner'
 import { ReviewHistory } from '@/portal/review/review-history'
 import type { User } from '@/payload-types'
@@ -30,8 +30,9 @@ import { backLinkFor } from './back-link'
 import { ownerMoveAction } from './owner-actions'
 import { OwnerActionsBar } from './owner-actions-bar'
 import { ownerMayEdit } from './owner-buttons'
+import { readOwnedDocument, type DocumentCollection } from './read-owned'
 
-export type DocumentCollection = 'articles' | 'courses'
+export type { DocumentCollection } from './read-owned'
 
 const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`
 
@@ -42,34 +43,6 @@ const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonSty
  * owners and admins read it. This is the one place that picks it.
  */
 const shownCopy = <C extends DocumentCollection>(read: ReviewedRead<C>) => read.latest
-
-/**
- * The document as this reader may see it in the portal, or null: an owner
- * (or an admin) of an article, a fellow or an admin for a course. An assigned
- * reviewer may read the latest copy too, but in the Inbox only: the portal
- * page and the list panel are the owner's.
- */
-export const readOwnedDocument = async <C extends DocumentCollection>(
-  payload: Payload,
-  user: User,
-  collection: C,
-  id: number,
-  locale: Locale,
-): Promise<ReviewedRead<C> | null> => {
-  if (collection === 'courses') {
-    const view = adminViewOf(user)
-    if (view !== 'fellow' && view !== 'admin') return null
-  }
-  const read = await readDocument(payload, user, { collection, id }, locale)
-  const person = personOf(user)
-  const owns =
-    read &&
-    person !== null &&
-    relIds((read.latest as unknown as Record<string, unknown>)[OWNER_FIELD[collection]]).includes(
-      person,
-    )
-  return isAdminUser(user) || owns ? read : null
-}
 
 /** The document for a request, read once for the metadata and the page. */
 const load = cache(async (collection: DocumentCollection, rawId: string, locale: Locale) => {

@@ -1,5 +1,4 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
-import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -10,6 +9,10 @@ import type { Locale } from '@/i18n/routing'
 import { glideSnapshot } from '@/lib/glide'
 import { LiveRegion } from '@/portal/feedback/announce'
 
+import {
+  BrowserNavigation,
+  type BrowserRouter,
+} from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { ListTabs, ViewSwitch } from './list-controls'
@@ -27,6 +30,8 @@ const GROUPS = ['needsYou', 'inProgress', 'withEditors', 'published', 'closed'] 
 
 const words = (locale: Locale) => messagesOf[locale].Portal.lists
 
+const serverRenders = { count: 0 }
+
 function Harness({ locale, show }: { locale: Locale; show?: string }) {
   const [href, setHref] = useState(() =>
     show ? `${PATH}?show=${show}` : `${window.location.pathname}${window.location.search}`,
@@ -41,6 +46,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
     prefetch: () => {},
     push: (next: string) => setHref(next),
     replace: (next: string) => {
+      serverRenders.count += 1
       window.history.replaceState(null, '', next)
       setHref(next)
     },
@@ -52,7 +58,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
       numberingSystem: locale === 'ar' ? 'arab' : 'latn',
     }).format(n)
   return (
-    <AppRouterContext.Provider value={router}>
+    <BrowserNavigation browser={{ router } as unknown as BrowserRouter}>
       <IntlProvider locale={locale}>
         <LiveRegion />
         <main dir={locale === 'ar' ? 'rtl' : 'ltr'}>
@@ -93,14 +99,18 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
             </ul>
             <ListPanel
               open={opened}
-              ids={ROWS.map((row) => row.id)}
-              titles={Object.fromEntries(ROWS.map((row) => [row.id, row.title]))}
+              collection="articles"
+              rows={ROWS.map((row) => ({ ...row, facts: [] }))}
               body={opened ? <p>Body of {opened.title}</p> : null}
+              loadBody={async ({ id }) => {
+                const row = ROWS.find((candidate) => candidate.id === id && id !== 3)
+                return row ? <p>Body of {row.title}</p> : null
+              }}
             />
           </ListMotion>
         </main>
       </IntlProvider>
-    </AppRouterContext.Provider>
+    </BrowserNavigation>
   )
 }
 
@@ -208,6 +218,27 @@ describe('list panel', () => {
       name: words('en').panel.previous,
     })
     expect(previous).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('a step loads only the next body, not the list', async () => {
+    window.history.replaceState(null, '', `${PATH}?open=1`)
+    render(<Harness locale="en" />)
+    await within(await screen.findByRole('dialog')).findByText(`Body of ${ROWS[0]!.title}`)
+    serverRenders.count = 0
+    await userEvent.keyboard('j')
+    await within(await screen.findByRole('dialog', { name: ROWS[1]!.title })).findByText(
+      `Body of ${ROWS[1]!.title}`,
+    )
+    expect(serverRenders.count).toBe(0)
+  })
+
+  it('a body the reader may not read says so in the panel', async () => {
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    await userEvent.click(screen.getByRole('link', { name: ROWS[2]!.title }))
+    const dialog = await screen.findByRole('dialog', { name: ROWS[2]!.title })
+    await within(dialog).findByText(words('en').panel.loadError)
+    expect(within(dialog).queryByRole('button', { name: words('en').panel.copy })).toBeNull()
   })
 
   it('opens from the inline end in Arabic: the drawer is on the left', async () => {

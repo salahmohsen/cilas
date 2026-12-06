@@ -17,7 +17,7 @@ export type ItemPanelNav = {
   position: number
   total: number
   onStep: (by: 1 | -1) => void
-  /** The whole address of this very item, for Copy link. */
+  /** The whole address of this very item, for Copy link; empty hides it. */
   link: string
   labels: {
     previous: string
@@ -176,15 +176,17 @@ function PanelNav({
       >
         <Forward size={16} strokeWidth={1.75} aria-hidden />
       </Button>
-      {/* Keyed by the address, so "Link copied" never stays on another item's link. */}
-      <CopyButton
-        key={link}
-        iconOnly
-        value={link}
-        label={labels.copy}
-        copiedLabel={labels.copied}
-        failedLabel={labels.failed}
-      />
+      {/* Keyed by the address, so "Link copied" never stays on another item's link. None until the item has one. */}
+      {link ? (
+        <CopyButton
+          key={link}
+          iconOnly
+          value={link}
+          label={labels.copy}
+          copiedLabel={labels.copied}
+          failedLabel={labels.failed}
+        />
+      ) : null}
     </div>
   )
 }

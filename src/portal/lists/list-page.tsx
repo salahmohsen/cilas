@@ -7,7 +7,7 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { numberingSystemOf } from '@/lib/digits'
-import { readOwnedDocument } from '@/portal/document/document-page'
+import { readOwnedDocument } from '@/portal/document/read-owned'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -21,6 +21,8 @@ import { ListTabs, ViewSwitch } from './list-controls'
 import { ListMotion } from './list-motion'
 import { ListPanel } from './list-panel'
 import { ListPanelBody } from './list-panel-body'
+import { rowMetaOf, untitledKeyOf } from './list-row'
+import { listPanelAction } from './panel-action'
 import {
   controlsShown,
   DEFAULT_PARAMS,
@@ -183,8 +185,9 @@ export async function ListPage({
   if (!reader) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${path}`)}`)
   const { user, kind } = reader
   const params = parseListParams(searchParams, kind)
-  const [t, format, payload] = await Promise.all([
+  const [t, tStudy, format, payload] = await Promise.all([
     getTranslations('Portal'),
+    getTranslations('Study.filters'),
     getFormatter(),
     getPayload({ config }),
   ])
@@ -215,8 +218,15 @@ export async function ListPage({
   const href = (next: Partial<ListParams>) => hrefOf(path, { ...params, ...next }, locale)
   const digits = { numberingSystem: numberingSystemOf(locale) }
   const rows = result === 'failed' ? [] : result.groups.flatMap((group) => group.rows)
-  const untitled = t(collection === 'articles' ? 'lists.untitledArticle' : 'lists.untitledCourse')
+  const untitled = t(untitledKeyOf(collection))
   const openTitle = opened ? opened.latest.title || untitled : null
+  const viewer = kind === 'admin' ? 'admin' : 'owner'
+  const intl = { t, tStudy, format, locale, now: new Date() }
+  const panelRows = rows.map((row) => ({
+    id: row.id,
+    title: row.title ?? untitled,
+    facts: rowMetaOf(row, viewer, intl),
+  }))
   return (
     <ListMotion>
       <PortalPageHeader
@@ -275,7 +285,7 @@ export async function ListPage({
                   options={(['list', 'grid'] as const).map((view) => ({
                     value: view,
                     label: t(`lists.view.${view}`),
-                    href: href({ view, focus: null }),
+                    href: href({ view, focus: null, open: null }),
                   }))}
                 />
               </div>
@@ -292,17 +302,18 @@ export async function ListPage({
         locale={locale}
       />
       <ListPanel
+        collection={collection}
         open={opened && params.open !== null ? { id: params.open, title: openTitle! } : null}
-        ids={rows.map((row) => row.id)}
-        titles={Object.fromEntries(rows.map((row) => [row.id, row.title ?? untitled]))}
+        rows={panelRows}
+        loadBody={listPanelAction}
         body={
           opened && params.open !== null ? (
             <ListPanelBody
               collection={collection}
               id={params.open}
               read={opened}
-              row={rows.find((row) => row.id === params.open) ?? null}
-              viewer={kind === 'admin' ? 'admin' : 'owner'}
+              facts={panelRows.find((row) => row.id === params.open)?.facts ?? []}
+              viewer={viewer}
               locale={locale}
             />
           ) : null
