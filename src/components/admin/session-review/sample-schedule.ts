@@ -57,7 +57,11 @@ const requestOf = (locale: string): CalendarItem[] =>
 export function sampleSchedule(state: SampleState, requestHref: string) {
   /** Sessions changed in this visit, over the sample ones, per content language. */
   const edits = new Map<string, Partial<CalendarItem>>()
+  /** Saved titles, per item and then per content language. */
+  const titles = new Map<string, Record<string, string>>()
   const added: CalendarItem[] = []
+  /** Sessions an admin deleted. A fellow's delete only waits, so its session stays. */
+  const removed = new Set<string>()
   const withdrawn = new Set<string>()
   let everything = false
   const reviewer = state !== 'admin'
@@ -66,12 +70,12 @@ export function sampleSchedule(state: SampleState, requestHref: string) {
   const items = (locale: string): CalendarItem[] => {
     const live = sessions(locale)
     const asked = state === 'waiting' && !everything ? requestOf(locale) : live
-    return [
-      ...asked.map((item, index) =>
-        withdrawn.has(item.id) ? live[index]! : { ...item, ...edits.get(item.id) },
-      ),
-      ...added,
-    ]
+    return [...asked.map((item, index) => (withdrawn.has(item.id) ? live[index]! : item)), ...added]
+      .filter((item) => !removed.has(item.id))
+      .map((item) => {
+        const title = titles.get(item.id)?.[locale]
+        return { ...item, ...edits.get(item.id), ...(title === undefined ? {} : { title }) }
+      })
   }
   const review = (): ScheduleReview => {
     if (!reviewer) return { state: 'admin', href: requestHref }
@@ -143,13 +147,13 @@ export function sampleSchedule(state: SampleState, requestHref: string) {
         edit(item.id, { blocks, ...pending('change') })
       }
       for (const detail of details) {
-        if (detail.op === 'delete') edit(detail.id, pending('removal'))
-        else
-          edit(detail.id, {
-            title: detail.values.title,
-            cancelled: detail.values.cancelled,
-            ...pending('change'),
-          })
+        if (detail.op === 'delete') {
+          if (reviewer) edit(detail.id, pending('removal'))
+          else removed.add(detail.id)
+        } else {
+          titles.set(detail.id, { ...titles.get(detail.id), [locale]: detail.values.title })
+          edit(detail.id, { cancelled: detail.values.cancelled, ...pending('change') })
+        }
       }
       const after = items(locale)
       return { ok: true, items: after, before, after, held: reviewer }
@@ -165,11 +169,13 @@ export function sampleSchedule(state: SampleState, requestHref: string) {
     if (itemId === null) {
       everything = true
       edits.clear()
+      titles.clear()
       added.length = 0
       return
     }
     withdrawn.add(itemId)
     edits.delete(itemId)
+    titles.delete(itemId)
     const at = added.findIndex((item) => item.id === itemId)
     if (at >= 0) added.splice(at, 1)
   }

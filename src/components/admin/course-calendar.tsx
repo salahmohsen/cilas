@@ -113,7 +113,9 @@ function CourseCalendarInner({ courseId, language, messages, withdraw }: Props) 
       return
     }
     toast.success(t('review.withdrawn'))
-    staged.clear()
+    // Only what was taken back: unsaved edits to other sessions stay.
+    const waiting = loaded.status === 'ready' ? loaded.items.filter((item) => item.pending) : []
+    staged.drop(itemId === null ? waiting.map((item) => item.id) : [itemId])
     await load()
     heading.current?.focus()
   }

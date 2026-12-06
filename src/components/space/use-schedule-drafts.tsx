@@ -42,6 +42,9 @@ export function useScheduleDrafts(
   return {
     drafts,
     clear: () => setDetails(new Map()),
+    /** Forgets the unsaved details of these items only. */
+    drop: (ids: string[]) =>
+      setDetails((previous) => new Map([...previous].filter(([id]) => !ids.includes(id)))),
     changes: (calendar: CalendarChange[]) =>
       [...details.values()].filter(
         (detail) =>

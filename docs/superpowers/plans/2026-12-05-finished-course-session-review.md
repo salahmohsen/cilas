@@ -144,7 +144,7 @@ Why not a full thread: the thread engine is built for the three reviewed collect
   1. The same move by the same admin, already made after `updatedAt`: 200 and no change, so a retry is safe.
   2. `state` is not `waiting`, or `updatedAt` differs: 409, "The fellow changed this request while you reviewed it."
   3. A conflicting entry (answer to Q3): 409 with the session names.
-  4. Approve: apply every entry as the admin with the write code of `sessionSource.apply` in direct mode (`payload.create`, `writeSessionEdit`, `payload.delete`, each with the same `req`). The session hooks then update `last_day` and revalidate the course. Then set `state`, `decided_by` and `decided_at`.
+  4. Approve: apply every entry as the admin with the write code of `sessionSource.apply` in direct mode (`payload.create`, `writeSessionEdit`, `payload.delete`, each with the same `req`). Before the first write, lock each session row that an entry names (`requireRowLock`) and compare its `updatedAt` with `base.updatedAt` again, so an admin edit made after step 3 is not overwritten: a difference is the 409 of step 3, and the transaction writes nothing. The session hooks then update `last_day` and revalidate the course. Then set `state`, `decided_by` and `decided_at`.
   5. Decline: set `state` and `note`. No session changes.
 
   The decision waits in the undo window like every other decision (the pending provider, spec "Pending decisions").
