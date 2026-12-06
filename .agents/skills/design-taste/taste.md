@@ -109,11 +109,11 @@ Sources used below:
 
 ### T-011: Share and discuss from the item
 
-- Rule: A record that people decide on has a "Copy link" action in its header that opens that exact record for those who may see it, and a place to discuss it. In a panel, Copy link is an icon button (with a tooltip) beside the previous and next arrows.
+- Rule: A record that people decide on has a place to discuss it. Where it opens in a panel, the panel header has "Copy link", an icon button (with a tooltip) beside the previous and next arrows, that opens that exact record for those who may see it. A page header has no copy or share button (T-025).
 - Why: An admin and a fellow must know which record they talk about before they confirm or change its status.
-- Evidence: "i think i need the share option too in the header but i wanted to be able to chate the applicant, maybe i'm admin i want to discuss with a fellow about certain applican if i confirm or i change it's status, so admin and fellow need a link so theiy can tell which we're talking about." (2026-12-04, PR #113). "keep link should be an icon only and move them to the application header instead for more clean ui" (2026-12-05, PR #115).
+- Evidence: "i think i need the share option too in the header but i wanted to be able to chate the applicant, maybe i'm admin i want to discuss with a fellow about certain applican if i confirm or i change it's status, so admin and fellow need a link so theiy can tell which we're talking about." (2026-12-04, PR #113). "keep link should be an icon only and move them to the application header instead for more clean ui" (2026-12-05, PR #115). The page header exception: the copy button quote in T-025 (2026-12-05).
 - Scope: portal-wide
-- Confidence: high (applicants), medium (other records)
+- Confidence: high (applicants), medium (other panels)
 - Status: live
 
 ## Responsive
@@ -268,9 +268,9 @@ Sources used below:
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count, Share and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. Below 700px the brand mark sits at the start of the header's first row (no separate brand bar), so the content starts high (not yet confirmed by the operator).
-- Why: The operator prefers Arc's board header on every page.
-- Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
+- Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
 - Confidence: high
 - Status: live
@@ -412,6 +412,35 @@ Sources used below:
 - Confidence: high (a hold button with the same dialog, at the bottom), medium (under delete: "maybe"), low (other undo-like actions and places)
 - Status: live
 
+## Phone shell
+
+### T-043: The current bottom bar item shows by colour, not a background
+
+- Rule: In the phone bottom bar the current item takes the foreground colour (white in dark mode) and medium weight. It has no background, pill or other shape behind it.
+- Why: Inferred: a filled shape is louder than the place it marks.
+- Evidence: "for the portal navbar in moibile. selected item should be in a different color white if dark mode activated for example.. not a background color." (2026-12-05, mobile shell). Medium weight: operator decision (2026-12-05).
+- Scope: the portal's phone bottom bar
+- Confidence: high
+- Status: live
+
+### T-044: No logo header on phones, a short path instead
+
+- Rule: A phone shows no logo header in the portal. The page header carries a short path: "Section › Title" below a section, with the section as the way back, and the title alone elsewhere. A long title is cut at its end. The portal's root name does not show in the path.
+- Why: The logo header takes space that it should not take.
+- Evidence: "also on mobile screen, the whole header that has the logo should be removed it take space that shouldn't take. i think we should use breadcrumb like desktop instead." (2026-12-05, mobile shell). "Section › Title" with the title cut at the end: operator decision (2026-12-05).
+- Scope: portal-wide, phones
+- Confidence: high
+- Status: live
+
+### T-045: Our own glass bottom bar that gets out of the way
+
+- Rule: The phone bottom bar is our own build on a blur surface. It shrinks and hides its labels on scroll down and grows on scroll up, with a spring that does not overshoot (instant under reduced motion), mirrors in Arabic, and is made of links with `aria-current` (current item: T-043). It hides while an Inbox item is open. A search slot comes only with the command bar. Never copy Arc Pro source (T-023).
+- Why: Inferred: the operator likes Arc's glass tab bar, which gives the page more room while reading.
+- Evidence: "after analysing the arc glass tab bar rebuild it yourself. you may use ui sdk if it will help" (2026-12-05, mobile shell). Behavior: operator decisions (2026-12-05).
+- Scope: the portal's phone bottom bar
+- Confidence: high
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -425,3 +454,4 @@ Sources used below:
 - 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
 - 2026-12-06: T-040 to T-042 new (marks fit their calendar item, notes have no box, withdraw is a hold under delete) (PR #121).
 - 2026-12-06: T-028 refine (text field rest border takes Arc's value through `--field-border`; focus and open states stay strong) (PR #123).
+- 2026-12-06: T-025 refine (no copy or share button in a page header, no brand mark on phones). T-011 refine (Copy link is for panels). T-043 to T-045 new (bar selection by colour, no phone logo header and a short path, own glass bottom bar). Operator notes of 2026-12-05, mobile shell.
