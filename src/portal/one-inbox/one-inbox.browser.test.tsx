@@ -418,14 +418,11 @@ describe('the thread', () => {
 })
 
 describe('inside the real portal surface', () => {
-  const showInShell = (rail: { inline?: number; block?: number }) =>
-    renderInbox({ frame: (inbox) => shellAround(rail, inbox) })
-  const shellAround = (
-    { inline, block }: { inline?: number; block?: number },
-    inbox: ReactNode,
-  ) => (
+  const showInShell = (sidebar?: number) =>
+    renderInbox({ frame: (inbox) => shellAround(sidebar, inbox) })
+  const shellAround = (sidebar: number | undefined, inbox: ReactNode) => (
     <div className={shell.shell} data-portal-shell data-page="spaces">
-      <div style={{ inlineSize: inline, blockSize: block }} />
+      <div className={shell.railSlot} style={{ inlineSize: sidebar }} />
       <main className={shell.main}>
         <div id="main" className={`${shell.content} mx-auto w-full max-w-300`}>
           {inbox}
@@ -440,7 +437,7 @@ describe('inside the real portal surface', () => {
 
   it('at 1280 with the sidebar open fills the surface in three columns, with no page scroll', async () => {
     await page.viewport(1280, 800)
-    await showInShell({ inline: 256 })
+    await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(getComputedStyle(main()).padding).toBe('0px')
     expect(box(surface()).width).toBe(main().clientWidth)
@@ -451,15 +448,15 @@ describe('inside the real portal surface', () => {
 
   it('on a wide screen takes the whole width, past the cap of other pages', async () => {
     await page.viewport(1800, 800)
-    await showInShell({ inline: 256 })
+    await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(box(surface()).width).toBeGreaterThan(1500)
     expect(box(surface()).width).toBe(main().clientWidth)
   })
 
-  it('on a phone, under a header and over the bottom bar, keeps the composer card in view', async () => {
+  it('on a phone, from the screen top to the bottom bar, keeps the composer card in view', async () => {
     await page.viewport(390, 700)
-    await showInShell({ block: 120 })
+    await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveFocus())
@@ -468,14 +465,14 @@ describe('inside the real portal surface', () => {
     const field = box(composer())
     expect(bar.height).toBeGreaterThan(40)
     expect(card.bottom).toBeLessThanOrEqual(bar.top)
-    expect(card.top).toBeGreaterThan(120)
     expect(card.left).toBeGreaterThanOrEqual(8)
     expect(card.right).toBeLessThanOrEqual(382)
     expect(field.width).toBeGreaterThan(card.width - 40)
     expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(bar.top)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
-    expect(box(heading()).top).toBeGreaterThanOrEqual(120)
+    expect(box(main()).top).toBe(0)
+    expect(box(heading()).top).toBeGreaterThanOrEqual(0)
   })
 })
 
