@@ -21,9 +21,18 @@
   --portal-current-mark: var(--foreground);
   /* Arc's row ground: the pointer's, and the current row's, which also takes weight 500 (WCAG 1.4.1). */
   --portal-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-  /* The phone bar: its glass is near opaque, so a label keeps 4.5:1 over any page. Its idle label sits 3:1 from the current one in both contrast settings, so the site's `more` muted is not used (contrast.unit.test.ts). */
-  --portal-bar-fill: color-mix(in oklab, var(--background) 94%, transparent);
-  --portal-bar-muted: oklch(52% 0 0);
+  /* The phone bar floats like Arc's glass tab bar, whose rendered values these are (measured 2026-12-06). Its labels keep 4.5:1 over any page, also over a white or black one (contrast.unit.test.ts). */
+  --portal-bar-glass: oklch(99% 0 0 / 0.56);
+  --portal-bar-backdrop: blur(18px) saturate(1.8) brightness(1.04);
+  --portal-bar-edge:
+    0 0 0 0.5px oklch(0% 0 0 / 0.07), inset 0 1px 0.5px -0.5px oklch(100% 0 0 / 0.95),
+    inset 0 -1px 0.5px -0.5px oklch(100% 0 0 / 0.5), inset 0 0 16px oklch(100% 0 0 / 0.32),
+    0 10px 30px -10px oklch(0% 0 0 / 0.3), 0 2px 8px -2px oklch(0% 0 0 / 0.1);
+  /* The shape behind the current item. */
+  --portal-bar-pill: oklch(0% 0 0 / 0.07);
+  --portal-bar-pill-edge: inset 0 0 0 0.5px oklch(100% 0 0 / 0.45);
+  --portal-bar-ink: oklch(15% 0 0);
+  --portal-bar-muted: oklch(20% 0 0 / 0.88);
   --portal-row-current: color-mix(in oklab, var(--foreground) 7%, transparent);
   --portal-duration: var(--duration-fast);
 }
@@ -35,7 +44,17 @@
   --portal-chip: #2b2b2b;
   --portal-border-hover: #484848;
   --portal-row-current: color-mix(in oklab, var(--foreground) 8%, transparent);
-  --portal-bar-muted: oklch(63.5% 0 0);
+  /* Arc's fill is 58%; 67% keeps the labels at 4.5:1 over a white page too (the one gap to Arc). */
+  --portal-bar-glass: oklch(21% 0 0 / 0.67);
+  --portal-bar-backdrop: blur(18px) saturate(1.6) brightness(0.86);
+  --portal-bar-edge:
+    0 0 0 0.5px oklch(100% 0 0 / 0.07), inset 0 1px 0.5px -0.5px oklch(100% 0 0 / 0.36),
+    inset 0 -1px 0.5px -0.5px oklch(100% 0 0 / 0.14), inset 0 0 16px oklch(100% 0 0 / 0.05),
+    0 12px 32px -10px oklch(0% 0 0 / 0.65), 0 2px 8px -2px oklch(0% 0 0 / 0.4);
+  --portal-bar-pill: oklch(100% 0 0 / 0.13);
+  --portal-bar-pill-edge: inset 0 0 0 0.5px oklch(100% 0 0 / 0.1);
+  --portal-bar-ink: oklch(96% 0 0);
+  --portal-bar-muted: oklch(97% 0 0 / 0.86);
 }
 
 /* On the dark rail the red is lighter, so the folded dot keeps 3:1, and the count's digits turn dark. */
@@ -47,6 +66,17 @@
 @media (prefers-contrast: more) {
   :root[data-theme='dark']:has([data-page='spaces']) {
     --portal-unread: oklch(70% 0.19 27);
+  }
+
+  /* No glass: a solid bar, a stronger pill, and the full ink for every label. */
+  :root:has([data-page='spaces']),
+  :root[data-theme='dark']:has([data-page='spaces']) {
+    --portal-bar-glass: var(--background);
+    --portal-bar-backdrop: none;
+    --portal-bar-pill: color-mix(in oklab, var(--foreground) 16%, transparent);
+    --portal-bar-pill-edge: inset 0 0 0 1px var(--border-strong);
+    --portal-bar-ink: var(--foreground);
+    --portal-bar-muted: var(--foreground);
   }
 
   /* Row hairlines, the cover slot and the badge outlines read --border: they take the strong border. */

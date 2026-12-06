@@ -4,7 +4,7 @@ import Color from 'colorjs.io'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
-import { type Context, over, ratio, tokenResolver } from './contrast'
+import { type Context, over, ratio, tokenResolver, tokenText } from './contrast'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -103,21 +103,35 @@ describe('portal contrast table', () => {
     (context) => {
       const resolve = tokenResolver(sheets, context)
 
-      it('shows the current item apart from the others by 3:1, by colour alone', () => {
-        expect(
-          ratio(resolve('--foreground'), resolve('--portal-bar-muted')),
-        ).toBeGreaterThanOrEqual(3)
+      const glassOver = (backdrop: string) => {
+        const brightness = Number(
+          /brightness\(([\d.]+)\)/.exec(
+            tokenText(sheets, context, '--portal-bar-backdrop') ?? '',
+          )?.[1] ?? 1,
+        )
+        const page = new Color(backdrop)
+        const [r, g, b] = page.to('srgb').coords
+        const seen = new Color('srgb', [
+          Math.min((r ?? 0) * brightness, 1),
+          Math.min((g ?? 0) * brightness, 1),
+          Math.min((b ?? 0) * brightness, 1),
+        ])
+        return over(resolve('--portal-bar-glass'), seen)
+      }
+
+      it.each(['black', 'white'])('keeps the labels at 4.5:1 on the glass over %s', (backdrop) => {
+        const glass = glassOver(backdrop)
+        expect(ratio(resolve('--portal-bar-muted'), glass)).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(resolve('--portal-bar-ink'), glass)).toBeGreaterThanOrEqual(4.5)
       })
 
-      it.each([
-        ['black', '--portal-bar-muted'],
-        ['white', '--portal-bar-muted'],
-        ['black', '--foreground'],
-        ['white', '--foreground'],
-      ])('keeps the glass over %s at 4.5:1 for %s', (backdrop, text) => {
-        const glass = over(resolve('--portal-bar-fill'), new Color(backdrop))
-        expect(ratio(resolve(text), glass)).toBeGreaterThanOrEqual(4.5)
-      })
+      it.each(['black', 'white'])(
+        'keeps the current label at 4.5:1 on its pill over %s',
+        (backdrop) => {
+          const pill = over(resolve('--portal-bar-pill'), glassOver(backdrop))
+          expect(ratio(resolve('--portal-bar-ink'), pill)).toBeGreaterThanOrEqual(4.5)
+        },
+      )
     },
   )
 
