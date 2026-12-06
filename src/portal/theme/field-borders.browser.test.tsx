@@ -6,8 +6,10 @@ import { userEvent } from 'vitest/browser'
 import '@/components/arc/foundation.css'
 import { Combobox } from '@/components/arc/combobox/combobox'
 import { Input } from '@/components/arc/input/input'
+import { SearchField } from '@/components/arc/search-field/search-field'
 import { Select } from '@/components/arc/select/select'
 import { Textarea } from '@/components/arc/textarea/textarea'
+import toolbar from '@/portal/lists/toolbar.module.css'
 
 const ARC = {
   light: {
@@ -136,6 +138,20 @@ describe.each(['light', 'dark'] as const)('field borders are Arc’s in the %s t
       expect(getComputedStyle(field()).outlineStyle).toBe('none')
       await userEvent.keyboard('{Escape}')
     }
+  })
+
+  it('keeps the portal toolbar search quiet at rest and marks its focus', async () => {
+    show(
+      <div className={toolbar.toolbar}>
+        <button type="button">before</button>
+        <SearchField label="Search" />
+      </div>,
+    )
+    const search = () => screen.getByRole('searchbox', { name: 'Search' })
+    await away()
+    await expectBorder(search().parentElement!, arc.border)
+    await userEvent.click(search())
+    await expectBorder(search().parentElement!, arc.foreground)
   })
 
   it('when invalid, also under the pointer', async () => {

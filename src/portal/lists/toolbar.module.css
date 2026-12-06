@@ -12,6 +12,10 @@
   border-color: var(--border);
 }
 
+.toolbar div:has(> input[type='search']):focus-within {
+  border-color: var(--foreground);
+}
+
 .toolbar div:has(> input[type='search']) > svg {
   inline-size: 16px;
   block-size: 16px;
