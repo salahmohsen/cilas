@@ -11,11 +11,12 @@
   width: min(22.5rem, calc(100% - var(--space-8)));
   pointer-events: none;
 }
+/* Sideways it clears the rounded corner of a phone held on its side. */
 .bottom-right {
-  right: var(--space-6);
+  right: max(var(--space-6), var(--safe-right, 0px));
 }
 .bottom-left {
-  left: var(--space-6);
+  left: max(var(--space-6), var(--safe-left, 0px));
 }
 .bottom-center {
   right: 0;
