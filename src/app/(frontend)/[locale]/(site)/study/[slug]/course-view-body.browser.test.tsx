@@ -145,6 +145,11 @@ describe('the public course page', () => {
       title: 'A Course With A Long English Title',
       subtitle: 'An English subtitle',
     }
+    const clearedDescription = {
+      ...course('A course with everything', 'English'),
+      description: { root: { type: 'root', children: [{ type: 'paragraph', children: [] }] } },
+    } as unknown as Course
+    expect(page('en', clearedDescription)).not.toContain('Available in')
     expect(page('ar', arabicTextWithEnglishTitles)).not.toContain('متاح باللغة')
     expect(page('en', course('A course with everything', 'English'))).not.toContain('Available in')
   })

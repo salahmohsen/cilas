@@ -13,6 +13,7 @@ import { Link } from '@/i18n/navigation'
 import { personAvatarSeed } from '@/lib/avatar'
 import { fellowsOf, languageOf, textOf } from '@/lib/course-language'
 import { editableIn } from '@/lib/editable'
+import { richTextHasContent } from '@/lib/rich-text-content'
 import { focalPointStyle } from '@/lib/media-image'
 import { detailPath } from '@/lib/paths'
 import { textDirection } from '@/lib/text-direction'
@@ -38,7 +39,7 @@ export const CourseBody: React.FC<{
   const locale = useLocale()
   const fellows = fellowsOf(course)
   const { dir, lang } = languageOf(course)
-  const textLanguage = course.description
+  const textLanguage = richTextHasContent(course.description)
     ? languageOf({ title: '', description: course.description }).lang
     : lang
   const syllabus = syllabusOf(sessions)
