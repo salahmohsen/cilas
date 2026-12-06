@@ -32,6 +32,7 @@ const GROUPS = ['needsYou', 'inProgress', 'withEditors', 'published', 'closed'] 
 const words = (locale: Locale) => messagesOf[locale].Portal.lists
 
 const serverRenders = { count: 0 }
+const bodyLoads: number[] = []
 
 function Harness({ locale, show }: { locale: Locale; show?: string }) {
   const [href, setHref] = useState(() =>
@@ -106,6 +107,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
                 rows={ROWS.map((row) => ({ ...row, facts: [] }))}
                 body={opened ? <p>Body of {opened.title}</p> : null}
                 loadBody={async ({ id }) => {
+                  bodyLoads.push(id)
                   const row = ROWS.find((candidate) => candidate.id === id && id !== 3)
                   return row ? <p>Body of {row.title}</p> : null
                 }}
@@ -246,6 +248,21 @@ describe('list panel', () => {
     const dialog = await screen.findByRole('dialog', { name: ROWS[2]!.title })
     await within(dialog).findByText(words('en').panel.loadError)
     expect(within(dialog).queryByRole('button', { name: words('en').panel.copy })).toBeNull()
+  })
+
+  it('a body that failed loads again when its document opens again', async () => {
+    await page.viewport(900, 800)
+    window.history.replaceState(null, '', PATH)
+    render(<Harness locale="en" />)
+    bodyLoads.length = 0
+    const title = screen.getByRole('link', { name: ROWS[2]!.title })
+    await userEvent.click(title)
+    await within(await screen.findByRole('dialog')).findByText(words('en').panel.loadError)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(title)
+    await screen.findByRole('dialog', { name: ROWS[2]!.title })
+    await waitFor(() => expect(bodyLoads.filter((id) => id === 3)).toHaveLength(2))
   })
 
   it('opens from the inline end in Arabic: the drawer is on the left', async () => {

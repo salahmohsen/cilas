@@ -196,7 +196,9 @@ export function ListPanel({
   }, [shownId, rows, setLastId])
 
   const load = async (id: number) => {
-    if (bodies.has(id) || loading.current.has(id)) return
+    // A body that loaded stays; one that failed loads again when its document opens again.
+    const held = bodies.get(id)
+    if ((held !== undefined && held !== FAILED) || loading.current.has(id)) return
     loading.current.add(id)
     const asked = current.current
     const facts = rows.find((row) => row.id === id)?.facts ?? []
@@ -213,9 +215,10 @@ export function ListPanel({
 
   // Whatever opens a document (a click, a step, Back), its body loads once.
   const loadShown = useEffectEvent((id: number) => void load(id))
+  // A server render resets what the panel holds (`generation`), so the open document loads again then too.
   useEffect(() => {
     if (shownId !== null) loadShown(shownId)
-  }, [shownId])
+  }, [shownId, generation])
 
   // The row of the open document reads as current in the grid and the table.
   useEffect(() => {
