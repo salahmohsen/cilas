@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { excerptOf, readingMinutes } from '@/lib/articles'
-import { plainText } from '@/lib/plaintext'
+import { plainText, plainTextExcerpt } from '@/lib/plaintext'
 
 const text = (t: string) => ({
   type: 'text',
@@ -47,5 +47,11 @@ describe('plainText', () => {
   it('feeds excerpts, so meta descriptions keep the names', () => {
     expect(excerptOf({ body } as never)).toBe('Taught by Ghosoun Ismail in Cairo.')
     expect(readingMinutes({ body } as never)).toBe(1)
+  })
+
+  it('clips Lexical rich text at a word boundary for plainTextExcerpt', () => {
+    expect(plainTextExcerpt(null)).toBe('')
+    expect(plainTextExcerpt(body as never)).toBe('Taught by Ghosoun Ismail in Cairo.')
+    expect(plainTextExcerpt(body as never, 20)).toBe('Taught by Ghosoun…')
   })
 })

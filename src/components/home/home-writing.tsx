@@ -64,7 +64,7 @@ export async function HomeWriting({ articles, locale }: { articles: Article[]; l
       lead={t('lead')}
       rest={t('rest')}
     >
-      <div className="pub-writing-bleed">
+      <div className="pub-bleed">
         <div className="overflow-hidden">
           <ul className="pub-writing-featured" role="list">
             {featured.map(({ card, date, ink }) => (
@@ -73,7 +73,7 @@ export async function HomeWriting({ articles, locale }: { articles: Article[]; l
           </ul>
         </div>
         {more.length ? (
-          <ul className="pub-writing-rows" role="list">
+          <ul className="pub-reveal-rows border-t border-pub-rule" role="list">
             {more.map((card) => (
               <ArticleRow card={card} key={card.id} locale={locale} readLabel={readLabel} />
             ))}
@@ -169,9 +169,9 @@ function ArticleRow({
   const date = localDigits(card.date.replaceAll('-', '.'), locale)
   const byline = card.author.name || card.category
   return (
-    <li className="pub-writing-row-item" data-cover={card.image ? '' : undefined}>
+    <li className="pub-reveal-row pub-writing-row-item" data-cover={card.image ? '' : undefined}>
       {card.image ? (
-        <span aria-hidden className="pub-writing-row-cover">
+        <span aria-hidden className="pub-reveal-cover">
           <Image
             alt=""
             className="object-cover"
@@ -185,7 +185,7 @@ function ArticleRow({
         </span>
       ) : null}
       <div className="flex min-w-0 flex-col items-start gap-1 lg:contents">
-        <span className="pub-writing-row-meta font-mono text-(length:--pub-text-xs) leading-5 tabular-nums lg:text-(length:--pub-text-sm)/6">
+        <span className="pub-reveal-meta font-mono text-(length:--pub-text-xs) leading-5 tabular-nums lg:text-(length:--pub-text-sm)/6">
           {date}
           {card.readTimeLabel ? (
             <span className="lg:hidden">
@@ -194,31 +194,31 @@ function ArticleRow({
             </span>
           ) : null}
         </span>
-        <div className="pub-writing-row-main">
+        <div className="pub-reveal-main">
           <Link
-            className="pub-writing-row-link text-(length:--pub-text-md) leading-6 font-medium"
+            className="pub-reveal-link text-(length:--pub-text-md) leading-6 font-medium"
             href={card.href}
           >
             <bdi>{card.title}</bdi>
           </Link>
           {card.excerpt ? (
-            <p className="pub-writing-row-excerpt">
+            <p className="pub-reveal-excerpt">
               <bdi>{card.excerpt}</bdi>
             </p>
           ) : null}
-          <span aria-hidden className="pub-writing-row-cta">
+          <span aria-hidden className="pub-reveal-cta">
             <span>{readLabel}</span>
             <PubChevron />
           </span>
         </div>
-        <span className="pub-writing-row-meta max-w-full truncate text-(length:--pub-text-xs) leading-5 lg:text-(length:--pub-text-sm)/6">
+        <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-xs) leading-5 lg:text-(length:--pub-text-sm)/6">
           <bdi>{byline}</bdi>
         </span>
-        <span className="pub-writing-row-meta text-end text-(length:--pub-text-sm)/6 whitespace-nowrap tabular-nums max-lg:hidden">
+        <span className="pub-reveal-meta text-end text-(length:--pub-text-sm)/6 whitespace-nowrap tabular-nums max-lg:hidden">
           {card.readTimeLabel}
         </span>
       </div>
-      <PubChevron className="pub-writing-row-chevron lg:mt-1" />
+      <PubChevron className="pub-reveal-chevron lg:mt-1" />
     </li>
   )
 }
