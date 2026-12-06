@@ -81,8 +81,60 @@ describe('revalidationOf', () => {
     expect(layouts).toEqual([])
   })
 
+  it('drops a course page with its apply and text pages, and the pages that list courses', () => {
+    const { paths, layouts, tag } = revalidationOf(
+      'courses',
+      LOCALES,
+      { slug: 'new' },
+      { slug: 'old' },
+    )
+    expect(paths).toEqual([
+      '/sitemap.xml',
+      '/llms.txt',
+      '/llms-full.txt',
+      '/en',
+      '/en/apply',
+      '/en/study/bridge',
+      '/en/study/bridge/apply',
+      '/en/study/new',
+      '/en/study/new/apply',
+      '/en/study/new/llms.txt',
+      '/en/study/old',
+      '/en/study/old/apply',
+      '/en/study/old/llms.txt',
+      '/ar',
+      '/ar/apply',
+      '/ar/study/bridge',
+      '/ar/study/bridge/apply',
+      '/ar/study/new',
+      '/ar/study/new/apply',
+      '/ar/study/new/llms.txt',
+      '/ar/study/old',
+      '/ar/study/old/apply',
+      '/ar/study/old/llms.txt',
+    ])
+    expect(layouts).toEqual([PUBLIC_LAYOUT_PATTERNS.bridgeYear, PUBLIC_LAYOUT_PATTERNS.person])
+    expect(tag).toBe(true)
+  })
+
+  it('drops every course page and the Bridge pages when a cycle changes', () => {
+    const { paths, layouts, tag } = revalidationOf('cycles', LOCALES, { slug: 'x' })
+    expect(paths).toEqual([
+      '/en',
+      '/en/apply',
+      '/en/study/bridge',
+      '/en/study/bridge/apply',
+      '/ar',
+      '/ar/apply',
+      '/ar/study/bridge',
+      '/ar/study/bridge/apply',
+    ])
+    expect(layouts).toEqual([PUBLIC_LAYOUT_PATTERNS.bridgeYear, PUBLIC_LAYOUT_PATTERNS.course])
+    expect(tag).toBe(true)
+  })
+
   it('only drops the tag for a collection without pages', () => {
-    expect(revalidationOf('cycles', LOCALES, { slug: 'x' })).toEqual({
+    expect(revalidationOf('places', LOCALES, { slug: 'x' })).toEqual({
       paths: [],
       layouts: [],
       tag: true,
