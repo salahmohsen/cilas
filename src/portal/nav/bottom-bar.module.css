@@ -1,0 +1,131 @@
+/*
+ * The phone bottom bar: docked edge to edge on a blur surface. It changes height only, from
+ * full to compact, and its bottom edge never moves. `use-bar-size.ts` writes `--bar-shrink`
+ * (0 full, 1 compact) on the nav while it springs; `data-size` is the state it springs to.
+ * The room the page reserves for the bar stays the full height (`--portal-bar-height`).
+ */
+.bar {
+  display: none;
+}
+
+/* 700px: keep in step with WIDE in breakpoint.ts */
+@media (width < 700px) {
+  .bar {
+    --bar-fill: var(--portal-bar-fill);
+    --bar-gap: 2px;
+    /* The row of items: its full height comes from the shell, its compact height keeps every target at 44px. */
+    --bar-items-compact: 3rem;
+
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    display: block;
+    padding-block-end: var(--portal-safe-bottom, 0px);
+    padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+    border-block-start: var(--portal-bar-border) solid var(--border);
+    background: var(--bar-fill);
+    backdrop-filter: blur(var(--space-4));
+  }
+
+  /* An open Inbox item has the whole screen: its composer takes the bar's place. */
+  :global(html):has([data-portal-bar-hidden]) .bar {
+    display: none;
+  }
+
+  .list {
+    display: flex;
+    block-size: calc(
+      var(--portal-bar-items) - var(--bar-shrink, 0) *
+        (var(--portal-bar-items) - var(--bar-items-compact))
+    );
+    margin: 0;
+    padding: 0 var(--space-2);
+    list-style: none;
+  }
+
+  .list > li {
+    display: flex;
+    flex: 1;
+  }
+
+  .item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bar-gap);
+    min-block-size: 44px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--portal-bar-muted);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* The current page shows by colour and weight: no shape behind it (taste T-043). */
+  .item[aria-current] {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  /* The label keeps its place and its name: it fades, and its room folds away so the icon stays centred. */
+  .label {
+    margin-block-end: calc(var(--bar-shrink, 0) * -1 * (1.2em + var(--bar-gap)));
+  }
+
+  .bar[data-size='compact'] .label {
+    opacity: 0;
+  }
+
+  /* Out fast, back in slightly after the bar starts to grow. */
+  @media (prefers-reduced-motion: no-preference) {
+    .label {
+      transition: opacity var(--duration-instant) linear var(--duration-instant);
+    }
+
+    .bar[data-size='compact'] .label {
+      transition-delay: 0s;
+    }
+  }
+
+  .item > .count {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: calc(50% + 6px);
+    inline-size: 1.5rem;
+    block-size: 1rem;
+    font-size: 10px;
+  }
+}
+
+/* Solid where the glass would cost contrast or is not wanted. */
+/* 700px: keep in step with WIDE in breakpoint.ts */
+@media (width < 700px) {
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    .bar {
+      --bar-fill: var(--background);
+
+      backdrop-filter: none;
+    }
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .bar {
+      --bar-fill: var(--background);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .item[aria-current] {
+      color: Highlight;
+    }
+  }
+}

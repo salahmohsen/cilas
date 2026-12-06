@@ -21,6 +21,9 @@
   --portal-current-mark: var(--foreground);
   /* Arc's row ground: the pointer's, and the current row's, which also takes weight 500 (WCAG 1.4.1). */
   --portal-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+  /* The phone bar: its glass is near opaque, so a label keeps 4.5:1 over any page. Its idle label sits 3:1 from the current one in both contrast settings, so the site's `more` muted is not used (contrast.unit.test.ts). */
+  --portal-bar-fill: color-mix(in oklab, var(--background) 94%, transparent);
+  --portal-bar-muted: oklch(52% 0 0);
   --portal-row-current: color-mix(in oklab, var(--foreground) 7%, transparent);
   --portal-duration: var(--duration-fast);
 }
@@ -32,6 +35,7 @@
   --portal-chip: #2b2b2b;
   --portal-border-hover: #484848;
   --portal-row-current: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --portal-bar-muted: oklch(63.5% 0 0);
 }
 
 /* On the dark rail the red is lighter, so the folded dot keeps 3:1, and the count's digits turn dark. */

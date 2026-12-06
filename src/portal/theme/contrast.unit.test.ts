@@ -98,6 +98,29 @@ describe('portal contrast table', () => {
     })
   })
 
+  describe.each(contexts.filter((context) => context.page === 'spaces'))(
+    'the phone bottom bar, $theme $contrast',
+    (context) => {
+      const resolve = tokenResolver(sheets, context)
+
+      it('shows the current item apart from the others by 3:1, by colour alone', () => {
+        expect(
+          ratio(resolve('--foreground'), resolve('--portal-bar-muted')),
+        ).toBeGreaterThanOrEqual(3)
+      })
+
+      it.each([
+        ['black', '--portal-bar-muted'],
+        ['white', '--portal-bar-muted'],
+        ['black', '--foreground'],
+        ['white', '--foreground'],
+      ])('keeps the glass over %s at 4.5:1 for %s', (backdrop, text) => {
+        const glass = over(resolve('--portal-bar-fill'), new Color(backdrop))
+        expect(ratio(resolve(text), glass)).toBeGreaterThanOrEqual(4.5)
+      })
+    },
+  )
+
   it('lists every badge tone that badge.module.css defines', () => {
     const defined = postcss
       .parse(badgeCss)

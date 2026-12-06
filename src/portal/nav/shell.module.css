@@ -806,10 +806,6 @@
   }
 }
 
-.bar {
-  display: none;
-}
-
 /* The count of a nav item: plain muted digits at the row's end, so a task count never reads as an alarm. Folded, it moves to the icon's corner and stays visible. */
 .navCount {
   display: inline-grid;
@@ -983,77 +979,6 @@
 
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
-  .bar {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: 40;
-    display: block;
-    padding-block-end: env(safe-area-inset-bottom);
-    padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
-    border-block-start: var(--portal-bar-border) solid var(--border);
-    background: var(--background);
-  }
-
-  .barList {
-    display: flex;
-    block-size: calc(var(--portal-bar-height) - var(--portal-bar-border));
-    margin: 0;
-    padding: 0 var(--space-2);
-    list-style: none;
-  }
-
-  .barList > li {
-    display: flex;
-    flex: 1;
-  }
-
-  .barItem {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-block-size: 44px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: var(--text-xs);
-    line-height: 1.2;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  /* The current page shows by weight and a pill behind its icon, not by colour alone (WCAG 1.4.1). */
-  .barItem {
-    position: relative;
-  }
-
-  .barItem > .navCount {
-    position: absolute;
-    inset-block-start: 4px;
-    inset-inline-start: calc(50% + 6px);
-    inline-size: 1.5rem;
-    block-size: 1rem;
-    font-size: 10px;
-  }
-
-  .barItem[aria-current='page'] {
-    color: var(--foreground);
-    font-weight: 500;
-  }
-
-  .barItem[aria-current='page'] > svg {
-    box-sizing: content-box;
-    padding: 2px var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1085,7 +1010,7 @@
 }
 
 :global(html) {
-  --portal-bottom-inset: calc(var(--portal-bar-height, 0px) + env(safe-area-inset-bottom));
+  --portal-bottom-inset: calc(var(--portal-bar-height, 0px) + var(--portal-safe-bottom, 0px));
   --portal-clearance: calc(
     var(--portal-bottom-inset) + var(--toast-stack-height, 0px) +
       var(--pending-bar-block-size, 0px) + var(--space-6)
