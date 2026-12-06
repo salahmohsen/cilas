@@ -6,6 +6,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
+import { numberingSystemOf } from '@/lib/digits'
+import { readPanelDocument } from './panel-read'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
@@ -14,29 +16,38 @@ import { PortalEmptyState } from '@/portal/feedback/empty-state'
 
 import { createActionOf, headerCreateOf } from './create-action'
 import { emptyStateOf, titleKeyOf } from './empty-states'
-import {
-  chipGroup,
-  MAX_PAGES,
-  PAGE_SIZE,
-  pagedOf,
-  type ListCollection,
-  type ListKind,
-} from './groups'
-import { ListChips } from './list-chips'
+import { GROUPS, MAX_PAGES, PAGE_SIZE, type ListCollection, type ListKind } from './groups'
+import { ListTabs, ViewSwitch } from './list-controls'
+import { ListFilters, SortMenu } from './list-filters'
+import { filterFieldsOf, sortLabelOf } from './list-toolbar'
+import { ListMotion } from './list-motion'
+import { ListPanel, PanelToggle } from './list-panel'
+import { PanelStateProvider } from './list-panel-state'
+import { underReview } from './item-actions'
+import { ListPanelBody } from './list-panel-body'
+import { ListTable } from './list-table'
+import { tableColumnsOf, tableRowOf } from './list-table-cells'
+import { courseHeldOf, rowMetaOf, untitledKeyOf } from './list-row'
+import { listPanelAction } from './panel-action'
 import {
   controlsShown,
   DEFAULT_PARAMS,
   hrefOf,
+  LIST_VIEWS,
+  SORT_CHOICES,
+  sortParamOf,
   moreKindOf,
-  nextPages,
+  nextPage,
+  filtered,
   parseListParams,
+  searchKeeps,
   type ListParams,
 } from './list-params'
 import { ListSearch } from './list-search'
 import { failureOf, ListViewBody, resultOrFailed, secondaryButton } from './list-view'
 import styles from './lists.module.css'
 import { PortalPageHeader } from './page-header'
-import { listKindOf, loadList, type ListGroup, type ListResult } from './rows'
+import { listKindOf, loadList, type ListResult } from './rows'
 import { NewRowsFocus } from './show-more'
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -78,54 +89,68 @@ async function ListView({
   ])
   const path = pathOf(collection)
   const href = (next: Partial<ListParams>) =>
-    hrefOf(path, { ...params, focus: null, ...next }, locale)
+    hrefOf(path, { ...params, focus: false, ...next }, locale)
   const empty = emptyStateOf(collection, kind, createActionOf(collection, user)?.href ?? null)
-  const moreOf = (group: ListGroup) => {
-    if (!pagedOf(group.id)) return null
-    const paged = group.id
-    const pages = params.pages[paged] ?? 1
-    const next = nextPages(params, paged)
-    const firstNewIndex = (pages - 1) * PAGE_SIZE
-    const more = moreKindOf(params, paged)
-    return (
+  const firstNewIndex = (params.page - 1) * PAGE_SIZE
+  const next = nextPage(params)
+  const more =
+    result === 'failed' ? null : (
       <>
-        {group.hasMore &&
-          (more === 'link' && next !== null ? (
+        {result.hasMore &&
+          (moreKindOf(params) === 'link' && next !== null ? (
             <Link
-              href={href({ pages: { ...params.pages, [paged]: next }, focus: paged })}
+              href={href({ page: next, focus: true })}
               scroll={false}
               className={`${secondaryButton} ${styles.more}`}
-              aria-label={t('lists.showMoreIn', { group: t(`lists.group.${group.id}`) })}
             >
               {t('lists.showMore')}
             </Link>
           ) : (
             <p className={styles.cap}>
-              {t(more === 'pageCapSearch' ? 'lists.pageCapSearch' : 'lists.pageCap', {
+              {t(moreKindOf(params) === 'pageCapSearch' ? 'lists.pageCapSearch' : 'lists.pageCap', {
                 count: PAGE_SIZE * MAX_PAGES,
               })}
             </p>
           ))}
-        {pages > 1 && (
+        {params.page > 1 && (
           <NewRowsFocus
-            group={paged}
             firstNewIndex={firstNewIndex}
-            message={t('lists.moreRows', { count: Math.max(0, group.rows.length - firstNewIndex) })}
+            message={t('lists.moreRows', {
+              count: Math.max(0, result.rows.length - firstNewIndex),
+            })}
             focus={params.focus}
           />
         )}
       </>
     )
-  }
+  const viewer = kind === 'admin' ? 'admin' : 'owner'
+  const intl = { t, tStudy, format, locale, now: new Date() }
+  const columns = tableColumnsOf(collection, viewer, intl)
+  const sortHrefs = Object.fromEntries(
+    columns.flatMap(({ key, sortsBy }) =>
+      sortsBy
+        ? [
+            [
+              key,
+              {
+                asc: href({ sort: { key: sortsBy, direction: 'asc' }, page: 1, open: null }),
+                desc: href({ sort: { key: sortsBy, direction: 'desc' }, page: 1, open: null }),
+              },
+            ],
+          ]
+        : [],
+    ),
+  )
   return (
     <ListViewBody
       result={result}
-      viewer={kind === 'admin' ? 'admin' : 'owner'}
-      query={{ q: params.q, show: params.show }}
+      viewer={viewer}
+      query={{ q: params.q, narrowed: params.show !== null || filtered(params.filters) }}
+      view={params.view}
       hrefs={{
         retry: href({}),
         clearSearch: href({ q: null }),
-        showAll: href({ show: null }),
+        showAll: href({ show: null, filters: DEFAULT_PARAMS.filters }),
       }}
       empty={
         <PortalEmptyState
@@ -141,21 +166,41 @@ async function ListView({
           }
         />
       }
-      moreOf={moreOf}
-      t={t}
-      tStudy={tStudy}
-      format={format}
-      locale={locale}
-      now={new Date()}
+      more={more}
+      table={
+        result !== 'failed' && (
+          <ListTable
+            caption={t('lists.table.caption', { collection })}
+            columns={columns}
+            rows={result.rows.map((row) => tableRowOf(row, viewer, intl))}
+            sort={params.sort}
+            sortHrefs={sortHrefs}
+          />
+        )
+      }
+      {...intl}
     />
   )
 }
 
 /**
- * A portal list page: the header, the chips and the search when they
- * show, then the list. The page reads the reader itself, and a reader
- * with no list of this collection (a student on Courses) gets not found,
- * with no streaming boundary above the check.
+ * The reader and their list of this collection, or null when signed out (the
+ * page sends them to log in). A reader with no such list (a student on
+ * Courses) gets not found. The list's segment layout calls this before the
+ * loading skeleton streams, so that status is a real 404; the call is cached
+ * per request, as `currentReader` is.
+ */
+export const listGate = async (collection: ListCollection) => {
+  const user = await currentReader()
+  if (!user) return null
+  const kind = listKindOf(user, collection)
+  if (!kind) notFound()
+  return { user, kind }
+}
+
+/**
+ * A portal list page: the header with the tabs, the search and the view
+ * switch when they show, then the list and its side panel.
  */
 export async function ListPage({
   collection,
@@ -167,75 +212,201 @@ export async function ListPage({
   searchParams: SearchParams
 }): Promise<React.JSX.Element> {
   const path = pathOf(collection)
-  const user = await currentReader()
-  if (!user) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${path}`)}`)
-  const kind = listKindOf(user, collection)
-  if (!kind) notFound()
-  const params = parseListParams(searchParams)
-  const [t, payload] = await Promise.all([getTranslations('Portal'), getPayload({ config })])
-  const result = await resultOrFailed(
-    () =>
-      loadList(
-        payload,
-        user,
-        {
-          collection,
-          search: params.q,
-          only: params.show && chipGroup[kind][params.show],
-          pages: params.pages,
-        },
-        locale,
-      ),
-    (error) => console.error('[portal-lists]', failureOf(error)),
-  )
+  const reader = await listGate(collection)
+  if (!reader) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}${path}`)}`)
+  const { user, kind } = reader
+  const params = parseListParams(searchParams, kind, collection)
+  const [t, tStudy, format, payload] = await Promise.all([
+    getTranslations('Portal'),
+    getTranslations('Study.filters'),
+    getFormatter(),
+    getPayload({ config }),
+  ])
+  const [result, opened] = await Promise.all([
+    resultOrFailed(
+      () =>
+        loadList(
+          payload,
+          user,
+          {
+            collection,
+            search: params.q,
+            only: params.show,
+            filters: params.filters,
+            sort: params.sort,
+            page: params.page,
+          },
+          locale,
+        ),
+      (error) => console.error('[portal-lists]', failureOf(error)),
+    ),
+    params.open === null
+      ? null
+      : readPanelDocument(payload, user, collection, params.open, locale).catch((error) => {
+          console.error('[portal-lists] panel', failureOf(error))
+          return null
+        }),
+  ])
   const create = createActionOf(collection, user)
   const headerCreate = headerCreateOf(
     create,
     emptyStateOf(collection, kind, create?.href ?? null),
     result === 'failed' ? null : result.total,
   )
+  const href = (next: Partial<ListParams>) => hrefOf(path, { ...params, ...next }, locale)
+  const digits = { numberingSystem: numberingSystemOf(locale) }
+  const rows = result === 'failed' ? [] : result.rows
+  const filterFields = await filterFieldsOf(collection, params.filters, { t, tStudy, locale }, () =>
+    payload.find({
+      collection: 'cycles',
+      select: { season: true, start_year: true },
+      sort: ['-start_year', 'season'],
+      pagination: false,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    }),
+  )
+  const untitled = t(untitledKeyOf(collection))
+  const openTitle = opened
+    ? (kind === 'admin' ? opened.main : opened.latest).title || untitled
+    : null
+  const viewer = kind === 'admin' ? 'admin' : 'owner'
+  const intl = { t, tStudy, format, locale, now: new Date() }
+  // An item under review opens in the Inbox, so the panel steps over it.
+  const panelRows = rows
+    .filter((row) => !underReview(row.key))
+    .map((row) => ({
+      id: row.id,
+      title: row.title ?? untitled,
+      facts: [
+        ...rowMetaOf(row, viewer, intl),
+        ...(row.course ? [courseHeldOf(row.course, intl)].filter((fact) => fact !== null) : []),
+      ],
+    }))
   return (
-    <>
-      <PortalPageHeader
-        title={t(titleKeyOf(collection, kind))}
-        meta={
-          result !== 'failed' && result.total > 0
-            ? t(`lists.total.${collection}`, { count: result.total })
-            : undefined
-        }
-        primary={
-          headerCreate
-            ? {
-                label: t(headerCreate.labelKey),
-                href: headerCreate.href,
-                icon: <Plus size={16} strokeWidth={1.75} aria-hidden />,
-              }
-            : undefined
-        }
-        toolbar={
-          result !== 'failed' && controlsShown(result.total, params) ? (
-            <div className={styles.controls}>
-              <ListChips params={params} path={path} locale={locale} />
-              <ListSearch
-                key={params.q ?? ''}
-                q={params.q}
-                show={params.show}
-                action={hrefOf(path, DEFAULT_PARAMS, locale)}
-                label={t('lists.search')}
-                clearLabel={t('lists.clearSearch')}
-              />
-            </div>
-          ) : undefined
-        }
-      />
-      <ListView
-        result={result}
-        params={params}
-        collection={collection}
-        kind={kind}
-        user={user}
-        locale={locale}
-      />
-    </>
+    <PanelStateProvider>
+      <ListMotion>
+        <PortalPageHeader
+          title={t(titleKeyOf(collection, kind))}
+          meta={
+            result !== 'failed' && result.total > 0
+              ? t(`lists.total.${collection}`, { count: result.total })
+              : undefined
+          }
+          trailing={
+            <PanelToggle ids={panelRows.map((row) => row.id)} label={t('lists.panel.toggle')} />
+          }
+          primary={
+            headerCreate
+              ? {
+                  label: t(headerCreate.labelKey),
+                  href: headerCreate.href,
+                  icon: <Plus size={16} strokeWidth={1.75} aria-hidden />,
+                }
+              : undefined
+          }
+          toolbar={
+            result !== 'failed' && controlsShown(result.total, params) ? (
+              <div className={styles.controls}>
+                <ListTabs
+                  label={t('lists.tabs.label')}
+                  value={params.show ?? 'all'}
+                  options={[
+                    {
+                      value: 'all',
+                      label: t('lists.tabs.all'),
+                      count: format.number(result.total, digits),
+                      href: href({ show: null, page: 1, focus: false, open: null }),
+                    },
+                    ...GROUPS[kind].map((id) => ({
+                      value: id,
+                      label: t(`lists.group.${id}`),
+                      count: format.number(
+                        result.counts.find((count) => count.id === id)?.count ?? 0,
+                        digits,
+                      ),
+                      href: href({ show: id, page: 1, focus: false, open: null }),
+                    })),
+                  ]}
+                />
+                <div className={styles.tools}>
+                  <ListSearch
+                    key={params.q ?? ''}
+                    q={params.q}
+                    keep={searchKeeps(params)}
+                    action={hrefOf(path, DEFAULT_PARAMS, locale)}
+                    label={t('lists.search')}
+                    clearLabel={t('lists.clearSearch')}
+                  />
+                  <ListFilters
+                    fields={filterFields}
+                    clear={{
+                      label: t('lists.filter.clear'),
+                      href: href({
+                        filters: DEFAULT_PARAMS.filters,
+                        page: 1,
+                        focus: false,
+                        open: null,
+                      }),
+                    }}
+                  />
+                  <div className={styles.toolsEnd}>
+                    <SortMenu
+                      label={t('lists.sort.label')}
+                      value={sortParamOf(params.sort)}
+                      options={SORT_CHOICES.map((sort) => ({
+                        value: sortParamOf(sort),
+                        label: t(`lists.sort.${sortLabelOf(sort)}`),
+                        href: href({ sort, page: 1, focus: false, open: null }),
+                      }))}
+                    />
+                    <ViewSwitch
+                      label={t('lists.view.label')}
+                      value={params.view}
+                      options={LIST_VIEWS.map((view) => ({
+                        value: view,
+                        label: t(`lists.view.${view}`),
+                        href: href({ view, focus: false, open: null }),
+                      }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : undefined
+          }
+        />
+        <div className={styles.layout}>
+          <div className={styles.main}>
+            <ListView
+              result={result}
+              params={params}
+              collection={collection}
+              kind={kind}
+              user={user}
+              locale={locale}
+            />
+          </div>
+          <ListPanel
+            collection={collection}
+            open={opened && params.open !== null ? { id: params.open, title: openTitle! } : null}
+            rows={panelRows}
+            loadBody={listPanelAction}
+            body={
+              opened && params.open !== null ? (
+                <ListPanelBody
+                  collection={collection}
+                  id={params.open}
+                  read={opened}
+                  facts={panelRows.find((row) => row.id === params.open)?.facts ?? []}
+                  viewer={viewer}
+                  locale={locale}
+                />
+              ) : null
+            }
+          />
+        </div>
+      </ListMotion>
+    </PanelStateProvider>
   )
 }

@@ -47,6 +47,7 @@ export function PortalPageHeader({
   meta,
   primary,
   actions,
+  trailing,
   toolbar,
 }: {
   /** The current crumb, and the page's heading. */
@@ -60,6 +61,8 @@ export function PortalPageHeader({
   primary?: { label: string; href: string; icon?: ReactNode }
   /** Quiet actions before the primary one. */
   actions?: ReactNode
+  /** A control after the primary action, at the row's end, such as the list's side panel toggle. */
+  trailing?: ReactNode
   toolbar?: ReactNode
 }): React.JSX.Element {
   const t = useTranslations('Portal.header')
@@ -85,6 +88,7 @@ export function PortalPageHeader({
               <span className={primary.icon ? styles.actionLabel : undefined}>{primary.label}</span>
             </a>
           )}
+          {trailing}
         </div>
       </div>
       {toolbar ? (

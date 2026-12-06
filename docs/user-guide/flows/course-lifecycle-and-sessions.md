@@ -23,6 +23,16 @@
 4. When it is approved, the course gets a Space and the listed fellows get the Fellow role.
 5. Sessions are taught. 14 days after the last meeting, the course Space becomes a read-only archive.
 
+## Your course list
+
+https://cilas.salahmohsen.com/en/tower/courses works like the Articles list. What needs you comes first. Tabs show each group with how many courses it holds, such as **Teaching now** (Arabic: **تُدرَّس الآن**) and **Proposals** (Arabic: **المقترحات**). Choose **All** (Arabic: **الكل**) to see every group again.
+
+- **Type** (Arabic: **النوع**) and **Cycle** (Arabic: **الدورة**) show only the courses of that type or cycle.
+- It opens as a **Grid** (Arabic: **شبكة**). **Table** (Arabic: **جدول**) shows the courses in rows, with each course's cycle and how many of its Sessions are done, for example "3 of 8 sessions done" (Arabic: "الجلسات المنتهية: ٣ من ٨").
+- A course that waits for review opens in the Inbox. Its button says **Review** (Arabic: **راجِع**).
+
+Choose any other course to see it in a side panel, with its status, **Open** (Arabic: **افتح**), **Edit** (Arabic: **تحرير**), **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**). On a wide screen the **Side panel** (Arabic: **اللوحة الجانبية**) button hides and shows it. The J and K keys go to the next or the previous course.
+
 ## Propose a course (fellows)
 
 1. Open https://cilas.salahmohsen.com/en/tower/courses.
@@ -103,11 +113,12 @@ Fellows can switch the buttons off in their course Space with **Show the Study w
 
 ## Screenshot hints (for Afroto)
 
-| Screen                                | Path                         | Role (`as_role`) | Viewport | Highlight          |
-| ------------------------------------- | ---------------------------- | ---------------- | -------- | ------------------ |
-| Public course list                    | `/en/study`                  | public           | desktop  | "Add filter"       |
-| Your courses                          | `/en/tower/courses`          | fellow           | desktop  | "Propose a course" |
-| Dashboard course list                 | `/admin/collections/courses` | admin            | desktop  | "Courses"          |
-| Calendar in edit mode (turn on first) | `/en/calendar`               | admin            | desktop  | "Edit"             |
-| Course Space (needs a course Space)   | `/en/tower/course/<course>`  | student          | desktop  | "Syllabus"         |
-| Arabic course list                    | `/ar/study`                  | public           | desktop  | "المقررات"         |
+| Screen                                | Path                              | Role (`as_role`) | Viewport | Highlight          |
+| ------------------------------------- | --------------------------------- | ---------------- | -------- | ------------------ |
+| Public course list                    | `/en/study`                       | public           | desktop  | "Add filter"       |
+| Your courses                          | `/en/tower/courses`               | fellow           | desktop  | "Propose a course" |
+| Course side panel (needs one)         | `/en/tower/courses?open=<number>` | fellow           | desktop  | "History"          |
+| Dashboard course list                 | `/admin/collections/courses`      | admin            | desktop  | "Courses"          |
+| Calendar in edit mode (turn on first) | `/en/calendar`                    | admin            | desktop  | "Edit"             |
+| Course Space (needs a course Space)   | `/en/tower/course/<course>`       | student          | desktop  | "Syllabus"         |
+| Arabic course list                    | `/ar/study`                       | public           | desktop  | "المقررات"         |

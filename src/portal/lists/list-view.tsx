@@ -1,10 +1,9 @@
 import buttonStyles from '@/components/arc/button/button.module.css'
 
-import { groupSectionProps } from './group-section'
-import type { Chip } from './groups'
+import type { ListViewMode } from './list-params'
 import { ListRowBody, type RowIntl } from './list-row'
 import styles from './lists.module.css'
-import type { ListGroup, ListResult } from './rows'
+import type { ListResult } from './rows'
 
 /** The class of a secondary button link, for every portal list link that looks like one. */
 export const secondaryButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md}`
@@ -22,25 +21,30 @@ function Notice({ text, link }: { text: React.ReactNode; link: { label: string; 
 
 /**
  * The body of a list: the error line with Retry, the empty slot, the no
- * result and empty filter lines, or one section per group with its rows
- * and its `moreOf` slot. The empty state reads only `total` (the reader's
- * rows with no search and no filter), so a filter never hides its way back.
+ * result and no-match lines, or the rows as one grid of cards or one table,
+ * then `more` (Show more). The empty state reads only `total` (the reader's
+ * rows with no search, filter or tab), so a narrowing never hides its way back.
  */
 export function ListViewBody({
   result,
   viewer,
   query,
+  view,
   hrefs,
   empty,
-  moreOf,
+  more,
+  table,
   ...intl
 }: {
   result: ListResult | 'failed'
   viewer: 'owner' | 'admin'
-  query: { q: string | null; show: Chip | null }
+  query: { q: string | null; narrowed: boolean }
+  view: ListViewMode
   hrefs: { retry: string; clearSearch: string; showAll: string }
   empty: React.ReactNode
-  moreOf: (group: ListGroup) => React.ReactNode
+  more: React.ReactNode
+  /** The rows as a table, for the table view. */
+  table: React.ReactNode
 } & RowIntl): React.JSX.Element {
   const { t } = intl
   if (result === 'failed')
@@ -48,7 +52,7 @@ export function ListViewBody({
       <Notice text={t('lists.loadError')} link={{ label: t('lists.retry'), href: hrefs.retry }} />
     )
   if (result.total === 0) return <>{empty}</>
-  if (result.groups.length === 0) {
+  if (result.rows.length === 0) {
     if (query.q !== null)
       return (
         <Notice
@@ -59,33 +63,28 @@ export function ListViewBody({
           link={{ label: t('lists.clearSearch'), href: hrefs.clearSearch }}
         />
       )
-    if (query.show !== null)
+    if (query.narrowed)
       return (
         <Notice
-          text={t('lists.noneInFilter')}
+          text={t('lists.noneFiltered')}
           link={{ label: t('lists.showAll'), href: hrefs.showAll }}
         />
       )
     return <>{empty}</>
   }
   return (
-    <div className={styles.groups}>
-      {result.groups.map((group) => {
-        const headingId = `list-group-${group.id}`
-        return (
-          <section key={group.id} aria-labelledby={headingId} {...groupSectionProps(group.id)}>
-            <h2 id={headingId} className={styles.groupHeading}>
-              {t('lists.groupCount', { name: t(`lists.group.${group.id}`), count: group.total })}
-            </h2>
-            <ol className={styles.rows}>
-              {group.rows.map((row) => (
-                <ListRowBody key={row.id} row={row} viewer={viewer} {...intl} />
-              ))}
-            </ol>
-            {moreOf(group)}
-          </section>
-        )
-      })}
+    // Keyed by the view: the views crossfade, their rows do not travel between them.
+    <div key={view} className={styles.groups} data-view={view} data-list-rows>
+      {view === 'table' ? (
+        table
+      ) : (
+        <ol className={styles.rows}>
+          {result.rows.map((row) => (
+            <ListRowBody key={row.id} row={row} viewer={viewer} {...intl} />
+          ))}
+        </ol>
+      )}
+      {more}
     </div>
   )
 }

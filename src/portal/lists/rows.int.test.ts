@@ -29,10 +29,23 @@ import {
   type PortalWorld,
 } from '../../../testing/portal.fixture'
 
-import { groupOf } from './groups'
-import { loadList, type ListGroup, type ListQuery } from './rows'
+import { GROUPS, groupOf, type GroupId } from './groups'
+import { DEFAULT_PARAMS } from './list-params'
+import { loadList as loadFlat, type ListQuery, type ListResult, type ListRow } from './rows'
 
 mockNetwork(resendInbox().handler, ...localServices)
+
+type ListGroup = { id: GroupId; rows: ListRow[] }
+
+const loadList = async (...args: Parameters<typeof loadFlat>) => {
+  const result = await loadFlat(...args)
+  const ids = [...new Set(result.rows.map((row) => row.group))]
+  const groups: ListGroup[] = ids.map((id) => ({
+    id,
+    rows: result.rows.filter((row) => row.group === id),
+  }))
+  return { ...result, groups } satisfies ListResult & { groups: ListGroup[] }
+}
 
 let payload: Payload
 const { track, cleanup } = createTracker()
@@ -99,7 +112,9 @@ describe('list rows', () => {
       collection: 'articles',
       search: null,
       only: null,
-      pages: {},
+      page: 1,
+      filters: DEFAULT_PARAMS.filters,
+      sort: DEFAULT_PARAMS.sort,
       ...overrides,
     }) satisfies ListQuery
 
@@ -218,8 +233,12 @@ describe('list rows', () => {
     it('a reader with no person owns no row', async () => {
       const nobody = { id: -1, roles: ['member'], person: null } as unknown as User
       expect(await loadList(payload, nobody, ownerArticles(), 'en')).toEqual({
-        groups: [],
+        rows: [],
+        matched: 0,
+        hasMore: false,
         total: 0,
+        counts: [],
+        groups: [],
       })
     })
 
@@ -236,12 +255,37 @@ describe('list rows', () => {
     it('a reader who may open no list of the collection gets nothing, before any read', async () => {
       const student = await userOf(world.accounts.student)
       const none = { id: -2, roles: [], person: null } as unknown as User
-      const courses = { collection: 'courses', search: null, only: null, pages: {} } as const
-      expect(await loadList(payload, student, courses, 'en')).toEqual({ groups: [], total: 0 })
-      expect(await loadList(payload, none, courses, 'en')).toEqual({ groups: [], total: 0 })
-      expect(await loadList(payload, none, ownerArticles(), 'en')).toEqual({
-        groups: [],
+      const courses = {
+        collection: 'courses',
+        search: null,
+        only: null,
+        page: 1,
+        filters: DEFAULT_PARAMS.filters,
+        sort: DEFAULT_PARAMS.sort,
+      } as const
+      expect(await loadList(payload, student, courses, 'en')).toEqual({
+        rows: [],
+        matched: 0,
+        hasMore: false,
         total: 0,
+        counts: [],
+        groups: [],
+      })
+      expect(await loadList(payload, none, courses, 'en')).toEqual({
+        rows: [],
+        matched: 0,
+        hasMore: false,
+        total: 0,
+        counts: [],
+        groups: [],
+      })
+      expect(await loadList(payload, none, ownerArticles(), 'en')).toEqual({
+        rows: [],
+        matched: 0,
+        hasMore: false,
+        total: 0,
+        counts: [],
+        groups: [],
       })
     })
   })
@@ -269,7 +313,7 @@ describe('list rows', () => {
     })
 
     it('each article reads its key and sits in its group', async () => {
-      const { groups } = await studentList({ pages: { published: 2 } })
+      const { groups } = await studentList({ page: 2 })
       const rows = rowsOf(groups)
       for (const key of STATUS_KEYS) {
         const row = rows.find((candidate) => candidate.id === lists.articles[key])
@@ -381,7 +425,6 @@ describe('list rows', () => {
       const inProgress = groups.find((group) => group.id === 'inProgress')!
       const ids = inProgress.rows.map((row) => row.id)
       lists.manyDrafts.forEach((id) => expect(ids).toContain(id))
-      expect(inProgress.total).toBe(inProgress.rows.length)
     })
   })
 
@@ -399,22 +442,54 @@ describe('list rows', () => {
       expect(groupOfId(groups, lists.articles.published_removal_kept)).toEqual(['published'])
     })
 
-    it('Published shows 50 rows and has more', async () => {
-      const { groups } = await studentList()
-      const published = groups.find((group) => group.id === 'published')!
-      expect(published.rows).toHaveLength(50)
-      expect(published.total).toBeGreaterThanOrEqual(62)
-      expect(published.hasMore).toBe(true)
-      const ids = published.rows.map((row) => row.id)
-      expect(ids).toContain(lists.articles.published)
-      expect(ids).toContain(lists.articles.published_removal_kept)
+    it('Suggested puts what waits on the reader first, then every other row newest first', async () => {
+      const { rows } = await studentList({ page: 20 })
+      const first = rows.findIndex((row) => row.group !== 'needsYou')
+      expect(first).toBeGreaterThan(0)
+      expect(rows.slice(first).some((row) => row.group === 'needsYou')).toBe(false)
+      const rest = rows.slice(first).map((row) => row.updatedAt)
+      expect(rest).toEqual([...rest].sort((a, b) => b.localeCompare(a)))
+    })
 
-      const more = await studentList({ pages: { published: 2 } })
-      const all = more.groups.find((group) => group.id === 'published')!
-      lists.bulk.forEach((id) => expect(all.rows.map((row) => row.id)).toContain(id))
-      expect(all.hasMore).toBe(false)
-      const seen = rowsOf(more.groups).map((row) => row.id)
+    it('a title or date sort orders the whole list, groups mixed', async () => {
+      const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+      const titled = (rows: ListRow[]) =>
+        rows.flatMap((row) => (row.title === null ? [] : [row.title]))
+      const up = (await studentList({ sort: { key: 'title', direction: 'asc' }, page: 20 })).rows
+      expect(titled(up)).toEqual([...titled(up)].sort(collator.compare))
+      const down = (await studentList({ sort: { key: 'title', direction: 'desc' }, page: 20 })).rows
+      expect(titled(down)).toEqual([...titled(down)].sort(collator.compare).reverse())
+      const oldest = (await studentList({ sort: { key: 'updated', direction: 'asc' }, page: 20 }))
+        .rows
+      const times = oldest.map((row) => row.updatedAt)
+      expect(times).toEqual([...times].sort((a, b) => a.localeCompare(b)))
+      expect(new Set(oldest.map((row) => row.group)).size).toBeGreaterThan(1)
+    })
+
+    it.each([
+      { key: 'title', direction: 'asc' },
+      { key: 'title', direction: 'desc' },
+      { key: 'suggested', direction: 'desc' },
+    ] as const)('Show more keeps page one in place and adds what follows (%j)', async (sort) => {
+      const one = (await studentList({ sort, page: 1 })).rows.map((row) => row.id)
+      const two = (await studentList({ sort, page: 2 })).rows.map((row) => row.id)
+      expect(one).toHaveLength(50)
+      expect(two.slice(0, 50)).toEqual(one)
+      expect(two.length).toBeGreaterThan(50)
+    })
+
+    it('a page holds 50 rows and says Show more has more; page two adds the rest once each', async () => {
+      const first = await studentList()
+      expect(first.rows).toHaveLength(50)
+      expect(first.matched).toBeGreaterThanOrEqual(62)
+      expect(first.hasMore).toBe(true)
+      const more = await studentList({ page: 2 })
+      const seen = more.rows.map((row) => row.id)
+      lists.bulk.forEach((id) => expect(seen).toContain(id))
+      expect(seen).toContain(lists.articles.published)
+      expect(seen).toContain(lists.articles.published_removal_kept)
       expect(new Set(seen).size).toBe(seen.length)
+      expect(more.hasMore).toBe(seen.length < more.matched)
     })
 
     it('a co-author removed in the copy reads published', async () => {
@@ -428,18 +503,17 @@ describe('list rows', () => {
     })
 
     it('every paged row belongs to its group', async () => {
-      const { groups } = await studentList({ pages: { published: 2 } })
+      const { groups } = await studentList({ page: 2 })
       for (const group of groups)
         for (const row of group.rows)
           expect(groupOf(row.key, 'ownerArticles', { hasSpace: false })).toBe(group.id)
     })
 
-    it('every counted row sits in one group', async () => {
-      const { groups, total } = await studentList({ pages: { published: 20, closed: 20 } })
-      expect(groups.reduce((sum, group) => sum + group.total, 0)).toBe(total)
-      const ids = rowsOf(groups).map((row) => row.id)
+    it('every counted row shows once', async () => {
+      const { rows, matched, total, hasMore } = await studentList({ page: 20 })
+      const ids = rows.map((row) => row.id)
       expect(new Set(ids).size).toBe(ids.length)
-      expect(ids).toHaveLength(total)
+      expect([ids.length, matched, hasMore]).toEqual([total, total, false])
     })
   })
 
@@ -472,6 +546,68 @@ describe('list rows', () => {
     })
   })
 
+  describe('the filters', () => {
+    const studentList = async (overrides: Partial<ListQuery> = {}) =>
+      loadList(payload, await userOf(world.accounts.student), ownerArticles(overrides), 'en')
+
+    it('a tier keeps only the rows of that tier, and the tab counts do not move', async () => {
+      const all = await studentList({ page: 20 })
+      const tier = all.rows.find((row) => row.tier !== null)!.tier!
+      const kept = await studentList({
+        page: 20,
+        filters: { ...DEFAULT_PARAMS.filters, tier: [tier] },
+      })
+      expect(kept.rows.length).toBeGreaterThan(0)
+      expect(kept.rows.map((row) => row.id)).toEqual(
+        all.rows.filter((row) => row.tier === tier).map((row) => row.id),
+      )
+      expect(kept.counts).toEqual(all.counts)
+      expect(kept.total).toBe(all.total)
+    })
+
+    it('a tier no row has leaves the list empty but keeps the total, so the page says no match', async () => {
+      const all = await studentList({ page: 20 })
+      const missing = (['public', 'community'] as const).find(
+        (tier) => !all.rows.some((row) => row.tier === tier),
+      )
+      if (!missing) return
+      const none = await studentList({ filters: { ...DEFAULT_PARAMS.filters, tier: [missing] } })
+      expect([none.rows, none.matched, none.total]).toEqual([[], 0, all.total])
+    })
+
+    it('a filter and a tab narrow together', async () => {
+      const { rows } = await studentList({
+        page: 20,
+        only: 'published',
+        filters: { ...DEFAULT_PARAMS.filters, tier: ['public'] },
+      })
+      expect(rows.every((row) => row.group === 'published' && row.tier === 'public')).toBe(true)
+    })
+  })
+
+  describe('the tab counts', () => {
+    const studentList = async (overrides: Partial<ListQuery> = {}) =>
+      loadList(payload, await userOf(world.accounts.student), ownerArticles(overrides), 'en')
+
+    it("hold every group of the list in order, each its group's size", async () => {
+      const { counts, groups } = await studentList({ page: 20 })
+      expect(counts.map((count) => count.id)).toEqual(GROUPS.ownerArticles)
+      for (const count of counts)
+        expect(count.count).toBe(groups.find((group) => group.id === count.id)?.rows.length ?? 0)
+    })
+
+    it("add up to the total, the reader's own rows only", async () => {
+      const { counts, total } = await studentList()
+      expect(counts.reduce((sum, count) => sum + count.count, 0)).toBe(total)
+    })
+
+    it('do not change with the search or the tab', async () => {
+      const { counts } = await studentList()
+      expect((await studentList({ only: 'closed' })).counts).toEqual(counts)
+      expect((await studentList({ search: 'zq nothing matches this' })).counts).toEqual(counts)
+    })
+  })
+
   describe('course rows', () => {
     const teacherList = async (overrides: Partial<ListQuery> = {}) =>
       loadList(
@@ -481,7 +617,9 @@ describe('list rows', () => {
           collection: 'courses',
           search: null,
           only: null,
-          pages: {},
+          page: 1,
+          filters: DEFAULT_PARAMS.filters,
+          sort: DEFAULT_PARAMS.sort,
           ...overrides,
         },
         'en',
@@ -566,7 +704,9 @@ describe('list rows', () => {
           collection: 'articles',
           search: null,
           only: null,
-          pages: { published: 20, closed: 20 },
+          page: 20,
+          filters: DEFAULT_PARAMS.filters,
+          sort: DEFAULT_PARAMS.sort,
           ...overrides,
         },
         'en',
@@ -743,7 +883,6 @@ describe('list rows', () => {
       const ids = inProgress.rows.map((row) => row.id)
       lists.writerManyDrafts.forEach((id) => expect(ids).toContain(id))
       expect(inProgress.rows.length).toBeGreaterThan(10)
-      expect(inProgress.total).toBe(inProgress.rows.length)
     })
 
     it('an admin row names its owners, an owner row does not', async () => {
@@ -773,7 +912,7 @@ describe('list rows', () => {
       loadList(
         payload,
         await userOf(world.accounts.student),
-        ownerArticles({ search: term, pages: { published: 20 }, ...overrides }),
+        ownerArticles({ search: term, page: 20, ...overrides }),
         'en',
       )
 
@@ -866,12 +1005,7 @@ describe('list rows', () => {
 
     describe('a search does not leak', () => {
       const searchAs = async (account: PortalAccount, term: string) =>
-        loadList(
-          payload,
-          await userOf(account),
-          ownerArticles({ search: term, pages: { published: 20 } }),
-          'en',
-        )
+        loadList(payload, await userOf(account), ownerArticles({ search: term, page: 20 }), 'en')
 
       it('a co-author removed in the copy finds nothing by the copy title', async () => {
         const poster = await searchAs(world.poster, lists.titles.sharedCopy)
@@ -891,7 +1025,13 @@ describe('list rows', () => {
         const title = uniq('Leak probe draft')
         const id = await makeArticle(title, { review: { status: 'draft' } })
         const admin = await userOf(lists.writer)
-        const query = { collection: 'articles', only: null, pages: { published: 20 } } as const
+        const query = {
+          collection: 'articles',
+          only: null,
+          page: 20,
+          filters: DEFAULT_PARAMS.filters,
+          sort: DEFAULT_PARAMS.sort,
+        } as const
         const quiet = await loadList(payload, admin, { ...query, search: null }, 'en')
         const found = await loadList(payload, admin, { ...query, search: title }, 'en')
         expect(rowsOf(found.groups)).toEqual([])
@@ -946,7 +1086,7 @@ describe('list rows', () => {
       const paged = await studentList({
         only: 'published',
         search: uniq('Bulk'),
-        pages: { published: 20 },
+        page: 20,
       })
       expect(paged.groups.map((group) => group.id)).toEqual(['published'])
       const ids = rowsOf(paged.groups).map((row) => row.id)
@@ -957,7 +1097,7 @@ describe('list rows', () => {
 
     it('a page that is not a whole number from 1 to 20 reads as a page that is', async () => {
       const idsOf = async (published: number) =>
-        rowsOf((await studentList({ only: 'published', pages: { published } })).groups).map(
+        rowsOf((await studentList({ only: 'published', page: published })).groups).map(
           (row) => row.id,
         )
       const first = await idsOf(1)

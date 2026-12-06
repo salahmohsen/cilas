@@ -48,10 +48,13 @@ export default function SegmentedControl({
   useLayoutEffect(() => {
     const node = track.current
     if (!node) return
+    // The fades are physical (the mask runs left to right). In rtl, scrollLeft runs from 0 down to minus the overflow.
     const edges = () => {
-      const rest = node.scrollWidth - node.clientWidth - node.scrollLeft
-      node.toggleAttribute('data-fade-start', node.scrollLeft > 1)
-      node.toggleAttribute('data-fade-end', rest > 1)
+      const overflow = node.scrollWidth - node.clientWidth
+      const fromLeft =
+        getComputedStyle(node).direction === 'rtl' ? overflow + node.scrollLeft : node.scrollLeft
+      node.toggleAttribute('data-fade-start', fromLeft > 1)
+      node.toggleAttribute('data-fade-end', overflow - fromLeft > 1)
     }
     edges()
     node.addEventListener('scroll', edges, { passive: true })
@@ -72,13 +75,19 @@ export default function SegmentedControl({
       first.current = false
       return
     }
-    const room = 20,
-      start = button.offsetLeft - room,
-      end = button.offsetLeft + button.offsetWidth + room - node.clientWidth
-    const left = node.scrollLeft > start ? start : node.scrollLeft < end ? end : node.scrollLeft
-    if (left !== node.scrollLeft)
-      node.scrollTo({
-        left: Math.max(0, left),
+    // Measured on screen, so it holds in rtl too, where scrollLeft is zero or negative.
+    const room = 20
+    const box = button.getBoundingClientRect()
+    const view = node.getBoundingClientRect()
+    const by =
+      box.left - room < view.left
+        ? box.left - room - view.left
+        : box.right + room > view.right
+          ? box.right + room - view.right
+          : 0
+    if (by)
+      node.scrollBy({
+        left: by,
         behavior: first.current || reduced ? 'auto' : 'smooth',
       })
     first.current = false

@@ -1781,7 +1781,8 @@
     },
     "calendar": {
       "yourCourses": "Your courses",
-      "otherCourses": "Other courses"
+      "otherCourses": "Other courses",
+      "loading": "Loading the calendar"
     },
     "shell": {
       "skip": "Skip to content"
@@ -1886,12 +1887,46 @@
         "waitingOnAuthor": "Waiting on the author"
       },
       "groupCount": "{name}, {count, plural, one {{count, number, digits} item} other {{count, number, digits} items}}",
-      "chips": {
-        "label": "Filter",
-        "all": "All",
-        "needsYou": "Needs you",
-        "drafts": "Drafts",
-        "published": "Published"
+      "tabs": {
+        "label": "Status",
+        "all": "All"
+      },
+      "view": {
+        "label": "View",
+        "grid": "Grid",
+        "table": "Table"
+      },
+      "table": {
+        "caption": "{collection, select, articles {Articles} other {Courses}}",
+        "title": "Title",
+        "status": "Status",
+        "updated": "Updated",
+        "waiting": "Waiting",
+        "cycle": "Cycle",
+        "sessions": "Sessions",
+        "applicants": "Applicants",
+        "sortBy": "Sort by {column}",
+        "sortByCurrent": "Sort by {column}, now {direction, select, asc {ascending} other {descending}}",
+        "sorted": "Sorted by {column}, {direction, select, asc {ascending} other {descending}}"
+      },
+      "panel": {
+        "previous": "Previous item",
+        "next": "Next item",
+        "position": "{position, number, digits} of {total, number, digits}",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "failed": "Not copied",
+        "open": "Open",
+        "preview": "Preview",
+        "actions": "Actions",
+        "sections": "Sections",
+        "details": "Details",
+        "history": "History",
+        "noDetails": "No more details in this view.",
+        "loadError": "This item could not load.",
+        "toggle": "Side panel",
+        "label": "Side panel",
+        "notInView": "Not in this view"
       },
       "search": "Search",
       "noResults": "No results for \"<bdi>{query}</bdi>\".",
@@ -1911,7 +1946,7 @@
         "updated": "Updated {when}",
         "waiting": "Waiting {days, plural, one {{days, number, digits} day} other {{days, number, digits} days}}",
         "waitingToday": "Waiting since today",
-        "held": "{held, number, digits} of {total, number, digits} held",
+        "held": "{held, number, digits} of {total, plural, one {{total, number, digits} session} other {{total, number, digits} sessions}} done",
         "applicants": "{count, plural, one {{count, number, digits} applicant waits. View list} other {{count, number, digits} applicants wait. View list}}"
       },
       "tier": {
@@ -1940,7 +1975,30 @@
       "total": {
         "articles": "{count, plural, one {{count, number, digits} article} other {{count, number, digits} articles}}",
         "courses": "{count, plural, one {{count, number, digits} course} other {{count, number, digits} courses}}"
-      }
+      },
+      "loading": {
+        "articles": "Loading articles",
+        "courses": "Loading courses"
+      },
+      "actions": {
+        "label": "Actions for {title}",
+        "review": "Review"
+      },
+      "sort": {
+        "label": "Sort",
+        "suggested": "Suggested",
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "titleAsc": "Title A–Z",
+        "titleDesc": "Title Z–A"
+      },
+      "filter": {
+        "tier": "Visibility",
+        "type": "Type",
+        "cycle": "Cycle",
+        "clear": "Clear filters"
+      },
+      "noneFiltered": "No item matches these filters."
     },
     "needs": {
       "heading": "Needs you",
@@ -2665,8 +2723,7 @@
         "full": "Full contribution",
         "cycle": "Cycle",
         "clearAll": "Clear",
-        "clearFilters": "Clear filters",
-        "selected": "{label}, {count, number, digits} selected"
+        "clearFilters": "Clear filters"
       },
       "card": {
         "move": "Move {name}",
@@ -2741,7 +2798,6 @@
         "mentions": "People"
       },
       "panel": {
-        "close": "Close",
         "previous": "Previous applicant",
         "next": "Next applicant",
         "position": "{position, number, digits} of {total, number, digits}",
@@ -2749,18 +2805,25 @@
         "decline": "Decline",
         "reopen": "Reopen",
         "otherChoices": "Other choices in this application",
-        "answers": "Application",
-        "expand": "Expand sheet",
-        "collapse": "Collapse sheet",
-        "expanded": "Sheet expanded",
-        "collapsed": "Sheet collapsed",
-        "height": "Sheet at {percent, number, digits} percent height"
+        "answers": "Application"
       },
-      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting"
+      "headerMeta": "{total, plural, one {{total, number, digits} applicant} other {{total, number, digits} applicants}} · {waiting, number, digits} waiting",
+      "loading": "Loading applicants"
     },
     "header": {
       "root": "Pigeon Tower",
       "breadcrumb": "Breadcrumb"
+    },
+    "panel": {
+      "close": "Close",
+      "expand": "Expand sheet",
+      "collapse": "Collapse sheet",
+      "expanded": "Sheet expanded",
+      "collapsed": "Sheet collapsed",
+      "height": "Sheet at {percent, number, digits} percent height"
+    },
+    "filters": {
+      "selected": "{label}, {count, number, digits} selected"
     }
   }
 }

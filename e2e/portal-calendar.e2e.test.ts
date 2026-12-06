@@ -5,7 +5,13 @@ import config from '../src/payload.config.js'
 import { login } from '../testing/login.test-utils'
 import { createTracker, uniq } from '../testing/payload.fixture'
 import { calendarWorld, type CalendarWorld } from '../testing/portal-calendar.fixture'
-import { adminApi, axeOver, known, type AdminApi } from '../testing/portal-e2e.test-utils'
+import {
+  adminApi,
+  axeOver,
+  gotoSettled,
+  known,
+  type AdminApi,
+} from '../testing/portal-e2e.test-utils'
 import {
   holdSpacesMode,
   inContext as inContextAt,
@@ -131,7 +137,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.communityCourse.title)).toBeVisible()
         await expect(block(page, world.event.title)).toBeVisible()
         await hidden(page, [world.other.title])
@@ -149,7 +155,7 @@ test.describe('portal calendar', () => {
 
     test('turning Other courses on adds blocks', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         const legend = await openLegend(page, 'en')
         await toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).click()
         await expect(block(page, world.other.title)).toBeVisible()
@@ -160,7 +166,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await block(page, world.communityCourse.title).click()
         const details = page.getByRole('dialog', { name: world.communityCourse.title })
         await expect(details).toBeVisible()
@@ -176,7 +182,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         const legend = await openLegend(page, 'en')
         await toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).click()
         await expect(block(page, world.other.title)).toBeVisible()
@@ -214,7 +220,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.draft.title)).toBeVisible()
         await block(page, world.draft.title).click()
         const details = page.getByRole('dialog', { name: world.draft.title })
@@ -235,7 +241,7 @@ test.describe('portal calendar', () => {
 
     test('an admin with no course sees every public course at first', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'admin' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.other.title)).toBeVisible()
         const legend = await openLegend(page, 'en')
         await expect(toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses)).toHaveAttribute(
@@ -247,7 +253,7 @@ test.describe('portal calendar', () => {
 
     test('the portal page has no Edit button and no Cancel session', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'admin' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.other.title)).toBeVisible()
         await expect(
           page.getByRole('button', { name: MESSAGES.en.Calendar.edit, exact: true }),
@@ -273,7 +279,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'fellow' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.draft.title)).toBeVisible()
       })
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
@@ -299,7 +305,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
-        await page.goto(PAGE)
+        await gotoSettled(page, PAGE)
         await page.waitForURL('**/en/login**')
         expect(new URL(page.url()).searchParams.get('next')).toBe('/en/tower')
         await signIn(page, world.accounts.student)
@@ -309,7 +315,7 @@ test.describe('portal calendar', () => {
 
     test('each course kind has its edge, in the week and in the month', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         const legend = await openLegend(page, 'en')
         await toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).click()
         await expect(block(page, world.other.title)).toBeVisible()
@@ -338,7 +344,7 @@ test.describe('portal calendar', () => {
     test('a course block names its kind', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
         const portal = MESSAGES.en.Portal.calendar
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.communityCourse.title)).toHaveAccessibleName(
           new RegExp(`^${escape(world.communityCourse.title)}, .*${portal.yourCourses}`),
         )
@@ -357,7 +363,7 @@ test.describe('portal calendar', () => {
   test.describe('URL and Arabic week', () => {
     test('the view and date stay in the URL, and Back follows them', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         await expect(block(page, world.communityCourse.title)).toBeVisible()
         const view = page.getByRole('group', { name: MESSAGES.en.CalendarUi.view })
         await view.getByRole('button', { name: 'Month', exact: true }).click()
@@ -377,7 +383,7 @@ test.describe('portal calendar', () => {
 
     test('in Arabic the week starts on Saturday on the right (1440)', async ({ browser }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('ar', WEEK_VIEW))
+        await gotoSettled(page, portalAt('ar', WEEK_VIEW))
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.ar.Calendar.title)
         const tracks = await page.locator('[data-track]').evaluateAll((els) =>
           els.map((el) => ({
@@ -393,7 +399,7 @@ test.describe('portal calendar', () => {
 
     test('in Arabic at 390 the first day of the run is on the right', async ({ browser }) => {
       await inContext(browser, { viewport: PHONE, role: 'student' }, async (page) => {
-        await page.goto(portalAt('ar', '?view=3days&date=2034-10-11'))
+        await gotoSettled(page, portalAt('ar', '?view=3days&date=2034-10-11'))
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.ar.Calendar.title)
         await expect(page.locator('[data-track]').first()).toBeVisible()
         const tracks = await page.locator('[data-track]').evaluateAll((els) =>
@@ -425,7 +431,7 @@ test.describe('portal calendar', () => {
           try {
             const page = await context.newPage()
             const route = portalAt('en', query)
-            await page.goto(route)
+            await gotoSettled(page, route)
             await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
             await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
             await expect(block(page, world.communityCourse.title)).toBeVisible()
@@ -441,7 +447,7 @@ test.describe('portal calendar', () => {
 
     test('at 390 a student can turn Other courses on in the legend', async ({ browser }) => {
       await inContext(browser, { viewport: PHONE, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', THREE_DAYS))
+        await gotoSettled(page, portalAt('en', THREE_DAYS))
         await expect(block(page, world.communityCourse.title)).toBeVisible()
         await expect(block(page, world.event.title)).toBeVisible()
         await hidden(page, [world.other.title])
@@ -470,7 +476,7 @@ test.describe('portal calendar', () => {
 
     test('axe finds no violation at 390 with the legend open', async ({ browser }) => {
       await inContext(browser, { viewport: PHONE, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', THREE_DAYS))
+        await gotoSettled(page, portalAt('en', THREE_DAYS))
         await expect(block(page, world.communityCourse.title)).toBeVisible()
         await openLegend(page, 'en')
         expect(await axeOver(page, known(PAGE, 'student', 'en', PHONE.width))).toEqual({})
@@ -481,7 +487,7 @@ test.describe('portal calendar', () => {
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-        await page.goto(portalAt('en', WEEK_VIEW))
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
         const target = block(page, world.communityCourse.title)
         await expect(target).toBeVisible()
         await target.focus()
@@ -504,7 +510,7 @@ test.describe('portal calendar', () => {
           browser,
           { viewport: { width: 320, height: 640 }, role: 'student' },
           async (page) => {
-            await page.goto(portalAt(locale, THREE_DAYS))
+            await gotoSettled(page, portalAt(locale, THREE_DAYS))
             await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
             expect(await noSideScroll(page)).toBe(true)
           },
@@ -515,7 +521,7 @@ test.describe('portal calendar', () => {
       await spaces.set('off')
       try {
         await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
-          await page.goto(portalAt('en', WEEK_VIEW))
+          await gotoSettled(page, portalAt('en', WEEK_VIEW))
           await expect(block(page, world.communityCourse.title)).toBeVisible()
         })
       } finally {

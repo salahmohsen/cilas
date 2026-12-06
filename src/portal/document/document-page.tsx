@@ -7,7 +7,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
-import { adminViewOf, isAdminUser, personOf } from '@/access'
+import { isAdminUser } from '@/access'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
@@ -15,13 +15,11 @@ import { inboxPath } from '@/lib/reviewed-collections'
 import { detailPath } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
-import { relIds } from '@/lib/relation'
-import { OWNER_FIELD } from '@/lib/reviewed-collections'
 import { PortalPageHeader } from '@/portal/lists/page-header'
 import { BackToInbox } from '@/portal/document/back-to-inbox'
 import headerStyles from '@/portal/lists/page-header.module.css'
 import { DocumentBody } from '@/portal/review/document-body'
-import { readDocument, type ReviewedRead } from '@/portal/review/read-document'
+import { type ReviewedRead } from '@/portal/review/read-document'
 import { ReviewBanner } from '@/portal/review/review-banner'
 import { ReviewHistory } from '@/portal/review/review-history'
 
@@ -29,8 +27,9 @@ import { backLinkFor } from './back-link'
 import { ownerMoveAction } from './owner-actions'
 import { OwnerActionsBar } from './owner-actions-bar'
 import { ownerMayEdit } from './owner-buttons'
+import { readOwnedDocument, type DocumentCollection } from './read-owned'
 
-export type DocumentCollection = 'articles' | 'courses'
+export type { DocumentCollection } from './read-owned'
 
 const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`
 
@@ -47,21 +46,8 @@ const load = cache(async (collection: DocumentCollection, rawId: string, locale:
   const id = recordIdOf(rawId)
   const user = await currentReader()
   if (id === null || !user) return { user, id: null, read: null }
-  if (collection === 'courses') {
-    const view = adminViewOf(user)
-    if (view !== 'fellow' && view !== 'admin') return { user, id, read: null }
-  }
   const payload = await getPayload({ config })
-  const read = await readDocument(payload, user, { collection, id }, locale)
-  // An assigned reviewer may read the latest copy too, but in the Inbox only: this page is the owner's.
-  const person = personOf(user)
-  const owns =
-    read &&
-    person !== null &&
-    relIds((read.latest as unknown as Record<string, unknown>)[OWNER_FIELD[collection]]).includes(
-      person,
-    )
-  return { user, id, read: isAdminUser(user) || owns ? read : null }
+  return { user, id, read: await readOwnedDocument(payload, user, collection, id, locale) }
 })
 
 /** The page title: the document's name, then the site. Nothing when the reader may not open it. */

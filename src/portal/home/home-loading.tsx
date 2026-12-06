@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl'
 
-import { Announce } from '@/portal/feedback/announce'
-import { PortalPageHeader } from '@/portal/lists/page-header'
+import { PageSkeleton } from '@/portal/feedback/page-skeleton'
 import { HOME_SLOTS, HomeBoard, HomeCardSkeleton, HomeSlotBox } from './card-boundary'
 import { GreetingHeading } from './greeting-heading'
 
@@ -9,9 +8,7 @@ export function HomeLoading() {
   const t = useTranslations('Portal.home')
   const tHeader = useTranslations('Portal.header')
   return (
-    <div aria-busy="true">
-      <Announce message={t('loading')} />
-      <PortalPageHeader title={tHeader('root')} home />
+    <PageSkeleton label={t('loading')} title={tHeader('root')} home>
       <GreetingHeading greeting={t('greeting')} />
       <HomeBoard>
         {HOME_SLOTS.map((slot) => (
@@ -20,6 +17,6 @@ export function HomeLoading() {
           </HomeSlotBox>
         ))}
       </HomeBoard>
-    </div>
+    </PageSkeleton>
   )
 }

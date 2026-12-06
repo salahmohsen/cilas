@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { ListSearch } from './list-search'
 
-const renderSearch = (props: { q?: string | null; show?: 'needsYou' | null } = {}) =>
+const renderSearch = (props: { q?: string | null; keep?: Record<string, string | null> } = {}) =>
   render(
     <ListSearch
       q={props.q ?? null}
-      show={props.show ?? null}
+      keep={props.keep ?? { show: null, view: null }}
       action="/en/tower/articles"
       label="Search"
       clearLabel="Clear search"
@@ -28,14 +28,18 @@ describe('ListSearch', () => {
     expect(screen.getByRole('searchbox', { name: 'Search' })).toBe(inputs[0])
   })
 
-  it('a set filter adds a hidden show input', () => {
-    renderSearch({ show: 'needsYou' })
-    const hidden = screen.getByRole('search').querySelectorAll('input[type="hidden"][name="show"]')
-    expect(hidden).toHaveLength(1)
-    expect((hidden[0] as HTMLInputElement).value).toBe('needsYou')
+  it('a set tab and view add one hidden input each', () => {
+    renderSearch({ keep: { show: 'needsYou', view: 'grid' } })
+    const form = screen.getByRole('search')
+    const value = (name: string) =>
+      [...form.querySelectorAll<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)].map(
+        (input) => input.value,
+      )
+    expect(value('show')).toEqual(['needsYou'])
+    expect(value('view')).toEqual(['grid'])
   })
 
-  it('with no filter there is no hidden input', () => {
+  it('with no tab and the list view there is no hidden input', () => {
     renderSearch()
     expect(screen.getByRole('search').querySelectorAll('input[type="hidden"]')).toHaveLength(0)
   })

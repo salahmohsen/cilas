@@ -22,7 +22,7 @@ import {
   type PortalWorld,
   type StorageState,
 } from '../testing/portal.fixture'
-import { gotoLive, mailOff } from '../testing/portal-e2e.test-utils'
+import { gotoLive, gotoSettled, landed, mailOff } from '../testing/portal-e2e.test-utils'
 
 type Role = 'admin' | 'fellow'
 type Decision = 'pending' | 'accepted' | 'rejected'
@@ -524,7 +524,7 @@ test.describe('portal applicants', () => {
       await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
       await page.getByLabel('Password', { exact: true }).fill(password)
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-      await page.waitForURL((url) => url.pathname + url.search === target)
+      await landed(page, (url) => url.pathname + url.search === target)
       const panel = page.getByRole('dialog', { name: several.name })
       await expect(panel.locator('h3').first()).toContainText(uniq('Applicants second'))
     } finally {
@@ -535,11 +535,11 @@ test.describe('portal applicants', () => {
   test('the course row of a Fellow links to the applicants that wait', async ({ browser }) => {
     const { courses } = seeded
     await inContext(browser, { role: 'fellow' }, async (page) => {
-      await page.goto('/en/tower/courses')
+      await gotoSettled(page, '/en/tower/courses')
       const link = page.locator(`a[href="/en/tower/applicants?course=${courses.second}"]`)
       await expect(link).toHaveText('1 applicant waits. View list')
       await link.click()
-      await page.waitForURL(`**/en/tower/applicants?course=${courses.second}`)
+      await landed(page, `**/en/tower/applicants?course=${courses.second}`)
       await expect(page.locator('[data-board-item]').first()).toBeVisible()
     })
   })

@@ -3,16 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { Locale } from '@/i18n/routing'
-import { STATUS_KEYS, nextAction, statusBadge, type StatusKey } from '@/lib/review-status'
+import { STATUS_KEYS, nextAction, statusBadge } from '@/lib/review-status'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
 import { emptyStateOf, titleKeyOf } from './empty-states'
 import type { ListCollection, ListKind } from './groups'
+import type { ListViewMode } from './list-params'
 import { ListRowBody } from './list-row'
 import { failureOf, ListViewBody, resultOrFailed } from './list-view'
 import { PortalPageHeader } from './page-header'
-import type { ListGroup, ListResult, ListRow } from './rows'
+import type { ListResult, ListRow } from './rows'
 
 const NOW = new Date('2026-11-22T12:00:00Z')
 const ARABIC_DIGIT = /[٠-٩]/
@@ -77,27 +78,38 @@ const renderRow = (
     ),
   )
 
-const group = (id: ListGroup['id'], rows: ListRow[], total = rows.length) =>
-  ({ id, rows, total, hasMore: false }) satisfies ListGroup
-
 const HREFS = { retry: '/en/x?retry', clearSearch: '/en/x?clear', showAll: '/en/x?all' }
 
+const result = (rows: ListRow[], total = rows.length) => ({
+  rows,
+  total,
+  matched: rows.length,
+  hasMore: false,
+})
+
 const renderView = (
-  result: ListResult | 'failed',
+  shown: Omit<ListResult, 'counts'> | 'failed',
   {
-    query = { q: null, show: null },
+    query = { q: null, narrowed: false },
     locale = 'en',
-  }: { query?: { q: string | null; show: 'needsYou' | null }; locale?: Locale } = {},
+    view = 'grid',
+  }: {
+    query?: { q: string | null; narrowed: boolean }
+    locale?: Locale
+    view?: ListViewMode
+  } = {},
 ) =>
   doc(
     renderToStaticMarkup(
       <ListViewBody
-        result={result}
+        result={shown === 'failed' ? shown : { ...shown, counts: [] }}
         viewer="owner"
         query={query}
+        view={view}
         hrefs={HREFS}
         empty={<p data-empty-slot>empty</p>}
-        moreOf={(g) => <span data-more={g.id} />}
+        more={<span data-more />}
+        table={<table data-table />}
         {...intl(locale)}
       />,
     ),
@@ -180,38 +192,40 @@ describe('emptyStateOf', () => {
 })
 
 describe('ListRowBody', () => {
-  const nextLine = (page: Document) => page.querySelector('[data-next-action]')
   const badges = (page: Document) => [...page.querySelectorAll('[data-status-badge]')]
-
-  it.each(STATUS_KEYS)('an owner row has a slot, a badge and a next-action line (%s)', (key) => {
-    const page = renderRow(listRow({ key }))
-    expect(page.querySelector('li [data-slot]')).not.toBeNull()
-    expect(badges(page).length).toBeGreaterThan(0)
-    expect(nextLine(page)?.textContent).toBe(lookup('en', nextAction(key, 'owner')!.labelKey))
-  })
+  const buttons = (page: Document) =>
+    [...page.querySelectorAll('[data-key]')].map((button) => [
+      button.getAttribute('data-key'),
+      button.getAttribute('href'),
+    ])
 
   it.each(STATUS_KEYS)(
-    'an admin row has a slot and a badge, and a next-action line only where the spec gives one (%s)',
+    'a card puts its tags on the cover and has no next-step sentence (%s)',
     (key) => {
-      const page = renderRow(listRow({ key }), { viewer: 'admin' })
-      expect(page.querySelector('li [data-slot]')).not.toBeNull()
-      expect(badges(page).length).toBeGreaterThan(0)
-      const waits: StatusKey[] = [
-        'submitted',
-        'changes_requested',
-        'published_edits',
-        'published_removal',
-        'published_edits_returned',
-      ]
-      expect(nextLine(page) !== null).toBe(waits.includes(key))
+      const page = renderRow(listRow({ key }))
+      expect(page.querySelector('[data-slot] [data-status-badge]')).not.toBeNull()
+      expect(page.querySelector('[data-next-action]')).toBeNull()
+      expect(page.body.textContent).not.toContain(lookup('en', nextAction(key, 'owner')!.labelKey))
     },
   )
 
-  it('an admin row whose action is none renders no line element', () => {
-    const page = renderRow(listRow({ key: 'published' }), { viewer: 'admin' })
-    expect(nextLine(page)).toBeNull()
-    expect(page.querySelector('li')!.children.length).toBeGreaterThan(0)
+  it('a card that is not under review opens its page and, when the owner may change it, edits', () => {
+    expect(buttons(renderRow(listRow({ id: 42, key: 'draft' })))).toEqual([
+      ['open', '/en/tower/articles/42'],
+      ['edit', '/admin/collections/articles/42'],
+    ])
   })
+
+  it.each(['owner', 'admin'] as const)(
+    'a card under review says Review and opens the Inbox, for the %s alike',
+    (viewer) => {
+      const page = renderRow(listRow({ id: 42, key: 'submitted' }), { viewer })
+      expect(buttons(page)[0]).toEqual(['review', '/en/tower/inbox?item=articles:42'])
+      const title = page.querySelector('a[data-row-title]')!
+      expect(title.getAttribute('href')).toBe('/en/tower/inbox?item=articles:42')
+      expect(title.hasAttribute('data-open-id')).toBe(false)
+    },
+  )
 
   it.each(STATUS_KEYS)('every badge shows its icon (%s)', (key) => {
     const page = renderRow(listRow({ key }))
@@ -219,10 +233,12 @@ describe('ListRowBody', () => {
     for (const badge of badges(page)) expect(badge.querySelectorAll('svg')).toHaveLength(1)
   })
 
-  it('a row with no cover shows an empty slot with no text', () => {
+  it('a row with no cover shows an empty frame with only its tags on it', () => {
     const slot = renderRow(listRow()).querySelector('[data-slot]')!
     expect(slot.querySelector('img')).toBeNull()
-    expect(slot.textContent).toBe('')
+    expect(slot.textContent).toBe(
+      [...slot.querySelectorAll('[data-status-badge]')].map((badge) => badge.textContent).join(''),
+    )
   })
 
   it('a row with a cover shows it with no alt text', () => {
@@ -231,38 +247,42 @@ describe('ListRowBody', () => {
     expect(img.getAttribute('alt')).toBe('')
   })
 
-  it('the title is the only link of the row and opens the portal page', () => {
-    const links = renderRow(listRow({ id: 42 })).querySelectorAll('a')
-    expect(links).toHaveLength(1)
-    expect(links[0]!.getAttribute('href')).toBe('/en/tower/articles/42')
-    expect(links[0]!.textContent).toBe('A title')
-    expect(links[0]!.querySelector('bdi')).not.toBeNull()
+  it('the title link opens the portal page, and the side panel on a plain click', () => {
+    const title = renderRow(listRow({ id: 42, key: 'draft' })).querySelector('a[data-row-title]')!
+    expect(title.getAttribute('href')).toBe('/en/tower/articles/42')
+    expect(title.getAttribute('data-open-id')).toBe('42')
+    expect(title.textContent).toBe('A title')
+    expect(title.querySelector('bdi')).not.toBeNull()
   })
 
   it('the title link sets no direction of its own: the title is isolated, the row keeps the page direction', () => {
-    const link = renderRow(listRow({ title: 'Latin title' }), { locale: 'ar' }).querySelector('a')!
+    const link = renderRow(listRow({ title: 'Latin title' }), { locale: 'ar' }).querySelector(
+      'a[data-row-title]',
+    )!
     expect(link.closest('[dir]')).toBeNull()
     expect(link.querySelector('bdi')!.textContent).toBe('Latin title')
   })
 
   it('an untitled row names itself', () => {
-    expect(renderRow(listRow({ title: null })).querySelector('a')!.textContent).toBe(
-      'Untitled article',
-    )
-    expect(renderRow({ ...COURSE, title: null }).querySelector('a')!.textContent).toBe(
-      'Untitled course',
-    )
+    expect(
+      renderRow(listRow({ title: null })).querySelector('a[data-row-title]')!.textContent,
+    ).toBe('Untitled article')
+    expect(
+      renderRow({ ...COURSE, title: null }).querySelector('a[data-row-title]')!.textContent,
+    ).toBe('Untitled course')
   })
 
   it('a course row has no applicant link and no Participants link', () => {
     const page = renderRow({ ...COURSE, key: 'published', group: 'teachingNow' })
-    expect(page.querySelectorAll('a')).toHaveLength(1)
-    expect(page.querySelector('a')!.getAttribute('href')).toBe('/en/tower/courses/1')
+    expect(page.querySelector('[data-applicants]')).toBeNull()
+    expect(page.querySelector('a[data-row-title]')!.getAttribute('href')).toBe(
+      '/en/tower/courses/1',
+    )
   })
 
-  it('a course row names its type, season, year and sessions', () => {
+  it('a course card names its type, season and year; its sessions are in the table and the panel', () => {
     const meta = renderRow(COURSE).querySelector('[data-meta]')!.textContent
-    expect(meta).toBe('Core course · Spring 2026 · 5 of 12 held')
+    expect(meta).toBe('Core course · Spring 2026')
   })
 
   it('a course row names its type and season in Arabic', () => {
@@ -270,17 +290,15 @@ describe('ListRowBody', () => {
     expect(meta).toContain(messagesOf.ar.Study.filters.types.core)
     expect(meta).toContain(messagesOf.ar.Study.filters.seasons.spring)
     expect(meta).toContain('٢٠٢٦')
-    expect(meta).toContain('٥')
-    expect(meta).toContain('١٢')
     expect(meta).not.toMatch(LATIN_DIGIT)
   })
 
-  it('a course with no cycle and no type keeps only its sessions', () => {
-    const meta = renderRow({
+  it('a course with no cycle and no type has no meta line', () => {
+    const page = renderRow({
       ...COURSE,
       course: { type: null, season: null, year: null, held: 0, total: 3, waitingApplicants: 0 },
-    }).querySelector('[data-meta]')!.textContent
-    expect(meta).toBe('0 of 3 held')
+    })
+    expect(page.querySelector('[data-meta]')).toBeNull()
   })
 
   it.each([
@@ -291,14 +309,14 @@ describe('ListRowBody', () => {
     'a course with applicants that wait links to them (%s, %s, %i)',
     (locale, viewer, waitingApplicants, text) => {
       const row = { ...COURSE, id: 8, course: { ...COURSE.course, waitingApplicants } }
-      const link = renderRow(row, { viewer, locale }).querySelector('[data-meta] a')!
+      const link = renderRow(row, { viewer, locale }).querySelector('[data-applicants] a')!
       expect(link.textContent).toBe(text)
       expect(link.getAttribute('href')).toBe(`/${locale}/tower/applicants?course=8`)
     },
   )
 
   it('a course with no applicants that wait has no applicants link', () => {
-    expect(renderRow(COURSE).querySelector('[data-meta] a')).toBeNull()
+    expect(renderRow(COURSE).querySelector('[data-applicants]')).toBeNull()
   })
 
   it('an Arabic row writes its numbers in Arabic digits', () => {
@@ -360,53 +378,41 @@ describe('ListRowBody', () => {
 })
 
 describe('ListViewBody', () => {
-  const sections = (page: Document) => [...page.querySelectorAll('section')]
-
   it.each(['en', 'ar'] as const)(
-    'groups keep their order, each a section with an h2 that names its count (%s)',
+    'the rows are one grid of cards in the order given, with no group sections, then Show more (%s)',
     (locale) => {
       const page = renderView(
-        {
-          total: 4,
-          groups: [
-            group('needsYou', [listRow({ id: 1, key: 'changes_requested' })]),
-            group('published', [listRow({ id: 2, key: 'published' })], 3),
-          ],
-        },
+        result(
+          [listRow({ id: 1, key: 'changes_requested' }), listRow({ id: 2, key: 'published' })],
+          4,
+        ),
         { locale },
       )
-      expect(sections(page).map((s) => s.getAttribute('data-list-group'))).toEqual([
-        'needsYou',
-        'published',
-      ])
-      for (const section of sections(page)) {
-        const heading = section.querySelector('h2')!
-        expect(section.getAttribute('aria-labelledby')).toBe(heading.id)
-        expect(section.querySelector('ol > li')).not.toBeNull()
-      }
-      const second = sections(page)[1]!.querySelector('h2')!.textContent!
-      expect(second).toBe(
-        serverTranslator('Portal', locale)('lists.groupCount', {
-          name: serverTranslator('Portal', locale)('lists.group.published'),
-          count: 3,
-        }),
-      )
-      if (locale === 'ar') {
-        expect(second).toMatch(ARABIC_DIGIT)
-        expect(second).not.toMatch(LATIN_DIGIT)
-      }
-      expect(page.querySelector('[data-more="published"]')).not.toBeNull()
+      expect(page.querySelectorAll('section, h2')).toHaveLength(0)
+      expect(page.querySelector('[data-list-rows]')?.getAttribute('data-view')).toBe('grid')
+      expect(
+        [...page.querySelectorAll('ol > li a[data-row-title]')].map((a) => a.getAttribute('href')),
+      ).toEqual([`/${locale}/tower/articles/1`, `/${locale}/tower/articles/2`])
+      expect(page.querySelector('[data-more]')).not.toBeNull()
     },
   )
 
+  it('the table view shows the table in place of the cards, and keeps Show more', () => {
+    const page = renderView(result([listRow({ id: 1 })]), { view: 'table' })
+    expect(page.querySelector('[data-list-rows]')?.getAttribute('data-view')).toBe('table')
+    expect(page.querySelector('ol')).toBeNull()
+    expect(page.querySelector('[data-table]')).not.toBeNull()
+    expect(page.querySelector('[data-more]')).not.toBeNull()
+  })
+
   it('a list with no row renders the empty slot', () => {
-    const page = renderView({ total: 0, groups: [] })
+    const page = renderView(result([], 0))
     expect(page.querySelector('[data-empty-slot]')).not.toBeNull()
-    expect(sections(page)).toHaveLength(0)
+    expect(page.querySelector('[data-list-rows]')).toBeNull()
   })
 
   it('a search with no result offers Clear search', () => {
-    const page = renderView({ total: 3, groups: [] }, { query: { q: 'zz', show: null } })
+    const page = renderView(result([], 3), { query: { q: 'zz', narrowed: false } })
     expect(page.body.textContent).toContain('No results for "zz".')
     expect(page.querySelector('bdi')!.textContent).toBe('zz')
     expect(page.querySelector('a')!.textContent).toBe('Clear search')
@@ -414,25 +420,23 @@ describe('ListViewBody', () => {
     expect(page.querySelector('[data-empty-slot]')).toBeNull()
   })
 
-  it('a filter with no row offers Show all', () => {
-    const page = renderView({ total: 3, groups: [] }, { query: { q: null, show: 'needsYou' } })
-    expect(page.body.textContent).toContain('Nothing here now.')
+  it('a tab or a filter with no row says so and offers Show all', () => {
+    const page = renderView(result([], 3), { query: { q: null, narrowed: true } })
+    expect(page.body.textContent).toContain(lookup('en', 'lists.noneFiltered'))
     expect(page.querySelector('a')!.textContent).toBe('Show all')
     expect(page.querySelector('a')!.getAttribute('href')).toBe(HREFS.showAll)
   })
 
-  it('a filtered list with rows shows no empty state', () => {
-    const page = renderView(
-      { total: 3, groups: [group('needsYou', [listRow({ key: 'changes_requested' })])] },
-      { query: { q: null, show: 'needsYou' } },
-    )
-    expect(sections(page)).toHaveLength(1)
-    expect(page.body.textContent).not.toContain('Nothing here now.')
+  it('a narrowed list with rows shows them and no empty state', () => {
+    const page = renderView(result([listRow({ key: 'changes_requested' })], 3), {
+      query: { q: null, narrowed: true },
+    })
+    expect(page.querySelectorAll('ol > li')).toHaveLength(1)
     expect(page.querySelector('[data-empty-slot]')).toBeNull()
   })
 
   it('a list whose rows are gone shows the empty slot', () => {
-    expect(renderView({ total: 3, groups: [] }).querySelector('[data-empty-slot]')).not.toBeNull()
+    expect(renderView(result([], 3)).querySelector('[data-empty-slot]')).not.toBeNull()
   })
 
   it('a failed load shows the error line and Retry', () => {
@@ -440,7 +444,7 @@ describe('ListViewBody', () => {
     expect(page.body.textContent).toContain('The list could not load.')
     expect(page.querySelector('a')!.textContent).toBe('Retry')
     expect(page.querySelector('a')!.getAttribute('href')).toBe(HREFS.retry)
-    expect(sections(page)).toHaveLength(0)
+    expect(page.querySelector('[data-list-rows]')).toBeNull()
   })
 })
 
@@ -484,14 +488,14 @@ describe('resultOrFailed', () => {
   })
 
   it('a load that resolves gives its result', async () => {
-    const result: ListResult = { total: 0, groups: [] }
+    const loaded: ListResult = { rows: [], matched: 0, hasMore: false, total: 0, counts: [] }
     const logged: unknown[] = []
     expect(
       await resultOrFailed(
-        () => Promise.resolve(result),
+        () => Promise.resolve(loaded),
         (e) => logged.push(e),
       ),
-    ).toBe(result)
+    ).toBe(loaded)
     expect(logged).toEqual([])
   })
 })

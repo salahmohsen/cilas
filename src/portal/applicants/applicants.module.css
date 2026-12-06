@@ -53,7 +53,6 @@
   min-inline-size: 0;
 }
 
-.filter,
 .clear {
   display: inline-flex;
   flex: none;
@@ -71,69 +70,6 @@
   cursor: pointer;
 }
 
-.filter[data-active],
-.filter[data-state='open'] {
-  border-color: var(--border-strong);
-  background: var(--surface-muted);
-}
-
-.filter > svg {
-  flex: none;
-  color: var(--text-secondary);
-}
-
-/* The number of values held, in the icon's place. */
-.badge {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  min-inline-size: 18px;
-  block-size: 18px;
-  padding-inline: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--foreground);
-  color: var(--background);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.checkbox,
-.mark {
-  display: grid;
-  place-items: center;
-  inline-size: 16px;
-  block-size: 16px;
-}
-
-.checkbox {
-  box-sizing: border-box;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-inner);
-}
-
-.checkbox[data-checked] {
-  border-color: var(--foreground);
-  background: var(--foreground);
-  color: var(--background);
-}
-
-/* A long name takes a second line before it is cut, and the menu always shows it whole. */
-.filterValue {
-  display: -webkit-box;
-  overflow: hidden;
-  max-inline-size: 14rem;
-  padding-inline: 0.375rem;
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-  font-size: var(--text-xs);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  text-align: start;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .clear {
   border-color: transparent;
   background: transparent;
@@ -141,7 +77,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .filter:hover,
   .clear:hover {
     background: var(--surface-muted);
     color: var(--foreground);
@@ -548,40 +483,11 @@
   gap: var(--space-3);
 }
 
-.drawer[data-side] {
-  --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
-}
-
-/* 613px: the width where the board is one column. The panel is a sheet there, as wide as the window. */
-@media (width <= 613px) {
-  :global([role='dialog']):has(.panel) {
-    inline-size: 100%;
-    max-inline-size: none;
-  }
-}
-
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   min-inline-size: 0;
-}
-
-/* Previous, next and Copy link in the panel's header, beside its close button. */
-.panelNav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Not `disabled`, so focus stays in the panel. It looks like Arc's disabled secondary button. */
-.panelNav > button[aria-disabled='true'],
-.panelNav > button[aria-disabled='true']:is(:hover, :active) {
-  border-color: var(--border);
-  background: var(--surface-muted);
-  box-shadow: none;
-  color: var(--text-muted);
-  cursor: not-allowed;
 }
 
 .decision {
@@ -702,5 +608,78 @@
       background-color var(--duration-fast) var(--ease-standard),
       border-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard);
+  }
+}
+
+/* The board while its page loads: the columns' own sizes and wells, so nothing moves when the cards arrive. */
+.skeletonSearch {
+  flex: 1 1 8rem;
+  max-inline-size: 14.5rem;
+}
+
+.skeletonFilter {
+  inline-size: 5.5rem;
+}
+
+.skeletonGroup {
+  inline-size: 8.75rem;
+  block-size: var(--control-height-md);
+  margin-inline-start: auto;
+}
+
+.skeletonBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(16.5rem, 20rem));
+  column-gap: var(--space-3);
+  block-size: 100%;
+  overflow: hidden;
+  padding-inline: var(--board-inset, 0px);
+}
+
+.skeletonColumn {
+  display: grid;
+  grid-template-rows: 32px minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.skeletonHeading {
+  align-self: center;
+  inline-size: 7rem;
+  padding-inline: 10px;
+}
+
+.skeletonWell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 6px;
+  border-radius: var(--portal-radius-well, var(--radius-surface));
+  background: var(--portal-well, var(--surface-muted));
+}
+
+.skeletonCard {
+  padding: 10px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--portal-radius-card, var(--radius-control));
+  background: var(--portal-card, var(--surface-raised));
+}
+
+/* On a phone the search and the grouping share the first row, and the filters wrap below, as on the page. */
+@media (width < 600px) {
+  .tools:has(.skeletonSearch) {
+    flex-wrap: wrap;
+  }
+
+  .skeletonSearch {
+    flex: 1 1 0;
+    max-inline-size: none;
+  }
+
+  .skeletonGroup {
+    margin-inline-start: 0;
+  }
+
+  .skeletonFilter {
+    order: 1;
   }
 }

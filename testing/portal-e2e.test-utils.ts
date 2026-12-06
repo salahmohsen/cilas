@@ -99,17 +99,33 @@ export const observeWorkStream = (page: Page) =>
   })
 
 /**
+ * Returns once the document is settled. React keeps a streamed part in a hidden `S:<n>` block
+ * until it reveals it, a moment after `load`. The client can render that part itself first, and
+ * until the block goes, a selector that does not skip hidden nodes finds each thing twice. Every
+ * page with a `loading.tsx` streams, so wait for this after each document load.
+ */
+export const settled = (page: Page) => expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0)
+
+/** Opens `path` and returns its response once the document is settled. */
+export const gotoSettled = async (page: Page, path: string) => {
+  const response = await page.goto(path)
+  await settled(page)
+  return response
+}
+
+/** Waits for the address to match `url`, then for that document to settle (a form or plain link loads a new one). */
+export const landed = async (page: Page, url: Parameters<Page['waitForURL']>[0]) => {
+  await page.waitForURL(url)
+  await settled(page)
+}
+
+/**
  * Opens `path` and returns once that document is settled and hears new notifications. A wait for
  * any stream response is not enough: the page being left can answer it.
- *
- * Settled: React keeps a streamed part in a hidden `S:<n>` block until it reveals it,
- * a moment after `load`. The client can render that part itself first, and until the
- * block goes, a selector that does not skip hidden nodes finds each thing twice.
  */
 export const gotoLive = async (page: Page, path: string) => {
   await observeWorkStream(page)
-  await page.goto(path)
-  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0)
+  await gotoSettled(page, path)
   await expect(page.locator('html')).toHaveAttribute('data-work-stream-open', 'true')
 }
 

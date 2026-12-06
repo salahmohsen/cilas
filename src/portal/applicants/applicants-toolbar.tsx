@@ -7,7 +7,7 @@ import { SearchField } from '@/components/arc/search-field/search-field'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { useSlashFocus } from '@/lib/use-slash-focus'
 
-import { ApplicantFilter } from './applicant-filter'
+import { FilterButton } from '@/portal/filters/filter-button'
 import styles from './applicants.module.css'
 import {
   matches,
@@ -76,7 +76,7 @@ export function ApplicantsToolbar({
           />
         </div>
         <div className={styles.fields} role="group" aria-label={t('filter.label')}>
-          <ApplicantFilter
+          <FilterButton
             label={t('filter.course')}
             icon={<GraduationCap size={16} strokeWidth={1.75} aria-hidden />}
             values={filters.subjects}
@@ -88,7 +88,7 @@ export function ApplicantsToolbar({
               count: count({ subjects: [subject.key] }),
             }))}
           />
-          <ApplicantFilter
+          <FilterButton
             label={t('filter.reduction')}
             icon={<HandCoins size={16} strokeWidth={1.75} aria-hidden />}
             values={filters.reductions}
@@ -101,7 +101,7 @@ export function ApplicantsToolbar({
           />
           {/* Applications for programmes alone name no cycle. A board shows one cycle, so this is a single choice. */}
           {cycles.length ? (
-            <ApplicantFilter
+            <FilterButton
               single
               label={t('filter.cycle')}
               icon={<CalendarRange size={16} strokeWidth={1.75} aria-hidden />}

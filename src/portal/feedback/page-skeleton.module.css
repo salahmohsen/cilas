@@ -1,0 +1,23 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+/* An empty control at rest: the field's hairline and radius, no text. It does not pulse; the rows below do. */
+.control {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  /* 32px, 44px under a finger (the foundation's coarse-pointer sizes). */
+  block-size: var(--control-height-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+}
+
+.toolbar > * {
+  flex: 1;
+  min-inline-size: 0;
+}

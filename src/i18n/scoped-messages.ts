@@ -38,13 +38,13 @@ export const APPLICANTS_MESSAGES = SCOPED_PATHS[1]
 
 /**
  * A page's own provider replaces the root's `Portal` words, so the words of what
- * every portal page draws come along: the page header, the sidebar toggle and the
- * pending toasts.
+ * every portal page draws come along: the page header, the sidebar toggle, the
+ * pending toasts and the item panel's frame.
  */
 export function portalShellMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
   const portal = messages.Portal as AbstractIntlMessages
-  const { header, fold, pending } = portal
-  return { header, fold, pending } as AbstractIntlMessages
+  const { header, fold, pending, panel } = portal
+  return { header, fold, pending, panel } as AbstractIntlMessages
 }
 
 /**

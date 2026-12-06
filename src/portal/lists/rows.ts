@@ -23,6 +23,7 @@ import { titleOf } from '@/lib/title-of'
 import type { Media, User } from '@/payload-types'
 
 import { heldCount } from './course-meta'
+import { filtered, type ListFilters, type ListSort } from './list-params'
 import {
   clampPage,
   GROUPS,
@@ -30,6 +31,7 @@ import {
   MAX_SEARCH_PARENTS,
   PAGE_SIZE,
   PAGED,
+  pagedOf,
   searchTermOf,
   workKeys,
   type GroupId,
@@ -59,15 +61,66 @@ export type ListRow = {
   } | null
 }
 
-export type ListGroup = { id: GroupId; rows: ListRow[]; total: number; hasMore: boolean }
+/** The number of rows a tab holds: the reader's rows in that group, with no search, filter or tab. */
+export type GroupCount = { id: GroupId; count: number }
 
-export type ListResult = { groups: ListGroup[]; total: number }
+/**
+ * One list, in one order. `rows` holds the first pages of the rows under the
+ * search, the filters and the tab; `matched` counts them all, and `hasMore`
+ * says Show more has rows to add. `total` counts every row the reader may
+ * read (the empty state reads it), and `counts` every group of the list, in
+ * order, zero included: the tab labels.
+ */
+export type ListResult = {
+  rows: ListRow[]
+  matched: number
+  hasMore: boolean
+  total: number
+  counts: GroupCount[]
+}
 
 export type ListQuery = {
   collection: ListCollection
   search: string | null
   only: GroupId | null
-  pages: Partial<Record<PagedGroup, number>>
+  filters: ListFilters
+  sort: ListSort
+  /** How many pages of `PAGE_SIZE` rows the list shows. */
+  page: number
+}
+
+/** What the order of a list reads from a row: its group, the title it shows, its date, and its id for ties. */
+type Ordered = { id: number; group: GroupId; title: string | null; updatedAt: string }
+
+/** The groups Suggested puts first: what waits on the reader, then what waits on the author. */
+const FIRST: readonly GroupId[] = ['needsYou', 'waitingOnAuthor']
+const rankOf = (group: GroupId) => {
+  const at = FIRST.indexOf(group)
+  return at === -1 ? FIRST.length : at
+}
+
+/**
+ * The one order of a list, by what each row shows: Suggested (what waits on
+ * someone first, then newest first), its date, or its title in the reader's
+ * language (the other language when it has none). A row with no title goes
+ * last either way; the id breaks ties.
+ */
+const rowOrder = ({ key, direction }: ListSort, locale: Locale) => {
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
+  const sign = direction === 'asc' ? 1 : -1
+  return (a: Ordered, b: Ordered) => {
+    if (key === 'suggested')
+      return (
+        rankOf(a.group) - rankOf(b.group) || b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id
+      )
+    if (key === 'title' && (a.title === null) !== (b.title === null))
+      return a.title === null ? 1 : -1
+    const by =
+      key === 'title'
+        ? collator.compare(a.title ?? '', b.title ?? '')
+        : a.updatedAt.localeCompare(b.updatedAt)
+    return sign * (by || a.id - b.id)
+  }
 }
 
 /** The kind of list an account gets, or null when it may open none. */
@@ -286,59 +339,157 @@ const pagedTerm = (ctx: Ctx, group: PagedGroup): Where => {
     : KEY_WHERE.rejected.where
 }
 
-type PagedRead = { id: PagedGroup; shown: Shown[]; total: number; hasMore: boolean }
+/** The terms of the filters a list holds: an article's tier, a course's type and cycle. */
+const filterTerms = (filters: ListFilters): Where[] => [
+  ...(filters.tier.length ? [{ tier: { in: filters.tier } }] : []),
+  ...(filters.type.length ? [{ course_type: { in: filters.type } }] : []),
+  ...(filters.cycle.length ? [{ cycle: { in: filters.cycle } }] : []),
+]
+
+/** The rows of one paged group: the reader's, in that group, without the work rows, under the search and the filters. */
+const pagedWhere = (
+  ctx: Ctx,
+  group: PagedGroup,
+  workIds: number[],
+  search: Search | null,
+  filters: ListFilters | null,
+): Where => ({
+  and: [
+    ctx.base,
+    pagedTerm(ctx, group),
+    ...(filters ? filterTerms(filters) : []),
+    ...(workIds.length ? [{ id: { not_in: workIds } }] : []),
+    ...(search
+      ? [
+          {
+            or: [
+              ...titleLike(search.term),
+              ...(search.parents.length ? [{ id: { in: search.parents } }] : []),
+            ],
+          },
+        ]
+      : []),
+  ],
+})
 
 /**
- * The paged groups, `PAGE_SIZE` rows a page. Each leaves out every work row,
- * so a live document that waits on someone stays in its work group, and a
- * document sits in one group.
+ * The size of each paged group, with no search and no tab: one gated count
+ * each, but for the groups in `known`, whose size the list's own read gives.
  */
-const pagedGroups = async (
+const pagedCounts = async (ctx: Ctx, workIds: number[], known: ReadonlySet<PagedGroup>) =>
+  (
+    await Promise.all(
+      GROUPS[ctx.kind]
+        .filter(pagedOf)
+        .filter((id) => !known.has(id))
+        .map(async (id): Promise<GroupCount> => {
+          const { totalDocs } = await ctx.payload.count({
+            collection: ctx.collection,
+            where: pagedWhere(ctx, id, workIds, null, null),
+            ...gate(ctx),
+          })
+          return { id, count: totalDocs }
+        }),
+    )
+  ).flat()
+
+type PagedRead = { group: PagedGroup; items: Ordered[]; total: number }
+
+/**
+ * The titles a row of an owner list shows: its latest copy's (`sourceOf`), in
+ * both languages, read in one gated version read. An admin list shows the
+ * main row's title for a paged row, so it reads none.
+ */
+const latestTitles = async (ctx: Ctx, ids: number[]) => {
+  if (ctx.kind === 'admin' || ids.length === 0) return new Map<number, unknown>()
+  const { docs } = await findCopies(ctx, {
+    where: { and: [{ latest: { equals: true } }, { parent: { in: ids } }] },
+    select: { parent: true, version: { title: true } },
+    locale: 'all',
+  })
+  return new Map(
+    docs.map((copy) => [
+      relId(copy.parent) as number,
+      (copy.version as { title?: unknown } | undefined)?.title,
+    ]),
+  )
+}
+
+/**
+ * The rows of the paged groups the list shows, under the search and the
+ * filters, read light. Each leaves out every work row, so a document sits in
+ * one group. By date (Suggested, Newest, Oldest) the database pages each
+ * group: the first `limit` rows of each are all the merged list can need. By
+ * title every row is read, with the title its card shows, so the whole list
+ * takes one order before it is cut into pages.
+ */
+const pagedItems = async (
   ctx: Ctx,
   query: ListQuery,
   workIds: number[],
   search: Search | null,
-): Promise<PagedRead[]> => {
-  const reads: PagedRead[] = []
-  for (const id of GROUPS[ctx.kind]) {
-    if (!PAGED.has(id) || (query.only && query.only !== id)) continue
-    const paged = id as PagedGroup
-    const found = await findMain(ctx, {
-      where: {
-        and: [
-          ctx.base,
-          pagedTerm(ctx, paged),
-          ...(workIds.length ? [{ id: { not_in: workIds } }] : []),
-          ...(search
-            ? [
-                {
-                  or: [
-                    ...titleLike(search.term),
-                    ...(search.parents.length ? [{ id: { in: search.parents } }] : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
-      },
-      select: { id: true },
-      pagination: true,
-      limit: PAGE_SIZE * clampPage(query.pages[paged]),
-      page: 1,
-      sort: ['-updatedAt', '-id'],
-    })
-    const entries = await keyedRows(
-      ctx,
-      found.docs.map((doc) => doc.id),
-      LIST_ROWS,
-    )
-    const shown = found.docs.flatMap((doc): Shown[] => {
-      const entry = entries.get(doc.id)
-      return entry ? [{ entry, group: paged }] : []
-    })
-    reads.push({ id: paged, shown, total: found.totalDocs, hasMore: found.hasNextPage })
-  }
-  return reads
+  limit: number,
+): Promise<PagedRead[]> =>
+  Promise.all(
+    GROUPS[ctx.kind]
+      .filter(pagedOf)
+      .filter((id) => !query.only || query.only === id)
+      .map(async (group): Promise<PagedRead> => {
+        const where = pagedWhere(ctx, group, workIds, search, query.filters)
+        if (query.sort.key !== 'title') {
+          const found = await findMain(ctx, {
+            where,
+            select: { updatedAt: true },
+            pagination: true,
+            limit,
+            page: 1,
+            sort:
+              query.sort.key === 'updated' && query.sort.direction === 'asc'
+                ? ['updatedAt', 'id']
+                : ['-updatedAt', '-id'],
+          })
+          return {
+            group,
+            items: found.docs.map((doc) => ({
+              id: doc.id,
+              group,
+              title: null,
+              updatedAt: doc.updatedAt,
+            })),
+            total: found.totalDocs,
+          }
+        }
+        const { docs } = await findMain(ctx, {
+          where,
+          select: { title: true, updatedAt: true },
+          locale: 'all',
+        })
+        const latest = await latestTitles(
+          ctx,
+          docs.map((doc) => doc.id),
+        )
+        return {
+          group,
+          items: docs.map((doc) => ({
+            id: doc.id,
+            group,
+            title: titleOf(latest.get(doc.id) ?? doc.title, ctx.locale),
+            updatedAt: doc.updatedAt,
+          })),
+          total: docs.length,
+        }
+      }),
+  )
+
+/** The work rows that the filters keep, in one gated read; all of them under no filter. */
+const filteredWork = async (ctx: Ctx, filters: ListFilters, workIds: number[]) => {
+  const terms = filterTerms(filters)
+  if (terms.length === 0 || workIds.length === 0) return null
+  const { docs } = await findMain(ctx, {
+    where: { and: [ctx.base, { id: { in: workIds } }, ...terms] },
+    select: { id: true },
+  })
+  return new Set(docs.map((doc) => doc.id))
 }
 
 /**
@@ -366,7 +517,7 @@ const coursesWithSpace = async (ctx: Omit<Ctx, 'spaces'>) => {
   )
 }
 
-const NOTHING: ListResult = { groups: [], total: 0 }
+const NOTHING: ListResult = { rows: [], matched: 0, hasMore: false, total: 0, counts: [] }
 
 /**
  * The list of one reader, or nothing when the account may open no list of
@@ -399,29 +550,54 @@ export const loadList = async (
       group: groupOf(entry.key, ctx.kind, { hasSpace: ctx.spaces.has(entry.id) }),
     }))
     .filter(({ group }) => !PAGED.has(group))
-    .sort((a, b) =>
-      (b.entry.latest ?? b.entry.main).updatedAt.localeCompare(
-        (a.entry.latest ?? a.entry.main).updatedAt,
-      ),
-    )
   const workIds = work.map(({ entry }) => entry.id)
   const search = await searchOf(ctx, query.search)
-  const matches = search ? await matchingWork(ctx, search, workIds) : null
+  const limit = PAGE_SIZE * clampPage(query.page)
+  const [matches, kept, reads] = await Promise.all([
+    search ? matchingWork(ctx, search, workIds) : null,
+    filteredWork(ctx, query.filters, workIds),
+    pagedItems(ctx, query, workIds, search, limit),
+  ])
   const shownWork = work.filter(
     ({ entry, group }) =>
-      (!matches || matches.has(entry.id)) && (!query.only || query.only === group),
+      (!matches || matches.has(entry.id)) &&
+      (!kept || kept.has(entry.id)) &&
+      (!query.only || query.only === group),
   )
-  const paged = await pagedGroups(ctx, query, workIds, search)
-  const rows = await buildRows(ctx, [...shownWork, ...paged.flatMap(({ shown }) => shown)])
-  const groups = GROUPS[ctx.kind].flatMap((id): ListGroup[] => {
-    const inGroup = rows.filter((row) => row.group === id)
-    if (inGroup.length === 0) return []
-    const page = paged.find((read) => read.id === id)
-    return [
-      page
-        ? { id, rows: inGroup, total: page.total, hasMore: page.hasMore }
-        : { id, rows: inGroup, total: inGroup.length, hasMore: false },
-    ]
-  })
-  return { groups, total }
+  const items = [
+    ...shownWork.map(({ entry, group }): Ordered => ({
+      id: entry.id,
+      group,
+      title: titleOf(sourceOf(ctx, entry).title, locale),
+      updatedAt: (entry.latest ?? entry.main).updatedAt,
+    })),
+    ...reads.flatMap((read) => read.items),
+  ].sort(rowOrder(query.sort, locale))
+  const matched = shownWork.length + reads.reduce((sum, read) => sum + read.total, 0)
+  const page = items.slice(0, limit)
+  const pagedEntries = await keyedRows(
+    ctx,
+    page.filter((item) => pagedOf(item.group)).map((item) => item.id),
+    LIST_ROWS,
+  )
+  const workOf = new Map(shownWork.map((shown) => [shown.entry.id, shown]))
+  const rows = await buildRows(
+    ctx,
+    page.flatMap((item): Shown[] => {
+      const entry = workOf.get(item.id)?.entry ?? pagedEntries.get(item.id)
+      return entry ? [{ entry, group: item.group }] : []
+    }),
+  )
+  // With no search, filter or tab, each paged group's read gives its size.
+  const unnarrowed = !search && !filtered(query.filters) && !query.only
+  const known = new Set(unnarrowed ? reads.map((read) => read.group) : [])
+  const counted = await pagedCounts(ctx, workIds, known)
+  const counts = GROUPS[ctx.kind].map(
+    (id): GroupCount =>
+      counted.find((count) => count.id === id) ??
+      (pagedOf(id)
+        ? { id, count: reads.find((read) => read.group === id)?.total ?? 0 }
+        : { id, count: work.filter((row) => row.group === id).length }),
+  )
+  return { rows, matched, hasMore: matched > page.length, total, counts }
 }

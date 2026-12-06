@@ -5,7 +5,6 @@ import { useRef, useState } from 'react'
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 
-import type { Chip } from './groups'
 import styles from './lists.module.css'
 import { useSlashFocus } from '@/lib/use-slash-focus'
 
@@ -17,17 +16,18 @@ const focusInputOutsideControls = (event: React.MouseEvent<HTMLFormElement>) => 
 
 /**
  * The list search: a GET form to the list path, so it works with no
- * script. It keeps the chosen chip. A new search starts at page 1.
+ * script. It keeps the chosen tab and view (`keep`). A new search starts at
+ * page 1 with the panel closed.
  */
 export function ListSearch({
   q,
-  show,
+  keep,
   action,
   label,
   clearLabel,
 }: {
   q: string | null
-  show: Chip | null
+  keep: Record<string, string | null>
   action: string
   label: string
   clearLabel: string
@@ -54,7 +54,9 @@ export function ListSearch({
         enterKeyHint="search"
         hint={<Kbd>/</Kbd>}
       />
-      {show && <input type="hidden" name="show" value={show} />}
+      {Object.entries(keep).map(([name, value]) =>
+        value === null ? null : <input key={name} type="hidden" name={name} value={value} />,
+      )}
     </form>
   )
 }

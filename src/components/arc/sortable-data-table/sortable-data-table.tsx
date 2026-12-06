@@ -22,6 +22,8 @@ export type DataColumn<T> = {
   key: string
   label: string
   sortable?: boolean
+  /** The order of the first press on this column; a later press flips it. Ascending by default. */
+  firstDirection?: SortDirection
   render?: (value: unknown, row: T) => ReactNode
   /** Right-aligns the column with tabular numerals. Detected when every value is a number. */
   numeric?: boolean
@@ -37,7 +39,11 @@ export type SortableDataTableProps<T extends Record<string, unknown>> = {
   emptyMessage?: string
   /** Sort applied on the first render. */
   defaultSort?: SortState
+  /** The sort shown, when the caller orders the rows itself (a server sort): rows then stay in the order given, and a header press only calls `onSortChange`. */
+  sort?: SortState
   onSortChange?: (sort: SortState) => void
+  /** The words of the sort controls and their announcement, for a language other than English. */
+  labels?: SortLabels
   /** Adds a checkbox column, row click selection, and a count line with a clear action. */
   selectable?: boolean
   selectedKeys?: string[]
@@ -45,6 +51,20 @@ export type SortableDataTableProps<T extends Record<string, unknown>> = {
   onSelectionChange?: (keys: string[]) => void
   /** Noun for the count line, as in "6 projects". */
   itemName?: { one: string; other: string }
+}
+
+export type SortLabels = {
+  /** The name of a header's sort button; `current` is its direction while it sorts. */
+  sortBy: (column: string, current: SortDirection | null) => string
+  /** Announced after a sort. */
+  sorted: (column: string, direction: SortDirection) => string
+}
+
+const ENGLISH: SortLabels = {
+  sortBy: (column, current) =>
+    `Sort by ${column}${current ? `, currently ${current === 'asc' ? 'ascending' : 'descending'}` : ''}`,
+  sorted: (column, direction) =>
+    `Sorted by ${column}, ${direction === 'asc' ? 'ascending' : 'descending'}`,
 }
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
@@ -258,7 +278,9 @@ export function SortableDataTable<T extends Record<string, unknown>>({
   caption = 'Data table',
   emptyMessage = 'No rows to show',
   defaultSort,
+  sort: controlledSort,
   onSortChange,
+  labels = ENGLISH,
   selectable = false,
   selectedKeys,
   defaultSelectedKeys,
@@ -269,8 +291,20 @@ export function SortableDataTable<T extends Record<string, unknown>>({
   const tableRef = useRef<HTMLTableElement>(null)
   const selectAllRef = useRef<HTMLInputElement>(null)
   const anchor = useRef<string | null>(null)
-  const [sort, setSort] = useState<SortState | null>(defaultSort ?? null)
+  const [ownSort, setSort] = useState<SortState | null>(defaultSort ?? null)
+  const sort = controlledSort ?? ownSort
+  // A controlled sort is announced when the caller's new order arrives, by the table whose header asked for it.
+  const [asked, setAsked] = useState<SortState | null>(null)
+  const [shownSort, setShownSort] = useState(controlledSort)
+  const sortKey = (value: SortState | null | undefined) =>
+    value ? `${value.key}:${value.direction}` : ''
   const [announcement, setAnnouncement] = useState('')
+  if (sortKey(controlledSort) !== sortKey(shownSort)) {
+    setShownSort(controlledSort)
+    const column = columns.find((candidate) => candidate.key === controlledSort?.key)
+    if (controlledSort && column && sortKey(asked) === sortKey(controlledSort))
+      setAnnouncement(labels.sorted(column.label, controlledSort.direction))
+  }
   const [internalSelection, setInternalSelection] = useState<string[]>(defaultSelectedKeys ?? [])
   const selection = useMemo(
     () => new Set(selectedKeys ?? internalSelection),
@@ -278,7 +312,7 @@ export function SortableDataTable<T extends Record<string, unknown>>({
   )
 
   const sortedRows = useMemo(() => {
-    if (!sort) return rows
+    if (!sort || controlledSort) return rows
     return rows
       .map((row, index) => ({ row, index }))
       .sort((a, b) => {
@@ -294,7 +328,7 @@ export function SortableDataTable<T extends Record<string, unknown>>({
         return (sort.direction === 'asc' ? result : -result) || a.index - b.index
       })
       .map((entry) => entry.row)
-  }, [rows, sort])
+  }, [rows, sort, controlledSort])
 
   const numeric = useMemo(
     () =>
@@ -415,13 +449,20 @@ export function SortableDataTable<T extends Record<string, unknown>>({
   function sortBy(column: DataColumn<T>) {
     const next: SortState = {
       key: column.key,
-      direction: sort?.key === column.key && sort.direction === 'asc' ? 'desc' : 'asc',
+      direction:
+        sort?.key === column.key
+          ? sort.direction === 'asc'
+            ? 'desc'
+            : 'asc'
+          : (column.firstDirection ?? 'asc'),
+    }
+    onSortChange?.(next)
+    if (controlledSort) {
+      setAsked(next)
+      return
     }
     setSort(next)
-    onSortChange?.(next)
-    setAnnouncement(
-      `Sorted by ${column.label}, ${next.direction === 'asc' ? 'ascending' : 'descending'}`,
-    )
+    setAnnouncement(labels.sorted(column.label, next.direction))
   }
 
   function commit(next: Set<string>) {
@@ -586,7 +627,7 @@ export function SortableDataTable<T extends Record<string, unknown>>({
                         type="button"
                         data-nav="head"
                         onClick={() => sortBy(column)}
-                        aria-label={`Sort by ${column.label}${active ? `, currently ${sort.direction === 'asc' ? 'ascending' : 'descending'}` : ''}`}
+                        aria-label={labels.sortBy(column.label, active ? sort.direction : null)}
                       >
                         <span className={styles.sortInner}>
                           <span>{column.label}</span>
