@@ -743,7 +743,7 @@ test.describe('portal lists', () => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
         await page.goto(listPath(ARTICLES, 'en', '?published=2'))
         await expect(sectionOf(page, 'published').locator('li').nth(50)).toBeVisible()
-        await expect(tabsGroup(page, 'en').getByRole('button')).toHaveCount(4)
+        await expect(tabsGroup(page, 'en').getByRole('button')).toHaveCount(6)
         await tabOf(page, 'en', MESSAGES.en.Portal.lists.group.published).click()
         await page.waitForURL((url) => url.searchParams.get('show') === 'published')
         expect(page.url()).not.toContain('published=')

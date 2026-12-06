@@ -43,7 +43,7 @@ export async function ListPanelBody({
     getTranslations('Portal'),
     getTranslations('Portal.document'),
   ])
-  const next = nextAction(read.key, viewer)
+  const next = nextAction(read.key, viewer, Boolean(read.history.at(-1)?.note))
   const slug = read.main.slug
   const live = read.main._status === 'published' && Boolean(slug)
   const actions: ButtonGroupItem[] = [

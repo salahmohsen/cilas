@@ -27,6 +27,25 @@ export const useListMotion = (): ListMotionValue => {
   return value
 }
 
+/**
+ * The address to ask for when `href` is chosen while `pending` is still on its way:
+ * what `href` changes from the address shown (`shown`), laid over `pending`. So a tab
+ * chosen before a view switch arrives keeps that view, and the other way round.
+ */
+export const mergeHref = (shown: string, pending: string, href: string): string => {
+  const base = new URL(shown)
+  const next = new URL(href, base)
+  const out = new URL(pending, base)
+  const keys = new Set([...base.searchParams.keys(), ...next.searchParams.keys()])
+  for (const key of keys) {
+    if (base.searchParams.get(key) === next.searchParams.get(key)) continue
+    const value = next.searchParams.get(key)
+    if (value === null) out.searchParams.delete(key)
+    else out.searchParams.set(key, value)
+  }
+  return `${out.pathname}${out.search}`
+}
+
 const itemsOf = (root: HTMLElement | null) =>
   [...(root?.querySelectorAll<HTMLElement>('[data-glide-id]') ?? [])].map(
     (el) => [el.dataset.glideId!, el] as const,
@@ -43,19 +62,23 @@ export function ListMotion({ children }: { children: ReactNode }): React.JSX.Ele
   const root = useRef<HTMLDivElement>(null)
   const from = useRef<Map<string, DOMRect> | null>(null)
   const fade = useRef(false)
+  const asked = useRef<string | null>(null)
 
   const go: ListMotionValue['go'] = (href, { during, glide = true } = {}) => {
     from.current = glide ? glideSnapshot(itemsOf(root.current)) : null
     fade.current = !glide
+    const target = asked.current ? mergeHref(window.location.href, asked.current, href) : href
+    asked.current = target
     start(() => {
       during?.()
-      router.replace(href, { scroll: false })
+      router.replace(target, { scroll: false })
     })
   }
 
   // The new rows commit with the end of the transition, in the same render that sets `pending` back.
   useLayoutEffect(() => {
     if (pending) return
+    asked.current = null
     const was = from.current
     from.current = null
     if (was) glideFrom(was, itemsOf(root.current), { fadeIn: true })
