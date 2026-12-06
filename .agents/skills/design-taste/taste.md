@@ -248,11 +248,11 @@ Sources used below:
 
 ### T-028: Arc color system, contrast kept
 
-- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. Change colors only in the token files.
+- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the rest border of a text field (`--field-border`) holds Arc's value in light and dark, although it is under 3:1; `prefers-contrast: more` lifts it. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Separators, handles and calendar lines keep `--border-strong` as it was. Change colors only in the token files.
 - Why: The operator wants the same colors as Arc.
-- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113).
+- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123).
 - Scope: site-wide
-- Confidence: high (Arc colors), medium (the AA exceptions)
+- Confidence: high (Arc colors, Arc text field rest border, strong focus), medium (the AA exceptions)
 - Status: live
 
 ### T-029: Quiet borders, one small shadow
@@ -424,3 +424,4 @@ Sources used below:
 - 2026-12-05: T-038 new (emails fit a phone without the stylesheet) (PR #115).
 - 2026-12-05: T-034 reinforce (no flicker on close). T-039 new (nothing jumps when a motion ends) (PR #118).
 - 2026-12-06: T-040 to T-042 new (marks fit their calendar item, notes have no box, withdraw is a hold under delete) (PR #121).
+- 2026-12-06: T-028 refine (text field rest border takes Arc's value through `--field-border`; focus and open states stay strong) (PR #123).
