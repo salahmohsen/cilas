@@ -726,19 +726,24 @@ test.describe('portal lists', () => {
         await gotoSettled(page, listPath(ARTICLES, 'en'))
         const titles = page.locator('section[data-list-group] a[data-open-id]')
         const [first, second] = await titles.evaluateAll((links) =>
-          links.slice(0, 2).map((a) => (a as HTMLElement).dataset.openId!),
+          links.slice(0, 2).map((a) => ({
+            id: (a as HTMLElement).dataset.openId!,
+            title: a.textContent!.trim(),
+          })),
         )
         await titles.first().click()
         const dialog = page.getByRole('dialog')
+        await expect(page.getByRole('dialog', { name: first!.title })).toBeVisible()
         await expect(dialog.getByRole('tab', { name: panel.details })).toBeVisible()
-        expect(new URL(page.url()).searchParams.get('open')).toBe(first)
+        expect(new URL(page.url()).searchParams.get('open')).toBe(first!.id)
         await page.keyboard.press('j')
-        await expect.poll(() => new URL(page.url()).searchParams.get('open')).toBe(second)
+        await expect(page.getByRole('dialog', { name: second!.title })).toBeVisible()
+        expect(new URL(page.url()).searchParams.get('open')).toBe(second!.id)
         await expect(dialog.getByRole('tab', { name: panel.history })).toBeVisible()
         await page.keyboard.press('Escape')
         await expect(dialog).toHaveCount(0)
         expect(new URL(page.url()).searchParams.has('open')).toBe(false)
-        await expect(page.locator(`a[data-open-id="${second}"]`)).toBeFocused()
+        await expect(page.locator(`a[data-open-id="${second!.id}"]`)).toBeFocused()
       })
     })
 
