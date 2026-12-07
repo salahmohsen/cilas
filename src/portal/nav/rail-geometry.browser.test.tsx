@@ -283,7 +283,7 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     const button = account()
     const box = button.getBoundingClientRect()
     expect([box.width, box.height]).toEqual([232, 44])
-    expect(getComputedStyle(button).borderTopLeftRadius).toBe('10px')
+    expect(getComputedStyle(button).borderTopLeftRadius).toBe('2px')
     expect(button.getAttribute('aria-label')).toContain(`Nour Hassan, ${EMAIL}`)
     expect(face().getBoundingClientRect().width).toBe(28)
     const [name, email] = [...button.children[1]!.children].map((line) =>

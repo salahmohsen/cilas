@@ -45,8 +45,8 @@
   --portal-bar-glass: rgb(17 17 16 / 0.67);
   --portal-bar-backdrop: blur(18px) saturate(1.6) brightness(0.86);
   --portal-bar-edge:
-    0 0 0 1px var(--border-hairline), 0 12px 32px -10px rgb(0 0 0 / 0.65),
-    0 2px 8px -2px rgb(0 0 0 / 0.4);
+    0 0 0 1px var(--border-hairline), 0 12px 32px -10px rgb(10 10 9 / 0.65),
+    0 2px 8px -2px rgb(10 10 9 / 0.4);
   --portal-bar-pill: rgb(238 238 236 / 0.13);
   --portal-bar-muted: rgb(238 238 236 / 0.86);
 }

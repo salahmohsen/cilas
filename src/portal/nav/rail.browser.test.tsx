@@ -105,7 +105,7 @@ const moving = () => shell().dataset.foldMoving
 const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
-const ROUNDED = 2
+const SQUARE = 0
 const CIRCLE = 18
 
 const settled = (width: number) =>
@@ -664,12 +664,12 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(radiusOf(cover())).toBe(CIRCLE)
   })
 
-  it('turns the space cover from a rounded square into a circle with the fold', async () => {
+  it('turns the space cover from a square into a circle with the fold', async () => {
     renderShell(language)
-    expect(radiusOf(cover())).toBe(ROUNDED)
+    expect(radiusOf(cover())).toBe(SQUARE)
     await userEvent.click(tab())
     await waitFor(() => {
-      expect(radiusOf(cover())).toBeGreaterThan(ROUNDED)
+      expect(radiusOf(cover())).toBeGreaterThan(SQUARE)
       expect(radiusOf(cover())).toBeLessThan(CIRCLE)
     })
     await settled(FOLDED)
@@ -681,7 +681,7 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     renderShell(language)
     const end = await dragBy(tab(), ((OPEN - FOLDED) / 2) * toward, { release: false })
     expect(railWidth()).toBeCloseTo((OPEN + FOLDED) / 2, 0)
-    expect(radiusOf(cover())).toBeCloseTo(ROUNDED + ((20 + 16 / 2) / 2 - ROUNDED) / 2, 0)
+    expect(radiusOf(cover())).toBeCloseTo((20 + 16 / 2) / 2 / 2, 0)
     await mouse.up(end)
   })
 

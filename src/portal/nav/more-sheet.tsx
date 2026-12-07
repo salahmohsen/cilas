@@ -67,6 +67,7 @@ export function MoreSheet({
       title={t('nav.more')}
       detents={[0.92]}
       fit
+      className={styles.moreSheet}
       closeLabel={t('sheet.close')}
       labels={{
         expand: t('sheet.expand'),

@@ -32,7 +32,7 @@
 .path li > :is(a, h1, span) {
   min-inline-size: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 4px 6px;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
@@ -103,7 +103,7 @@
   display: none;
 }
 
-/* Arc's header actions: 32px, 8px radius, regular weight. A finger gets the 44px control height. */
+/* The header's actions: 32px, the skin's 2px control corner, regular weight; the primary one is the monochrome ink. A finger gets the 44px control height. */
 .end .action,
 .end > a,
 .end > button {
