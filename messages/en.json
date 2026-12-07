@@ -559,6 +559,14 @@
     "term": "Term",
     "since": "Since {year}"
   },
+  "People": {
+    "jump": "Jump to a person",
+    "jumpPlaceholder": "Jump to name",
+    "noMatches": "No names match",
+    "previous": "Previous person",
+    "next": "Next person",
+    "moreLines": "+{count} more"
+  },
   "Calendar": {
     "goToSpace": "Go to space",
     "edit": "Edit",

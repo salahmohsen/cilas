@@ -320,11 +320,7 @@ export function WheelCarousel({
       initial={appear && !reduceMotion ? { opacity: 0, y: 18 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className={cn(
-        styles.wheel,
-        'flex h-full w-full items-center justify-center overflow-hidden',
-        className,
-      )}
+      className={cn('flex h-full w-full items-center justify-center overflow-hidden', className)}
       style={{ backgroundColor: palette.background }}
     >
       <div

@@ -559,6 +559,14 @@
     "term": "المدة",
     "since": "منذ {year, number, digits}"
   },
+  "People": {
+    "jump": "انتقل إلى شخص",
+    "jumpPlaceholder": "ابحث بالاسم",
+    "noMatches": "لا أسماء مطابقة",
+    "previous": "الشخص السابق",
+    "next": "الشخص التالي",
+    "moreLines": "+{count, number, digits} أخرى"
+  },
   "Calendar": {
     "goToSpace": "انتقل إلى المساحة",
     "edit": "تعديل",
