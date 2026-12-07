@@ -715,7 +715,15 @@ export function SearchResults({
   const locale = isSearchLocale(siteLocale) ? siteLocale : 'en'
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  // What the list answers: a new query, sort, filter set or scope is a new
+  // question. "Show more" keeps the question, so it keeps the scroll.
+  const question = JSON.stringify([query, sort, [...hiddenFacets].sort(), Boolean(privateContent)])
+  // The cursor belongs to one question; a stale one would also pull the
+  // scroll back down to a row of the old results.
+  const [active, setActive] = useState<{ question: string; index: number } | null>(null)
+  const activeIndex = active?.question === question ? active.index : null
+  const setActiveIndex = (index: number) => setActive({ question, index })
   const filters = {
     facets,
     hiddenFacets,
@@ -743,7 +751,13 @@ export function SearchResults({
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
   }, [activeId])
 
-  const move = (to: number | null) => setActiveIndex(rows.length && to != null ? to : null)
+  // New results start at the top, not at the old offset.
+  useLayoutEffect(() => {
+    viewportRef.current?.scrollTo({ top: 0 })
+  }, [question])
+
+  const move = (to: number | null) =>
+    setActive(rows.length && to != null ? { question, index: to } : null)
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     const target = event.target as HTMLElement
@@ -810,7 +824,6 @@ export function SearchResults({
       event.preventDefault()
       if (query) {
         onQueryChange('')
-        move(null)
         inputRef.current?.focus()
       } else {
         onClose()
@@ -823,10 +836,7 @@ export function SearchResults({
       <SearchQueryBar
         {...filters}
         query={query}
-        onQueryChange={(value) => {
-          onQueryChange(value)
-          move(null)
-        }}
+        onQueryChange={onQueryChange}
         inputId={inputId}
         inputRef={inputRef}
         activeId={activeId}
@@ -853,6 +863,7 @@ export function SearchResults({
         <ScrollArea
           className="flex-1"
           fade={0}
+          viewportRef={viewportRef}
           viewportClassName="overscroll-contain"
           viewportTabIndex={-1}
         >
