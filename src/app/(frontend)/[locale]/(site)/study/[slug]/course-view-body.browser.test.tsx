@@ -58,7 +58,6 @@ const course = (title: string, text: string) =>
     title,
     subtitle: 'A subtitle',
     course_type: 'THEMATIC',
-    epigraph: `${text} epigraph`,
     description: rich(`${text} description`),
     content_warning: `${text} warning`,
     facilitator_note: `${text} note.\n\nBring a notebook.`,
@@ -97,12 +96,16 @@ const sessions = [1, 2, 3].map(
     }) as Session,
 )
 
-const withStableIds = (html: string) => {
+const fontDependentStickyTop = /style="top: -?\d+(?:\.\d+)?px;"/g
+
+const normalizeSnapshotHtml = (html: string) => {
   const seen = new Map<string, string>()
-  return html.replace(/(?:_r_[0-9a-z]+_|«r[0-9a-z]+»|:r[0-9a-z]+:)/g, (id) => {
-    if (!seen.has(id)) seen.set(id, `[id${seen.size}]`)
-    return seen.get(id)!
-  })
+  return html
+    .replace(/(?:_r_[0-9a-z]+_|«r[0-9a-z]+»|:r[0-9a-z]+:)/g, (id) => {
+      if (!seen.has(id)) seen.set(id, `[id${seen.size}]`)
+      return seen.get(id)!
+    })
+    .replace(fontDependentStickyTop, 'style="top: [px];"')
 }
 
 const page = (locale: 'en' | 'ar', c: Course) => {
@@ -117,7 +120,7 @@ const page = (locale: 'en' | 'ar', c: Course) => {
       </NavigationProvider>
     </NextIntlClientProvider>,
   )
-  const html = withStableIds(container.innerHTML)
+  const html = normalizeSnapshotHtml(container.innerHTML)
   unmount()
   return html
 }

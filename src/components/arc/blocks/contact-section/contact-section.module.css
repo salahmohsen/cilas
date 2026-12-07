@@ -71,64 +71,120 @@
   width: 100%;
 }
 
+/* laravel.com/cloud/contact's flat form: no card. The 2px pad keeps the fields' focus rings clear of the morph's clipped edge. */
 .formCard {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  margin: -2px;
 }
 .formCard > .face {
-  padding: var(--space-6);
+  padding: 2px;
 }
 .formBody {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 .topicField {
   display: grid;
 }
+.formBody label,
 .fieldLabel {
   margin-bottom: var(--space-2);
-  color: var(--foreground);
-  font-size: var(--text-sm);
+  color: var(--pub-muted, var(--text-secondary));
+  font-size: var(--pub-text-sm, var(--text-sm));
   font-weight: 500;
-  line-height: var(--leading-body);
+  line-height: 1.25rem;
 }
+
+/* Fields: 2px corners on a hairline, a monochrome ring on focus. 16px type on a phone or touch screen, so iOS never zooms
+   (taste T-004). Prefixed by .contact to outrank Arc's own field rules. */
+.contact :is(.row input, .formBody textarea) {
+  border: 1px solid var(--pub-hairline, var(--field-border));
+  border-radius: 2px;
+  background: var(--pub-surface-elevated, var(--surface));
+  color: var(--pub-ink, var(--foreground));
+  font-size: 1rem;
+}
+.contact .row input {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 14px;
+}
+.contact .formBody textarea {
+  min-height: 120px;
+  padding: 10px 14px;
+}
+.contact :is(.row input, .formBody textarea)::placeholder {
+  color: var(--pub-secondary, var(--text-muted));
+}
+@media (hover: hover) and (pointer: fine) {
+  .contact :is(.row input, .formBody textarea):hover:not(:disabled, [aria-invalid='true']) {
+    border-color: color-mix(
+      in oklab,
+      var(--pub-ink, var(--foreground)) 30%,
+      var(--pub-hairline, var(--field-border))
+    );
+  }
+}
+.contact :is(.row input, .formBody textarea):focus-visible {
+  outline: 2px solid var(--pub-ink, var(--foreground));
+  outline-offset: 0;
+}
+.contact :is(.row input, .formBody textarea)[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+@media (min-width: 40rem) {
+  .contact :is(.row input, .formBody textarea) {
+    font-size: var(--pub-text-sm, var(--text-sm));
+  }
+}
+@media (pointer: coarse) {
+  .contact :is(.row input, .formBody textarea) {
+    font-size: 1rem;
+  }
+}
+
+/* Topics: flat 2px toggles; the chosen one inverts to ink, and the fill glides between them. */
 .topics {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .topic {
   position: relative;
   isolation: isolate;
-  height: var(--control-height-sm);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 0 var(--space-4);
+  height: 36px;
+  border: 1px solid var(--pub-hairline, var(--border));
+  border-radius: 2px;
+  padding: 0 12px;
   background: none;
-  color: var(--text-secondary);
+  color: var(--pub-muted, var(--text-secondary));
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--pub-text-sm, var(--text-sm));
   font-weight: 500;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
     color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-fast) var(--ease-standard);
 }
 .topic[aria-checked='true'] {
-  border-color: transparent;
-  color: var(--control-glyph);
+  border-color: var(--pub-ink, var(--control-on));
+  color: var(--pub-surface, var(--control-glyph));
 }
 @media (hover: hover) and (pointer: fine) {
   .topic:not([aria-checked='true']):hover {
-    border-color: var(--border-strong);
-    color: var(--foreground);
+    background: var(--pub-surface-hover, var(--surface-muted));
+    color: var(--pub-ink, var(--foreground));
+  }
+}
+@media (pointer: coarse) {
+  .topic {
+    height: 44px;
   }
 }
 .topicHighlight {
@@ -136,7 +192,7 @@
   z-index: -1;
   inset: -1px;
   border-radius: inherit;
-  background: var(--control-on);
+  background: var(--pub-ink, var(--control-on));
 }
 .failure {
   overflow: hidden;
@@ -153,8 +209,44 @@
 }
 .fine {
   margin: 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  color: var(--pub-muted, var(--text-secondary));
+  font-size: var(--pub-text-sm, var(--text-sm));
+}
+/* Send: content-sized, 40px with 2px corners (laravel.com/blog's newsletter); the full width and 48px on a phone. */
+.submitRow > button[type='submit'] {
+  height: 2.5rem;
+  min-height: 2.5rem;
+  border-color: var(--pub-ink, var(--foreground));
+  border-radius: 2px;
+  padding-inline: 1.25rem;
+  background: var(--pub-ink, var(--foreground));
+  box-shadow: none;
+  color: var(--pub-surface, var(--background));
+  font-size: var(--pub-text-sm, var(--text-sm));
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .submitRow > button[type='submit']:hover:not(:disabled) {
+    border-color: var(--pub-muted, var(--text-secondary));
+    background: var(--pub-muted, var(--text-secondary));
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+.submitRow > button[type='submit']:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+@media (max-width: 39.999rem) {
+  .submitRow > button[type='submit'] {
+    width: 100%;
+    height: 3rem;
+  }
+}
+@media (pointer: coarse) {
+  .submitRow > button[type='submit'] {
+    height: 3rem;
+  }
 }
 
 .success {
@@ -442,12 +534,8 @@
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .formCard > .face,
   .channelPanel > .face {
     padding: var(--space-5);
-  }
-  .submitRow > button {
-    width: 100%;
   }
 }
 
@@ -479,7 +567,24 @@
   }
 }
 
-.contact[data-flush] .inner {
+/* Embedded: a host section gives the heading, the width and the padding; the form takes its type and the full width. */
+.contact[data-embedded] {
+  background: none;
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+.contact[data-embedded] .inner {
   max-width: none;
+  grid-template-columns: minmax(0, 1fr);
   padding: 0;
+}
+
+/* The form's one announcement on a submit with gaps: read, never seen, and out of the grid's rows. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

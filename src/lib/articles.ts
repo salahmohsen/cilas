@@ -1,5 +1,5 @@
-import { plainText } from '@/lib/plaintext'
-import { isRelation as isObject } from '@/lib/relation'
+import { leadText, plainText } from '@/lib/plaintext'
+import { isRelation as isObject, relId } from '@/lib/relation'
 
 import type { Article, Person, Publication } from '@/payload-types'
 
@@ -13,17 +13,14 @@ export const joinNames = (names: string[], and = 'and'): string =>
 export const publicationOf = (article: Pick<Article, 'publications'>): Publication | undefined =>
   (article.publications?.docs ?? []).find(isObject<Publication>)
 
-/** The opening of the body as plain text, cut at a word boundary. */
-export const excerptOf = (article: Pick<Article, 'body'>, max = 220): string => {
-  if (!article.body) return ''
-  const firstParagraph = article.body.root.children.find((n) => n.type === 'paragraph')
-  const text = plainText({
-    data: { root: { ...article.body.root, children: firstParagraph ? [firstParagraph] : [] } },
-  })
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (text.length <= max) return text
-  return `${text.slice(0, text.lastIndexOf(' ', max))}…`
+/** What a preview says about an article: its subtitle, else its first paragraph, cut at a word boundary. */
+export const excerptOf = (article: Pick<Article, 'body' | 'subtitle'>, max = 220): string => {
+  const firstParagraph = article.body?.root.children.find((n) => n.type === 'paragraph')
+  const opening =
+    article.body && firstParagraph
+      ? { root: { ...article.body.root, children: [firstParagraph] } }
+      : null
+  return leadText(article.subtitle, opening, max)
 }
 
 /**
@@ -49,23 +46,75 @@ export const readingMinutes = (article: Pick<Article, 'body'>): number => {
 export const yearOf = (article: Pick<Article, 'published_date' | 'createdAt'>): string =>
   new Date(article.published_date ?? article.createdAt).getFullYear().toString()
 
-export const ARTICLE_PAGE_SIZE = 9
+/** Twelve rows a page: the grid's rows of two, three and four close without a gap. */
+export const ARTICLE_PAGE_SIZE = 12
+
+/** How many featured articles the index's strip holds; fewer, and it does not show. */
+export const FEATURED_STRIP_SIZE = 3
+
+const categoryOf = (article: Article) => publicationOf(article)?.slug ?? 'other'
+
+/**
+ * What one tab of the article index lists, in its order. A publication keeps
+ * its own order (its print edition's contents: the foreword, then the essays),
+ * then any article it does not order, newest first. "All" lifts its first
+ * three featured articles into the strip above the rows, and the rows leave
+ * them out; with fewer than three there is no strip.
+ */
+export const articleListing = (articles: Article[], publication?: string) => {
+  if (!publication) {
+    const picked = articles.filter((a) => a.featured)
+    const featured =
+      picked.length >= FEATURED_STRIP_SIZE ? picked.slice(0, FEATURED_STRIP_SIZE) : []
+    return {
+      total: articles.length,
+      featured,
+      list: articles.filter((a) => !featured.includes(a)),
+    }
+  }
+  const inTab = articles.filter((a) => categoryOf(a) === publication)
+  const order = (publicationOf(inTab[0] ?? {})?.articles ?? []).map((v) => String(relId(v)))
+  const rank = (a: Article) => {
+    const i = order.indexOf(String(a.id))
+    return i < 0 ? order.length : i
+  }
+  // A stable sort keeps the newest-first order among unordered articles.
+  const list = [...inTab].sort((a, b) => rank(a) - rank(b))
+  return { total: list.length, featured: [], list }
+}
 
 export const articleListSelection = (
   articles: Article[],
   query: { publication?: string; page?: string | number },
 ) => {
-  const categoryOf = (article: Article) => publicationOf(article)?.slug ?? 'other'
   const publication = articles.some((article) => categoryOf(article) === query.publication)
     ? query.publication
     : undefined
-  const count = publication
-    ? articles.filter((article) => categoryOf(article) === publication).length
-    : articles.length
-  const pages = Math.max(1, Math.ceil((count > 1 ? count - 1 : count) / ARTICLE_PAGE_SIZE))
+  const { list } = articleListing(articles, publication)
+  const pages = Math.max(1, Math.ceil(list.length / ARTICLE_PAGE_SIZE))
   const requested = Number(query.page)
   const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, pages) : 1
   return { page, publication }
+}
+
+/**
+ * One page of the article index: its tab's featured strip (page 1 only), the
+ * rows of the page, and the counts for the header and the pages below.
+ */
+export const articleListPage = (
+  articles: Article[],
+  query: { publication?: string; page?: string | number },
+) => {
+  const selection = articleListSelection(articles, query)
+  const { total, featured, list } = articleListing(articles, selection.publication)
+  const start = (selection.page - 1) * ARTICLE_PAGE_SIZE
+  return {
+    ...selection,
+    total,
+    pageCount: Math.max(1, Math.ceil(list.length / ARTICLE_PAGE_SIZE)),
+    featured: selection.page === 1 ? featured : [],
+    rows: list.slice(start, start + ARTICLE_PAGE_SIZE),
+  }
 }
 
 export const articleListPath = (page: number, publication?: string): string => {

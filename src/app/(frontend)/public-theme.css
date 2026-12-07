@@ -1,0 +1,3602 @@
+/* The public site's theme: warm sand in light, warm charcoal in dark, one
+   monochrome accent (the ink), and laravel.com's type and frame.
+
+   Every token sits on :root but only while the page has the public frame
+   (SiteFrame's [data-site-frame]), the way Spaces scope theirs with
+   [data-page='spaces']. So dialogs, menus and search portalled to <body>
+   follow, and the portal (/tower) never sees them. */
+
+@theme inline {
+  --color-pub-surface: var(--pub-surface);
+  --color-pub-surface-elevated: var(--pub-surface-elevated);
+  --color-pub-surface-hover: var(--pub-surface-hover);
+  --color-pub-surface-subtle: var(--pub-surface-subtle);
+  --color-pub-rule: var(--pub-rule);
+  --color-pub-hairline: var(--pub-hairline);
+  --color-pub-ink: var(--pub-ink);
+  --color-pub-muted: var(--pub-muted);
+  --color-pub-subtle: var(--pub-subtle);
+  --color-pub-secondary: var(--pub-secondary);
+  --font-editorial: var(--font-title);
+}
+
+:root:has([data-site-frame]) {
+  --pub-surface: #fdfdfc;
+  --pub-surface-elevated: #ffffff;
+  --pub-surface-hover: #f9f9f8;
+  --pub-surface-subtle: #f1f0ef;
+  --pub-rule: #e9e8e6;
+  --pub-hairline: #dad9d6;
+  --pub-ink: #21201c;
+  --pub-muted: #63635e;
+  --pub-subtle: #73736d;
+  --pub-secondary: #6f6f69;
+  --pub-accent: var(--pub-ink);
+  /* The four risograph inks of the offerings: Bridge, Thematic, Labs, Short
+     courses and Workshops. The registration figures without a photograph
+     print with them. */
+  --pub-riso-cobalt: #0057ff;
+  --pub-riso-vermilion: #e6340c;
+  --pub-riso-obsidian: #111110;
+  --pub-riso-olive: #80874f;
+  /* The calendar's eight kinds, each in its own ink: the pure ink for an
+     item's edge bar and swatch, a pale tint of it for the item, and the
+     page's ink for its title. */
+  --calendar-riso-tint: 14%;
+  --calendar-cobalt: var(--pub-riso-cobalt);
+  --calendar-vermilion: var(--pub-riso-vermilion);
+  --calendar-olive: #757c46;
+  --calendar-obsidian: #21201c;
+  --calendar-indigo: #4338ca;
+  --calendar-teal: #0f766e;
+  --calendar-ochre: #c97a10;
+  --calendar-plum: #9d2b6b;
+
+  /* Playfair Display and Amiri (serif) only for the brand wordmark, the
+     homepage hero, a document's own title (.pub-course-title: course, article,
+     event, person) and literary accents (original title, film title).
+     Directory and utility headers, and the rest, are sans. */
+  --pub-font-editorial: var(--font-title);
+  --pub-font-sans: var(--font-text);
+  --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-mono: var(--pub-font-mono);
+  --pub-tracking-tight: -0.025em;
+  /* laravel.com's text steps; Arabic reads one pixel larger (taste T-002). */
+  --pub-text-xs: 13px;
+  --pub-text-sm: 14px;
+  --pub-text-md: 15px;
+  --pub-text-base: 16px;
+  --pub-text-lg: 18px;
+  --pub-text-xl: 20px;
+  --pub-text-2xl: 24px;
+
+  /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px.
+     From 1280px the home page's "On this page" and the footer's brand share
+     one 213px column. */
+  --page-max: 80rem;
+  --pub-content-padding: max(1.5rem, var(--safe-inline, 0px));
+  --pub-gutter: 2rem;
+  --pub-rail: 213px;
+
+  /* Arc and shadcn components on public pages take the same ground, ink and rules. */
+  --background: var(--pub-surface);
+  --foreground: var(--pub-ink);
+  --border: var(--pub-rule);
+  --accent: var(--pub-ink);
+  --accent-strong: var(--pub-ink);
+  --accent-foreground: var(--pub-surface);
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-subtle);
+  --border-subtle: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --card: var(--pub-surface-elevated);
+  --card-foreground: var(--pub-ink);
+  --popover: var(--pub-surface-elevated);
+  --popover-foreground: var(--pub-ink);
+  --muted: var(--pub-surface-subtle);
+  --muted-foreground: var(--pub-muted);
+  --focus-outline: var(--pub-ink);
+  --focus-outline-width: 2px;
+}
+
+:root[data-theme='dark']:has([data-site-frame]),
+:root.dark:has([data-site-frame]) {
+  --pub-surface: #0a0a09;
+  --pub-surface-elevated: #111110;
+  --pub-surface-hover: #191918;
+  --pub-surface-subtle: #222221;
+  --pub-rule: #222221;
+  --pub-hairline: #3b3a37;
+  --pub-ink: #eeeeec;
+  --pub-muted: #b5b3ad;
+  --pub-subtle: #82817a;
+  --pub-secondary: #85847d;
+  /* Inks that read on the dark ground; obsidian turns warm graphite. */
+  --calendar-riso-tint: 20%;
+  --calendar-cobalt: #5b8cff;
+  --calendar-vermilion: #ff6b4a;
+  --calendar-olive: #9ca668;
+  --calendar-obsidian: #a3a29c;
+  --calendar-indigo: #818cf8;
+  --calendar-teal: #2dd4bf;
+  --calendar-ochre: #f5c062;
+  --calendar-plum: #e07bb2;
+
+  --background: var(--pub-surface);
+  --foreground: var(--pub-ink);
+  --border: var(--pub-rule);
+  --accent: var(--pub-ink);
+  --accent-strong: var(--pub-ink);
+  --accent-foreground: var(--pub-surface);
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-hover);
+  --surface-muted: var(--pub-surface-subtle);
+  --border-subtle: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --card: var(--pub-surface-elevated);
+  --card-foreground: var(--pub-ink);
+  --popover: var(--pub-surface-elevated);
+  --popover-foreground: var(--pub-ink);
+  --muted: var(--pub-surface-subtle);
+  --muted-foreground: var(--pub-muted);
+}
+
+:root:lang(ar):has([data-site-frame]) {
+  --pub-text-xs: 14px;
+  --pub-text-sm: 15px;
+  --pub-text-md: 16px;
+  --pub-text-base: 17px;
+  --pub-text-lg: 19px;
+  --pub-text-xl: 21px;
+  --pub-text-2xl: 25px;
+}
+
+@media (min-width: 48rem) {
+  :root:has([data-site-frame]) {
+    --pub-content-padding: max(3rem, var(--safe-inline, 0px));
+  }
+}
+@media (min-width: 64rem) {
+  :root:has([data-site-frame]) {
+    --pub-content-padding: max(4rem, var(--safe-inline, 0px));
+  }
+}
+
+:root:has([data-site-frame]) ::selection {
+  background-color: color-mix(in srgb, var(--pub-ink) 14%, transparent);
+  color: var(--pub-ink);
+  -webkit-text-fill-color: var(--pub-ink);
+}
+
+/* laravel.com's optical tracking for the Latin sans: none under 13.5px,
+   -0.025em from 14px, -0.04em from 23.5px. Arabic, mono and the editorial
+   titles keep their own. Unlayered so it beats Tailwind's tracking utilities,
+   and inside :where() so a component's own letter-spacing still wins. */
+:where(
+  [data-site-frame]
+    *:not(
+      :lang(ar),
+      [dir='rtl'] *,
+      .font-mono,
+      .font-mono *,
+      .font-editorial,
+      .font-editorial *,
+      :is(h1, h2, h3):not(.font-sans),
+      :is(h1, h2, h3):not(.font-sans) *
+    )
+) {
+  letter-spacing: calc(
+    var(--pub-tracking-tight) +
+      clamp(calc(-0.04em - var(--pub-tracking-tight)), (23.5px - 1em) * 1000, 0px) +
+      clamp(0px, (13.5px - 1em) * 1000, calc(0px - var(--pub-tracking-tight)))
+  );
+}
+
+[data-site-frame] .font-mono {
+  font-feature-settings:
+    'ss01' 1,
+    'ss02' 1,
+    'ss03' 1;
+}
+
+/* The header's brand: the CILAS mark, then the institute's name in two lines of
+   the editorial face. Regular weight, no synthesised bold, no negative tracking. */
+[data-site-frame] .site-header [data-brand] {
+  font-family: var(--pub-font-editorial);
+  font-size: var(--text-base);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: normal;
+}
+
+/* The header's controls (search, language, theme): square, 32px, a hairline
+   on the field, the ink on hover. A finger gets 44px (taste T-004). */
+[data-site-frame] .site-control {
+  height: 2rem;
+  min-width: 2rem;
+  border-radius: 2px;
+  padding-inline: 8px;
+  color: var(--pub-muted);
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-control:hover {
+    background: var(--pub-surface-subtle);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  [data-site-frame] .site-control {
+    height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+/* Search wears Sign in's chrome (Arc's .action.secondary): a square with a
+   hairline, the ink, the hover ground. Below 1200px it is the icon alone in a
+   32px square (44px for a finger); from 1200px the word and its shortcut
+   join it, still a button, not a field. */
+[data-site-frame] .site-search-trigger {
+  width: 2rem;
+  padding-inline: 0;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-search-trigger:hover {
+    background: var(--pub-surface-hover);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  [data-site-frame] .site-search-trigger {
+    width: 2.75rem;
+  }
+}
+@container site-header (min-width: 1200px) {
+  [data-site-frame] .site-search-trigger {
+    width: auto;
+    min-width: auto;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 10px 8px;
+    border-color: var(--pub-hairline);
+    background: transparent;
+  }
+  [data-site-frame] .site-search-label {
+    flex: 0 0 auto;
+  }
+  [data-site-frame] .site-search-trigger > svg {
+    color: var(--pub-muted);
+  }
+  [data-site-frame] .site-search-trigger:is(:hover, :focus-visible) > svg {
+    color: var(--pub-ink);
+  }
+  [data-site-frame] .site-search-keys {
+    margin-inline-start: 2px;
+  }
+}
+
+/* Arc's key caps in the public face: flat hairline squares in the mono, the
+   muted ink on the subtle ground. Scoped to pages with the public frame, so
+   it also reaches the search panel portalled to <body>; the portal keeps
+   Arc's caps. */
+:root:has([data-site-frame]) kbd[data-size] {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--pub-hairline);
+  border-bottom-width: 1px;
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  transition:
+    color 120ms cubic-bezier(0, 0, 0.2, 1),
+    border-color 120ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+:root:has([data-site-frame]) kbd[data-size='sm'] {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+:root:has([data-site-frame]) .site-search-trigger:is(:hover, :focus-visible) kbd[data-size] {
+  border-color: var(--pub-hairline);
+  background: var(--pub-surface);
+  color: var(--pub-ink);
+}
+:root:has([data-site-frame]) kbd[data-size][data-pressed] {
+  transform: none;
+  border-color: var(--pub-ink);
+  border-bottom-width: 1px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+:root:has([data-site-frame]) bdi:has(> kbd[data-size]) {
+  gap: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-site-frame]) kbd[data-size] {
+    transition: none;
+  }
+}
+[data-site-frame] .site-sheet-button {
+  height: 2.75rem;
+  border-color: var(--pub-hairline);
+  border-radius: 0;
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-site-frame] .site-sheet-button:hover {
+    background: var(--pub-surface-hover);
+  }
+}
+
+/* laravel.com's .minimal-button: square, ink on the surface, an instant hover
+   to the muted ink, and a chevron that nudges the way the page reads. */
+.pub-button {
+  display: inline-flex;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0;
+  padding-inline: 0.75rem;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+.pub-button[data-size='lg'] {
+  height: 2.5rem;
+  padding-inline: 1.25rem;
+}
+.pub-button:hover {
+  background: var(--pub-muted);
+}
+.pub-button:active {
+  background: var(--pub-ink);
+}
+.pub-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  transition: translate 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+[dir='rtl'] .pub-chevron {
+  scale: -1 1;
+}
+.pub-button:hover .pub-chevron {
+  translate: 2px 0;
+}
+@media (pointer: coarse) {
+  .pub-button {
+    min-height: 2.75rem;
+  }
+}
+[dir='rtl'] .pub-button:hover .pub-chevron {
+  translate: -2px 0;
+}
+
+/* The home hero's text: one block, styled through its tags only, so a single
+   rich text field can replace the copy without losing a style. */
+.hero-editorial-richtext h1 {
+  margin: 0 0 3rem;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 32px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.15;
+  text-wrap: pretty;
+}
+.hero-editorial-richtext p {
+  max-width: 640px;
+  margin: 0 0 2rem;
+  color: var(--pub-muted);
+  font-family: var(--pub-font-sans);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.hero-editorial-richtext p:last-child {
+  margin-bottom: 0;
+}
+.hero-editorial-richtext strong {
+  color: var(--pub-ink);
+  font-weight: 500;
+}
+.hero-editorial-richtext a {
+  color: var(--pub-ink);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-skip-ink: auto;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+.hero-editorial-richtext a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+@media (min-width: 40rem) {
+  .hero-editorial-richtext h1 {
+    font-size: 42px;
+  }
+}
+:lang(ar) .hero-editorial-richtext h1 {
+  font-size: 30px;
+  line-height: 1.35;
+}
+:lang(ar) .hero-editorial-richtext p {
+  font-size: 18px;
+  line-height: 1.7;
+}
+@media (min-width: 40rem) {
+  :lang(ar) .hero-editorial-richtext h1 {
+    font-size: 40px;
+  }
+}
+
+/* The hero's box: its content hugs the top; the rest of the first screen
+   (less the header and 40px) is room below the action. */
+.home-editorial-hero {
+  min-height: min(calc(100svh - 5.5rem), 65rem);
+  padding-bottom: 6.25rem;
+}
+@media (min-width: 48rem) {
+  .home-editorial-hero {
+    min-height: min(calc(100svh - 6.5rem), 65rem);
+  }
+}
+
+/* The hero's entrance, as laravel.com's blur-up: one block, once, 1s. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-editorial-enter {
+    animation: hero-editorial-enter 1s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+  }
+}
+@keyframes hero-editorial-enter {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    translate: 0 5%;
+  }
+}
+
+/* An offering's text: 80px clear at its end so lines stay short; from 768px
+   it starts at the gutter. */
+.offering-text {
+  padding-inline-end: 5rem;
+}
+@media (min-width: 48rem) {
+  .offering-text {
+    padding-inline: var(--pub-gutter) calc(var(--pub-gutter) + 3rem);
+  }
+}
+.offering-title {
+  line-height: 1.4;
+}
+
+/* The artworks' hover: Thematic's common ground fades in (800ms out, 600ms
+   in), Labs' modules are made one by one (each sets its own delay). */
+.art-reveal {
+  opacity: 0;
+  transition:
+    opacity 800ms cubic-bezier(0.4, 0, 0.2, 1),
+    translate 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.art-reveal[data-rise] {
+  translate: 0 0.5rem;
+}
+.art-make {
+  opacity: 0;
+  scale: 0.9;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 500ms cubic-bezier(0, 0, 0.2, 1),
+    scale 500ms cubic-bezier(0, 0, 0.2, 1);
+}
+.group:hover .art-reveal {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: 600ms;
+}
+.group:hover .art-make {
+  opacity: 1;
+  scale: 1.1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-reveal,
+  .art-make,
+  .pub-chevron {
+    transition: none;
+  }
+}
+
+/* A quiet text action (the offerings'): the underline shows on hover or
+   keyboard focus, and the chevron nudges 1px the way the page reads. */
+.pub-action:hover .pub-chevron {
+  translate: 1px 0;
+}
+[dir='rtl'] .pub-action:hover .pub-chevron {
+  translate: -1px 0;
+}
+.hover-underline {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+a:is(:hover, :focus-visible) .hover-underline {
+  text-decoration-line: underline;
+}
+
+/* The press wall: each cell cycles its logos, 4s each, the cells a wave apart. */
+@keyframes cilas-logo-cycle {
+  0% {
+    opacity: 0;
+    translate: 0 10px;
+    pointer-events: none;
+  }
+  3%,
+  19% {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  22%,
+  100% {
+    opacity: 0;
+    translate: 0 -10px;
+    pointer-events: none;
+  }
+}
+.logo-wall-slot {
+  animation: cilas-logo-cycle var(--cycle) infinite;
+}
+/* Light: the logo in the muted ink, its white box multiplied away. Dark: the
+   same, inverted, its box screened away. */
+.logo-wall-rest {
+  filter: url(#logo-wall-sand);
+  mix-blend-mode: multiply;
+}
+:root[data-theme='dark'] .logo-wall-rest,
+:root.dark .logo-wall-rest {
+  filter: grayscale(1) invert(1) brightness(0.78) sepia(0.12);
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-wall-slot {
+    animation: none;
+  }
+  .logo-wall-slot:not(:first-child) {
+    display: none;
+  }
+  .logo-wall-slot:first-child {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* laravel.com's split below the top fold: "On this page" in the rail's
+   213px column from 1280px, the sections beside it with a 40px gutter; the
+   footer's rows split on the same line. html's scroll-padding stops a jump
+   1.5rem under the header; a section takes that back, and 1px more, so its
+   top rule tucks under the header. */
+@media (min-width: 80rem) {
+  .home-split,
+  .pub-footer-split {
+    display: grid;
+    grid-template-columns: var(--pub-rail) minmax(0, 1fr);
+  }
+  .home-split-main,
+  .pub-footer-split > :last-child {
+    --pub-gutter: 2.5rem;
+  }
+  .home-section-nav {
+    position: sticky;
+    top: calc(var(--site-header-height, 4rem) + 2rem);
+  }
+}
+.home-split-main > section {
+  scroll-margin-top: calc(-1.5rem - 1px);
+}
+.home-split-main > section:first-child {
+  border-top-width: 0;
+}
+/* The current section's 3px bar lies over the frame's rail, both ways. */
+.home-section-bar {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--pub-gutter) - 1px);
+  width: 3px;
+  background: var(--pub-ink);
+  transition:
+    top 300ms cubic-bezier(0, 0, 0.2, 1),
+    height 300ms cubic-bezier(0, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-section-bar {
+    transition: none;
+  }
+}
+
+/* A utility page's title (the contact page's): the sans face at medium
+   weight, 28px on a phone and 36px from 40rem, then a 17px lead. */
+.pub-page-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+[dir='rtl'] .pub-page-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+@media (min-width: 40rem) {
+  .pub-page-title {
+    font-size: 36px;
+  }
+}
+.pub-page-lead {
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The contact page's start column: a quiet label over each way to reach CILAS. */
+.pub-contact-term {
+  color: var(--pub-secondary);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-contact-value {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-base);
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+/* The map link's chevron follows the address's last word when it wraps. */
+.pub-contact-value .pub-chevron {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  vertical-align: -0.2em;
+}
+
+/* laravel.com/blog's newsletter band (site-footer.tsx): a 596px form, the
+   field and the button apart, both 40px with 2px corners. On a phone the
+   button takes the full width; on touch both are 48px (taste T-004). */
+.pub-newsletter-title {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.pub-newsletter-form {
+  max-width: 37.25rem;
+}
+.pub-newsletter-input {
+  height: 2.5rem;
+  min-width: 0;
+  flex-grow: 1;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  padding-inline: 0.75rem;
+  color: var(--pub-ink);
+  font-size: 1rem;
+  line-height: 1.25rem;
+}
+.pub-newsletter-input::placeholder {
+  color: var(--pub-secondary);
+}
+.pub-newsletter-input:is(:hover, :focus) {
+  border-color: var(--pub-secondary);
+}
+.pub-newsletter-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.pub-newsletter-submit {
+  display: inline-flex;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  background: var(--pub-ink);
+  padding-inline: 1.25rem;
+  color: var(--pub-surface);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pub-newsletter-submit:hover {
+  background: var(--pub-muted);
+}
+.pub-newsletter-submit:disabled {
+  opacity: 0.5;
+}
+@media (min-width: 40rem) {
+  .pub-newsletter-title {
+    font-size: 32px;
+  }
+  .pub-newsletter-input {
+    font-size: var(--pub-text-sm);
+  }
+}
+@media (max-width: 39.999rem) {
+  .pub-newsletter-submit {
+    width: 100%;
+    height: 3rem;
+  }
+}
+@media (pointer: coarse) {
+  .pub-newsletter-input,
+  .pub-newsletter-submit {
+    height: 3rem;
+  }
+  .pub-newsletter-input {
+    font-size: 1rem;
+  }
+}
+
+/* laravel.com's "Cloud" layout (home-registration-list.tsx). From 1024px
+   the figure takes one of three gutter-parted columns and the numbered list
+   the rest; the list's rows share its four columns (number, title, detail,
+   chevron) through subgrid. The first and last rows sit flush with the
+   figure's top and bottom. Below 1024px, cards scroll sideways, 288px wide
+   and from 640px three to a screen, with no scrollbar. */
+@media (min-width: 64rem) {
+  .pub-reg-grid {
+    grid-template-columns:
+      calc((100% + 2 * var(--pub-gutter)) / 3 - var(--pub-gutter))
+      minmax(0, 1fr);
+    column-gap: var(--pub-gutter);
+  }
+}
+.pub-reg-list {
+  grid-template-columns: auto minmax(0, 1fr) auto 1rem;
+}
+.pub-reg-list > li:last-child > * {
+  margin-block-end: -6.5px;
+}
+.pub-reg-figure {
+  aspect-ratio: 191 / 120;
+}
+.pub-reg-cards {
+  scrollbar-width: none;
+}
+.pub-reg-cards::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .pub-reg-cards > li {
+    width: calc((100% + 2 * var(--pub-content-padding)) / 3 - var(--pub-content-padding));
+  }
+  .pub-reg-cards .pub-reg-figure {
+    aspect-ratio: 426 / 308;
+  }
+}
+.pub-reg-card-title {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-reg-cards a:hover .pub-reg-card-title {
+  text-decoration-color: currentColor;
+}
+
+/* laravel.com's "Cloud" list (home-registration-list.tsx). The number,
+   the detail and the chevron rest in the secondary ink and the title in the
+   ink. The row under the pointer or keyboard focus takes the ink throughout,
+   its chevron 1px forward; under the pointer, the other rows' titles fade. */
+.pub-reg-list [data-lead] {
+  color: var(--pub-ink);
+}
+.pub-reg-list :is([data-index], [data-detail]),
+:is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+  color: var(--pub-secondary);
+}
+.pub-reg-list :is([data-index], [data-lead], [data-detail]) {
+  transition: color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+:is(.pub-reg-list, .pub-reg-cards) .pub-chevron {
+  transition:
+    color 200ms cubic-bezier(0, 0, 0.2, 1),
+    translate 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+.pub-reg-list a:is(:hover, :focus-visible) :is([data-index], [data-detail], .pub-chevron),
+.pub-reg-cards a:hover .pub-chevron {
+  color: var(--pub-ink);
+}
+:is(.pub-reg-list, .pub-reg-cards) a:hover .pub-chevron {
+  translate: 1px 0;
+}
+[dir='rtl'] :is(.pub-reg-list, .pub-reg-cards) a:hover .pub-chevron {
+  translate: -1px 0;
+}
+@media (hover: hover) {
+  .pub-reg-list:has(> li:hover) > li:not(:hover) [data-lead] {
+    color: var(--pub-secondary);
+  }
+}
+/* A figure without a photograph: the offering's ink, the cards' grain, a
+   hairline inset frame, the mark and the row's number and kind in white.
+   Obsidian would vanish into the dark page, so Labs takes a warm graphite. */
+.pub-reg-tile {
+  --tile-ink: var(--pub-riso-cobalt);
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--tile-ink);
+  color: #fff;
+}
+.pub-reg-tile[data-tone='thematic'] {
+  --tile-ink: var(--pub-riso-vermilion);
+}
+.pub-reg-tile[data-tone='labs'] {
+  --tile-ink: var(--pub-riso-obsidian);
+}
+.pub-reg-tile[data-tone='short'] {
+  --tile-ink: var(--pub-riso-olive);
+}
+:root[data-theme='dark'] .pub-reg-tile[data-tone='labs'],
+:root.dark .pub-reg-tile[data-tone='labs'] {
+  --tile-ink: #1e1e1b;
+}
+:is(.pub-reg-tile, .pub-writing-tile)::after {
+  content: '';
+  position: absolute;
+  inset: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  pointer-events: none;
+}
+.pub-reg-tile-mark {
+  position: absolute;
+  inset-block-start: 1.5rem;
+  inset-inline-start: 1.5rem;
+  opacity: 0.92;
+}
+.pub-reg-tile-label {
+  position: absolute;
+  inset-block-end: 1.5rem;
+  inset-inline: 1.5rem;
+  overflow: hidden;
+  font-family: var(--pub-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* Mono has no Arabic: as the page's .font-mono, the sans (styles.css). */
+[dir='rtl'] :is(.pub-reg-tile-label, .pub-writing-tile-label) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* A full-bleed band inside a HomeSection (writing, events): bleeds across
+   the section padding so hairlines and revealed covers connect flush to the
+   sidebar divider and outer rail with zero double borders. */
+.pub-bleed {
+  margin-inline: calc(-1 * var(--pub-content-padding));
+  border-top: 1px solid var(--pub-rule);
+  border-bottom: 1px solid var(--pub-rule);
+}
+@media (min-width: 64rem) {
+  .pub-bleed {
+    margin-inline: calc(-1 * var(--pub-gutter));
+  }
+}
+
+/* laravel.com/blog's 3-up hairline-collapsed featured strip: negative end and
+   bottom margins inside an overflow-hidden wrapper collapse the outer cell
+   borders, while each cover bleeds 1px over its trailing hairline at lg+. */
+.pub-writing-featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+}
+.pub-writing-featured-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-writing-featured-body {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block-start: 1.5rem;
+  padding-inline: var(--pub-content-padding) calc(var(--pub-content-padding) + 1rem);
+}
+.pub-writing-featured-title {
+  font-size: var(--pub-text-lg);
+  line-height: 1.4;
+}
+.pub-writing-featured-excerpt {
+  font-size: var(--pub-text-base);
+  line-height: 1.5;
+}
+.pub-writing-featured-footer {
+  padding-block: 2rem;
+  padding-inline: var(--pub-content-padding);
+}
+@media (min-width: 64rem) {
+  .pub-writing-featured {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pub-writing-featured-media {
+    margin-inline-end: -1px;
+  }
+  .pub-writing-featured-body {
+    padding-inline: 1.75rem 2.25rem;
+  }
+  .pub-writing-featured-footer {
+    padding-block: 2.5rem;
+    padding-inline: 1.75rem;
+  }
+}
+
+/* Dated editorial and event rows (home-writing.tsx, home-events.tsx) with
+   `/study`'s pure-CSS cover-reveal hover animation. `#writing` and `#events`
+   share one lg+ grid; the other sections set their own tracks. */
+.pub-reveal-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  overflow: hidden;
+  padding: 1.125rem var(--pub-content-padding);
+  border-bottom: 1px solid var(--pub-rule);
+  transition-property: min-height, opacity, color, background-color;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-reveal-row:last-child {
+  border-bottom-width: 0;
+}
+@media (min-width: 64rem) {
+  .pub-reveal-row {
+    align-items: start;
+    column-gap: 1.5rem;
+    padding: 1.25rem var(--pub-gutter);
+  }
+  /* `#writing` and `#events` rows share one grid so their title, tag/author,
+     reading time/place and chevron columns sit on the same rails. */
+  .pub-writing-row-item,
+  .pub-event-row-item {
+    grid-template-columns: 7rem minmax(0, 2fr) minmax(0, 0.85fr) 8rem 1rem;
+  }
+  /* `/study` rows: term, title, type, fellows, place, chevron. The term, type
+     and place tracks are fixed so each column sits on one vertical rail. */
+  .pub-study-row-item {
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) 7.5rem minmax(0, 0.9fr) 6rem 1rem;
+    column-gap: 1.25rem;
+  }
+  /* `/apply` rows: kind, title, who teaches, deadline, chevron. */
+  .pub-open-row-item {
+    grid-template-columns: 7.5rem minmax(0, 1.8fr) minmax(0, 0.9fr) 9.5rem 1rem;
+    column-gap: 1.25rem;
+  }
+  /* The article index's rows: date, title, publication, author, reading time,
+     chevron. The fixed tracks hold their width when a cell is empty. */
+  .pub-article-row-item {
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 4.5rem 1rem;
+    column-gap: 1.25rem;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-study-row-item,
+  .pub-article-row-item {
+    column-gap: 1.5rem;
+  }
+}
+/* An article title with no break point wraps rather than widen the page. */
+.pub-article-title {
+  overflow-wrap: anywhere;
+}
+.pub-reveal-main {
+  display: grid;
+  min-width: 0;
+}
+.pub-reveal-link {
+  color: var(--pub-ink);
+  transition: color 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-reveal-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.pub-reveal-link:focus-visible {
+  outline: none;
+}
+.pub-reveal-row:has(.pub-reveal-link:focus-visible) {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+.pub-reveal-meta,
+.pub-reveal-chevron {
+  color: var(--pub-secondary);
+  transition:
+    color 320ms cubic-bezier(0.2, 0, 0, 1),
+    translate 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+.pub-reveal-chip {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 0.125rem 0.375rem;
+  background: var(--pub-surface-subtle);
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.25rem;
+  white-space: nowrap;
+  transition:
+    background-color 320ms cubic-bezier(0.2, 0, 0, 1),
+    color 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-reveal-excerpt,
+.pub-reveal-cta {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  margin-top: 0;
+  transition-property: max-height, opacity, margin-top, color;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+@supports (interpolate-size: allow-keywords) {
+  .pub-reveal-excerpt,
+  .pub-reveal-cta {
+    height: 0;
+    max-height: none;
+    transition-property: height, opacity, margin-top, color;
+  }
+}
+.pub-reveal-excerpt {
+  display: -webkit-box;
+  max-width: 48ch;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: var(--pub-text-sm);
+  line-height: 1.5rem;
+  color: var(--pub-muted);
+  text-wrap: pretty;
+}
+.pub-reveal-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+  color: var(--pub-ink);
+}
+.pub-reveal-cta .pub-chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+/* Cover photo stays display: none at rest so lazy loading waits for reveal. */
+.pub-reveal-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  opacity: 0;
+  background: oklch(0.2 0 0);
+  transition:
+    opacity 320ms cubic-bezier(0.2, 0, 0, 1),
+    display 320ms;
+  transition-behavior: allow-discrete;
+}
+.pub-reveal-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.04;
+  transition: scale 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pub-reveal-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    oklch(0 0 0 / 0.86) 0%,
+    oklch(0 0 0 / 0.64) 48%,
+    oklch(0 0 0 / 0.42) 100%
+  );
+}
+[dir='rtl'] .pub-reveal-cover::after {
+  background: linear-gradient(
+    to left,
+    oklch(0 0 0 / 0.86) 0%,
+    oklch(0 0 0 / 0.64) 48%,
+    oklch(0 0 0 / 0.42) 100%
+  );
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .pub-reveal-rows:has(.pub-reveal-row:hover) .pub-reveal-row:not(:hover) {
+    opacity: 0.45;
+  }
+  .pub-reveal-row:is(:hover, :focus-within) {
+    min-height: 15rem;
+  }
+  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-excerpt {
+    height: auto;
+    max-height: 6em;
+    margin-top: 0.5rem;
+    opacity: 1;
+  }
+  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-cta {
+    height: auto;
+    max-height: 2em;
+    margin-top: 0.75rem;
+    opacity: 1;
+  }
+  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-chevron {
+    translate: 1px 0;
+  }
+  [dir='rtl'] .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-chevron {
+    translate: -1px 0;
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within),
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-link,
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cta {
+    color: #fff;
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) :is(.pub-reveal-meta, .pub-reveal-chevron) {
+    color: oklch(1 0 0 / 0.85);
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-excerpt {
+    color: oklch(1 0 0 / 0.88);
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-chip {
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover {
+    display: block;
+    opacity: 1;
+  }
+  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover img {
+    scale: 1;
+  }
+  @starting-style {
+    .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover {
+      opacity: 0;
+    }
+    .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover img {
+      scale: 1.04;
+    }
+  }
+  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within) {
+    background: var(--pub-surface-hover);
+  }
+  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within) .pub-reveal-meta {
+    color: var(--pub-muted);
+  }
+  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within)
+    :is(.pub-reveal-chevron, .pub-reveal-chip) {
+    color: var(--pub-ink);
+  }
+}
+/* The course archive (study/page.tsx): laravel.com/blog's header band, its
+   tabs bar holding the filters and the list or grid switch, then the courses
+   edge to edge. The directory title (also /articles and /events) is the sans
+   face at medium weight, 40, 52 and 60px. */
+.pub-study-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+[dir='rtl'] .pub-study-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.pub-study-lead {
+  max-width: 58ch;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 40rem) {
+  .pub-study-title {
+    font-size: 52px;
+  }
+  .pub-study-lead {
+    font-size: 18px;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-study-title {
+    font-size: 60px;
+  }
+}
+
+/* The bar: filters at the start, the count and the switch at the end, 48px
+   high and wrapping under many chips. The Arc controls keep their behaviour
+   and take the site's hairlines, 2px corners and ink through their tokens,
+   here only, so the portal's toolbars stay as they are. */
+.pub-study-bar {
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface);
+  --surface-raised: var(--pub-surface-elevated);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  display: flex;
+  min-height: 3rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem var(--pub-content-padding);
+}
+@media (min-width: 64rem) {
+  .pub-study-bar {
+    padding-inline: var(--pub-gutter);
+  }
+}
+.pub-study-filters {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.pub-study-filters > [role='group'] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.pub-study-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  margin-inline-start: auto;
+}
+/* The switch: a hairline box, the chosen view filled with ink. */
+.pub-study-bar-end > [role='group'] {
+  background: transparent;
+}
+.pub-study-bar-end > [role='group'] button[aria-pressed='true'] {
+  color: var(--pub-surface);
+}
+.pub-study-bar-end > [role='group'] button[aria-pressed='true'] > [aria-hidden='true'] {
+  border-color: var(--pub-ink);
+  border-radius: 1px;
+  background: var(--pub-ink);
+}
+
+/* The article index's bar: laravel.com/blog's publication tabs at the start,
+   48px links with no padding of their own, the chosen one underlined in ink
+   and the pointed one in a hairline. On a narrow screen the tabs scroll
+   sideways under an edge fade at their end, and the switch stays in view. */
+.pub-article-bar {
+  flex-wrap: nowrap;
+  padding-block: 0;
+}
+.pub-article-tabs {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  gap: 1.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.pub-article-tabs::-webkit-scrollbar {
+  display: none;
+}
+[dir='rtl'] .pub-article-tabs {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+.pub-article-tabs > :is(a, button) {
+  position: relative;
+  display: inline-flex;
+  height: 3rem;
+  flex: none;
+  align-items: center;
+  color: var(--pub-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: color 100ms ease-out;
+}
+.pub-article-tabs > :is(a, button)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--pub-hairline);
+  scale: 0 1;
+  transition: scale 100ms ease-out;
+}
+.pub-article-tabs > :is(a, button):is(:hover, :focus-visible) {
+  color: var(--pub-ink);
+}
+.pub-article-tabs > :is(a, button):is(:hover, :focus-visible)::after {
+  scale: 1 1;
+}
+.pub-article-tabs > :is(a, button):focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+.pub-article-tabs > :is(a[aria-current='page'], button[aria-pressed='true']) {
+  color: var(--pub-ink);
+}
+.pub-article-tabs > :is(a[aria-current='page'], button[aria-pressed='true'])::after {
+  background: var(--pub-ink);
+  scale: 1 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-article-tabs > :is(a, button),
+  .pub-article-tabs > :is(a, button)::after {
+    transition: none;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-article-tabs {
+    gap: 2rem;
+    mask-image: none;
+  }
+}
+
+/* The calendar (calendar/page.tsx): a compact title band, so the month starts
+   above the fold, then the calendar edge to edge. Its grid, toolbar and key
+   take the frame in calendar.module.css. */
+.pub-calendar > div {
+  gap: 0;
+}
+.pub-calendar > div > :is(p, [role='alert'], [role='status']) {
+  margin: 0;
+  padding: 0.75rem var(--pub-content-padding);
+  border-bottom: 1px solid var(--pub-rule);
+}
+.pub-calendar-head {
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+  --radius-control: 2px;
+  --shadow-resting: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+/* The compact calendar header: sans at medium weight like the other directory titles. */
+.pub-calendar-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.1;
+}
+[dir='rtl'] .pub-calendar-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.pub-calendar-intro {
+  max-width: 62ch;
+  font-size: var(--pub-text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 64rem) {
+  .pub-calendar > div > :is(p, [role='alert'], [role='status']) {
+    padding-inline: var(--pub-gutter);
+  }
+}
+/* The feed's menu leaves the band for <body>: it takes the same hairline and corners. */
+:root:has(.pub-calendar) [data-radix-popper-content-wrapper] {
+  --border: var(--pub-hairline);
+  --radius-panel: 2px;
+  --shadow-floating: none;
+}
+
+/* The pages under the courses: 48px between hairlines, the current page in ink. */
+.pub-study-pagination {
+  --border: var(--pub-ink);
+  --surface: var(--pub-ink);
+  --surface-muted: var(--pub-surface-subtle);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --radius-control: 2px;
+  --shadow-resting: none;
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem var(--pub-content-padding);
+}
+.pub-study-pagination nav :is(button, a)[aria-current='page'],
+.pub-study-pagination nav :is(button, a)[aria-current='page']:hover {
+  color: var(--pub-surface);
+}
+
+/* A row while the next page comes: the placeholder spans every column and does not open. */
+.pub-study-row-skeleton {
+  pointer-events: none;
+}
+.pub-study-row-skeleton > * {
+  grid-column: 1 / -1;
+}
+
+/* The grid: the home page's offering cards. One column, two from 768px,
+   four from 1280px; each cell draws its end and bottom hairlines, and the
+   list's negative margins inside an overflow-hidden wrapper drop the ones
+   on the rails. Cards are one height from 768px; a cover keeps its own
+   shape at the card's width (aspect-ratio from its size) up to the cap,
+   then crops. */
+.pub-study-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+}
+.pub-study-card {
+  min-width: 0;
+  border-inline-end: 1px solid var(--pub-rule);
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-study-card-media {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-height: 320px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-study-card-media-default {
+  aspect-ratio: 4 / 3;
+}
+/* Arc's blog card zoom: the cover grows 3% inside its overflow-hidden frame
+   while the card is hovered, in full colour. */
+.pub-study-card-media > img {
+  transition: transform var(--duration-considered) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pub-study-card:hover .pub-study-card-media > img {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-study-card-media > img {
+    transition: none;
+  }
+  .pub-study-card:hover .pub-study-card-media > img {
+    transform: none;
+  }
+}
+.pub-study-card-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding: 1.25rem var(--pub-gutter) 1rem;
+}
+.pub-study-card-title {
+  font-size: var(--pub-text-lg);
+  line-height: 1.35;
+}
+.pub-study-card-excerpt {
+  font-size: var(--pub-text-md);
+  line-height: 1.45;
+}
+/* A title in its own direction (dir=auto) clamps with its ellipsis at its own
+   end, and still lines up with the Arabic page. */
+[dir='rtl'] :is(.pub-study-card-title, .pub-study-card-excerpt) {
+  text-align: right;
+}
+.pub-study-card-footer {
+  margin-block-start: auto;
+  padding: 0.5rem var(--pub-gutter) 1.5rem;
+}
+.pub-study-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.375rem;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 12px;
+  line-height: 1.125rem;
+}
+.pub-study-tile-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: rgb(255 255 255 / 0.7);
+}
+@media (min-width: 48rem) {
+  .pub-study-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pub-study-card {
+    height: 560px;
+  }
+  .pub-study-card-media {
+    width: calc(100% + 1px);
+    max-height: 340px;
+  }
+  /* A photograph bleeds over its trailing hairline; a tile keeps it, so neighbouring tiles stay apart. */
+  .pub-study-card-media-default {
+    width: 100%;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-study-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pub-study-card {
+    height: 630px;
+  }
+  .pub-study-card-media {
+    max-height: 400px;
+  }
+}
+
+/* A card without a cover: its ink, the line figure, the cards' grain and the
+   shared inset frame; the publication at the top, the year at the foot, in
+   white. The figure mirrors with the page. */
+.pub-writing-tile {
+  --tile-ink: var(--pub-riso-cobalt);
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--tile-ink);
+  color: #fff;
+}
+.pub-writing-tile[data-ink='vermilion'] {
+  --tile-ink: var(--pub-riso-vermilion);
+}
+.pub-writing-tile[data-ink='olive'] {
+  --tile-ink: var(--pub-riso-olive);
+}
+.pub-writing-tile[data-ink='obsidian'] {
+  --tile-ink: var(--pub-riso-obsidian);
+}
+:root[data-theme='dark'] .pub-writing-tile[data-ink='obsidian'],
+:root.dark .pub-writing-tile[data-ink='obsidian'] {
+  --tile-ink: #1e1e1b;
+}
+.pub-writing-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[dir='rtl'] .pub-writing-art {
+  scale: -1 1;
+}
+.pub-writing-tile-label {
+  position: absolute;
+  inset-block-start: 1.5rem;
+  inset-inline: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--pub-font-mono);
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 0 2px var(--tile-ink);
+  color: rgb(255 255 255 / 0.85);
+}
+.pub-writing-tile-glyph {
+  width: 6px;
+  height: 11px;
+  flex-shrink: 0;
+  background: #fff;
+}
+.pub-writing-tile-year {
+  position: absolute;
+  inset-block-end: 1.25rem;
+  inset-inline-start: 1.5rem;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-reg-list :is([data-index], [data-lead], [data-detail]),
+  :is(.pub-reg-list, .pub-reg-cards) .pub-chevron,
+  .pub-reveal-row,
+  .pub-reveal-link,
+  .pub-reveal-meta,
+  .pub-reveal-chip,
+  .pub-reveal-excerpt,
+  .pub-reveal-cta,
+  .pub-reveal-cover,
+  .pub-reveal-cover img,
+  .pub-reveal-chevron {
+    transition: none;
+  }
+  .pub-reveal-cover img {
+    scale: 1;
+  }
+}
+
+/* The course page (study/[slug]/CourseView.tsx): laravel.com's event and post
+   anatomy. A header band (breadcrumb, editorial title, lead, Apply beside the
+   key facts), then the text in two thirds beside a dashed rail, then the other
+   courses of the cycle edge to edge. Its own classes, so Bridge, the apply
+   pages and the portal keep .course-*, .side-card* and .fellow-card*. */
+.pub-course-pad {
+  padding-inline: var(--pub-content-padding);
+}
+.pub-course-band {
+  padding-block: 3rem 2.5rem;
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-course-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-crumbs a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-course-crumbs a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+.pub-course-title {
+  max-width: 26ch;
+  margin: 1.5rem 0 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 36px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+/* The title keeps its own language's direction (dir), but lines up with the page. */
+:root[dir='ltr'] :is(.pub-course-title, .pub-apply-title) {
+  text-align: left;
+}
+:root[dir='rtl'] :is(.pub-course-title, .pub-apply-title) {
+  text-align: right;
+}
+.pub-course-title:dir(rtl),
+[dir='rtl'] .pub-course-title {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.pub-course-lead {
+  max-width: 60ch;
+  margin: 1.25rem 0 0;
+  color: var(--pub-muted);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pub-course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  margin-block-start: 2rem;
+}
+:is(.pub-course, .pub-article) .pub-button {
+  border-radius: 2px;
+}
+.pub-course-fine {
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-course-status[data-open] {
+  color: var(--pub-ink);
+}
+.pub-course-status[data-open]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--pub-ink);
+}
+
+/* Every fact, once, in the header: label in ink over value in muted. Two
+   columns on a phone, a wrapping row from 1024px. */
+.pub-course-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  width: 100%;
+  margin: 0;
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-facts dt {
+  color: var(--pub-ink);
+  font-weight: 500;
+}
+.pub-course-facts dd {
+  margin: 0;
+  color: var(--pub-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pub-course-facts dd a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-course-facts dd a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The body: the text column in two thirds, the dashed rail in one. The
+   column is a container, so the syllabus can span it past the text measure. */
+.pub-course-main {
+  container-type: inline-size;
+  position: relative;
+  z-index: 2;
+  padding-block: 2.5rem 3.5rem;
+}
+.pub-course-measure {
+  max-width: 724px;
+}
+.pub-course-measure [id] {
+  scroll-margin-block-start: 5rem;
+}
+/* Centered in the two-thirds column; a portrait narrows around its center. */
+[data-site-frame] .cover-image.pub-course-cover {
+  --cover-max-height: min(65svh, 36rem);
+  border-radius: 0;
+  outline: 1px solid var(--pub-rule);
+  outline-offset: -1px;
+}
+.pub-course-summary {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 2rem;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--pub-rule);
+}
+.pub-course-aside-block {
+  margin-block-start: 3rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-rail {
+  /* Under the text column: a card flung from the text passes over the rail,
+     both far below the sticky header (z-20) and the portalled cards (z-50). */
+  position: relative;
+  z-index: 1;
+  padding: 3rem 2rem 5rem;
+  border-inline-start: 1px dashed var(--pub-rule);
+}
+/* Laravel's sticky rail: stuck under the header while it fits the screen; a
+   taller one scrolls until its end shows, then holds (course-rail.tsx sets top). */
+.pub-course-rail-inner {
+  position: sticky;
+  top: 5rem;
+  display: flex;
+  flex-direction: column;
+}
+.pub-course-rail-inner > * {
+  margin-inline: -2rem;
+  padding: 1.75rem 2rem;
+  border-block-start: 1px dashed var(--pub-rule);
+}
+.pub-course-rail-inner > :first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.pub-course-rail-inner > :last-child {
+  padding-block-end: 0;
+}
+.pub-course-rail-heading {
+  margin: 0 0 0.75rem;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+/* The (i) beside "Discuss it with AI": a 44px target that takes no more room
+   than the 16px icon, so the heading keeps its line and the icon sits by it. */
+.pub-course-rail-heading > button {
+  margin: -0.75rem -0.875rem;
+  color: var(--pub-muted);
+  transition: color var(--duration-standard) var(--ease-standard);
+}
+.pub-course-rail-heading > button:hover {
+  color: var(--pub-ink);
+}
+.pub-course-rail-heading > button:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -0.625rem;
+}
+
+/* Its card, the tooltip holding .ai-instructions-steps: the header dropdowns'
+   flat hairline, no shadow, square corners. */
+:root:has([data-site-frame]) [role='tooltip']:has(> .ai-instructions-steps) {
+  width: 20rem;
+  max-width: min(20rem, var(--radix-popover-content-available-width, calc(100vw - 24px)));
+  padding: 1rem;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  color: var(--pub-ink);
+  box-shadow: none;
+  font-family: var(--pub-font-sans);
+}
+:root:has([data-site-frame]) .ai-instructions-steps {
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+  color: var(--pub-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+:root:has([data-site-frame]) .ai-instructions-steps li::marker {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pub-course-apply {
+  width: 100%;
+}
+
+/* On this page: muted links; the one being read in ink, with a 3px bar
+   centred on the rail's dashed line. */
+.pub-course-toc ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pub-course-toc a {
+  position: relative;
+  display: block;
+  padding-block: 0.375rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-course-toc a:hover,
+.pub-course-toc a[aria-current] {
+  color: var(--pub-ink);
+}
+.pub-course-toc a[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-2rem - 2px);
+  width: 3px;
+  background: var(--pub-ink);
+}
+
+.pub-course-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+:is(.pub-course-avatar, .pub-course-fellow-photo) {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+}
+.pub-course-avatar {
+  width: 40px;
+  height: 40px;
+}
+:is(.pub-course-avatar, .pub-course-fellow-photo) > :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pub-course-person-name {
+  display: block;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-course-person-role {
+  display: block;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.125rem;
+}
+
+/* Sharing and AI: the Arc button groups, square and flat. */
+:is(.pub-course-share, .pub-course-ai) {
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+}
+/* At 1024px the rail is 233px wide, less than the seven share buttons (or the
+   AI row) side by side: the group wraps to a second row instead of running past the rail. */
+:is(.pub-course-share, .pub-course-ai) [role='toolbar'] {
+  flex-wrap: wrap;
+}
+
+/* The text: Inter headings in ink, the body in muted at 17px, laravel.com's post. */
+.pub-course-h2 {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[dir='rtl'] .pub-course-h2 {
+  letter-spacing: 0;
+}
+.pub-course-note {
+  margin: 2.5rem 0 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--pub-ink);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  line-height: 1.5;
+}
+.pub-course-about {
+  margin-block-start: 3rem;
+}
+.pub-course-prose.article-prose {
+  --tw-prose-body: var(--pub-muted);
+  --tw-prose-bullets: var(--pub-secondary);
+  --tw-prose-counters: var(--pub-muted);
+  max-width: none;
+  color: var(--pub-muted);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.pub-course-prose.article-prose :where(p) {
+  margin-block: 0 1.5rem;
+}
+.pub-course-prose.article-prose :where(li) {
+  color: var(--pub-muted);
+}
+.pub-course-prose.article-prose :where(h2, h3, h4) {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+}
+.pub-course-prose.article-prose :where(a) {
+  color: var(--pub-ink);
+  text-decoration-color: var(--pub-hairline);
+}
+[dir='rtl'] .pub-course-prose.article-prose {
+  font-size: 18px;
+  line-height: 1.85;
+}
+
+/* Who teaches it: each fellow under a hairline, a 72px portrait beside the
+   name and bio; the facilitator's note under a dashed rule. */
+.pub-course-fellow {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-fellow-photo {
+  width: 72px;
+  height: 72px;
+}
+.pub-course-fellow-name {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-lg);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.pub-course-fellow-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.pub-course-fellow-role {
+  margin: 0.125rem 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.125rem;
+}
+.pub-course-fellow-bio {
+  margin-block-start: 0.875rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-base);
+  line-height: 1.65;
+}
+.pub-course-fellow-note {
+  margin: 2rem 0 0;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px dashed var(--pub-hairline);
+}
+.pub-course-fellow-note-label {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-course-fellow-note blockquote {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-base);
+  line-height: 1.65;
+}
+.pub-course-fellow-note blockquote p {
+  margin: 0;
+}
+
+/* The syllabus feed keeps its behaviour and takes the site's ground, rules,
+   ink and square corners through its tokens, here only. */
+.pub-course-syllabus {
+  --background: var(--pub-surface);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-subtle);
+  --border: var(--pub-rule);
+  --border-subtle: var(--pub-rule);
+  --border-strong: var(--pub-hairline);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --font-body: var(--pub-font-sans);
+  --radius-panel: 0px;
+  --radius-pill: 2px;
+  --radius-control: 2px;
+  --shadow-resting: none;
+  --feed-pad-inline: var(--pub-content-padding);
+  /* The whole two-thirds column, outer rail to dashed rail, past the measure. */
+  width: calc(100cqi + 2 * var(--pub-content-padding));
+  margin-block-start: 3.5rem;
+  margin-inline-start: calc(-1 * var(--pub-content-padding));
+}
+.pub-course-syllabus > section {
+  border-inline: 0;
+  border-radius: 0;
+}
+.pub-course-syllabus section > header h2 {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[dir='rtl'] .pub-course-syllabus section > header h2 {
+  letter-spacing: 0;
+}
+
+/* Also in this cycle: laravel.com/blog's "More from Laravel." strip, three
+   cards edge to edge with hairline-collapsed borders, the cover on top. */
+.pub-course-related {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-related-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 3.5rem 2rem;
+}
+.pub-course-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+  padding: 0;
+  list-style: none;
+}
+.pub-course-card {
+  min-width: 0;
+  border-inline-end: 1px solid var(--pub-rule);
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-course-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-course-card-media > img {
+  transition: transform var(--duration-considered) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pub-course-card:hover .pub-course-card-media > img {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-course-card-media > img {
+    transition: none;
+  }
+  .pub-course-card:hover .pub-course-card-media > img {
+    transform: none;
+  }
+}
+.pub-course-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem var(--pub-gutter) 2rem;
+}
+.pub-course-card-title {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-lg);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* The phone's Apply bar, in the site's surface, hairline and ink. */
+.pub-course-register.course-register[data-variant='bar'] {
+  border-block-start: 1px solid var(--pub-rule);
+  background: var(--pub-surface);
+  box-shadow: none;
+}
+.pub-course-register .course-apply {
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+  transition: none;
+}
+.pub-course-register .course-apply:hover {
+  background: var(--pub-muted);
+  opacity: 1;
+}
+.pub-course-register .course-status[data-open]::before {
+  background: var(--pub-ink);
+}
+.pub-course-register .course-register-price {
+  color: var(--pub-muted);
+}
+
+@media (min-width: 40rem) {
+  .pub-course-band {
+    padding-block-start: 4rem;
+  }
+  .pub-course-title {
+    font-size: 44px;
+  }
+  .pub-course-lead {
+    font-size: 18px;
+  }
+}
+@media (min-width: 48rem) {
+  .pub-course-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .pub-course-pad {
+    padding-inline: var(--pub-gutter);
+  }
+  .pub-course-band {
+    padding-block: 5rem 3rem;
+  }
+  .pub-course-title {
+    font-size: 52px;
+  }
+  .pub-course-actions {
+    margin-block-start: 2.5rem;
+  }
+  .pub-course-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    width: auto;
+  }
+  .pub-course-split {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pub-course-main {
+    grid-column: span 2;
+    padding-block: 3rem 5rem;
+  }
+  .pub-course-syllabus {
+    --feed-pad-inline: var(--pub-gutter);
+    width: calc(100cqi + 2 * var(--pub-gutter));
+    margin-inline-start: calc(-1 * var(--pub-gutter));
+  }
+  .pub-course-summary {
+    display: none;
+  }
+  .pub-course-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The article page (components/article/article-page.tsx): the course page's
+   band, facts, dashed rail and related strip (.pub-course-*), plus what an
+   essay adds: the text at a reading scale, its collection on the rail with
+   previous and next under the text, people grouped by role, and the text
+   size pair. Prose, footnote, card stack and movie rules hold only here, so
+   the portal's reader keeps .article-prose as it is. */
+.pub-article-actions {
+  margin-block-start: 2rem;
+}
+.pub-article-measure {
+  display: grid;
+  gap: 2.5rem;
+}
+.pub-article-measure > * {
+  margin-block: 0;
+}
+.pub-course-cover + .pub-article-measure {
+  margin-block-start: 2.5rem;
+}
+.pub-article-prose.article-prose {
+  --tw-prose-body: var(--pub-muted);
+  --tw-prose-headings: var(--pub-ink);
+  --tw-prose-bold: var(--pub-ink);
+  --tw-prose-links: var(--pub-ink);
+  --tw-prose-bullets: var(--pub-secondary);
+  --tw-prose-counters: var(--pub-muted);
+  max-width: none;
+  color: var(--pub-muted);
+  font-size: calc(17px * var(--reading-scale, 1));
+  line-height: 1.65;
+}
+.pub-article-prose.article-prose:dir(rtl) {
+  font-size: calc(18px * var(--reading-scale, 1));
+  line-height: 1.85;
+}
+.pub-article-prose.article-prose :where(p) {
+  margin-block: 0 1.5rem;
+}
+.pub-article-prose.article-prose :where(li) {
+  color: var(--pub-muted);
+}
+.pub-article-prose.article-prose :where(h2, h3, h4, strong) {
+  color: var(--pub-ink);
+}
+.pub-article-prose.article-prose :where(h2, h3, h4) {
+  font-family: var(--pub-font-sans);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.pub-article-prose.article-prose :where(h2) {
+  margin-block: 3rem 1rem;
+  font-size: var(--pub-text-2xl);
+  line-height: 1.3;
+}
+.pub-article-prose.article-prose :where(h3) {
+  margin-block: 2.25rem 0.75rem;
+  font-size: var(--pub-text-lg);
+  line-height: 1.4;
+}
+.pub-article-prose.article-prose:dir(rtl) :where(h2, h3, h4) {
+  letter-spacing: 0;
+}
+.pub-article-prose.article-prose :where(a) {
+  color: var(--pub-ink);
+  text-decoration-color: var(--pub-hairline);
+}
+.pub-article-prose.article-prose :where(a):hover {
+  text-decoration-color: currentColor;
+}
+.pub-article-prose.article-prose :where(blockquote) {
+  border-inline-start-color: var(--pub-hairline);
+  color: var(--pub-ink);
+}
+
+/* Footnotes: a flat mark, mono numbers, the card in the site's hairline. */
+.pub-article-text .footnote-mark sup {
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+  font-family: var(--pub-font-mono);
+}
+.pub-article-text .footnote-mark:is(:hover, :focus-visible, :target) sup {
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+.pub-article-text .footnote-number {
+  font-family: var(--pub-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pub-article-text .article-footnotes li:target {
+  border-radius: 0;
+  background: var(--pub-surface-subtle);
+}
+:root:has([data-site-frame]) :has(> .footnote-card) {
+  border-color: var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  box-shadow: none;
+}
+
+/* A mention: a dotted hairline that turns ink when its card is near. */
+[data-site-frame] a.article-mention {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration-standard) var(--ease-standard);
+}
+[data-site-frame] a.article-mention:is(:hover, :focus-visible) {
+  text-decoration-color: var(--pub-ink);
+}
+
+/* A card stack in the text: flat hairline cards, square, no shadow, ink
+   controls; on phones its ruled rows lose the poster colour. */
+.pub-article-stack {
+  --radius-panel: 2px;
+  --shadow-floating: none;
+  --border: var(--pub-hairline);
+  --card: var(--pub-surface-elevated);
+  --primary: var(--pub-ink);
+  --primary-foreground: var(--pub-surface);
+}
+.pub-article-stack .collection-card {
+  --poster-ink: var(--pub-ink);
+  --poster-paper: var(--pub-surface-elevated);
+  --poster-color: var(--pub-surface-subtle);
+  border-color: var(--pub-rule);
+  border-radius: 0;
+}
+
+/* A film in the text: the site's surface and hairlines for the poster look. */
+.pub-article-text .movie-card {
+  --poster-ink: var(--pub-ink);
+  --poster-line: var(--pub-rule);
+  --poster-paper: var(--pub-surface-elevated);
+  --poster-color: var(--pub-surface-subtle);
+  border-color: var(--pub-rule);
+  border-radius: 0;
+}
+
+/* The heading of a rail block with its count beside it ("Part 1 of 7"). */
+.pub-article-rail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.pub-article-count {
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Arabic words in the mono face lose their joins: the count takes the sans. */
+[dir='rtl'] .pub-article-count {
+  font-family: var(--pub-font-sans);
+}
+.pub-article-collection-title {
+  display: block;
+  margin-block-end: 0.75rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-article-collection ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Its articles in order; the one being read in ink, with the toc's bar on the rail's line. */
+.pub-article-collection li > :is(a, span) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-article-collection li > a:hover,
+.pub-article-collection li > [aria-current] {
+  color: var(--pub-ink);
+}
+.pub-article-collection li > [aria-current] {
+  font-weight: 500;
+}
+.pub-article-collection li > [aria-current]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-2rem - 2px);
+  width: 3px;
+  background: var(--pub-ink);
+}
+.pub-article-index {
+  color: var(--pub-secondary);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Show all / Show fewer, + 7 more / Show less: a quiet ink text button. */
+.pub-article-toggle {
+  margin-block-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pub-ink);
+  font: inherit;
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: underline;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.pub-article-toggle:hover {
+  text-decoration-color: currentColor;
+}
+.pub-article-toggle:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: 2px;
+}
+
+/* People: the writers as rows with a portrait, every other role a line of names. */
+.pub-article-credit {
+  margin-block-start: 1rem;
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-article-credit-role {
+  margin: 0 0 0.5rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-xs);
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+.pub-article-credit-names {
+  margin: 0;
+  color: var(--pub-muted);
+}
+.pub-article-credit-names a {
+  color: var(--pub-ink);
+  text-decoration: none;
+}
+.pub-article-credit .pub-article-toggle {
+  margin: 0;
+  margin-inline-start: 0.25rem;
+}
+
+/* A− | A+: two flat cells under one hairline. */
+.pub-article-size {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+}
+.pub-article-size button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  background: var(--pub-surface);
+  color: var(--pub-ink);
+  cursor: pointer;
+  transition: background-color var(--duration-standard) var(--ease-standard);
+}
+.pub-article-size button + button {
+  border-inline-start: 1px solid var(--pub-hairline);
+}
+.pub-article-size button:hover:not(:disabled) {
+  background: var(--pub-surface-hover);
+}
+.pub-article-size button:disabled {
+  color: var(--pub-secondary);
+  cursor: default;
+}
+.pub-article-size button:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+
+/* Previous and next in the collection: the text column's last row. It runs
+   past the column's padding to the outer rail and the dashed rail, and docks
+   to the column's foot (the column is a flex column), where the related
+   strip's top hairline closes it, so it has no bottom border of its own. */
+.pub-article .pub-course-main {
+  display: flex;
+  flex-direction: column;
+}
+.pub-article .pub-course-main:has(> .pub-article-pager) {
+  padding-block-end: 0;
+}
+.pub-article .pub-course-main:has(> .pub-article-pager) > .pub-article-measure {
+  margin-block-end: 2.5rem;
+}
+.pub-article-pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: auto;
+  margin-inline: calc(-1 * var(--pub-content-padding));
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-article-pager > a {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 1.5rem var(--pub-content-padding);
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+.pub-article-pager > a:focus-visible {
+  background-color: var(--pub-surface-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pub-article-pager > a:hover {
+    background-color: var(--pub-surface-hover);
+  }
+}
+/* The arrow nudges 2px toward the side it points to; RTL mirrors the sign. */
+.pub-article-pager-label > svg {
+  transition: translate 150ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pub-article-pager > a:is(:hover, :focus-visible) > .pub-article-pager-label > svg {
+    translate: -2px 0;
+  }
+  .pub-article-pager > [data-next]:is(:hover, :focus-visible) > .pub-article-pager-label > svg {
+    translate: 2px 0;
+  }
+  [dir='rtl'] .pub-article-pager > a:is(:hover, :focus-visible) > .pub-article-pager-label > svg {
+    translate: 2px 0;
+  }
+  [dir='rtl']
+    .pub-article-pager
+    > [data-next]:is(:hover, :focus-visible)
+    > .pub-article-pager-label
+    > svg {
+    translate: -2px 0;
+  }
+}
+.pub-article-pager > a + a {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-article-pager-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.125rem;
+}
+.pub-article-pager-title {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-md);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.pub-article-pager > [data-next] {
+  justify-items: end;
+  text-align: end;
+}
+
+/* The rail's newsletter block (components/newsletter-form.tsx, variant rail):
+   a line on what comes, then the stacked field and button, both full width. */
+.pub-rail-note {
+  margin: 0 0 1rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pub-newsletter-form[data-variant='rail'] {
+  max-width: none;
+}
+.pub-newsletter-form[data-variant='rail'] .pub-newsletter-input {
+  font-size: var(--pub-text-sm);
+}
+.pub-newsletter-form[data-variant='rail'] .pub-newsletter-submit {
+  width: 100%;
+  padding-inline: 1rem;
+}
+
+/* The original a translation comes from: a hairline box on the subtle ground. */
+.pub-article-original {
+  padding: 1.5rem;
+  border: 1px solid var(--pub-rule);
+  background: var(--pub-surface-subtle);
+}
+.pub-article-original-title {
+  margin: 1rem 0 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: var(--pub-text-2xl);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.pub-article-original-title a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-article-original-title a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (min-width: 40rem) {
+  .pub-article-pager {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pub-article-pager > [data-next] {
+    grid-column: 2;
+    border-inline-start: 1px solid var(--pub-rule);
+  }
+  .pub-article-pager > a + a {
+    border-block-start: 0;
+  }
+  .pub-article-original {
+    padding: 2rem;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-article-actions {
+    margin-block-start: 2.5rem;
+  }
+  .pub-article-pager {
+    margin-inline: calc(-1 * var(--pub-gutter));
+  }
+  .pub-article-pager > a {
+    padding-inline: var(--pub-gutter);
+  }
+}
+
+/* A rich-text image gallery (components/gallery/image-gallery.tsx): a
+   hairline mosaic of square cells in full colour, each opening the lightbox. */
+:root:has([data-site-frame]) [data-gallery-columns] {
+  align-items: stretch;
+  gap: 1px;
+  border: 1px solid var(--pub-rule);
+  background: var(--pub-rule);
+}
+@container (18rem <= width < 24rem) {
+  :root:has([data-site-frame]) [data-gallery-columns]:not([data-gallery-columns='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure {
+  background: var(--pub-surface);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a {
+  aspect-ratio: 1;
+  border-radius: 0;
+  background: var(--pub-surface-subtle);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a > img {
+  transition: scale var(--duration-considered) var(--ease-standard);
+}
+/* The expand mark: a small dark square in the end corner, shown on hover and focus. */
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a::after {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-end: 0.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: rgb(10 10 9 / 0.72)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eeeeec' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E")
+    center / 0.875rem no-repeat;
+  content: '';
+  opacity: 0;
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover::after {
+    opacity: 1;
+  }
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover > img {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a > img {
+    transition: none;
+  }
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover > img {
+    scale: none;
+  }
+}
+:root:has([data-site-frame]) [data-gallery-columns] figcaption {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.625rem;
+  color: var(--pub-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* The gallery's lightbox (components/interior/lightbox.tsx, .gallery-lightbox
+   on its shell): a warm charcoal canvas in both themes, the image square with
+   a faint hairline, the counter top start, close and zoom top end, previous
+   and next at the sides and the caption under the image. Its markup and
+   keyboard stay the shared component's. */
+:root:has([data-site-frame]) :has(+ .gallery-lightbox) {
+  background: rgb(10 10 9 / 0.94);
+}
+:root:has([data-site-frame]) .gallery-lightbox {
+  --lightbox-ink: #eeeeec;
+  color: var(--lightbox-ink);
+  font-family: var(--pub-font-sans);
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] img {
+  border-radius: 0 !important;
+  outline: 1px solid rgb(238 238 236 / 0.14);
+  outline-offset: -1px;
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] > div {
+  padding: 5rem 1rem 7rem;
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] :is([role='status'], [role='alert']) {
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: #111110;
+  color: var(--lightbox-ink);
+}
+:root:has([data-site-frame]) .gallery-lightbox > div:has(h2) {
+  padding: 1.25rem 1.5rem;
+}
+/* The caption, held under the image; its counter lifts to the top start. */
+:root:has([data-site-frame]) .gallery-lightbox > div:has(h2) > :first-child {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1.5rem;
+  width: fit-content;
+  max-width: min(60ch, calc(100% - 2rem));
+  margin-inline: auto;
+  border-radius: 0;
+  background: transparent;
+}
+:root:has([data-site-frame]) .gallery-lightbox h2 {
+  padding: 0;
+  color: #b5b3ad;
+  font-family: var(--pub-font-sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+}
+:root:has([data-site-frame]) .gallery-lightbox h2 > span {
+  position: fixed;
+  inset-block-start: 1.25rem;
+  inset-inline-start: 1.5rem;
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  color: var(--lightbox-ink);
+  font-family: var(--pub-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]) {
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--lightbox-ink);
+  transition:
+    background-color var(--duration-standard) var(--ease-standard),
+    border-color var(--duration-standard) var(--ease-standard);
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]):hover {
+  border-color: rgb(238 238 236 / 0.4);
+  background: rgb(238 238 236 / 0.08);
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]):focus-visible {
+  outline: 2px solid var(--lightbox-ink);
+  outline-offset: 2px;
+}
+/* Zoom and close keep the top end once the caption leaves the bar. */
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button[aria-label]) {
+  margin-inline-start: auto;
+}
+/* Previous and next, when there are four controls: at the sides, middle
+   height, on the sides their arrow keys name. */
+:root:has([data-site-frame])
+  .gallery-lightbox
+  div:has(> button:nth-child(4))
+  > :is(:nth-child(1), :nth-child(2)) {
+  position: fixed;
+  inset-block-start: calc(50% - 1.375rem);
+  background: rgb(10 10 9 / 0.6);
+}
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button:nth-child(4)) > :nth-child(1) {
+  left: 1.5rem;
+}
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button:nth-child(4)) > :nth-child(2) {
+  right: 1.5rem;
+}
+@media (min-width: 48rem) {
+  :root:has([data-site-frame]) .gallery-lightbox [role='group'] > div {
+    padding: 5.5rem 6.5rem 6.5rem;
+  }
+}
+
+/* The events (events/page.tsx, components/events/): laravel.com/cloud/events.
+   The cards are the course page's related strip with square covers and the
+   date in mono over the cover's top corner; a tile's kind moves to its foot so
+   the two never meet. The past reads as `/study`'s rows under year headings. */
+.pub-event-card-media {
+  aspect-ratio: 1;
+}
+.pub-event-card-when {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.125rem;
+  padding: 1.5rem;
+  color: #fff;
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+/* A photograph darkens under the date, from the corner it sits in. */
+.pub-event-card-media[data-photo] .pub-event-card-when {
+  padding-block-end: 3rem;
+  background: linear-gradient(to bottom, oklch(0 0 0 / 0.8), oklch(0 0 0 / 0.6) 55%, transparent);
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.4);
+}
+[dir='rtl'] :is(.pub-event-card-when, .pub-event-year) {
+  font-family: var(--pub-font-sans);
+}
+.pub-event-card-media .pub-writing-tile-label {
+  inset-block: auto 1.5rem;
+}
+.pub-event-years > section + section {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-year {
+  margin: 0;
+  padding: 0.75rem var(--pub-content-padding);
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+}
+@media (min-width: 64rem) {
+  .pub-event-year {
+    padding-inline: var(--pub-gutter);
+  }
+  /* Date, title, kind, speakers or venue, chevron: the date and kind tracks
+     are fixed, so each column sits on one rail across the years. */
+  .pub-event-archive-row {
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) 8.5rem minmax(0, 0.9fr) 1rem;
+    column-gap: 1.25rem;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-event-archive-row {
+    column-gap: 1.5rem;
+  }
+}
+
+/* The event page (components/events/event-page.tsx): the course page's band,
+   facts, dashed rail and related strip, plus the event's own blocks: dated
+   lists for the meetings and the programme, the map, the calendar menu and
+   the inline registration form in the contact page's flat chrome. */
+.pub-event-measure > .pub-event-section + .pub-event-section {
+  margin-block-start: 3.5rem;
+}
+.pub-course-cover + .pub-event-measure {
+  margin-block-start: 2.5rem;
+}
+.pub-event-section .pub-course-fellow-bio p {
+  margin: 0;
+}
+.pub-event-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-muted);
+  font-size: var(--pub-text-base);
+  line-height: 1.5rem;
+}
+.pub-event-list > li > :first-child {
+  color: var(--pub-ink);
+}
+.pub-event-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-block-end: 1rem;
+  border: 1px solid var(--pub-rule);
+  border-radius: 0;
+  background: var(--pub-surface-subtle);
+}
+.pub-event-link {
+  justify-self: start;
+  margin-block-start: 0.5rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+/* Add to calendar: a full-width hairline button, square, no shadow. */
+.pub-event-calendar {
+  --radius-control: 2px;
+  --shadow-resting: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+}
+.pub-event-calendar > button {
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+}
+/* Under the text on a phone: the rail's blocks, each under a hairline. */
+.pub-event-aside > * {
+  margin-block-start: 3rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-aside > .pub-event-calendar {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+/* The public forms (events, course and Bridge applications): the contact
+   page's flat chrome. Fields on the raised surface in a hairline, 2px
+   corners, ink for every accent, 16px type so a phone does not zoom, and the
+   dashed rules of the rail between parts. The portal's applicant panel draws
+   the same form without this wrapper, so it keeps its own look. */
+.pub-form {
+  --radius: 2px;
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  --shadow-floating: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-elevated);
+  --primary: var(--pub-ink);
+  --primary-foreground: var(--pub-surface);
+}
+.pub-form :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  min-height: 2.75rem;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  box-shadow: none;
+  font-size: 1rem;
+}
+.pub-form :is(input[type='radio'], input[type='checkbox']) {
+  accent-color: var(--pub-ink);
+}
+.pub-form .payload-form-description {
+  max-width: 62ch;
+  color: var(--pub-muted);
+}
+.pub-form .payload-form-note {
+  border-top: 1px dashed var(--pub-rule);
+}
+.pub-form .payload-form-actions {
+  border-top: 1px dashed var(--pub-rule);
+}
+/* A chosen course's card: the rail's rule and square corners; the dark layer
+   over its cover stays, so its name reads on any photo. */
+.pub-form :is(.apply-course-card, .apply-course-cover) {
+  border-color: var(--pub-rule);
+  border-radius: 2px;
+}
+.pub-form .course-apply {
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+.pub-form .course-apply:hover {
+  background: var(--pub-muted);
+  opacity: 1;
+}
+.pub-form .course-apply:active {
+  scale: 1;
+}
+
+/* An application page's title: the sans face at medium weight, as the
+   directory, utility and sign-in pages, not the serif of the course page it
+   leads from. 36, 44 and 48px, so a long course title wraps in a few lines. */
+.pub-apply-title {
+  max-width: 28ch;
+  margin: 1.5rem 0 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.pub-apply-title:dir(rtl),
+[dir='rtl'] .pub-apply-title {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+@media (min-width: 40rem) {
+  .pub-apply-title {
+    font-size: 44px;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-apply-title {
+    font-size: 48px;
+  }
+}
+
+/* An application page (components/forms/apply-shell.tsx) once sent: what came
+   before the questions has done its job. The title names one course, but a
+   cycle form can send several, so the sent heading stands alone on screen;
+   the title stays for screen readers as the page's one h1. */
+.pub-apply:has(.payload-form-sent)
+  :is(
+    .pub-course-band > nav,
+    .pub-course-lead,
+    .pub-course-actions,
+    .pub-course-rail,
+    .pub-apply-before
+  ) {
+  display: none;
+}
+.pub-apply:has(.payload-form-sent) .pub-course-band {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The person page (components/person/person-page.tsx): the course page's
+   band, facts and dashed rail, with the portrait at the top of the rail (in
+   the band beside the name below 1024px), and the work as the index pages'
+   rows across the whole two-thirds column, outer rail to dashed rail. */
+.pub-person-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+}
+.pub-person-head .pub-course-title {
+  margin-block-start: 0;
+}
+.pub-person-other-name {
+  margin: 0.5rem 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-lg);
+  line-height: 1.4;
+}
+/* In its own language's direction (dir), lined up with the page, as the title. */
+:root[dir='ltr'] .pub-person-other-name {
+  text-align: left;
+}
+:root[dir='rtl'] .pub-person-other-name {
+  text-align: right;
+}
+.pub-person-portrait {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--pub-rule);
+  background: var(--pub-surface-subtle);
+}
+.pub-person-portrait-small {
+  width: 72px;
+  flex: none;
+}
+.pub-person-places {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Flat 2px hairline buttons, as the share bar's; 44px under a finger. */
+.pub-person-links ul a {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  color: var(--pub-ink);
+}
+.pub-person-links ul a:hover {
+  background: var(--pub-surface-hover);
+}
+@media (pointer: coarse) {
+  .pub-person-links ul a {
+    width: 44px;
+    height: 44px;
+  }
+}
+.pub-person-aside {
+  display: grid;
+  gap: 2rem;
+}
+/* From 1024px the rail holds these. */
+@media (min-width: 64rem) {
+  .pub-person-aside {
+    display: none;
+  }
+}
+.pub-person-aside:not(:first-child) {
+  margin-block-start: 3rem;
+}
+.pub-person-nothing {
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+}
+/* The column's own padding (.pub-course-pad), so the rows' text lines up with the bio. */
+.pub-person-works {
+  --person-pad: var(--pub-content-padding);
+  container-type: inline-size;
+  width: calc(100cqi + 2 * var(--person-pad));
+  margin-inline-start: calc(-1 * var(--person-pad));
+}
+@media (min-width: 64rem) {
+  .pub-person-works {
+    --person-pad: var(--pub-gutter);
+  }
+}
+.pub-person-works:not(:first-child) {
+  margin-block-start: 3.5rem;
+}
+.pub-person-tab-count {
+  margin-inline-start: 0.375rem;
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.pub-person-section {
+  padding-block-start: 2.5rem;
+}
+.pub-person-works > .pub-person-section:first-child {
+  padding-block-start: 0;
+}
+.pub-person-section[hidden] {
+  display: none;
+}
+.pub-person-section > h2 {
+  padding: 0 var(--person-pad) 1rem;
+}
+/* Every row keeps its rule, so a section reads the same cut or whole. */
+.pub-person-section .pub-reveal-rows {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-person-section .pub-reveal-row:last-child {
+  border-bottom-width: 1px;
+}
+.pub-person-section:not([data-expanded]) .pub-reveal-row[data-extra] {
+  display: none;
+}
+.pub-person-more {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  padding-inline: var(--person-pad);
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+}
+.pub-person-more:hover {
+  background: var(--pub-surface-hover);
+}
+.pub-person-more:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+/* A narrow column: the date line carries the kind and aside, over the title. */
+.pub-person-row-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.pub-person-row-when {
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+}
+/* Arabic words (a season) in the mono face come apart; Arabic dates read in sans, as the event years. */
+[dir='rtl'] .pub-person-row-when {
+  font-family: var(--pub-font-sans);
+}
+.pub-person-row-col {
+  display: none;
+}
+/* A wide one: when, title, kind, aside, chevron, each on one rail down the page. */
+@container (min-width: 48rem) {
+  .pub-person-row {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 8.5rem 8.5rem 1rem;
+    align-items: start;
+    column-gap: 1.25rem;
+  }
+  .pub-person-row-body {
+    display: contents;
+  }
+  .pub-person-row-when {
+    font-size: var(--pub-text-sm);
+    line-height: 1.5rem;
+  }
+  .pub-person-row-inline {
+    display: none;
+  }
+  .pub-person-row-col {
+    display: block;
+    min-width: 0;
+  }
+  .pub-person-row > .pub-reveal-chevron {
+    margin-block-start: 0.25rem;
+  }
+}
+
+/* A Bridge year: the overview under the cover, then a semester a group of the
+   person page's rows, each under its season in ink. A year tab names its city
+   in muted after the span. */
+.pub-course-cover + .pub-bridge-overview {
+  margin-block-start: 2.5rem;
+}
+/* html's scroll-padding already clears the header: a jump lands the heading above "On this page"'s reading line. */
+.pub-bridge-overview [id] {
+  scroll-margin-block-start: 0;
+}
+.pub-bridge-courses:not(:first-child) {
+  margin-block-start: 3.5rem;
+}
+.pub-bridge-courses > .pub-person-works {
+  margin-block-start: 1.5rem;
+}
+.pub-bridge-semester {
+  margin: 0;
+  padding: 0 var(--person-pad) 1rem;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.pub-bridge-place {
+  margin-inline-start: 0.375rem;
+  color: var(--pub-muted);
+}
+
+/* The auth and system pages (sign in, reset, 404, error): laravel.com's 404,
+   a 1:1 split by a hairline, the words on the start side and the painted
+   pigeon tower edge to edge on the end side. The tower stands at the right of
+   the painting, so the frame keeps the physical right edge in both
+   directions. In full color: no blend. */
+.pub-auth-cover {
+  object-fit: cover;
+  object-position: right bottom;
+}
+.pub-auth-kicker {
+  margin: 0 0 1rem;
+  color: var(--pub-secondary);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  line-height: 1.25rem;
+}
+
+/* The form: Arc's Input, PasswordField and Button, flat on the page with
+   2px corners, hairline rest borders and an ink primary button, through
+   their tokens only (as .pub-study-bar does). */
+.pub-auth-form {
+  --border: var(--pub-hairline);
+  --field-border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+  --foreground: var(--pub-ink);
+  --background: var(--pub-surface);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-secondary);
+  --radius-control: 2px;
+  --shadow-resting: none;
+  display: grid;
+  max-width: 440px;
+  gap: 1rem;
+}
+.pub-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--pub-secondary);
+  font-size: var(--pub-text-xs);
+  line-height: 1;
+}
+.pub-auth-divider::before,
+.pub-auth-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--pub-rule);
+  content: '';
+}
+.pub-auth-alert {
+  display: flex;
+  max-width: 440px;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pub-auth-alert > svg {
+  flex: none;
+  margin-block-start: 0.2em;
+  color: var(--danger);
+}
+
+/* The quiet partner of .pub-button: the same square box, a hairline and ink. */
+.pub-button[data-variant='secondary'] {
+  border: 1px solid var(--pub-hairline);
+  background: transparent;
+  color: var(--pub-ink);
+}
+.pub-button[data-variant='secondary']:hover {
+  background: var(--pub-surface-hover);
+}
+.pub-path-chip {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--pub-rule);
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+/* The 404's band of four ways on: two by two on a phone, four across from
+   1024px, cells split by the frame's rules. Each divider is a start-side
+   border, as on the split above, so the middle one meets the split's
+   hairline on the same pixel. */
+.pub-404-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-404-links > li:nth-child(even) {
+  border-inline-start: 1px solid var(--pub-rule);
+}
+.pub-404-links > li:nth-child(n + 3) {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-404-links a {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: var(--pub-content-padding);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.pub-404-links a:hover {
+  background: var(--pub-surface-hover);
+}
+@media (min-width: 64rem) {
+  .pub-404-links {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pub-404-links > li:nth-child(n + 3) {
+    border-block-start: 0;
+  }
+  .pub-404-links > li:not(:first-child) {
+    border-inline-start: 1px solid var(--pub-rule);
+  }
+  .pub-404-links a {
+    padding-inline: var(--pub-gutter);
+  }
+}
+
+/* Toasts (Arc ToastStack, src/components/arc/toast-stack/). The region sits
+   beside [data-site-frame], not in it, so the scope is on :root; the Portal
+   has no site frame and keeps the Arc toast. Square corners, one hairline, no
+   shadow; ink by default, a status colour only on the icon and a 2px rail. */
+:root:has([data-site-frame]) [data-toast-region] {
+  --border: var(--pub-hairline);
+  --border-strong: var(--pub-ink);
+  --radius-panel: 2px;
+  --radius-pill: 2px;
+  --shadow-raised: none;
+  --shadow-floating: none;
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --accent: var(--pub-ink);
+  --success: var(--calendar-olive);
+  --warning: var(--calendar-ochre);
+  --danger: var(--calendar-vermilion);
+}
+/* Dark: the front toast (#111110) stands ahead of the tucked ones, which take
+   the page ground (#0a0a09), not a lighter grey behind it. */
+:root[data-theme='dark']:has([data-site-frame]) [data-toast-region],
+:root.dark:has([data-site-frame]) [data-toast-region] {
+  --surface-muted: var(--pub-surface);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light):has([data-site-frame]) [data-toast-region] {
+    --surface-muted: var(--pub-surface);
+  }
+}
+/* A finger's room above --toast-stack-offset: the home indicator, or the
+   fixed bar RegisterBar lifts it to. */
+:root:has([data-site-frame]) [data-toast-region]:not([class*='contained']) {
+  bottom: calc(var(--toast-stack-offset, 0px) + 1rem);
+}
+/* 1px exactly: ToastStack measures the card as its content plus 2px. */
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'] {
+  border-width: 1px;
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='success'] {
+  border-inline-start: 2px solid var(--success);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='warning'] {
+  border-inline-start: 2px solid var(--warning);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='error'] {
+  border-inline-start: 2px solid var(--danger);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='spinner'] {
+  border-radius: 50%;
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='action'] {
+  background: transparent;
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='action']:hover {
+    border-color: var(--pub-ink);
+    background: var(--pub-surface-hover);
+  }
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='close']:hover {
+    background: var(--pub-surface-hover);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  :root:has([data-site-frame]) [data-toast-region] :is([data-slot='action'], [data-slot='close']) {
+    min-height: 44px;
+  }
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='close'] {
+    width: 44px;
+    height: 44px;
+    margin-block-start: -8px;
+    margin-inline-end: -8px;
+  }
+}

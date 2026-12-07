@@ -29,7 +29,7 @@
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 .trigger[data-name] {
-  padding-right: 10px;
+  padding-inline-end: 10px;
 }
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover {
@@ -70,7 +70,7 @@
 }
 @media (max-width: 639px) {
   .trigger[data-name] {
-    padding-right: 4px;
+    padding-inline-end: 4px;
   }
   .triggerName,
   .chevron {
@@ -258,7 +258,7 @@
   font-family: var(--font-body);
   letter-spacing: -0.01em;
   line-height: 1.3;
-  text-align: left;
+  text-align: start;
   outline: none;
   transform-origin: var(--origin-x, 100%) var(--origin-y, 0px);
 }
@@ -378,7 +378,7 @@
   color: var(--foreground);
   font: inherit;
   font-size: 13px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   outline: none;
   user-select: none;
@@ -561,6 +561,78 @@
 }
 .sheet .keys {
   display: none;
+}
+
+/* Public frame (laravel.com architecture): square corners, one hairline, no
+   shadow, flat hover ground, as NotificationCenter and ToastStack. The panel
+   portals to <body>, outside [data-site-frame], so the scope is on :root. The
+   Portal has no site frame and keeps the Arc look. The portrait stays a circle. */
+:global(:root:has([data-site-frame])) .panel {
+  --user-menu-radius: 2px;
+  --user-menu-inner-radius: 2px;
+  --menu-line: var(--pub-rule);
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  box-shadow: none;
+  font-family: var(--pub-font-sans);
+}
+:global(:root:has([data-site-frame])) .sheet {
+  border-radius: 2px 2px 0 0;
+  border-top: 1px solid var(--pub-hairline);
+  background: var(--pub-surface-elevated);
+  box-shadow: none;
+}
+:global(:root:has([data-site-frame])) .sheet .handle {
+  height: 2px;
+  border-radius: 0;
+  background: var(--pub-hairline);
+}
+:global(:root:has([data-site-frame])) .separator {
+  height: 1px;
+  background: var(--pub-rule);
+}
+:global(:root:has([data-site-frame])) .highlight {
+  border-radius: 2px;
+  background: var(--pub-surface-hover);
+}
+:global(:root:has([data-site-frame])) .item {
+  border-radius: 2px;
+}
+:global(:root:has([data-site-frame])) .plan {
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: transparent;
+}
+@media (pointer: coarse) {
+  :global(:root:has([data-site-frame])) .panel .item {
+    min-height: 44px;
+  }
+}
+
+/* The avatar in the site header sits beside the 32px .site-control buttons: a
+   crisp flat fill on hover and open, the avatar itself stays a circle. */
+:global([data-site-frame] .site-header) .trigger {
+  --presence-surface: var(--pub-surface);
+  transition: none;
+}
+:global([data-site-frame] .site-header) .trigger[data-state='open'],
+:global([data-site-frame] .site-header) .trigger:active {
+  --presence-surface: var(--pub-surface-subtle);
+  background: var(--pub-surface-subtle);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global([data-site-frame] .site-header) .trigger:hover {
+    --presence-surface: var(--pub-surface-subtle);
+    background: var(--pub-surface-subtle);
+  }
+}
+@media (pointer: coarse) {
+  :global([data-site-frame] .site-header) .trigger {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

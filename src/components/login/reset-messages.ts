@@ -4,6 +4,7 @@ import type { ResetMessages } from './reset-form'
 
 const KEYS = [
   'title',
+  'expiredTitle',
   'intro',
   'password',
   'confirm',

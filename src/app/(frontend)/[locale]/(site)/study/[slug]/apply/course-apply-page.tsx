@@ -10,10 +10,11 @@ import { getPayload } from 'payload'
 
 import type { Reader } from '@/lib/reader'
 import { RenderedForm } from '@/components/forms/rendered-form'
-import { Link } from '@/i18n/navigation'
+import { ApplyShell } from '@/components/forms/apply-shell'
 import { numberingSystemOf } from '@/lib/digits'
 import { resolveApplicationTarget } from '@/forms/application-target'
 import { applicationContext } from '@/forms/application-context'
+import { isQuestion } from '@/forms/question-name'
 import type { Cycle } from '@/payload-types'
 
 export async function courseApplyMetadata(
@@ -42,7 +43,12 @@ export async function CourseApplyPage({
   reader: Reader
 }) {
   const lang = localeOf(locale)
-  const [t, format] = await Promise.all([getTranslations('Apply'), getFormatter()])
+  const [t, tc, tStudy, format] = await Promise.all([
+    getTranslations('Apply'),
+    getTranslations('Course'),
+    getTranslations('Study'),
+    getFormatter(),
+  ])
   const payload = await getPayload({ config })
   const course = await getCourse(payload, slug, { locale: lang, reader, depth: 1 })
   if (!course) notFound()
@@ -75,29 +81,35 @@ export async function CourseApplyPage({
     : null
 
   const back = detailPath('courses', String(course.slug))
+  const backLabel = t('backTo', { title: course.title })
+  const type = course.course_type.toLowerCase()
+  // Chosen courses add their own questions, so a count would be short.
+  const questions = application?.courses.some((c) => c.questions.length)
+    ? undefined
+    : (shared.fields ?? []).filter(isQuestion).length
   return (
-    <div className="apply-page mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
-      <header className="apply-header">
-        <Link className="apply-back" href={back}>
-          {course.title}
-        </Link>
-        <h1 className="course-title mt-3">{t('courseTitle', { title: course.title })}</h1>
-      </header>
-
-      <div className="apply-intro">
-        <p className="course-status" data-open={open || undefined}>
-          {open ? (deadline ? t('deadline', { date: deadline }) : null) : t('courseClosed')}
-        </p>
-      </div>
-
+    <ApplyShell
+      about={{ title: course.title, href: back, back: backLabel }}
+      crumbs={[
+        { label: tStudy('title'), href: '/study' },
+        { label: tc(`backTo.${type}`), href: `/study?type=${type}` },
+        { label: course.title, href: back },
+      ]}
+      open={open}
+      questions={questions}
+      status={
+        open ? (deadline ? t('deadline', { date: deadline }) : tc('open')) : t('courseClosed')
+      }
+      title={t('courseTitle', { title: course.title })}
+    >
       <RenderedForm
         analytics={{ kind: 'course', id: course.slug }}
-        back={{ href: back, label: t('backTo', { title: course.title }) }}
+        back={{ href: back, label: backLabel }}
         disabled={!open}
         form={shared}
         target={submitTarget}
         application={application}
       />
-    </div>
+    </ApplyShell>
   )
 }

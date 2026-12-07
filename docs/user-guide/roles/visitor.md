@@ -32,7 +32,7 @@ To search the site:
 ## Find a course
 
 1. Open https://cilas.salahmohsen.com/en/study.
-2. Choose **Add filter** (Arabic: **إضافة تصفية**) to narrow the list. The **Study** menu also opens **Thematic Courses** (Arabic: **المقررات الموضوعية**), **Labs** (Arabic: **المختبرات**), **Workshops** (Arabic: **الورش**), **Short Courses** (Arabic: **المقررات القصيرة**) and the **Bridge Programme** (Arabic: **برنامج الجسر**).
+2. Choose **Add filter** (Arabic: **إضافة تصفية**) to narrow the list. The **Study** menu also opens **All courses** (Arabic: **كل المقررات**), **Thematic Courses** (Arabic: **المقررات الموضوعية**), **Labs** (Arabic: **المختبرات**), **Workshops** (Arabic: **الورش**), **Short Courses** (Arabic: **المقررات القصيرة**) and the **Bridge Programme** (Arabic: **برنامج الجسر**).
 3. Open a course to read its description, its fellows and its Sessions.
 4. Check whether it says **Registration open** (Arabic: **التسجيل مفتوح**) or **Registration closed** (Arabic: **التسجيل مغلق**).
 
@@ -50,7 +50,7 @@ The steps, including the Bridge Programme and lower contributions, are in [Regis
 2. See **Upcoming events** (Arabic: **الفعاليات القادمة**) and **Past events** (Arabic: **الفعاليات السابقة**) at https://cilas.salahmohsen.com/en/events.
 3. See meeting times at https://cilas.salahmohsen.com/en/calendar. Times are Cairo time.
 4. To get the newsletter, type your email at the bottom of any public page and choose **Subscribe** (Arabic: **اشترك**).
-5. To write to us, open the contact page, **Write to CILAS** (Arabic: **راسل سيلاس**), fill in the form and choose **Send message** (Arabic: **أرسل الرسالة**).
+5. To write to us, open the contact page, **Write to CILAS.** (Arabic: **راسل سيلاس.**), fill in the form and choose **Send message** (Arabic: **أرسل الرسالة**).
 
 ## Known limits, permissions and common questions
 

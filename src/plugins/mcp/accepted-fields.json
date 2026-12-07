@@ -4,7 +4,6 @@
     "title",
     "slug",
     "subtitle",
-    "epigraph",
     "description",
     "fellows",
     "course_type",
@@ -124,6 +123,7 @@
   ],
   "articles": [
     "title",
+    "subtitle",
     "slug",
     "cover_image",
     "requested_tier",

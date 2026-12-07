@@ -31,7 +31,7 @@
 .badge {
   position: absolute;
   top: -6px;
-  right: -6px;
+  inset-inline-end: -6px;
   display: grid;
   min-width: 20px;
   height: 20px;
@@ -260,7 +260,7 @@
   border: 0;
   background: transparent;
   color: var(--foreground);
-  text-align: left;
+  text-align: start;
   font: inherit;
   cursor: pointer;
 }
@@ -306,7 +306,7 @@
 }
 .details {
   overflow: hidden;
-  padding-left: 47px;
+  padding-inline-start: 47px;
 }
 .details p {
   margin: 12px 0;
@@ -511,7 +511,7 @@
     gap: 7px;
   }
   .details {
-    padding-left: 43px;
+    padding-inline-start: 43px;
   }
   .itemActions {
     gap: 5px;
@@ -544,4 +544,169 @@
   .footer button:active {
     transform: none;
   }
+}
+
+/* Public frame (laravel.com architecture): square corners, one hairline, no
+   shadow, full-bleed rows on a rule, an ink underline for the current view.
+   The panel portals to <body>, outside [data-site-frame], so the scope is on
+   :root. The Portal has no site frame and keeps the Arc look. */
+:global(:root:has([data-site-frame])) .panel {
+  --radius-panel: 2px;
+  --shadow-floating: none;
+  --border: var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  max-height: min(590px, calc(100dvh - 24px));
+}
+:global(:root:has([data-site-frame])) .header {
+  padding: 20px 24px 12px;
+}
+:global(:root:has([data-site-frame])) .count {
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: transparent;
+}
+:global(:root:has([data-site-frame])) .count:lang(en),
+:global(:root:has([data-site-frame])) .time:lang(en) {
+  font-family: var(--pub-font-mono);
+}
+:global(:root:has([data-site-frame])) .time:lang(en) {
+  font-size: 12px;
+}
+:global(:root:has([data-site-frame])) .close {
+  width: 32px;
+  height: 32px;
+  border-radius: 2px;
+}
+:global(:root:has([data-site-frame])) .toolbar {
+  align-items: stretch;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--pub-rule);
+}
+:global(:root:has([data-site-frame])) .viewSwitch {
+  align-self: stretch;
+  gap: 24px;
+}
+:global(:root:has([data-site-frame])) .viewSwitch button {
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--pub-secondary);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+}
+:global(:root:has([data-site-frame])) .viewSwitch .viewActive {
+  color: var(--pub-ink);
+}
+/* The highlight that glides between the views becomes the 2px ink underline. */
+:global(:root:has([data-site-frame])) .viewHighlight {
+  inset: auto 0 0 0;
+  height: 2px;
+  border-radius: 0;
+  background: var(--pub-ink);
+}
+:global(:root:has([data-site-frame])) .markAll {
+  align-self: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  color: var(--pub-ink);
+}
+:global(:root:has([data-site-frame])) .list {
+  padding: 0;
+}
+:global(:root:has([data-site-frame])) .row + .row {
+  border-top: 1px solid var(--pub-rule);
+}
+:global(:root:has([data-site-frame])) .item {
+  padding: 12px 16px;
+  border-radius: 0;
+}
+:global(:root:has([data-site-frame])) .itemExpanded {
+  background: var(--pub-surface-hover);
+}
+/* Unread is a 2px ink bar on the row's start edge. The dot stays in the DOM
+   for its exit animation, hidden. */
+:global(:root:has([data-site-frame])) .item:not(.itemRead)::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--pub-ink);
+  content: '';
+}
+:global(:root:has([data-site-frame])) .unreadDot {
+  display: none;
+}
+
+:global(:root:has([data-site-frame])) .itemActions :is(button, a) {
+  height: 32px;
+  border-color: var(--pub-hairline);
+  border-radius: 2px;
+}
+:global(:root:has([data-site-frame])) .footer {
+  border-top-color: var(--pub-rule);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(:root:has([data-site-frame])) :is(.close, .item):hover {
+    background: var(--pub-surface-hover);
+  }
+  :global(:root:has([data-site-frame])) .markAll:hover {
+    background: var(--pub-surface-hover);
+  }
+  :global(:root:has([data-site-frame])) .itemActions :is(button, a):hover {
+    border-color: var(--pub-ink);
+    background: var(--pub-surface-hover);
+  }
+}
+@media (pointer: coarse) {
+  :global(:root:has([data-site-frame])) :is(.close, .markAll, .itemActions button, .itemActions a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The bell in the site header matches its neighbours (.site-control): a 32px
+   square, the hover ground, 44px for a finger; the count is a flat square. */
+:global([data-site-frame] .site-header) .trigger {
+  width: 32px;
+  height: 32px;
+  border-radius: 2px;
+  color: var(--pub-muted);
+  transition: none;
+}
+:global([data-site-frame] .site-header) .trigger[data-state='open'],
+:global([data-site-frame] .site-header) .trigger:active {
+  background: var(--pub-surface-subtle);
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global([data-site-frame] .site-header) .trigger:hover {
+    background: var(--pub-surface-subtle);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  :global([data-site-frame] .site-header) .trigger {
+    width: 44px;
+    height: 44px;
+  }
+}
+:global([data-site-frame] .site-header) .badge {
+  top: -4px;
+  inset-inline-end: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--pub-surface);
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+  font-size: 11px;
+}
+:global([data-site-frame] .site-header) .badge:lang(en) {
+  font-family: var(--pub-font-mono);
 }

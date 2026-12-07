@@ -33,6 +33,7 @@ import { courseQuestionBlocks, nameNewQuestions } from '@/forms/form-fields'
 import { timeRangeFields } from '@/fields/schedule'
 import { reviewFields } from '@/fields/review'
 import { slugField } from '@/fields/slug'
+import { subtitleField } from '@/fields/subtitle'
 import { grantFellow, publishedCourse, revokeIfUnteaching, toPersonIds } from '@/lib/fellow-role'
 import { lockRow } from '@/lib/row-lock'
 import { reviewEndpoint } from '@/lib/review-endpoint'
@@ -286,6 +287,7 @@ export const Courses: CollectionConfig = {
       localized: true,
       validate: titledInOneLanguage,
     },
+    subtitleField,
     slugField(),
     ...importFields(),
     {
@@ -294,30 +296,6 @@ export const Courses: CollectionConfig = {
         {
           label: 'Overview',
           fields: [
-            {
-              label: 'Overview',
-              type: 'group',
-              fields: [
-                {
-                  name: 'subtitle',
-                  type: 'text',
-                  localized: true,
-                  admin: {
-                    description:
-                      'A second line under the title, e.g. “An introduction to translation studies”.',
-                  },
-                },
-                {
-                  name: 'epigraph',
-                  type: 'text',
-                  localized: true,
-                  admin: {
-                    description:
-                      'A short quote or question shown before the description, e.g. “What does a city remember?”',
-                  },
-                },
-              ],
-            },
             {
               label: 'Description',
               type: 'group',

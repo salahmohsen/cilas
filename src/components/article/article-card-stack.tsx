@@ -1,7 +1,7 @@
 'use client'
 
 import { OrbitCardStack, type OrbitStackItem } from '@/components/ui/orbit-card-stack'
-import { CollectionRows } from '@/components/article/collection-card'
+import { CollectionRows } from '@/components/article/collection-rows'
 
 /**
  * A Card stack block in an article's text: the orbit card stack on wide
@@ -20,7 +20,7 @@ export function ArticleCardStack({
   locale: string
 }) {
   return (
-    <div className="not-prose my-8">
+    <div className="pub-article-stack not-prose my-8">
       <OrbitCardStack
         className="hidden overflow-x-clip p-0 lg:flex xl:overflow-visible"
         dir={dir}

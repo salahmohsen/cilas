@@ -13,7 +13,7 @@ export function AIInstructions() {
     <HoverCard
       align="end"
       content={
-        <ol className={styles.steps}>
+        <ol className={`${styles.steps} ai-instructions-steps`}>
           {(t.raw('aiSteps') as string[]).map((step) => (
             <li key={step}>{step}</li>
           ))}

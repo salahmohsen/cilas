@@ -8,7 +8,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
 import { getCilasians } from '@/api/people.api'
-import { requirePeoplePage } from '@/api/people-pages.api'
+import { getPeoplePages, requirePeoplePage } from '@/api/people-pages.api'
 import { PeoplePage } from '@/components/person/people-page'
 import { PUBLIC_LISTS_TAG } from '@/lib/paths'
 
@@ -22,6 +22,8 @@ const cilasiansFor = unstable_cache(
 )
 
 export async function generateMetadata(): Promise<Metadata> {
+  // A page that is off is not found, so it names nothing.
+  if (!(await getPeoplePages()).cilasians) return {}
   const locale = await getLocale()
   const t = await getTranslations('Cilasians')
   return {
@@ -33,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** CILASians on a wheel: the students and resident fellows of each cohort, the newest first. */
 export default async function CilasiansPage({ params }: Props) {
-  await requirePeoplePage('cilasians')
+  const pages = await requirePeoplePage('cilasians')
   const { locale } = await params
   const t = await getTranslations('Cilasians')
   const people = await cilasiansFor(localeOf(locale))
@@ -42,7 +44,8 @@ export default async function CilasiansPage({ params }: Props) {
     <PeoplePage
       count={t('count', { count: people.length })}
       intro={t('intro')}
-      namespace="Cilasians"
+      page="cilasians"
+      pages={pages}
       people={people.map((p) => ({
         ...p,
         eyebrow: t(`roles.${p.places[0]?.role ?? 'student'}`),

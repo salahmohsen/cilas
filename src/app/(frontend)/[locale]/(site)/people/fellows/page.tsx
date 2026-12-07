@@ -9,7 +9,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
 import { getFellows } from '@/api/people.api'
-import { requirePeoplePage } from '@/api/people-pages.api'
+import { getPeoplePages, requirePeoplePage } from '@/api/people-pages.api'
 import { PeoplePage } from '@/components/person/people-page'
 import { SEASON_ICONS } from '@/components/season-icon'
 import type { Season } from '@/lib/cycle'
@@ -17,9 +17,6 @@ import { localDigits } from '@/lib/digits'
 import { PUBLIC_LISTS_TAG } from '@/lib/paths'
 
 type Props = { params: Promise<{ locale: string }> }
-
-/** How many of a fellow's courses the panel lists. */
-const COURSES_SHOWN = 4
 
 /** Built from the courses, so it is kept until a course or person changes. */
 const fellowsFor = unstable_cache(
@@ -29,6 +26,8 @@ const fellowsFor = unstable_cache(
 )
 
 export async function generateMetadata(): Promise<Metadata> {
+  // A page that is off is not found, so it names nothing.
+  if (!(await getPeoplePages()).fellows) return {}
   const locale = await getLocale()
   const t = await getTranslations('Fellows')
   return {
@@ -40,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** CILAS's fellows on a wheel: everyone who has taught here, the most recent first. */
 export default async function FellowsPage({ params }: Props) {
-  await requirePeoplePage('fellows')
+  const pages = await requirePeoplePage('fellows')
   const { locale } = await params
   const [t, tf] = await Promise.all([getTranslations('Fellows'), getTranslations('Study.filters')])
   const fellows = await fellowsFor(localeOf(locale))
@@ -49,11 +48,12 @@ export default async function FellowsPage({ params }: Props) {
     <PeoplePage
       count={t('count', { count: fellows.length })}
       intro={t('intro')}
-      namespace="Fellows"
+      page="fellows"
+      pages={pages}
       people={fellows.map((f) => ({
         ...f,
         eyebrow: t('fellow'),
-        lines: f.courses.slice(0, COURSES_SHOWN).map((c) => {
+        lines: f.courses.map((c) => {
           const Icon = c.season ? SEASON_ICONS[c.season as Season] : null
           return {
             key: c.slug,

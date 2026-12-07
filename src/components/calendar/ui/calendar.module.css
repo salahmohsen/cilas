@@ -250,7 +250,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dayHead {
+.panelDayHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1489,6 +1489,9 @@
 .agendaMonthDay {
   color: var(--text-secondary);
 }
+.agendaMonth {
+  display: none;
+}
 .agendaRows {
   display: grid;
   gap: var(--space-1);
@@ -1843,4 +1846,465 @@
   box-sizing: border-box;
   inline-size: var(--course-bar-width);
   border: var(--course-bar-stroke) solid var(--course-bar-color);
+}
+
+/* The public site's inks, from public-theme.css: the pure ink for the edge
+   bar and swatch, a pale tint for the item, the page's ink for its title. */
+.root
+  :is(
+    [data-tone='cobalt'],
+    [data-tone='vermilion'],
+    [data-tone='olive'],
+    [data-tone='obsidian'],
+    [data-tone='indigo'],
+    [data-tone='teal'],
+    [data-tone='ochre'],
+    [data-tone='plum']
+  ) {
+  --tone-fill: color-mix(in oklab, var(--tone-solid) var(--calendar-riso-tint), var(--surface));
+  --tone-line: var(--tone-solid);
+  --tone-hatch: color-mix(in oklab, var(--tone-solid) 45%, transparent);
+  --tone-ink: var(--foreground);
+}
+.root [data-tone='cobalt'] {
+  --tone-solid: var(--calendar-cobalt);
+}
+.root [data-tone='vermilion'] {
+  --tone-solid: var(--calendar-vermilion);
+}
+.root [data-tone='olive'] {
+  --tone-solid: var(--calendar-olive);
+}
+.root [data-tone='obsidian'] {
+  --tone-solid: var(--calendar-obsidian);
+}
+.root [data-tone='indigo'] {
+  --tone-solid: var(--calendar-indigo);
+}
+.root [data-tone='teal'] {
+  --tone-solid: var(--calendar-teal);
+}
+.root [data-tone='ochre'] {
+  --tone-solid: var(--calendar-ochre);
+}
+.root [data-tone='plum'] {
+  --tone-solid: var(--calendar-plum);
+}
+
+/* The colour key as a strip under the toolbar: it stays when the panel closes,
+   and scrolls sideways when the kinds outrun the width. */
+.legendBar {
+  grid-area: legend;
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--border);
+}
+.legendBar .legend {
+  display: flex;
+  gap: var(--space-1) var(--space-3);
+  margin-inline: 0;
+  padding-inline: var(--space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.legendBar .legend::-webkit-scrollbar {
+  display: none;
+}
+.legendBar :is(.legendKind, .legendNote) {
+  flex: none;
+  white-space: nowrap;
+}
+.layout[data-legend='bar'] {
+  grid-template-areas:
+    'toolbar'
+    'legend'
+    'main'
+    'panel';
+}
+@container week (inline-size > 56rem) {
+  .layout[data-legend='bar'][data-panel] {
+    grid-template-areas:
+      'toolbar toolbar'
+      'legend legend'
+      'main panel';
+  }
+}
+
+/* The public site (SiteFrame): laravel.com's frame. Hairlines edge to edge,
+   2px corners, no shadows, mono figures and labels, a 48px toolbar with
+   underline tabs. The portal and the admin are outside [data-site-frame]. */
+:global([data-site-frame]) .root {
+  --border-subtle: var(--pub-rule);
+  --surface-muted: var(--pub-surface-hover);
+  --radius-control: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  --pub-band-padding: var(--pub-content-padding);
+}
+@media (min-width: 64rem) {
+  :global([data-site-frame]) .root {
+    --pub-band-padding: var(--pub-gutter);
+  }
+}
+:global([data-site-frame]) .layout {
+  border: 0;
+  border-radius: 0;
+  background: var(--pub-surface);
+}
+
+:global([data-site-frame]) .header {
+  min-block-size: 3rem;
+  gap: 0 var(--space-4);
+  padding-block: 0;
+  padding-inline: var(--pub-band-padding);
+  border-block-end-color: var(--pub-rule);
+}
+:global([data-site-frame]) .controls {
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  gap: var(--space-1) var(--space-3);
+  align-self: stretch;
+}
+:global([data-site-frame]) .months {
+  font-size: var(--pub-text-base);
+}
+
+/* The month and year jump as text: its own menu opens in place, on a hairline. */
+:global([data-site-frame]) .heading {
+  --surface: transparent;
+  --surface-muted: var(--pub-surface-hover);
+  --surface-raised: var(--pub-surface-elevated);
+  --border: transparent;
+  --border-strong: var(--pub-hairline);
+  --shadow-floating: 0 0 0 1px var(--pub-hairline);
+  --text-secondary: var(--pub-muted);
+}
+
+/* The view switch: underline tabs as tall as the bar, the chosen one in ink. */
+:global([data-site-frame]) .views {
+  align-self: stretch;
+}
+:global([data-site-frame]) .views [role='group'] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:global([data-site-frame]) .views [role='group'] > div {
+  gap: var(--space-5);
+  padding: 0;
+  mask-image: none;
+}
+:global([data-site-frame]) .views button {
+  min-block-size: 3rem;
+  padding-inline: 0.125rem;
+  border-block: 2px solid transparent;
+  border-radius: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+}
+:global([data-site-frame]) .views button:hover {
+  color: var(--pub-ink);
+}
+:global([data-site-frame]) .views button[aria-pressed='true'] {
+  border-block-end-color: var(--pub-ink);
+  color: var(--pub-ink);
+}
+:global([data-site-frame]) .views button > [aria-hidden='true'] {
+  display: none;
+}
+:global([data-site-frame]) .views button:focus-visible {
+  outline-offset: -2px;
+}
+:global([data-site-frame]) .panelToggle {
+  border-radius: 2px;
+}
+:global([data-site-frame]) .panelToggle[aria-expanded='true'] {
+  border-color: var(--pub-hairline);
+  background: var(--pub-surface);
+}
+
+:global([data-site-frame]) .legendBar {
+  border-block-end-color: var(--pub-rule);
+}
+:global([data-site-frame]) .legendBar .legend {
+  padding-inline: calc(var(--pub-band-padding) - var(--space-2));
+}
+@media (max-width: 64rem) {
+  :global([data-site-frame]) .legendBar .legend {
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  :global([data-site-frame]) .legendBar .legend:dir(rtl) {
+    mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  }
+}
+:global([data-site-frame]) .legendBar :is(.legendKind, .legendNote) {
+  min-block-size: 2.5rem;
+  font-size: var(--pub-text-xs);
+}
+:global([data-site-frame]) .legendKind {
+  border-radius: 2px;
+}
+:global([data-site-frame]) .legendKind[aria-pressed='false'] {
+  color: var(--pub-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--pub-secondary);
+}
+:global([data-site-frame]) .swatch {
+  border-radius: 0;
+}
+/* A key's swatch is too small for the edge bar: a plain square of the ink, empty when off. */
+:global([data-site-frame]) .legendKind .swatch {
+  inline-size: 10px;
+  block-size: 10px;
+}
+:global([data-site-frame]) .legendKind[aria-pressed='true'] .swatch[data-edge] {
+  background: var(--tone-solid);
+}
+:global([data-site-frame]) .legendKind .swatch[data-edge]::after {
+  display: none;
+}
+
+/* Month: hairline cells, mono weekdays and figures, the chosen day outlined in ink. */
+:global([data-site-frame]) .monthWeekday {
+  padding: 0.625rem var(--space-2);
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:global([data-site-frame]) .monthRow {
+  border-block-start-color: var(--pub-rule);
+}
+:global([data-site-frame]) .monthHead + .monthRow {
+  border-block-start: 0;
+}
+:global([data-site-frame]) :is(.monthDate, .dayNumber, .agendaDate, .hour, .chipTime, .time) {
+  font-family: var(--pub-font-mono);
+}
+:global([data-site-frame]) .monthDay[aria-selected='true'] {
+  background: var(--pub-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--pub-ink);
+}
+:global([data-site-frame]) [data-weekend]:is(.dayHead, .allDay, .track, .monthWeekday, .monthDay) {
+  background-color: color-mix(in oklab, var(--pub-surface-subtle) 70%, var(--pub-surface));
+}
+:global([data-site-frame]) :is(.chip, .monthBar, .monthMore, .pill, .block) {
+  border-radius: 2px;
+}
+:global([data-site-frame]) .chip::before {
+  display: none;
+}
+:global([data-site-frame]) .chipTime {
+  color: var(--pub-muted);
+  font-size: 11px;
+}
+
+/* Week and day: mono heads and hours, flat blocks, the now line in ink. */
+:global([data-site-frame]) .dayName {
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:global([data-site-frame]) .head {
+  border-block-end: 1px solid var(--pub-rule);
+}
+:global([data-site-frame]) .nowLine {
+  border-block-start-color: var(--pub-ink);
+}
+
+/* Arabic has no capitals and no tracking: weekday names in the text face, a step larger. */
+:global([data-site-frame]) :is(.monthWeekday, .dayName):dir(rtl) {
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The docked panel, behind a dashed rule as the detail pages' rails are. */
+:global([data-site-frame]) .panelBody {
+  padding-inline: var(--space-5);
+}
+:global([data-site-frame]) .next {
+  border: 1px solid var(--pub-rule);
+  border-radius: 2px;
+}
+:global([data-site-frame]) .nextWhen {
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+}
+:global([data-site-frame]) .todayMark {
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+@container week (inline-size > 56rem) {
+  :global([data-site-frame]) .panel {
+    border-inline-start: 1px dashed var(--pub-hairline);
+  }
+}
+/* The panel docks only where the month keeps seven columns of 112px or more. */
+@container week (inline-size > 56rem) and (inline-size <= 66rem) {
+  :global([data-site-frame]) .frame {
+    --docked: 0;
+  }
+  :global([data-site-frame]) .layout[data-panel] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'toolbar'
+      'legend'
+      'main'
+      'panel';
+  }
+  :global([data-site-frame]) .layout[data-panel='auto'] .panel {
+    display: none;
+  }
+  :global([data-site-frame]) .panel {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--pub-rule);
+  }
+}
+
+/* The agenda: laravel.com/cloud/events' days between full-width hairlines, figures in mono.
+   The month name stands beside the weekday; the screen-reader name ("Saturday Nov 14") stays
+   in the DOM, so a sighted reader sees the day number once. */
+:global([data-site-frame]) .agenda {
+  inline-size: 100%;
+  max-inline-size: none;
+  gap: 0;
+  padding: 0;
+}
+:global([data-site-frame]) .agendaDay {
+  gap: 0;
+  border-block-end: 1px solid var(--pub-rule);
+}
+:global([data-site-frame]) .agendaHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: center;
+  align-content: center;
+  padding: 1rem var(--pub-band-padding) 0.5rem;
+}
+:global([data-site-frame]) .agendaDate {
+  grid-row: 1 / span 2;
+  margin: 0;
+  font-size: 24px;
+}
+:global([data-site-frame]) :is(.agendaWeekday, .agendaMonth) {
+  line-height: 1.3;
+}
+:global([data-site-frame]) .agendaDay[data-today] .agendaDate {
+  inline-size: 36px;
+  block-size: 36px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+:global([data-site-frame]) .agendaWeekday {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--pub-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+:global([data-site-frame]) .agendaMonthDay {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:global([data-site-frame]) .agendaMonth {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--pub-secondary);
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:global([data-site-frame]) .agendaMonth:dir(rtl) {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:global([data-site-frame]) .agendaRows {
+  gap: 0;
+}
+:global([data-site-frame]) .agendaRows > li:not(:last-child) {
+  border-block-end: 1px solid var(--pub-rule);
+}
+:global([data-site-frame]) .agendaRow {
+  padding: var(--space-3) var(--pub-band-padding);
+  border-radius: 0;
+}
+@container week (min-width: 48rem) {
+  :global([data-site-frame]) .agendaDay {
+    grid-template-columns: 13.3125rem minmax(0, 1fr);
+  }
+  :global([data-site-frame]) .agendaHead {
+    align-self: start;
+    padding: 1.125rem var(--pub-band-padding);
+  }
+  :global([data-site-frame]) .agendaRows {
+    border-inline-start: 1px solid var(--pub-rule);
+  }
+  :global([data-site-frame]) .agendaRow {
+    grid-template-columns: 5.75rem 3px minmax(0, 1fr);
+    padding: 1.125rem 1.5rem;
+  }
+  :global([data-site-frame]) .agendaText {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    column-gap: var(--space-4);
+    align-items: center;
+  }
+  :global([data-site-frame]) .agendaText > * {
+    grid-column: 1;
+  }
+  :global([data-site-frame]) .agendaText > .agendaPlace {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+:global([data-site-frame]) .agendaRow:hover {
+  background: var(--pub-surface-hover);
+}
+:global([data-site-frame]) .agendaTime {
+  font-family: var(--pub-font-mono);
+  font-size: 12px;
+}
+:global([data-site-frame]) .agendaDay[data-today] .agendaDate {
+  border-radius: 2px;
+}
+
+/* Touch: 44px hit areas in the toolbar and the key. */
+@media (pointer: coarse) {
+  :global([data-site-frame]) :is(.controls button, .panelToggle, .legendKind) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+/* Popovers leave the frame for <body>, so they follow the page's frame instead. */
+:global(:root:has([data-site-frame])) :is(.details, .menu) {
+  border-color: var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  box-shadow: none;
+}
+:global(:root:has([data-site-frame])) .details[data-presentation='sheet'] {
+  border-radius: 2px 2px 0 0;
+}
+:global(:root:has([data-site-frame])) :is(.menuItem, .detailsClose) {
+  border-radius: 2px;
+}
+:global(:root:has([data-site-frame])) .detailsMark {
+  border-radius: 0;
 }

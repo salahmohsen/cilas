@@ -14,14 +14,7 @@ import styles from './review.module.css'
  */
 export const BODY_DRAWS: Record<ReviewedCollection, readonly string[]> = {
   articles: ['body'],
-  courses: [
-    'epigraph',
-    'description',
-    'fellows',
-    'bibliography',
-    'facilitator_note',
-    'content_warning',
-  ],
+  courses: ['description', 'fellows', 'bibliography', 'facilitator_note', 'content_warning'],
   publications: [],
 }
 

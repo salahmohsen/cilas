@@ -6,6 +6,7 @@ import {
   matchesQuery,
   normaliseSearch,
   readCourseQuery,
+  studyHeading,
   searchWords,
   type StudyCourse,
 } from '@/lib/course-search'
@@ -65,6 +66,11 @@ describe('filterCourses', () => {
     expect(filterCourses([lab, thematic], { year: '2024', q: 'lab' })).toEqual([lab])
     expect(filterCourses([lab, thematic], { type: 'lab', q: 'city' })).toEqual([])
   })
+
+  it('keeps a course with any of several values of one filter', () => {
+    expect(filterCourses([lab, thematic], { type: 'lab,thematic' })).toEqual([lab, thematic])
+    expect(filterCourses([lab, thematic], { type: 'short,lab' })).toEqual([lab])
+  })
 })
 
 describe('facetOptions', () => {
@@ -75,5 +81,15 @@ describe('facetOptions', () => {
       ['thematic', 1],
       ['lab', 2],
     ])
+  })
+})
+
+describe('studyHeading', () => {
+  it('names one type, the paired short formats in either order, and nothing else', () => {
+    expect(studyHeading('thematic')).toBe('thematic')
+    expect(studyHeading('workshop,short')).toBe('shortWorkshop')
+    expect(studyHeading('short,workshop')).toBe('shortWorkshop')
+    expect(studyHeading('lab,thematic')).toBeUndefined()
+    expect(studyHeading(undefined)).toBeUndefined()
   })
 })

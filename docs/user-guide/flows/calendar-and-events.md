@@ -40,7 +40,7 @@ An Event is a gathering that is not a course, such as a talk, an open day or a s
 ## Add an Event (admins)
 
 1. Open https://cilas.salahmohsen.com/admin/collections/events and create a new Event.
-2. Add the title and cover. In **Content**, add the description, the type and any speakers.
+2. Add the title, a **Subtitle** if you like, and the cover. In **Content**, add the description, the type and any speakers.
 3. In **When and where**, set the date and place.
 4. In **Registration and contribution**, say how people register.
 5. In **Relationships**, link a series, programme or course.

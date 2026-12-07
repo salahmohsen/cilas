@@ -9,18 +9,19 @@ import { track } from '@/lib/analytics/track'
 /**
  * The contact page's form: Arc's contact section in the page's language,
  * sending to the Contact form in Payload. Its topics are the form's own,
- * so admins change them in Forms.
+ * so admins change them in Forms. Under a host section's heading (the home
+ * page's), `header={false}` drops its own.
  */
 export function ContactForm({
   formId,
   topics,
   email,
-  flush = false,
+  header = true,
 }: {
   formId: number
   topics: string[]
   email: string | null
-  flush?: boolean
+  header?: boolean
 }) {
   const t = useTranslations('Contact')
   const spam = useSpamCheck()
@@ -28,7 +29,7 @@ export function ContactForm({
     <ContactSection
       description={t('text')}
       email={email}
-      flush={flush}
+      header={header}
       labels={{
         form: t('title'),
         name: t('name'),
@@ -50,6 +51,7 @@ export function ContactForm({
         emailInvalid: t('emailInvalid'),
         messageMissing: t('messageMissing'),
         messageShort: t('messageShort'),
+        fieldsNeedAttention: (count) => t('fieldsNeedAttention', { count }),
         replyFact: t('replyFact'),
         copyEmail: t('copyEmail'),
         copied: t('copied'),

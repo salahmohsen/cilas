@@ -656,6 +656,8 @@ function ToastItem({
       <motion.div
         ref={cardRef}
         className={styles.card}
+        data-slot="card"
+        data-tone={toast.type}
         style={{ x, opacity: swipeFade }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -671,7 +673,7 @@ function ToastItem({
                 {Icon ? (
                   <Icon width={18} height={18} strokeWidth={1.75} />
                 ) : (
-                  <span className={styles.spinner} />
+                  <span className={styles.spinner} data-slot="spinner" />
                 )}
               </Swap>
             </AnimatePresence>
@@ -709,7 +711,12 @@ function ToastItem({
                 onAnimationStart={() => markMoving(true)}
                 onAnimationComplete={() => markMoving(false)}
               >
-                <button type="button" className={styles.action} onClick={runAction}>
+                <button
+                  type="button"
+                  className={styles.action}
+                  data-slot="action"
+                  onClick={runAction}
+                >
                   {toast.action.label}
                 </button>
               </motion.div>
@@ -719,6 +726,7 @@ function ToastItem({
             ref={closeRef}
             type="button"
             className={styles.close}
+            data-slot="close"
             aria-label="Dismiss notification"
             onClick={() => store.dismiss(id)}
           >

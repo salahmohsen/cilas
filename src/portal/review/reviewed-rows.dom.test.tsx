@@ -11,6 +11,7 @@ afterEach(cleanup)
 
 const FILLED: Record<ReviewedCollection, Record<string, unknown>> = {
   articles: {
+    subtitle: 'Sub',
     cover_image: { alt: 'A cover' },
     requested_tier: 'community',
     authors: [{ name: 'Mona' }],

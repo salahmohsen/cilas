@@ -39,7 +39,9 @@
       "featureDescription": "برنامج الآداب الحرة الرئيسي لمدة عام (فصلان دراسيان، أكثر من 15 ساعة أسبوعيًا). دراسة قائمة على النقاش وعابرة للتخصصات في الوعي التاريخي والبحث الفلسفي والشعري والدراسة الإثنوغرافية.",
       "featureImageAlt": "كل مقررات سيلاس",
       "short": "المقررات القصيرة",
-      "shortDescription": "بضعة أسابيع حول موضوع واحد، مفتوحة للجميع."
+      "shortDescription": "بضعة أسابيع حول موضوع واحد، مفتوحة للجميع.",
+      "all": "كل المقررات",
+      "allDescription": "كل مقررات سيلاس منذ ٢٠١٤، حسب النوع والموسم والمكان."
     },
     "people": {
       "label": "الناس",
@@ -72,7 +74,7 @@
     "openLabel": "ابحث في الموقع",
     "shortcut": "Meta+k Control+k /",
     "fieldLabel": "ابحث في الموقع",
-    "placeholder": "ابحث في المقررات والأشخاص والمقالات",
+    "placeholder": "ابحث في سيلاس",
     "clearField": "مسح البحث",
     "close": "إغلاق",
     "closeSearch": "إغلاق البحث",
@@ -90,11 +92,20 @@
     "typeShort": "المقررات القصيرة",
     "typeArticles": "المقالات",
     "typePeople": "الأشخاص",
+    "kindCourse": "مقرر",
+    "kindCore": "مقرر أساسي",
+    "kindThematic": "مقرر موضوعي",
+    "kindLab": "مختبر",
+    "kindWorkshop": "ورشة",
+    "kindShort": "مقرر قصير",
+    "kindArticle": "مقال",
+    "kindPerson": "شخص",
+    "hintMove": "للتنقل",
+    "hintOpen": "للفتح",
     "clearAll": "مسح الكل",
     "showResults": "اعرض النتائج ({count, plural, =1 {نتيجة واحدة} other {{count, number} نتيجة}})",
     "searching": "جارٍ البحث…",
     "announce": "{count, plural, =1 {نتيجة واحدة في {seconds} ثانية} other {# نتائج في {seconds} ثانية}}",
-    "resultsTail": "{count, plural, =1 {نتيجة واحدة في {seconds} ثانية} other {# نتائج في {seconds} ثانية}}",
     "resultsOnly": "{count, plural, =1 {نتيجة واحدة} other {# نتائج}}",
     "emptyHint": "اكتب حرفين على الأقل",
     "noResultsTitle": "لا نتائج لـ «{query}»",
@@ -143,6 +154,7 @@
   },
   "Footer": {
     "tagline": "بيداجوجيا الاكتشاف والتناغم.",
+    "label": "التذييل",
     "allCourses": "كل المقررات",
     "explore": "استكشف",
     "study": "الدراسة",
@@ -154,7 +166,7 @@
     "newsletterTitle": "النشرة البريدية",
     "newsletterText": "أخبار الدورات والمقررات واللقاءات، بضع مرات في السنة.",
     "license": "تُنشر النصوص بتراخيص المشاع الإبداعي ما لم يُذكر غير ذلك.",
-    "rights": "© {year, number, digits} معهد القاهرة للعلوم والآداب الحرة",
+    "rights": "© {year, number, digits} سيلاس",
     "newsletter": {
       "subscribe": "اشترك",
       "subscribed": "تم الاشتراك",
@@ -189,6 +201,12 @@
       "year": "السنة"
     },
     "read": "اقرأ · {minutes, number, digits} دقيقة",
+    "count": "{count, plural, =0 {لا مقالات} one {مقال واحد} two {مقالان} few {{count, number, digits} مقالات} many {{count, number, digits} مقالًا} other {{count, number, digits} مقال}}",
+    "readArticle": "اقرأ المقال",
+    "language": {
+      "ar": "العربية",
+      "en": "EN"
+    },
     "allArticles": "كل المقالات",
     "grid": {
       "all": "الكل",
@@ -250,10 +268,6 @@
     "footnotes": "الهوامش",
     "backToText": "العودة إلى النص",
     "inCollection": "في هذه المجموعة",
-    "readingNow": "تقرؤه الآن",
-    "collectionCount": "{count, plural, zero {لا مقالات} one {مقال واحد} two {مقالان} few {{n} مقالات} many {{n} مقالًا} other {{n} مقال}}",
-    "collectionAll": "المجموعة كاملة",
-    "closeCollection": "إغلاق المجموعة",
     "foreword": "تقديم",
     "essayOf": "{n, number, digits} من {total, number, digits}",
     "mentionKinds": {
@@ -267,12 +281,50 @@
     "stackArticles": "مقالات ذات صلة",
     "stackCourses": "مقررات",
     "collectionStack": "مقالات {title}",
-    "gridFilterBy": "تصفية حسب نوع المقرر"
+    "gridFilterBy": "تصفية حسب نوع المقرر",
+    "breadcrumb": "مسار التنقل",
+    "collection": "المجموعة",
+    "partOf": "الجزء {n, number, digits} من {total, number, digits}",
+    "previousInCollection": "السابق",
+    "nextInCollection": "التالي",
+    "showAllCollection": "عرض كل المقالات ({count, number, digits})",
+    "showFewer": "عرض أقل",
+    "moreContributors": "+ {count, number, digits} آخرين",
+    "showLess": "عرض أقل",
+    "moreFrom": "المزيد من {title}",
+    "seeAllArticles": "كل مقالات المجموعة ({count, number, digits})",
+    "readArticle": "اقرأ المقال"
   },
   "Study": {
     "heroQuote": "ما نغطيه في سيلاس أقل أهمية مما يكتشفه الطالب.",
     "heroAttribution": "— بيداجوجيا الاكتشاف والتناغم، لا الاستهلاك",
     "heroImageAlt": "فصل في سيلاس",
+    "headings": {
+      "core": {
+        "title": "المقررات الأساسية",
+        "description": "المقررات التأسيسية لبرنامج الجسر، تُدرَّس على مدى فصليه الدراسيين."
+      },
+      "thematic": {
+        "title": "المقررات الموضوعية",
+        "description": "مقررات عابرة للتخصصات على مدى اثني عشر أسبوعًا، مفتوحة للطلاب الزائرين."
+      },
+      "lab": {
+        "title": "المختبرات",
+        "description": "إنتاج تجريبي قائم على المشاريع في الترجمة والمكان والإعلام والبيداجوجيا."
+      },
+      "workshop": {
+        "title": "الورش",
+        "description": "ورش عملية في الحِرف على مدى بضع جلسات، مفتوحة للجميع."
+      },
+      "short": {
+        "title": "المقررات القصيرة",
+        "description": "مقررات مركّزة لبضعة أسابيع حول سؤال واحد، مفتوحة للجميع."
+      },
+      "shortWorkshop": {
+        "title": "المقررات القصيرة والورش",
+        "description": "مقررات مركّزة لبضعة أسابيع وورش عملية في الحِرف، مفتوحة للجميع."
+      }
+    },
     "filters": {
       "label": "تصفية المقررات",
       "add": "إضافة تصفية",
@@ -417,12 +469,18 @@
     "feedJumpTo": "الانتقال إلى {month}",
     "feedNoMatch": "لا جلسات تطابق هذه التصفية.",
     "feedEmpty": "لم يُعلَن عن جلسات المقرر بعد.",
-    "feedUnscheduled": "جلسات بلا تاريخ"
+    "feedUnscheduled": "جلسات بلا تاريخ",
+    "breadcrumb": "مسار التنقل",
+    "onThisPage": "في هذه الصفحة",
+    "applyBy": "التقديم حتى {date}"
   },
   "NotFound": {
     "title": "الصفحة غير موجودة",
     "text": "الصفحة التي تبحث عنها نُقلت أو اختفت أو لم تكن موجودة أصلًا.",
-    "home": "العودة إلى الرئيسية"
+    "home": "العودة إلى الرئيسية",
+    "missing": "لا شيء موجود في <chip>{path}</chip>.",
+    "browse": "تصفّح المقررات",
+    "more": "المزيد من سيلاس"
   },
   "Person": {
     "profiles": "الأشخاص",
@@ -432,7 +490,33 @@
     "credited": "ترجمات وأعمال أخرى",
     "taught": "المقررات",
     "website": "الموقع",
-    "nothing": "لا توجد مساهمات منشورة بعد."
+    "nothing": "لا توجد مساهمات منشورة بعد.",
+    "breadcrumb": "مسار التنقل",
+    "details": "التفاصيل",
+    "onThisPage": "في هذه الصفحة",
+    "about": "نبذة",
+    "events": "الفعاليات",
+    "work": "الأعمال",
+    "all": "الكل",
+    "showAll": "عرض الكل ({count, number, digits})",
+    "affiliations": "في سيلاس",
+    "links": "روابط",
+    "roles": {
+      "fellow": "زميل التدريس",
+      "trustee": "أمين",
+      "advisor": "مستشار",
+      "cilasian": "سيلاسي",
+      "speaker": "متحدث",
+      "author": "كاتب"
+    },
+    "facts": {
+      "role": "الدور",
+      "taught": "المقررات",
+      "written": "كتابات",
+      "credited": "ترجمات",
+      "events": "الفعاليات",
+      "community": "لمجتمع سيلاس"
+    }
   },
   "Fellows": {
     "metaTitle": "الزملاء — سيلاس",
@@ -477,6 +561,14 @@
     "advisesOn": "يقدم المشورة في",
     "term": "المدة",
     "since": "منذ {year, number, digits}"
+  },
+  "People": {
+    "jump": "انتقل إلى شخص",
+    "jumpPlaceholder": "ابحث بالاسم",
+    "noMatches": "لا أسماء مطابقة",
+    "previous": "الشخص السابق",
+    "next": "الشخص التالي",
+    "moreLines": "+{count, number, digits} أخرى"
   },
   "Calendar": {
     "goToSpace": "انتقل إلى المساحة",
@@ -690,12 +782,6 @@
     "metaTitle": "برنامج الجسر",
     "metaDescription": "برنامج سيلاس لمدة عام في الآداب والعلوم الحرة: فصلان من المقررات الأساسية والموضوعية والمختبرات، يصل بينهما وقت للدراسة الذاتية.",
     "courses": "المقررات",
-    "wholeYear": "العام كله",
-    "moreFellows": "+{count, number, digits}",
-    "filterBy": "تصفية حسب الفصل الدراسي",
-    "noCourses": "لا مقررات مدرجة لهذا الفصل بعد.",
-    "moreCourses": "كل مقررات {cycle}",
-    "details": "تفاصيل البرنامج",
     "commitment": "الالتزام",
     "hours": "{count, number, digits} ساعة أسبوعيًا",
     "schedule": "الصفوف",
@@ -744,7 +830,12 @@
     "scholarship": "هناك إمكانية تقديم منح جزئية لعدد محدود من الطلاب، يمكنك التقديم لها عن طريق إرسال بريد إلكتروني على admissions@ci-las.org بعد الانتهاء من تقديم استمارة التقديم للبرنامج.",
     "about": "عن البرنامج",
     "backTo": "العودة إلى {title}",
-    "questions": "اطّلع على أسئلة التقديم"
+    "backToProgramme": "العودة إلى {title}",
+    "questions": "اطّلع على أسئلة التقديم",
+    "apply": "التقديم",
+    "thisApplication": "هذا الطلب",
+    "questionCount": "{count, plural, zero {لا أسئلة} one {سؤال واحد} two {سؤالان} few {{count, number, digits} أسئلة} many {{count, number, digits} سؤالًا} other {{count, number, digits} سؤال}}",
+    "notes": "قبل أن تبدأ"
   },
   "Home": {
     "metaTitle": "معهد القاهرة للعلوم والآداب الحرة",
@@ -768,16 +859,13 @@
     "closed": "أُغلق التسجيل",
     "programme": "برنامج",
     "noneOpen": "التسجيل مغلق حاليًا.",
-    "featuredTitle": "مقالات مختارة",
-    "latestTitle": "أحدث المقالات",
-    "allArticles": "كل المقالات",
     "statsTitle": "سيلاس بالأرقام",
     "statYears": "سنة من التعليم",
     "statCourses": "مقررات",
     "statFellows": "زملاء",
     "pressTitle": "كُتب عن سيلاس",
     "pressText": "تغطيات ومقابلات ومحاضرات، من القاهرة وأبعد منها.",
-    "faqTitle": "أسئلة يطرحها الناس",
+    "faqTitle": "أسئلة يطرحها الناس.",
     "faqText": "عن الدراسة في سيلاس، قبل أن تتقدم.",
     "faqContact": "ما زال لديك سؤال؟",
     "faqContactText": "أرسل لنا رسالة من النموذج أدناه.",
@@ -811,11 +899,72 @@
     },
     "with": "مع {names}",
     "noneOpenLink": "اشترك في النشرة البريدية لتعرف متى يُفتح.",
-    "browseCourses": "تصفّح كل المقررات"
+    "browseCourses": "تصفّح كل المقررات",
+    "openAll": "الكل",
+    "openFilter": "التصفية حسب النوع",
+    "sections": {
+      "label": "في هذه الصفحة",
+      "registration": {
+        "nav": "التسجيل",
+        "lead": "مفتوح للتسجيل.",
+        "rest": "المقررات والبرامج التي تستقبل الطلبات الآن.",
+        "all": "كل المتاح للتسجيل"
+      },
+      "writing": {
+        "nav": "المقالات",
+        "lead": "مقالات مختارة.",
+        "rest": "مقالات وترجمات وتأملات من المعهد.",
+        "all": "كل المقالات",
+        "read": "اقرأ المقال"
+      },
+      "events": {
+        "nav": "الفعاليات",
+        "lead": "الفعاليات القادمة.",
+        "rest": "عروض أفلام وندوات وورش وأيام مفتوحة.",
+        "all": "كل الفعاليات",
+        "rsvp": "سجّل",
+        "view": "عرض"
+      },
+      "faq": {
+        "nav": "الأسئلة الشائعة"
+      },
+      "contact": {
+        "nav": "تواصل معنا"
+      }
+    },
+    "heroEditorial": {
+      "title": "بيداجوجيا الاكتشاف والتناغم.",
+      "bridge": "منذ عام ٢٠١٣ يقدّم معهد القاهرة للعلوم والآداب الحرة <bridge>برنامج الجسر</bridge>، وهو برنامج في الآداب والعلوم الحرة يمتد عامًا كاملًا، ويقوم على الوعي التاريخي والتساؤل الفلسفي والدراسة الإثنوغرافية.",
+      "open": "ونستضيف كذلك تعلّمًا مفتوحًا في كل موسم، في القاهرة وعبر الإنترنت: <thematic>المقررات الموضوعية</thematic>، و<labs>المختبرات</labs>، و<workshops>الورش</workshops>، و<short>المقررات القصيرة</short>.",
+      "together": "المعرفة تُصنع معًا: في النقاش والجدل، والزيارات الميدانية، والقراءة، والإصغاء."
+    },
+    "offerings": {
+      "label": "طرق الدراسة",
+      "bridge": {
+        "title": "برنامج الجسر",
+        "description": "برنامج سيلاس الرئيسي في الآداب والعلوم الحرة، عام كامل على فصلين دراسيين.",
+        "action": "تعرّف على الجسر"
+      },
+      "thematic": {
+        "title": "المقررات الموضوعية",
+        "description": "مقررات عابرة للتخصصات على مدى اثني عشر أسبوعًا، مفتوحة للطلاب الزائرين.",
+        "action": "تصفّح المقررات الموضوعية"
+      },
+      "labs": {
+        "title": "المختبرات",
+        "description": "إنتاج تجريبي قائم على المشاريع في الترجمة والمكان والإعلام والبيداجوجيا.",
+        "action": "استكشف المختبرات"
+      },
+      "short": {
+        "title": "المقررات القصيرة والورش",
+        "description": "مقررات مركّزة لبضعة أسابيع وورش عملية في الحِرف، مفتوحة للجميع.",
+        "action": "تصفّح الصيغ القصيرة"
+      }
+    }
   },
   "Contact": {
     "metaTitle": "تواصل معنا",
-    "title": "راسل سيلاس",
+    "title": "راسل سيلاس.",
     "text": "أسئلة عن مقرر أو عن برنامج الجسر أو عن التدريس أو أي شيء آخر. يقرأ كل رسالة شخصٌ في سيلاس.",
     "name": "الاسم",
     "namePlaceholder": "اسمك",
@@ -838,6 +987,7 @@
     "emailInvalid": "اكتب بريدًا مثل name@example.com",
     "messageMissing": "اكتب رسالتك",
     "messageShort": "أضف المزيد، ٢٠ حرفًا على الأقل",
+    "fieldsNeedAttention": "{count, plural, zero {لا حقول تحتاج إلى مراجعة} one {حقل واحد يحتاج إلى مراجعة} two {حقلان يحتاجان إلى مراجعة} few {{count, number, digits} حقول تحتاج إلى مراجعة} many {{count, number, digits} حقلًا يحتاج إلى مراجعة} other {{count, number, digits} حقل يحتاج إلى مراجعة}}",
     "replyFact": "نرد بالبريد الإلكتروني، عادةً خلال أيام قليلة",
     "copyEmail": "انسخ عنوان البريد",
     "copied": "نُسخ"
@@ -1014,7 +1164,8 @@
     "requestNew": "إرسال رابط جديد",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
-    "back": "العودة إلى تسجيل الدخول"
+    "back": "العودة إلى تسجيل الدخول",
+    "expiredTitle": "انتهت صلاحية هذا الرابط"
   },
   "Welcome": {
     "metaTitle": "اختر كلمة المرور — سيلاس",
@@ -1069,6 +1220,13 @@
     "clearRead": "إزالة المقروءة",
     "triggerUnread": "{count, plural, =1 {، {shown} غير مقروء} other {، {shown} غير مقروءة}}",
     "triggerUnreadMany": "، أكثر من {cap} غير مقروءة",
+    "age": {
+      "now": "الآن",
+      "minutes": "{n, number, digits} د",
+      "hours": "{n, number, digits} س",
+      "yesterday": "أمس",
+      "days": "{n, number, digits} ي"
+    },
     "kinds": {
       "submitted": "طلب مراجعة",
       "withdrawn": "تم السحب",
@@ -1673,7 +1831,25 @@
     "registrationClosed": "التسجيل مغلق.",
     "speakers": "المتحدثون",
     "agenda": "البرنامج",
-    "free": "مجانًا"
+    "free": "مجانًا",
+    "breadcrumb": "مسار التنقل",
+    "onThisPage": "في هذه الصفحة",
+    "about": "عن الفعالية",
+    "schedule": "المواعيد",
+    "type": "النوع",
+    "calendar": "أضف إلى التقويم",
+    "registerShort": "سجّل",
+    "allTypes": "الكل",
+    "seeAll": "كل الفعاليات",
+    "emptyType": "لا توجد فعاليات سابقة من هذا النوع.",
+    "count": "{count, plural, =0 {لا فعاليات} one {فعالية واحدة} two {فعاليتان} few {{count, number, digits} فعاليات} many {{count, number, digits} فعالية} other {{count, number, digits} فعالية}}",
+    "stats": {
+      "label": "الفعاليات في لمحة",
+      "upcoming": "القادمة",
+      "past": "السابقة",
+      "venues": "الأماكن",
+      "online": "عبر الإنترنت"
+    }
   },
   "ScheduleChanges": {
     "moved": "تُنقل {session} من {from} إلى {to}",
@@ -2821,5 +2997,12 @@
     "filters": {
       "selected": "{label}، المحدّد: {count, number, digits}"
     }
+  },
+  "Error": {
+    "kicker": "خطأ",
+    "title": "حدث خطأ ما",
+    "text": "لم تُحمَّل هذه الصفحة. حاول مرة أخرى، أو عد إلى الصفحة الرئيسية.",
+    "retry": "حاول مرة أخرى",
+    "home": "العودة إلى الرئيسية"
   }
 }

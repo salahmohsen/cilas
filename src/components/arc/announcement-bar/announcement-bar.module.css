@@ -16,7 +16,8 @@
     ) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding: 6px 8px 6px 16px;
+  padding-block: 6px;
+  padding-inline: 16px 8px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-muted);
   color: var(--foreground);
@@ -26,6 +27,12 @@
   border-bottom-color: transparent;
   background: var(--foreground);
   color: var(--background);
+}
+/* A finger gets 44px (the bar's grid reads --icon, so the mirror column follows). */
+@media (pointer: coarse) {
+  .bar {
+    --icon: 44px;
+  }
 }
 
 .side {
@@ -241,7 +248,7 @@
   .bar {
     grid-template-columns: 0 minmax(0, 1fr) auto;
     gap: 0 var(--space-2);
-    padding-left: 14px;
+    padding-inline-start: 14px;
   }
   .navControls {
     display: none;
@@ -249,10 +256,15 @@
   .face {
     justify-content: flex-start;
   }
+  /* One run of text, so the action follows the last word and wraps whole
+     instead of taking a row of its own. */
   .message {
-    justify-content: flex-start;
-    column-gap: 10px;
-    text-align: left;
+    display: block;
+    font-size: 13px;
+    text-align: start;
+  }
+  .message .cta {
+    margin-inline-start: 10px;
   }
 }
 
@@ -271,5 +283,27 @@
 @media (hover: hover) {
   .cta:hover svg:dir(rtl) {
     transform: translateX(-2px);
+  }
+}
+
+/* Public frame: a square dismiss; in dark mode the inverted bar would be the
+   brightest strip on the page, so it turns into a quiet raised strip on a
+   hairline, the ink carrying the message. */
+:global([data-site-frame]) :is(.icon, .ring) {
+  border-radius: 2px;
+}
+:global(:root[data-theme='dark']:has([data-site-frame])) .bar[data-tone='inverted'],
+:global(:root.dark:has([data-site-frame])) .bar[data-tone='inverted'] {
+  --muted: var(--pub-muted);
+  border-bottom-color: var(--pub-hairline);
+  background: var(--pub-surface-elevated);
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-theme='dark']:has([data-site-frame]))
+    .bar[data-tone='inverted']
+    :is(.icon, .ring):hover,
+  :global(:root.dark:has([data-site-frame])) .bar[data-tone='inverted'] :is(.icon, .ring):hover {
+    color: var(--pub-ink);
   }
 }

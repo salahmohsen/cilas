@@ -134,9 +134,3 @@ export const bridgeYearPath = (slug: string) =>
   `${BRIDGE_PATH}/${slug.replace(/^bridge-programme-/, '')}`
 /** The programme slug a year's page names. */
 export const bridgeSlugOf = (year: string) => `bridge-programme-${year}`
-
-/** The span and optional city encoded in a Bridge programme slug. */
-export const bridgeYearParts = (slug: string) => {
-  const [, span = slug, place] = /^bridge-programme-(\d{4}-\d{4})(?:-(.+))?$/.exec(slug) ?? []
-  return { span, place }
-}

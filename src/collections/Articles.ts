@@ -34,6 +34,7 @@ import { reviewHooks, type ReviewOptions } from '@/lib/review-hooks'
 import { articleBodyFeatures } from '@/lexical/article-body'
 import { importFields } from '@/fields/import'
 import { lastEditedByField, stampLastEditor } from '@/fields/last-edited-by'
+import { subtitleField } from '@/fields/subtitle'
 
 /** On approval an article takes the admin's tier, else the requested one, and a date. */
 const approveArticle: ReviewOptions['onApprove'] = ({ data, originalDoc, now }) => {
@@ -104,6 +105,7 @@ export const Articles: CollectionConfig = {
   fields: [
     lastEditedByField,
     { name: 'title', type: 'text', required: true, localized: true },
+    subtitleField,
     slugField(),
     { name: 'cover_image', type: 'upload', relationTo: 'media', admin: { position: 'sidebar' } },
     {

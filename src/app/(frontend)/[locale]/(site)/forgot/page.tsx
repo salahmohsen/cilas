@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 
+import { AuthShell } from '@/components/login/auth-shell'
 import { ForgotForm, type ForgotMessages } from '@/components/login/forgot-form'
 import { ACCOUNT_PATH } from '@/lib/account-path'
 import { currentReader } from '@/lib/reader'
@@ -39,8 +40,8 @@ export default async function ForgotPage({ params }: Props) {
   ) as ForgotMessages
 
   return (
-    <div className="flex min-h-centered-page items-center justify-center px-4 py-16">
+    <AuthShell>
       <ForgotForm messages={messages} />
-    </div>
+    </AuthShell>
   )
 }

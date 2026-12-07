@@ -43,7 +43,6 @@ import { getFellows } from '../src/api/people.api'
 import { getBridgeYear, listBridgeYears } from '../src/api/programmes.api'
 import { otherLocale, routing, type Locale } from '../src/i18n/routing'
 import { formatsOf } from '../src/i18n/formats'
-import { toCourseCard } from '../src/lib/article-cards'
 import { numberedSessions, upcomingSession } from '../src/lib/meetings'
 import { sessionFacts } from '../src/lib/session-refs'
 import { expandSchedule } from '../src/lib/schedule'
@@ -405,25 +404,6 @@ const ENTRY_POINTS: Record<string, (locale: Locale) => Promise<Record<string, un
         f.courses.map((c) => [idBySlug.get(c.slug) ?? c.slug, c.start]),
       ),
     ),
-  // lib/article-cards.ts toCourseCard: a person page's course card, date and length.
-  'list.articleCards': async (l) => {
-    const format = formatterOf(l) as Parameters<typeof toCourseCard>[1]['format']
-    const t = translatorOf(l, 'Course')
-    return Object.fromEntries(
-      docs[l].map((c) => {
-        const card = toCourseCard(c, {
-          locale: l,
-          format,
-          weeksLabel: (w) => t('weeks', { count: w }),
-          and: 'and',
-        })
-        return [
-          String(c.id),
-          { date: card.date, dateLabel: card.dateLabel, length: card.readTimeLabel },
-        ]
-      }),
-    )
-  },
   // plugins/typesense/documents.ts syllabusText: the search index's syllabus text.
   'search.syllabus': async (l) =>
     Object.fromEntries(

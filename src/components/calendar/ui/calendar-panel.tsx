@@ -144,7 +144,7 @@ function DaySection({
   const next = day.next
   return (
     <section className={styles.panelSection} aria-labelledby={titleId}>
-      <div className={styles.dayHead}>
+      <div className={styles.panelDayHead}>
         <h2 className={styles.dayTitle} id={titleId}>
           {name}
         </h2>

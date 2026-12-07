@@ -91,7 +91,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4) var(--space-3);
 }
 .icon {
   position: relative;
@@ -206,7 +207,8 @@
   display: grid;
   width: 28px;
   height: 28px;
-  margin: -4px -2px 0 0;
+  margin-block-start: -4px;
+  margin-inline-end: -2px;
   place-items: center;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -240,7 +242,7 @@
     max-inline-size: none;
     justify-content: flex-start;
     margin-top: 0;
-    padding-left: calc(18px + var(--space-3));
+    padding-inline-start: calc(18px + var(--space-3));
   }
 }
 .srOnly {

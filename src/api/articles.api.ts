@@ -3,7 +3,7 @@ import { relId } from '@/lib/relation'
 import { richTextHasContent } from '@/lib/rich-text-content'
 import type { Payload, Where } from 'payload'
 
-import type { Article, Media, Publication } from '@/payload-types'
+import type { Article, Publication } from '@/payload-types'
 import type { Reader } from '@/lib/reader'
 import { previewWhere } from '@/lib/preview-access'
 
@@ -83,6 +83,8 @@ export type ArticleReading = {
   contentLocale: Locale
   body: Article['body']
   title: string
+  /** The subtitle in the body's language, else in the other one. */
+  subtitle: string
   /** Whether the body also exists in the other language. */
   hasOther: boolean
   /** The same article read in the other language (names missing here are there). */
@@ -142,6 +144,7 @@ export const getArticleForReading = async (
       contentLocale: locale,
       body: article.body,
       title: article.title,
+      subtitle: article.subtitle || '',
       hasOther: hasBody(inOther),
       other: inOther,
       draft,
@@ -153,6 +156,7 @@ export const getArticleForReading = async (
       contentLocale: other,
       body: inOther.body,
       title: article.title || inOther.title,
+      subtitle: inOther.subtitle || article.subtitle || '',
       hasOther: false,
       other: inOther,
       draft,
@@ -163,6 +167,7 @@ export const getArticleForReading = async (
     contentLocale: locale,
     body: null,
     title: article.title || inOther?.title || '',
+    subtitle: article.subtitle || inOther?.subtitle || '',
     hasOther: false,
     other: inOther,
     draft,
@@ -265,22 +270,4 @@ export const getArticleCollection = async (
     .map((id) => docs.find((d) => d.id === id))
     .filter((d): d is Article => Boolean(d))
   return { publication, articles }
-}
-
-/**
- * Publication covers by publication id. An article card falls back to its
- * publication's cover; the join that links them is not populated deep enough
- * to carry the image, so the covers are looked up once per page.
- */
-export const getPublicationCovers = async (payload: Payload): Promise<Map<number, Media>> => {
-  const { docs } = await payload.find({
-    collection: 'publications',
-    depth: 1,
-    limit: 50,
-    overrideAccess: false,
-  })
-  const covers = new Map<number, Media>()
-  for (const p of docs)
-    if (typeof p.cover_image === 'object' && p.cover_image?.url) covers.set(p.id, p.cover_image)
-  return covers
 }

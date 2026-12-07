@@ -21,15 +21,14 @@ import {
 
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { Avatar } from '@/components/arc/avatar/avatar'
-import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Checkbox } from '@/components/arc/checkbox/checkbox'
-import { ExpandableText } from '@/components/arc/expandable-text/expandable-text'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import SlotText from '@/components/arc/slot-text/slot-text'
 import TextMorph from '@/components/arc/text-morph/text-morph'
+import { localDigits } from '@/lib/digits'
 import type { SearchLocale, SearchSort } from '@/lib/search-config'
 import {
   contributorsOf,
@@ -107,8 +106,9 @@ type FilterProps = {
   onClearFilters: () => void
 }
 
-/** One filter row in either tab, on desktop and in the mobile sheet.
- * Private options omit counts because their match totals are unknown. */
+/** One filter in either tab: a chip in the desktop strip, a row in the
+ * mobile sheet. Private options omit counts because their match totals are
+ * unknown. */
 function SearchFilterRow({
   label,
   checked,
@@ -120,18 +120,18 @@ function SearchFilterRow({
   found?: number
   onToggle: () => void
 }) {
+  const locale = useLocale()
   const disabled = found === 0 && checked
   return (
-    <div className={`flex items-center rounded-lg pe-1 text-sm ${disabled ? 'opacity-40' : ''}`}>
+    <div className={styles.filter} data-disabled={disabled || undefined}>
       <Checkbox
         checked={checked}
         disabled={disabled}
         onCheckedChange={onToggle}
         aria-label={label}
-        className="-ms-3.25"
       />
       <span
-        className={`min-w-0 flex-1 break-words font-medium ${disabled ? '' : 'cursor-pointer'}`}
+        className="min-w-0 flex-1 break-words"
         aria-hidden="true"
         onClick={() => {
           if (!disabled) onToggle()
@@ -140,7 +140,7 @@ function SearchFilterRow({
         {label}
       </span>
       {found != null ? (
-        <SlotText value={found} format={formatCount} spins={0} duration={0.6} tone="muted" />
+        <span className={styles.count}>{localDigits(formatCount(found), locale)}</span>
       ) : null}
     </div>
   )
@@ -149,10 +149,8 @@ function SearchFilterRow({
 function FilterChoices(props: FilterProps) {
   const t = useTranslations('Search')
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="pb-3 text-xs font-normal text-muted-foreground">
-        {props.filterLabel ?? t('type')}
-      </legend>
+    <fieldset className={styles.choices}>
+      <legend className="sr-only">{props.filterLabel ?? t('type')}</legend>
       {props.facets.map((facet) => (
         <SearchFilterRow
           key={facet.id}
@@ -166,7 +164,8 @@ function FilterChoices(props: FilterProps) {
   )
 }
 
-/** The mobile filters sheet: the facets, then clear and show actions. */
+/** The mobile filters sheet: the facets, then clear and show actions pinned
+ * to the bottom of the sheet. */
 function FilterSheetBody({
   total,
   onClose,
@@ -174,9 +173,9 @@ function FilterSheetBody({
 }: FilterProps & { total: number | null; onClose: () => void }) {
   const t = useTranslations('Search')
   return (
-    <div className="flex flex-col gap-6">
+    <div className={styles.sheet}>
       <FilterChoices {...props} />
-      <div className="flex items-center justify-between gap-3">
+      <div className={styles.sheetActions}>
         <button
           type="button"
           onClick={() => {
@@ -184,15 +183,11 @@ function FilterSheetBody({
             onClose()
           }}
           disabled={props.hiddenFacets.size === 0}
-          className="inline-flex h-11 items-center rounded-full border border-border px-5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-40"
+          className={styles.action}
         >
           {t('clearAll')}
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
-        >
+        <button type="button" onClick={onClose} className={styles.action} data-primary="">
           {total == null ? t('showPrivateResults') : t('showResults', { count: total })}
         </button>
       </div>
@@ -200,28 +195,17 @@ function FilterSheetBody({
   )
 }
 
-/** The desktop filter lane. */
-function FiltersSidebar(props: FilterProps) {
+/** The desktop filter strip under the query bar. */
+function FiltersStrip(props: FilterProps) {
   const t = useTranslations('Search')
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-e border-border md:flex">
-      <ScrollArea fade={0} viewportClassName="overscroll-contain" viewportTabIndex={-1}>
-        <div className="px-6 py-8">
-          <h2 className="font-sans text-md font-semibold tracking-tight">{t('filters')}</h2>
-          <div className="mt-5 min-w-0 break-words">
-            <FilterChoices {...props} />
-          </div>
-          {props.hiddenFacets.size > 0 ? (
-            <button
-              type="button"
-              onClick={props.onClearFilters}
-              className="mt-4 self-start text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-            >
-              {t('clearAll')}
-            </button>
-          ) : null}
-        </div>
-      </ScrollArea>
+    <aside className={`${styles.strip} hidden md:flex`} aria-label={t('filters')}>
+      <FilterChoices {...props} />
+      {props.hiddenFacets.size > 0 ? (
+        <button type="button" onClick={props.onClearFilters} className={styles.clearAll}>
+          {t('clearAll')}
+        </button>
+      ) : null}
     </aside>
   )
 }
@@ -248,13 +232,9 @@ function ResultsHeader({
 }) {
   const t = useTranslations('Search')
   const count = total ?? 0
-  const tail =
-    seconds != null
-      ? t('resultsTail', { count, seconds: seconds.toFixed(2) })
-      : t('resultsOnly', { count })
   return (
-    <div className="flex shrink-0 flex-col items-start gap-4 px-7 pb-2 pt-6 md:flex-row md:items-center">
-      <p className="flex-1 text-sm text-muted-foreground" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={styles.header}>
+      <p className="min-w-0 flex-1">
         {/* A clean sentence for screen readers: the slot's rolling strips
             would otherwise be read out digit by digit. */}
         <span className="sr-only" role="status">
@@ -266,7 +246,7 @@ function ResultsHeader({
                 ? t('showing', { shown: count, total: count })
                 : t('announce', { count, seconds: seconds.toFixed(2) })}
         </span>
-        <strong className="font-semibold text-foreground" aria-hidden="true">
+        <strong className={styles.total} aria-hidden="true">
           {total == null && !searching ? (
             t('privateIncomplete')
           ) : searching ? (
@@ -279,25 +259,28 @@ function ResultsHeader({
           ) : locale === 'ar' ? (
             // Arabic reads the digits inside the sentence, so it stays one
             // plain line rather than a rolling reel.
-            tail
+            localDigits(t('resultsOnly', { count }), locale)
           ) : (
             <>
               <SlotText value={count} format={formatCount} spins={0} />{' '}
-              <span className="font-normal text-muted-foreground">{tail}</span>
+              <span>{t('resultsOnly', { count })}</span>
             </>
           )}
         </strong>
       </p>
-      <SegmentedControl
-        label={t('sortLabel')}
-        value={sort}
-        onValueChange={(value) => onSortChange(value as SearchSort)}
-        options={[
-          { value: 'relevance', label: t('sortRelevance') },
-          { value: 'newest', label: t('sortNewest') },
-          { value: 'alpha', label: t('sortAlpha') },
-        ]}
-      />
+      <div className={styles.sort} data-search-sort="">
+        <SegmentedControl
+          label={t('sortLabel')}
+          value={sort}
+          onValueChange={(value) => onSortChange(value as SearchSort)}
+          touchTargets
+          options={[
+            { value: 'relevance', label: t('sortRelevance') },
+            { value: 'newest', label: t('sortNewest') },
+            { value: 'alpha', label: t('sortAlpha') },
+          ]}
+        />
+      </div>
     </div>
   )
 }
@@ -324,9 +307,9 @@ export function SearchEmptyState({
     <div className="grid place-items-center gap-3 px-6 py-20 text-center" role="status">
       <span className="text-muted-foreground" aria-hidden="true">
         {failed && !searching ? (
-          <RotateCw width={20} height={20} />
+          <RotateCw width={20} height={20} strokeWidth={1.75} />
         ) : (
-          <Search width={20} height={20} />
+          <Search width={20} height={20} strokeWidth={1.75} />
         )}
       </span>
       <strong className="text-base font-medium" dir="auto">
@@ -337,8 +320,8 @@ export function SearchEmptyState({
   )
 }
 
-/** One result: media, highlighted title, language tag, snippet, then the
- * contributors and the last edit. */
+/** One result in three short lines: the highlighted title with its kind,
+ * one line of snippet, then the contributors and the last edit. */
 function SearchRowItem({
   row,
   index,
@@ -364,14 +347,11 @@ function SearchRowItem({
   const titleField = titleFieldOf(row, locale)
   const title = titleOf(row, locale)
   const snippetField = snippetFieldOf(row, locale)
-  // The search index predates contributor IDs. Use the same canonical name in both locales.
-  const canonicalContributors = contributorsOf(hit, 'en')
-  const contributors = contributorsOf(hit, locale).map((person, index) => ({
-    ...person,
-    fallbackSeed: `name:${canonicalContributors[index]?.name ?? person.name}`,
-  }))
-  const owner = contributors.map((entry) => entry.name).join(', ')
-  const updated = relativeTime(hit.updatedAt, locale)
+  const owner = contributorsOf(hit, locale)
+    .map((entry) => entry.name)
+    .join(', ')
+  const when = relativeTime(hit.updatedAt, locale)
+  const updated = when && localDigits(when, locale)
   // The tag follows what the eye sees: a title in the other script says so.
   const titleLocale = scriptOf(title)
   const otherLanguage = titleLocale !== locale
@@ -385,7 +365,7 @@ function SearchRowItem({
         if (!active) onHover(index)
       }}
       onClick={() => onOpen(row)}
-      className="relative cursor-pointer rounded-2xl px-3.5 py-4 md:px-5 md:py-5"
+      className={styles.row}
     >
       <SearchResultContent
         image={hit.coverImage}
@@ -398,66 +378,54 @@ function SearchRowItem({
               name={title}
               src={hit.coverImage || undefined}
               size="md"
-              className="shrink-0"
+              className={styles.personAvatar}
             />
           ) : undefined
         }
       >
-        <p className="text-base leading-(--leading-body) font-medium" lang={titleLocale}>
-          <Highlight attribute={titleField} hit={hit as never} />
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {otherLanguage ? (
-            <>
-              <span lang={locale}>{t(titleLocale === 'ar' ? 'tagArabic' : 'tagEnglish')}</span>
-              {' · '}
-            </>
-          ) : null}
-          {section.label}
-        </p>
+        <div className={styles.rowHead}>
+          <p className={styles.title} lang={titleLocale} dir="auto">
+            <Highlight attribute={titleField} hit={hit as never} />
+          </p>
+          <span className={styles.kind}>
+            {otherLanguage ? (
+              <>
+                <span aria-hidden="true">{titleLocale.toUpperCase()}</span>
+                <span className="sr-only" lang={locale}>
+                  {t(titleLocale === 'ar' ? 'tagArabic' : 'tagEnglish')}
+                </span>
+                <span aria-hidden="true"> · </span>
+              </>
+            ) : null}
+            {section.label}
+          </span>
+        </div>
         {snippetField ? (
-          // Read more opens a snippet past two lines. Only the toggle's
-          // click stays out of the row, so tapping the text still opens it.
-          <ExpandableText
-            lines={2}
-            moreLabel={t('readMore')}
-            lessLabel={t('showLess')}
-            className="mt-2.5"
-            style={{ color: 'inherit' }}
-            onClick={(event) => {
-              if ((event.target as HTMLElement).closest('button')) event.stopPropagation()
-            }}
-          >
+          <p className={styles.snippet} dir="auto">
             <Snippet attribute={snippetField} hit={withShapedSnippet(hit, snippetField) as never} />
-          </ExpandableText>
+          </p>
         ) : null}
-        {owner ? (
-          // A div: several contributors stack avatars, whose group is a
-          // div itself. The names truncate rather than wrap.
-          <div className="mt-2.5 flex items-center gap-2.5 text-sm text-muted-foreground">
-            <span className="shrink-0">
-              {contributors.length > 1 ? (
-                <AvatarGroup members={contributors} max={3} size="sm" label={owner} />
-              ) : (
-                <Avatar
-                  fallbackSeed={contributors[0]?.fallbackSeed}
-                  name={owner}
-                  size="sm"
-                  src={contributors[0]?.src}
-                />
-              )}
-            </span>
-            <span className="min-w-0 truncate text-foreground/80" dir="auto">
-              {owner}
-            </span>
-          </div>
-        ) : null}
-        {updated ? (
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            {owner ? t('editedSuffix', { when: updated }) : t('updated', { when: updated })}
+        {owner || updated ? (
+          <p className={styles.meta}>
+            {owner ? (
+              <span className="min-w-0 truncate" dir="auto">
+                {owner}
+              </span>
+            ) : null}
+            {owner && updated ? <span aria-hidden="true">·</span> : null}
+            {updated ? (
+              <span className={styles.when}>
+                {owner ? t('editedSuffix', { when: updated }) : t('updated', { when: updated })}
+              </span>
+            ) : null}
           </p>
         ) : null}
       </SearchResultContent>
+      {active ? (
+        <span className={styles.enter} aria-hidden="true">
+          ↵
+        </span>
+      ) : null}
     </li>
   )
 }
@@ -477,26 +445,49 @@ export function ResultsFooter({
   onShowMore: () => void
 }) {
   const t = useTranslations('Search')
+  const locale = useLocale()
   return (
-    <div className="flex flex-col items-center gap-3 px-7 pt-2 pb-10">
-      <p className="text-xs text-muted-foreground tabular-nums">
-        {total == null ? t('showingLoaded', { count: shown }) : t('showing', { shown, total })}
+    <div className={styles.footer}>
+      <p className={styles.showing}>
+        {localDigits(
+          total == null ? t('showingLoaded', { count: shown }) : t('showing', { shown, total }),
+          locale,
+        )}
       </p>
       {hasMore ? (
         // Never disabled: a disabled button drops focus out of the panel,
-        // and Escape with it. A click while loading simply waits.
+        // and Escape with it. A click while loading is ignored.
         <button
           type="button"
           onClick={() => {
             if (!searching) onShowMore()
           }}
           aria-busy={searching}
-          className="inline-flex h-10 items-center rounded-full border border-border px-5 text-sm font-medium transition-colors hover:bg-muted aria-busy:opacity-60"
+          className={styles.action}
         >
           {t('showMore')}
         </button>
       ) : null}
     </div>
+  )
+}
+
+/** The keys the panel answers to, for a reader with a keyboard. */
+function KeyHints() {
+  const t = useTranslations('Search')
+  return (
+    <p className={styles.hints} aria-hidden="true">
+      <span>
+        <Kbd size="sm">↑</Kbd>
+        <Kbd size="sm">↓</Kbd> {t('hintMove')}
+      </span>
+      <span>
+        <Kbd size="sm">↵</Kbd> {t('hintOpen')}
+      </span>
+      <span>
+        <Kbd size="sm">Esc</Kbd> {t('close')}
+      </span>
+    </p>
   )
 }
 
@@ -531,12 +522,13 @@ function SearchQueryBar({
   onClose: () => void
 }) {
   const t = useTranslations('Search')
+  const locale = useLocale()
   // Rides on state so Show results closes the sheet.
   const [filtersOpen, setFiltersOpen] = useState(false)
   const applied = filters.hiddenFacets.size
 
   return (
-    <div className="relative flex shrink-0 items-center gap-3 border-b border-border px-4 py-4">
+    <div className={styles.bar}>
       <div className="min-w-0 flex-1">
         <SearchField
           label={t('fieldLabel')}
@@ -556,26 +548,25 @@ function SearchQueryBar({
           aria-controls={hasRows ? `${inputId}-rows` : undefined}
           aria-activedescendant={activeId}
           ref={inputRef}
-          inputSize="lg"
         />
       </div>
-      {/* Mobile has no sidebar: the same facets open in a bottom sheet. */}
+      {/* Mobile has no filter strip: the same facets open in a bottom sheet,
+          tall enough that its actions show without a drag. */}
       {filters.facets.length > 0 && (
         <BottomSheet
           title={t('filters')}
           description={filters.filterDescription ?? t('filtersDescription')}
           open={filtersOpen}
           onOpenChange={setFiltersOpen}
+          detents={[0.9]}
+          fit
+          className={styles.sheetFrame}
           trigger={
-            <button
-              type="button"
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-muted md:hidden"
-            >
-              <SlidersHorizontal width={17} height={17} strokeWidth={1.75} aria-hidden="true" />
-              <span>{t('filters')}</span>
+            <button type="button" aria-label={t('filters')} className={styles.square}>
+              <SlidersHorizontal width={18} height={18} strokeWidth={1.75} aria-hidden="true" />
               {applied > 0 ? (
-                <span className="grid place-items-center rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
-                  {applied}
+                <span className={styles.badge} aria-hidden="true">
+                  {localDigits(applied, locale)}
                 </span>
               ) : null}
             </button>
@@ -586,16 +577,15 @@ function SearchQueryBar({
       )}
       {/* A full-screen panel has no backdrop to click away to, so on
           desktop leaving it takes a word, paired with its Escape key. On
-          phones the icon keeps the field wide; the Filters button sits
-          between it and the field's own clear X there. */}
+          phones the icon keeps the field wide. */}
       <button
         type="button"
         onClick={onClose}
         aria-label={t('closeSearch')}
         aria-keyshortcuts="Escape"
-        className="inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:w-auto md:px-3"
+        className={styles.close}
       >
-        <X width={20} height={20} aria-hidden="true" className="md:hidden" />
+        <X width={18} height={18} strokeWidth={1.75} aria-hidden="true" className="md:hidden" />
         <span className="hidden md:inline">{t('close')}</span>
         <span aria-hidden="true" className="hidden md:inline-flex">
           <Kbd size="sm">Esc</Kbd>
@@ -611,8 +601,8 @@ function SearchQueryBar({
 
 /** One neutral fill glides between rows. Measured imperatively, so a cursor
  * move never re-renders the list; reduced motion drops the transition. */
-function useCursorFill(inputId: string, activeRow: SearchRow | null) {
-  const listRef = useRef<HTMLUListElement>(null)
+function useCursorFill(inputId: string, activeRow: SearchRow | null, hasList: boolean) {
+  const listRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
   // The scroll listener reads the latest cursor through this ref.
   const activeRowRef = useRef<SearchRow | null>(null)
@@ -652,7 +642,7 @@ function useCursorFill(inputId: string, activeRow: SearchRow | null) {
       scroller.removeEventListener('scroll', remeasure)
       observer.disconnect()
     }
-  }, [measure])
+  }, [measure, hasList])
 
   return { listRef, fillRef }
 }
@@ -690,7 +680,7 @@ export interface SearchResultsProps {
 }
 
 /**
- * The faceted search panel: a query bar, a filter sidebar, and one list of
+ * The faceted search panel: a query bar, a filter strip, and one list of
  * mixed results with the matched words marked and a keyboard cursor that
  * glides between rows. Presentation only; the Typesense wiring arrives
  * through props, inside the InstantSearch context the panel is mounted in.
@@ -725,7 +715,15 @@ export function SearchResults({
   const locale = isSearchLocale(siteLocale) ? siteLocale : 'en'
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  // What the list answers: a new query, sort, filter set or scope is a new
+  // question. "Show more" keeps the question, so it keeps the scroll.
+  const question = JSON.stringify([query, sort, [...hiddenFacets].sort(), Boolean(privateContent)])
+  // The cursor belongs to one question; a stale one would also pull the
+  // scroll back down to a row of the old results.
+  const [active, setActive] = useState<{ question: string; index: number } | null>(null)
+  const activeIndex = active?.question === question ? active.index : null
+  const setActiveIndex = (index: number) => setActive({ question, index })
   const filters = {
     facets,
     hiddenFacets,
@@ -741,7 +739,7 @@ export function SearchResults({
   const activeRow = cursor == null ? null : rows[cursor]
   const activeId = activeRow ? `${inputId}-row-${activeRow.id}` : undefined
 
-  const { listRef, fillRef } = useCursorFill(inputId, activeRow)
+  const { listRef, fillRef } = useCursorFill(inputId, activeRow, rows.length > 0 && !privateContent)
   useSlashFocus(inputRef)
 
   useEffect(() => {
@@ -753,7 +751,13 @@ export function SearchResults({
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
   }, [activeId])
 
-  const move = (to: number | null) => setActiveIndex(rows.length && to != null ? to : null)
+  // New results start at the top, not at the old offset.
+  useLayoutEffect(() => {
+    viewportRef.current?.scrollTo({ top: 0 })
+  }, [question])
+
+  const move = (to: number | null) =>
+    setActive(rows.length && to != null ? { question, index: to } : null)
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     const target = event.target as HTMLElement
@@ -820,7 +824,6 @@ export function SearchResults({
       event.preventDefault()
       if (query) {
         onQueryChange('')
-        move(null)
         inputRef.current?.focus()
       } else {
         onClose()
@@ -829,18 +832,11 @@ export function SearchResults({
   }
 
   return (
-    <div
-      tabIndex={-1}
-      onKeyDown={onKeyDown}
-      className="flex h-full w-full flex-col overflow-hidden bg-popover text-popover-foreground outline-none [&_mark]:rounded-(--radius-inner) [&_mark]:bg-muted [&_mark]:px-0.75 [&_mark]:py-0.5 [&_mark]:font-semibold [&_mark]:text-foreground"
-    >
+    <div tabIndex={-1} onKeyDown={onKeyDown} className={styles.panel} data-search-panel="">
       <SearchQueryBar
         {...filters}
         query={query}
-        onQueryChange={(value) => {
-          onQueryChange(value)
-          move(null)
-        }}
+        onQueryChange={onQueryChange}
         inputId={inputId}
         inputRef={inputRef}
         activeId={activeId}
@@ -851,68 +847,73 @@ export function SearchResults({
         onClose={onClose}
       />
 
-      {scopeControl}
-      <div className="flex min-h-0 flex-1">
-        <FiltersSidebar {...filters} />
+      {scopeControl ? <div className={styles.scope}>{scopeControl}</div> : null}
+      <FiltersStrip {...filters} />
 
-        <div className="flex min-w-0 flex-1 flex-col pb-safe" aria-busy={searching}>
-          <ResultsHeader
-            locale={locale}
-            searching={searching}
-            seconds={seconds}
-            total={total}
-            sort={sort}
-            onSortChange={onSortChange}
-          />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-safe" aria-busy={searching}>
+        <ResultsHeader
+          locale={locale}
+          searching={searching}
+          seconds={seconds}
+          total={total}
+          sort={sort}
+          onSortChange={onSortChange}
+        />
 
-          <ScrollArea
-            className="flex-1"
-            fade={0}
-            viewportClassName="overscroll-contain"
-            viewportTabIndex={-1}
-          >
-            {privateContent ||
-              (rows.length === 0 ? (
-                <SearchEmptyState searching={searching} failed={failed} query={query} />
-              ) : (
-                <>
-                  <ul
-                    ref={listRef}
-                    id={`${inputId}-rows`}
-                    role="listbox"
-                    aria-label={t('resultsLabel')}
-                    className="relative flex flex-col gap-1 px-4 py-4"
-                  >
-                    <div
-                      ref={fillRef}
-                      aria-hidden="true"
-                      className={`${styles.selection} pointer-events-none absolute inset-x-1 top-0 rounded-2xl bg-muted/60 opacity-0 transition duration-150`}
+        <ScrollArea
+          className="flex-1"
+          fade={0}
+          viewportRef={viewportRef}
+          viewportClassName="overscroll-contain"
+          viewportTabIndex={-1}
+        >
+          {privateContent ||
+            (rows.length === 0 ? (
+              <SearchEmptyState searching={searching} failed={failed} query={query} />
+            ) : (
+              <div ref={listRef} className="relative">
+                <div
+                  ref={fillRef}
+                  aria-hidden="true"
+                  className={`${styles.selection} pointer-events-none absolute inset-x-0 top-0 opacity-0 transition duration-150`}
+                />
+                <ul
+                  id={`${inputId}-rows`}
+                  role="listbox"
+                  aria-label={t('resultsLabel')}
+                  className="flex flex-col"
+                >
+                  {rows.map((row, index) => (
+                    <SearchRowItem
+                      key={row.id}
+                      row={row}
+                      index={index}
+                      section={sectionOf(row)}
+                      active={cursor === index}
+                      locale={locale}
+                      inputId={inputId}
+                      onHover={setActiveIndex}
+                      onOpen={onOpen}
                     />
-                    {rows.map((row, index) => (
-                      <SearchRowItem
-                        key={row.id}
-                        row={row}
-                        index={index}
-                        section={sectionOf(row)}
-                        active={cursor === index}
-                        locale={locale}
-                        inputId={inputId}
-                        onHover={setActiveIndex}
-                        onOpen={onOpen}
-                      />
-                    ))}
-                  </ul>
-                  <ResultsFooter
-                    shown={rows.length}
-                    total={total ?? undefined}
-                    hasMore={hasMore}
-                    searching={searching}
-                    onShowMore={onShowMore}
-                  />
-                </>
-              ))}
-          </ScrollArea>
-        </div>
+                  ))}
+                </ul>
+              </div>
+            ))}
+        </ScrollArea>
+        {privateContent ? null : (
+          <div className={styles.bottom}>
+            <KeyHints />
+            {rows.length > 0 ? (
+              <ResultsFooter
+                shown={rows.length}
+                total={total ?? undefined}
+                hasMore={hasMore}
+                searching={searching}
+                onShowMore={onShowMore}
+              />
+            ) : null}
+          </div>
+        )}
       </div>
     </div>
   )

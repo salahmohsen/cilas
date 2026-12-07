@@ -1,5 +1,5 @@
 import { TYPE_ORDER, toneOf, type CalendarMeeting } from '@/lib/calendar'
-import type { CalendarItem } from '@/lib/calendar-items'
+import type { CalendarItem, CalendarTone } from '@/lib/calendar-items'
 import { focalPointStyle } from '@/lib/media-image'
 import { sessionAnchor, sessionCaption } from '@/lib/session-label'
 
@@ -25,6 +25,38 @@ export const publicKinds = (
         : { name: words.event(m.type), open: words.viewEvent },
     ]),
   )
+
+/** How an item looks: its colour, and the bar on its start edge. */
+export type ItemLook = (meeting: CalendarMeeting) => Pick<CalendarItem, 'tone' | 'edge'>
+
+/** Each kind's colour on the public site: one ink per course type and per family of events. */
+const SITE_TONES: Record<string, CalendarTone> = {
+  'course:core': 'indigo',
+  'course:thematic': 'vermilion',
+  'course:short': 'cobalt',
+  'course:lab': 'obsidian',
+  'course:workshop': 'olive',
+  'event:talk': 'teal',
+  'event:panel': 'teal',
+  'event:book_discussion': 'teal',
+  'event:reading_group': 'teal',
+  'event:screening': 'ochre',
+  'event:performance': 'ochre',
+  'event:music': 'ochre',
+  'event:workshop': 'olive',
+  'event:exhibition': 'plum',
+  'event:open_day': 'plum',
+  'event:residency': 'plum',
+  'event:visit': 'plum',
+}
+
+/** The public site's look: the kind's ink, and a solid bar for a course and a double one for an event. */
+export const siteLook: ItemLook = (meeting) => ({
+  tone: SITE_TONES[kindOf(meeting)] ?? 'obsidian',
+  edge: meeting.kind === 'course' ? 'solid' : 'double',
+})
+
+const toneLook: ItemLook = (meeting) => ({ tone: toneOf(meeting) })
 
 /** Courses, then events; each by `TYPE_ORDER`, an unknown type last. */
 const rank = ({ kind, type }: Pick<CalendarMeeting, 'kind' | 'type'>) => {
@@ -54,6 +86,7 @@ export const publicItems = (
     materials: (count: number) => string
     activities: (count: number) => string
   },
+  look: ItemLook = toneLook,
 ): CalendarItem[] => {
   const items = new Map<string, CalendarItem>()
   const order = new Map<string, number>()
@@ -87,7 +120,7 @@ export const publicItems = (
       ...(meeting.courseId ? { parentId: String(meeting.courseId) } : {}),
       kind: kindOf(meeting),
       title: meeting.title,
-      tone: toneOf(meeting),
+      ...look(meeting),
       cancelled: Boolean(meeting.cancelled),
       readOnly: true,
       version: '',

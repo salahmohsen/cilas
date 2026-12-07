@@ -39,7 +39,9 @@
       "featureDescription": "One-year flagship liberal arts programme (2 semesters, 15+ hrs/week). Discussion-based, trans-disciplinary coursework across Historical Consciousness, Philosophical & Poetic Inquiry, and Ethnographic Study.",
       "featureImageAlt": "All CILAS courses",
       "short": "Short Courses",
-      "shortDescription": "A few weeks on one subject, open to everyone."
+      "shortDescription": "A few weeks on one subject, open to everyone.",
+      "all": "All courses",
+      "allDescription": "Every course since 2014, by type, season and place."
     },
     "people": {
       "label": "People",
@@ -72,7 +74,7 @@
     "openLabel": "Search the site",
     "shortcut": "Meta+k Control+k /",
     "fieldLabel": "Search the site",
-    "placeholder": "Search articles, courses and people",
+    "placeholder": "Search CILAS",
     "clearField": "Clear search",
     "close": "Close",
     "closeSearch": "Close search",
@@ -90,11 +92,20 @@
     "typeShort": "Short courses",
     "typeArticles": "Articles",
     "typePeople": "People",
+    "kindCourse": "Course",
+    "kindCore": "Core course",
+    "kindThematic": "Thematic course",
+    "kindLab": "Lab",
+    "kindWorkshop": "Workshop",
+    "kindShort": "Short course",
+    "kindArticle": "Article",
+    "kindPerson": "Person",
+    "hintMove": "Move",
+    "hintOpen": "Open",
     "clearAll": "Clear all",
     "showResults": "Show results ({count, plural, one {# result} other {# results}})",
     "searching": "Searching…",
     "announce": "{count, plural, one {# result} other {# results}} in {seconds} seconds",
-    "resultsTail": "{count, plural, one {result in {seconds} seconds} other {results in {seconds} seconds}}",
     "resultsOnly": "{count, plural, one {result} other {results}}",
     "emptyHint": "Type at least two letters",
     "noResultsTitle": "No results for “{query}”",
@@ -143,6 +154,7 @@
   },
   "Footer": {
     "tagline": "A pedagogy of discovery and attunement.",
+    "label": "Footer",
     "allCourses": "All courses",
     "explore": "Explore",
     "study": "Study",
@@ -154,7 +166,7 @@
     "newsletterTitle": "Newsletter",
     "newsletterText": "News of cycles, courses and gatherings, a few times a year.",
     "license": "Texts are published under Creative Commons licences unless noted.",
-    "rights": "© {year} Cairo Institute of Liberal Arts and Sciences",
+    "rights": "© {year, number, digits} CILAS",
     "newsletter": {
       "subscribe": "Subscribe",
       "subscribed": "Subscribed",
@@ -189,6 +201,12 @@
       "year": "Year"
     },
     "read": "Read · {minutes} min",
+    "count": "{count, plural, =0 {No articles} one {# article} other {# articles}}",
+    "readArticle": "Read article",
+    "language": {
+      "ar": "العربية",
+      "en": "EN"
+    },
     "allArticles": "All articles",
     "grid": {
       "all": "All",
@@ -250,10 +268,6 @@
     "footnotes": "Notes",
     "backToText": "Back to the text",
     "inCollection": "In this collection",
-    "readingNow": "Reading now",
-    "collectionCount": "{count, plural, one {# article} other {# articles}}",
-    "collectionAll": "The whole collection",
-    "closeCollection": "Close the collection",
     "foreword": "Foreword",
     "essayOf": "{n} of {total}",
     "mentionKinds": {
@@ -267,12 +281,50 @@
     "stackArticles": "Related articles",
     "stackCourses": "Courses",
     "collectionStack": "The essays of {title}",
-    "gridFilterBy": "Filter by course type"
+    "gridFilterBy": "Filter by course type",
+    "breadcrumb": "Breadcrumb",
+    "collection": "Collection",
+    "partOf": "Part {n} of {total}",
+    "previousInCollection": "Previous",
+    "nextInCollection": "Next",
+    "showAllCollection": "Show all {count} articles",
+    "showFewer": "Show fewer",
+    "moreContributors": "+ {count} more",
+    "showLess": "Show less",
+    "moreFrom": "More from {title}",
+    "seeAllArticles": "See all {count} articles",
+    "readArticle": "Read article"
   },
   "Study": {
     "heroQuote": "What we cover at CILAS matters less than what a student discovers.",
     "heroAttribution": "— A pedagogy of discovery and attunement, not consumption",
     "heroImageAlt": "CILAS classroom",
+    "headings": {
+      "core": {
+        "title": "Core Courses",
+        "description": "The foundational courses of the Bridge Programme, taught across its two semesters."
+      },
+      "thematic": {
+        "title": "Thematic Courses",
+        "description": "Twelve-week interdisciplinary courses open to visiting students."
+      },
+      "lab": {
+        "title": "Labs",
+        "description": "Project-based experiential production in translation, space, media, and pedagogy."
+      },
+      "workshop": {
+        "title": "Workshops",
+        "description": "Hands-on craft workshops over a few sessions, open to everyone."
+      },
+      "short": {
+        "title": "Short Courses",
+        "description": "Focused multi-week courses around a single question, open to everyone."
+      },
+      "shortWorkshop": {
+        "title": "Short Courses & Workshops",
+        "description": "Focused multi-week courses and hands-on craft workshops open to everyone."
+      }
+    },
     "filters": {
       "label": "Course filters",
       "add": "Add filter",
@@ -417,12 +469,18 @@
     "feedJumpTo": "Jump to {month}",
     "feedNoMatch": "No sessions match these filters.",
     "feedEmpty": "The sessions have not been announced yet.",
-    "feedUnscheduled": "Sessions without a date"
+    "feedUnscheduled": "Sessions without a date",
+    "breadcrumb": "Breadcrumb",
+    "onThisPage": "On this page",
+    "applyBy": "Apply by {date}"
   },
   "NotFound": {
     "title": "Page not found",
     "text": "The page you are looking for moved, vanished, or never existed.",
-    "home": "Back home"
+    "home": "Back home",
+    "missing": "Nothing lives at <chip>{path}</chip>.",
+    "browse": "Browse courses",
+    "more": "More of CILAS"
   },
   "Person": {
     "profiles": "People",
@@ -432,7 +490,33 @@
     "credited": "Translations and other work",
     "taught": "Courses",
     "website": "Website",
-    "nothing": "No published contributions yet."
+    "nothing": "No published contributions yet.",
+    "breadcrumb": "Breadcrumb",
+    "details": "Details",
+    "onThisPage": "On this page",
+    "about": "About",
+    "events": "Events",
+    "work": "Work",
+    "all": "All",
+    "showAll": "Show all {count, number}",
+    "affiliations": "At CILAS",
+    "links": "Elsewhere",
+    "roles": {
+      "fellow": "Fellow",
+      "trustee": "Trustee",
+      "advisor": "Advisor",
+      "cilasian": "CILASian",
+      "speaker": "Speaker",
+      "author": "Author"
+    },
+    "facts": {
+      "role": "Role",
+      "taught": "Courses",
+      "written": "Writing",
+      "credited": "Translations",
+      "events": "Events",
+      "community": "Community"
+    }
   },
   "Fellows": {
     "metaTitle": "Fellows — CILAS",
@@ -477,6 +561,14 @@
     "advisesOn": "Advises on",
     "term": "Term",
     "since": "Since {year}"
+  },
+  "People": {
+    "jump": "Jump to a person",
+    "jumpPlaceholder": "Jump to name",
+    "noMatches": "No names match",
+    "previous": "Previous person",
+    "next": "Next person",
+    "moreLines": "+{count} more"
   },
   "Calendar": {
     "goToSpace": "Go to space",
@@ -690,12 +782,6 @@
     "metaTitle": "Bridge Programme",
     "metaDescription": "CILAS’s one-year programme in the liberal arts: two semesters of core courses, thematic courses and labs, bridged by self-directed study.",
     "courses": "Courses",
-    "wholeYear": "Whole year",
-    "moreFellows": "+{count}",
-    "filterBy": "Filter by semester",
-    "noCourses": "No courses are listed for this semester yet.",
-    "moreCourses": "All courses of {cycle}",
-    "details": "Programme details",
     "commitment": "Commitment",
     "hours": "{count} hours a week",
     "schedule": "Classes",
@@ -743,8 +829,13 @@
     "english": "Please don’t feel discouraged to apply if your English is not ‘proficient’. We welcome all ‘English-es’ and embrace bi-linguality in our discussions. However, we ask you to fill in the form in English as many of the assigned readings at CILAS are in English.",
     "scholarship": "There is a possibility of offering partial scholarships for a limited number of students, you can apply by sending an email to admissions@ci-las.org after filling the application form.",
     "about": "About the programme",
-    "backTo": "Back to the {title}",
-    "questions": "See the application questions"
+    "backTo": "Back to {title}",
+    "backToProgramme": "Back to the {title}",
+    "questions": "See the application questions",
+    "apply": "Apply",
+    "thisApplication": "This application",
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "notes": "Before you start"
   },
   "Home": {
     "metaTitle": "Cairo Institute of Liberal Arts and Sciences",
@@ -768,16 +859,13 @@
     "closed": "Registration has closed",
     "programme": "Programme",
     "noneOpen": "Registration is closed for now.",
-    "featuredTitle": "Featured articles",
-    "latestTitle": "Latest articles",
-    "allArticles": "All articles",
     "statsTitle": "CILAS in numbers",
     "statYears": "Years of teaching",
     "statCourses": "Courses",
     "statFellows": "Fellows",
     "pressTitle": "Written about CILAS",
     "pressText": "Coverage, interviews and talks, from Cairo and further away.",
-    "faqTitle": "Questions people ask",
+    "faqTitle": "Questions people ask.",
     "faqText": "About studying at CILAS, before you apply.",
     "faqContact": "Still have a question?",
     "faqContactText": "Send us a message below.",
@@ -811,11 +899,72 @@
     },
     "with": "With {names}",
     "noneOpenLink": "Sign up for the newsletter to hear when it opens.",
-    "browseCourses": "Browse every course"
+    "browseCourses": "Browse every course",
+    "openAll": "All",
+    "openFilter": "Filter by kind",
+    "sections": {
+      "label": "On this page",
+      "registration": {
+        "nav": "Registration",
+        "lead": "Open for registration.",
+        "rest": "Courses and programmes accepting applications now.",
+        "all": "See all that’s open"
+      },
+      "writing": {
+        "nav": "Articles",
+        "lead": "Featured writing.",
+        "rest": "Essays, translations, and reflections from the institute.",
+        "all": "See all articles",
+        "read": "Read article"
+      },
+      "events": {
+        "nav": "Events",
+        "lead": "Upcoming events.",
+        "rest": "Screenings, talks, workshops, and open days.",
+        "all": "See all events",
+        "rsvp": "RSVP",
+        "view": "View"
+      },
+      "faq": {
+        "nav": "FAQ"
+      },
+      "contact": {
+        "nav": "Contact"
+      }
+    },
+    "heroEditorial": {
+      "title": "A pedagogy of discovery <br></br>and attunement.",
+      "bridge": "Since 2013, the Cairo Institute of Liberal Arts and Sciences has operated the <bridge>Bridge Programme</bridge>, a year-long liberal arts programme rooted in historical consciousness, philosophical inquiry, and ethnographic study.",
+      "open": "We also host seasonal open learning across Cairo and online: <thematic>Thematic Courses</thematic>, <labs>Labs</labs>, <workshops>Workshops</workshops>, and <short>Short Courses</short>.",
+      "together": "Knowledge is made together—in discussion, debate, field visits, reading, and listening."
+    },
+    "offerings": {
+      "label": "Ways to study",
+      "bridge": {
+        "title": "Bridge Programme",
+        "description": "One-year flagship liberal arts programme across two semesters.",
+        "action": "Explore Bridge"
+      },
+      "thematic": {
+        "title": "Thematic Courses",
+        "description": "Twelve-week interdisciplinary courses open to visiting students.",
+        "action": "Browse thematic courses"
+      },
+      "labs": {
+        "title": "Labs",
+        "description": "Project-based experiential production in translation, space, media, and pedagogy.",
+        "action": "Explore labs"
+      },
+      "short": {
+        "title": "Short Courses & Workshops",
+        "description": "Focused multi-week courses and hands-on craft workshops open to everyone.",
+        "action": "Browse short formats"
+      }
+    }
   },
   "Contact": {
     "metaTitle": "Contact",
-    "title": "Write to CILAS",
+    "title": "Write to CILAS.",
     "text": "Questions about a course, the Bridge, teaching or anything else. A person at CILAS reads every message.",
     "name": "Name",
     "namePlaceholder": "Your name",
@@ -838,6 +987,7 @@
     "emailInvalid": "Enter an email like name@example.com",
     "messageMissing": "Write your message",
     "messageShort": "Add a little more, at least 20 characters",
+    "fieldsNeedAttention": "{count, plural, one {# field needs attention} other {# fields need attention}}",
     "replyFact": "Replies by email, usually within a few days",
     "copyEmail": "Copy the email address",
     "copied": "Copied"
@@ -1014,7 +1164,8 @@
     "requestNew": "Send a new link",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "back": "Back to sign in"
+    "back": "Back to sign in",
+    "expiredTitle": "This link has expired"
   },
   "Welcome": {
     "metaTitle": "Set your password — CILAS",
@@ -1069,6 +1220,13 @@
     "clearRead": "Clear read",
     "triggerUnread": "{count, plural, one {, {shown} unread} other {, {shown} unread}}",
     "triggerUnreadMany": ", more than {cap} unread",
+    "age": {
+      "now": "now",
+      "minutes": "{n, number, digits}m",
+      "hours": "{n, number, digits}h",
+      "yesterday": "Yesterday",
+      "days": "{n, number, digits}d"
+    },
     "kinds": {
       "submitted": "Review requested",
       "withdrawn": "Withdrawn",
@@ -1673,7 +1831,25 @@
     "registrationClosed": "Registration is closed.",
     "speakers": "Speakers",
     "agenda": "Programme",
-    "free": "Free"
+    "free": "Free",
+    "breadcrumb": "Breadcrumb",
+    "onThisPage": "On this page",
+    "about": "About",
+    "schedule": "Schedule",
+    "type": "Type",
+    "calendar": "Add to calendar",
+    "registerShort": "Register",
+    "allTypes": "All",
+    "seeAll": "See all events",
+    "emptyType": "No past events of this type.",
+    "count": "{count, plural, =0 {No events} one {# event} other {# events}}",
+    "stats": {
+      "label": "Events at a glance",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "venues": "Venues",
+      "online": "Online"
+    }
   },
   "ScheduleChanges": {
     "moved": "{session} moves from {from} to {to}",
@@ -2821,5 +2997,12 @@
     "filters": {
       "selected": "{label}, {count, number, digits} selected"
     }
+  },
+  "Error": {
+    "kicker": "Error",
+    "title": "Something went wrong",
+    "text": "This page did not load. Try again, or go back to the home page.",
+    "retry": "Try again",
+    "home": "Back home"
   }
 }

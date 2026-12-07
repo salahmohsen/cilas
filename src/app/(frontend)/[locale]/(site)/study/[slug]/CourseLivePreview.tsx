@@ -26,10 +26,9 @@ export const CourseLivePreview: React.FC<{
   /** The course's sessions as saved: they are separate documents, so the preview does not merge them. */
   sessions: readonly Session[]
   related?: RelatedCourse[]
-  after?: React.ReactNode
   email?: string | null
   showAi: boolean
-}> = ({ initialData, sessions, related, after, email, showAi }) => {
+}> = ({ initialData, sessions, related, email, showAi }) => {
   const { data } = useLivePreview<Course>({
     initialData,
     // Read from env, not `window.location.origin`: these pages are statically
@@ -46,7 +45,6 @@ export const CourseLivePreview: React.FC<{
     <>
       {inAdmin ? <VisualEditing draft serverURL={env.NEXT_PUBLIC_SERVER_URL} /> : null}
       <CourseView
-        after={after}
         course={data}
         editable={inAdmin}
         email={email}

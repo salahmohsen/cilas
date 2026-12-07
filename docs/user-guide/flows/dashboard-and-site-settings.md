@@ -43,7 +43,7 @@ We make the account and email a link to set a password. The link works for 7 day
 ## Change the site
 
 1. Open https://cilas.salahmohsen.com/admin/globals/site-settings.
-2. Pick a tab: **Contact**, **People pages** (turn each people page on or off), **Home content** (the opening scene and common questions) or **Pigeon Tower rollout**.
+2. Pick a tab: **Contact**, **People pages** (turn each people page on or off), **Website content** (the opening text of the home page and its common questions) or **Pigeon Tower rollout**.
 3. Save.
 
 ## Change emails
@@ -65,7 +65,7 @@ Where your words show:
 - Other programmes have no page on the site, so it does not use what you write there.
 - A Cycle has the same tab but no page, so the site does not use what you write there.
 
-If you leave them empty, the site picks them from the page itself. A Publication with no image here shares the site's own picture.
+If you leave them empty, the site picks them from the page itself. For a course, Article or Event it uses the **Subtitle** first, then the main text. A Publication with no image here shares the site's own picture.
 
 ## Other settings
 
@@ -88,7 +88,7 @@ If you leave them empty, the site picks them from the page itself. A Publication
 | Invite form                       | `/admin/invite`                        | admin            | desktop  | "Send the invitation"    |
 | Newsletter list                   | `/admin/collections/newsletters`       | admin            | desktop  | "Newsletters"            |
 | Subscribers                       | `/admin/subscribers`                   | admin            | desktop  | "Newsletter subscribers" |
-| Site settings                     | `/admin/globals/site-settings`         | admin            | desktop  | "Home content"           |
+| Site settings                     | `/admin/globals/site-settings`         | admin            | desktop  | "Website content"        |
 | Email settings                    | `/admin/globals/email-settings`        | admin            | desktop  | "Brand"                  |
 | Study prompts                     | `/admin/globals/study-prompts`         | admin            | desktop  | "Study prompts"          |
 | SEO tab of an Article (needs one) | `/admin/collections/articles/<number>` | admin            | desktop  | "SEO"                    |

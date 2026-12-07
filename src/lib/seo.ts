@@ -30,12 +30,12 @@ type Source = { description?: string[]; richText?: string; image?: string }
 
 // Which of a document's own fields stand in for its SEO fields.
 const SOURCES: Record<SeoCollection, Source> = {
-  courses: { description: ['subtitle'], image: 'cover_image' },
+  courses: { description: ['subtitle'], richText: 'description', image: 'cover_image' },
   cycles: {},
   programmes: { description: ['tagline'], image: 'cover' },
   publications: { description: ['subtitle'], image: 'cover_image' },
-  articles: { richText: 'body', image: 'cover_image' },
-  events: { richText: 'description', image: 'cover_image' },
+  articles: { description: ['subtitle'], richText: 'body', image: 'cover_image' },
+  events: { description: ['subtitle'], richText: 'description', image: 'cover_image' },
 }
 
 const MAX = 160
@@ -64,7 +64,9 @@ export const seoDefaults = (
   if (typeof doc.title === 'string' && doc.title) result.title = `${doc.title} · CILAS`
 
   const text =
-    source.description?.map((f) => doc[f]).find((v): v is string => typeof v === 'string' && !!v) ??
+    source.description
+      ?.map((f) => doc[f])
+      .find((v): v is string => typeof v === 'string' && !!v.trim()) ??
     (source.richText && doc[source.richText]
       ? plainText({ data: doc[source.richText] as SerializedEditorState })
       : undefined)

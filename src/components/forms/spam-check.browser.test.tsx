@@ -1,6 +1,6 @@
 import { cleanup, render, renderHook } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { failureMessage, useSpamCheck } from '@/components/forms/spam-check'
 import { TURNSTILE_HEADER } from '@/lib/turnstile'
@@ -12,6 +12,7 @@ const network = mockNetwork()
 const submission = { form: 7, submissionData: [{ field: 'name', value: 'Nour' }] }
 const dummyToken = 'XXXX.DUMMY.TOKEN.XXXX'
 const blockingKey = '2x00000000000000000000AB'
+const challengeKey = '3x00000000000000000000FF'
 
 const mount = (siteKey?: string) => {
   const { result } = renderHook(() => useSpamCheck(siteKey), { wrapper: IntlProvider })
@@ -117,6 +118,46 @@ describe('guarded form submission', () => {
     )
     const { spam } = mount()
     expect(await spam.submit(submission)).toEqual({ kind: 'refused', error: null })
+  })
+})
+
+describe('the widget in a form', () => {
+  function Form({ siteKey }: { siteKey?: string }) {
+    const spam = useSpamCheck(siteKey)
+    return (
+      <div data-testid="grid" style={{ display: 'grid', gap: '24px' }}>
+        <div style={{ height: '100px' }} />
+        {spam.fields}
+        <div style={{ height: '100px' }} />
+      </div>
+    )
+  }
+  const inGrid = (siteKey?: string) => render(<Form siteKey={siteKey} />, { wrapper: IntlProvider })
+
+  it('takes no row and no gap while Cloudflare needs nothing from the visitor', async () => {
+    const view = inGrid()
+    const grid = view.getByTestId('grid')
+    await vi.waitFor(
+      () =>
+        expect(view.container.querySelector('input[name="cf-turnstile-response"]')).toHaveValue(
+          dummyToken,
+        ),
+      { timeout: 15_000 },
+    )
+    expect(grid.querySelector('.spam-check-widget')).not.toHaveAttribute('data-challenge')
+    expect(grid.getBoundingClientRect().height).toBe(100 + 24 + 100)
+  })
+
+  it('comes into the form when Cloudflare asks the visitor to click', async () => {
+    const view = inGrid(challengeKey)
+    await vi.waitFor(
+      () =>
+        expect(view.container.querySelector('.spam-check-widget')).toHaveAttribute(
+          'data-challenge',
+        ),
+      { timeout: 15_000 },
+    )
+    expect(view.getByTestId('grid').getBoundingClientRect().height).toBeGreaterThan(100 + 24 + 100)
   })
 })
 

@@ -6,6 +6,7 @@ export type ReviewedCollection = (typeof REVIEWED)[number]['collection']
 export const REVIEWED_FIELDS: Record<ReviewedCollection, readonly string[]> = {
   articles: [
     'title',
+    'subtitle',
     'cover_image',
     'requested_tier',
     'body',
@@ -20,7 +21,6 @@ export const REVIEWED_FIELDS: Record<ReviewedCollection, readonly string[]> = {
     'cover_image',
     'title',
     'subtitle',
-    'epigraph',
     'description',
     'fellows',
     'course_type',

@@ -27,7 +27,7 @@ Sign in to also see Community work.
 
 1. Open https://cilas.salahmohsen.com/en/tower/articles.
 2. Choose **New article** (Arabic: **مقال جديد**), or **Write an article** (Arabic: **كتابة مقال**) if you have none.
-3. In **Writing**, add your title and text.
+3. Add your title, and a **Subtitle** under it if you like. In **Writing**, add your text.
 4. In **Credits and relationships**, add authors, translation details, tags and related Articles.
 5. Pick who you would like to read it: Community or Public. This is your requested Tier. The admin sets the real one.
 6. Save, then choose **Submit for review**.

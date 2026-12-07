@@ -14,8 +14,6 @@ import type { Reader } from '@/lib/reader'
 import { getContactEmail } from '@/api/contact.api'
 import { getCourseSessions } from '@/api/sessions.api'
 import { siteAiButtons } from '@/lib/ai-buttons'
-import { OutsideAdminFrame } from '@/components/admin-frame-only'
-import { NewsletterSignupEnd } from '@/components/newsletter-signup-end'
 import { RefreshRouteOnSave } from '@/components/RefreshRouteOnSave'
 import { RichTextScope } from '@/components/rich-text-scope'
 import { Schema } from '@/components/schema'
@@ -99,13 +97,6 @@ export async function CoursePage({
     }
   })
 
-  // In draft mode too (the cookie outlives a preview), but not in the admin's frame.
-  const newsletter = (
-    <OutsideAdminFrame>
-      <NewsletterSignupEnd locale={locale as 'en' | 'ar'} />
-    </OutsideAdminFrame>
-  )
-
   // The institute's email (the share bar's mail recipient) and the AI buttons switch.
   const [email, showAi] = await Promise.all([getContactEmail(), siteAiButtons(payload)])
 
@@ -129,7 +120,6 @@ export async function CoursePage({
         <Schema data={schema ? [schema, crumb] : [crumb]} />
         <RichTextScope data={course} locale={locale} user={reader}>
           <CourseView
-            after={newsletter}
             course={course}
             email={email}
             related={related}
@@ -146,7 +136,6 @@ export async function CoursePage({
       <RefreshRouteOnSave />
       <RichTextScope data={previewCourse ?? course} locale={locale} user={reader}>
         <CourseLivePreview
-          after={newsletter}
           email={email}
           initialData={previewCourse ?? course}
           related={related}

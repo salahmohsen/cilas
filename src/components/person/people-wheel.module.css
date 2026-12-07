@@ -1,19 +1,270 @@
-.wheel {
-  height: 440px;
+/* The bar under the directory band: the people pages at the start, then the
+   jump field, the position and the step buttons. On a phone the end drops to
+   its own row under the tabs. */
+.bar {
+  padding-block: 0;
 }
-
-.detailRow {
-  grid-template-columns: 1rem 1fr;
+.barEnd {
+  display: flex;
+  min-height: 3rem;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 0.75rem;
 }
-
-@media (min-width: 40rem) {
-  .wheel {
-    height: 540px;
+@media (min-width: 48rem) {
+  .bar {
+    flex-wrap: nowrap;
+  }
+  .barEnd {
+    flex: none;
+    margin-inline-start: auto;
   }
 }
 
+/* Arc's combobox, flat: the bar's hairline and 2px corners, no glow, no
+   shadow, its label for screen readers only. */
+.jump {
+  --control-height-md: 2rem;
+  --surface-raised: var(--pub-surface-elevated);
+  --shadow-floating: none;
+  --focus-ring: transparent;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+:global([data-site-frame]) .jump {
+  --border-strong: var(--pub-hairline);
+}
+/* A jump field, not a select: no chevron, so the placeholder fits the rail at 1024px. */
+.jump input[role='combobox'] ~ svg {
+  display: none;
+}
+.jump label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 48rem) {
+  .jump {
+    width: 15rem;
+    flex: none;
+  }
+}
+/* From 64rem the bar takes the stage's columns, so the jump field starts on
+   the dossier's dashed rule. */
 @media (min-width: 64rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 0;
+    padding-inline: 0;
+  }
+  .bar > nav {
+    padding-inline-start: var(--pub-gutter);
+  }
+  .barEnd {
+    grid-column: 2;
+    gap: 0.5rem;
+    margin-inline-start: 0;
+    padding-inline-end: var(--pub-gutter);
+  }
+  .jump {
+    width: auto;
+    flex: 1 1 auto;
+  }
+}
+/* The rail is narrow until 80rem: the field drops its search icon so "Jump to name" fits. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .jump svg:has(+ input[role='combobox']) {
+    display: none;
+  }
+  .jump :has(> input[role='combobox']) {
+    padding-inline: 0.5rem;
+  }
+}
+
+.position {
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.position:dir(rtl) {
+  font-family: var(--pub-font-sans);
+}
+
+.steps {
+  display: flex;
+  gap: 0.25rem;
+}
+.step {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface);
+  color: var(--pub-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .step:hover {
+    background: var(--pub-surface-subtle);
+    color: var(--pub-ink);
+  }
+}
+.step:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: 1px;
+}
+
+/* A finger gets 44px, and 16px text so iOS does not zoom (taste T-004). */
+@media (pointer: coarse) {
+  .jump {
+    --control-height-md: 2.75rem;
+  }
+  .jump input[role='combobox'] {
+    font-size: 16px;
+  }
+  .step {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* The stage: the wheel, then the person's dossier under a dashed rule; from
+   64rem the dossier is a rail at the end, as on /people/[slug]. */
+.stage {
+  display: grid;
+}
+.wheel {
+  height: 20rem;
+  margin: 1rem var(--pub-content-padding);
+}
+.portrait {
+  border: 1px solid var(--pub-rule);
+}
+.dossier {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2rem var(--pub-content-padding) 3rem;
+  border-block-start: 1px dashed var(--pub-rule);
+}
+@media (min-width: 64rem) {
+  .stage {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  /* The band, the bar and the wheel fit one 900px-high screen. */
+  .wheel {
+    height: clamp(20rem, calc(100svh - 32rem), 34rem);
+    margin: 1rem var(--pub-gutter);
+  }
+  .dossier {
+    padding: 2rem;
+    border-block-start: 0;
+    border-inline-start: 1px dashed var(--pub-rule);
+  }
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+.eyebrow:dir(rtl) {
+  font-family: var(--pub-font-sans);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.name {
+  max-width: 100%;
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: clamp(24px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.name:dir(rtl) {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.linesHeading {
+  margin: 1.75rem 0 0.25rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.lines {
+  align-self: stretch;
+}
+.line {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--pub-rule);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.line > svg {
+  flex: none;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sub {
+  display: block;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+}
+.more:hover {
+  color: var(--pub-ink);
+}
+.more:hover :global(.pub-chevron) {
+  translate: 2px 0;
+}
+.more:dir(rtl):hover :global(.pub-chevron) {
+  translate: -2px 0;
+}
+
+.bio {
+  margin: 1.5rem 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-md);
+  line-height: 1.6;
+}
+
+.cta {
+  margin-block-start: 1.75rem;
+}
+@media (pointer: coarse) {
+  .cta {
+    height: 2.75rem;
   }
 }

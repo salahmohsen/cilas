@@ -10,7 +10,8 @@ import { getPayload } from 'payload'
 
 import { getBridgeYear } from '@/api/programmes.api'
 import { RenderedForm } from '@/components/forms/rendered-form'
-import { Link } from '@/i18n/navigation'
+import { ApplyShell } from '@/components/forms/apply-shell'
+import { isQuestion } from '@/forms/question-name'
 import { numberingSystemOf } from '@/lib/digits'
 
 type Props = { params: Promise<{ locale: string }> }
@@ -31,7 +32,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ApplyPage({ params }: Props) {
   const { locale } = await params
   const lang = localeOf(locale)
-  const [t, format] = await Promise.all([getTranslations('Apply'), getFormatter()])
+  const [t, tc, tStudy, format] = await Promise.all([
+    getTranslations('Apply'),
+    getTranslations('Course'),
+    getTranslations('Study'),
+    getFormatter(),
+  ])
   const payload = await getPayload({ config })
   const year = await getBridgeYear(payload, lang)
   if (!year) notFound()
@@ -59,38 +65,37 @@ export default async function ApplyPage({ params }: Props) {
       })
     : null
 
+  const title = year.programme.title
+  const about = { title, href: BRIDGE_PATH, back: t('backToProgramme', { title }) }
   return (
-    <div className="apply-page mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
-      <header className="apply-header">
-        <Link className="apply-back" href={BRIDGE_PATH}>
-          {year.programme.title}
-        </Link>
-        <h1 className="course-title mt-3">{t('title')}</h1>
-      </header>
-
-      <div className="apply-intro">
-        <p className="course-status" data-open={open || undefined}>
-          {open
-            ? deadline
-              ? t('deadline', { date: deadline })
-              : null
-            : t('closed', { year: year.programme.title, date: deadline ?? '' })}
-        </p>
-        <div className="apply-notes">
-          <p>{t('english')}</p>
-          <p>{t('scholarship')}</p>
-        </div>
-      </div>
-
+    <ApplyShell
+      about={about}
+      crumbs={[
+        { label: tStudy('title'), href: '/study' },
+        { label: about.title, href: BRIDGE_PATH },
+      ]}
+      lead={t('english')}
+      notes={<p>{t('scholarship')}</p>}
+      open={open}
+      questions={(form.fields ?? []).filter(isQuestion).length}
+      status={
+        open
+          ? deadline
+            ? t('deadline', { date: deadline })
+            : tc('open')
+          : t('closed', { year: about.title, date: deadline ?? '' })
+      }
+      title={t('title')}
+    >
       {/* The questions are written in English, so they read left to right on either page. */}
       <RenderedForm
         analytics={{ kind: 'programme', id: 'bridge' }}
-        back={{ href: BRIDGE_PATH, label: t('backTo', { title: year.programme.title }) }}
+        back={{ href: BRIDGE_PATH, label: about.back }}
         disabled={!open}
         form={form}
         lang="en"
         target={submitTarget}
       />
-    </div>
+    </ApplyShell>
   )
 }

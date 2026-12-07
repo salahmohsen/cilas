@@ -1,4 +1,4 @@
-import { latinDigits } from '@/lib/digits'
+import { latinDigits, localDigits } from '@/lib/digits'
 import type { FocalPoint } from '@/lib/media-image'
 
 export const COURSE_FACETS = [
@@ -17,6 +17,13 @@ export type CourseFacet = (typeof COURSE_FACETS)[number]
 /** `rank` orders values with a natural order (seasons, course types). */
 export type FacetValue = { value: string; label: string; rank?: number }
 
+/** A course's term: its season and year, the year alone, or a dash. */
+export const courseTerm = (row: { season?: FacetValue; year?: string }, locale: string) =>
+  localDigits(
+    row.season && row.year ? `${row.season.label} ${row.year}` : (row.year ?? '—'),
+    locale,
+  )
+
 export type StudyCourse = {
   id: number
   href: string
@@ -26,6 +33,9 @@ export type StudyCourse = {
   image?: string
   imageAlt?: string
   imageFocalPoint?: FocalPoint
+  /** The cover's own size, so a card can hold its shape before it loads. */
+  imageWidth?: number
+  imageHeight?: number
   /** Sorts the list: newest first. */
   startDate: string
   /** The last day to register (YYYY-MM-DD), its own or its cycle's. */
@@ -83,11 +93,35 @@ export const readCourseQuery = (params: URLSearchParams): CourseQuery => {
   return query
 }
 
-/** True when the course has every chosen filter value. */
+/** A filter's chosen values: one, or several joined by commas (`type=short,workshop`). */
+export const chosenValues = (value: string): string[] => value.split(',').filter(Boolean)
+
+/**
+ * The type filters with a heading of their own on the study page: each type,
+ * and the home page's paired Short courses and Workshops card.
+ */
+const STUDY_HEADINGS = new Map([
+  ['core', 'core'],
+  ['thematic', 'thematic'],
+  ['lab', 'lab'],
+  ['workshop', 'workshop'],
+  ['short', 'short'],
+  ['short,workshop', 'shortWorkshop'],
+] as const)
+export type StudyHeading = typeof STUDY_HEADINGS extends Map<string, infer H> ? H : never
+
+/** The heading the chosen types earn, in any order; none for no type or another mix. */
+export const studyHeading = (type: string | undefined): StudyHeading | undefined =>
+  type ? STUDY_HEADINGS.get(chosenValues(type).toSorted().join(',') as 'core') : undefined
+
+/** True when the course has one of the chosen values of every filter. */
 const matchesFacets = (course: Pick<StudyCourse, 'facets'>, query: CourseQuery): boolean =>
-  COURSE_FACETS.every(
-    (f) => !query[f] || (course.facets[f] ?? []).some((v) => v.value === query[f]),
-  )
+  COURSE_FACETS.every((f) => {
+    const chosen = query[f]
+    if (!chosen) return true
+    const wanted = chosenValues(chosen)
+    return (course.facets[f] ?? []).some((v) => wanted.includes(v.value))
+  })
 
 /** The courses that match every chosen filter and the search words. */
 export const filterCourses = (courses: StudyCourse[], query: CourseQuery): StudyCourse[] =>

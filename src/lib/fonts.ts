@@ -1,10 +1,17 @@
-import { Amiri, IBM_Plex_Sans_Arabic, Inter, Playfair_Display } from 'next/font/google'
+import {
+  Amiri,
+  IBM_Plex_Mono,
+  IBM_Plex_Sans_Arabic,
+  Inter,
+  Playfair_Display,
+} from 'next/font/google'
 
 /**
  * The site's four faces, two roles in two scripts:
  *
  *   titles  Playfair Display (Latin)  ·  Amiri (Arabic)
  *   text    Inter (Latin)       ·  IBM Plex Sans Arabic (Arabic)
+ *   mono    IBM Plex Mono (Latin, public pages only)
  *
  * styles.css stacks each role Latin first (`--font-title`, `--font-text`).
  * The Latin faces have no Arabic, so Arabic falls through to its own face.
@@ -48,6 +55,16 @@ const amiri = Amiri({
   fallback: [],
 })
 
-export const fontVariables = [inter, plexArabic, playfairDisplay, amiri]
+// Public pages only (public-theme.css); not preloaded, so the portal never fetches it.
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-plex-mono',
+  preload: false,
+  adjustFontFallback: false,
+  fallback: [],
+})
+
+export const fontVariables = [inter, plexArabic, playfairDisplay, amiri, plexMono]
   .map((f) => f.variable)
   .join(' ')

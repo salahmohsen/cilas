@@ -40,6 +40,21 @@ const PAPER = new Map([
 
 const QUIET_BORDER = new Map([['--field-border', 'var(--border)']])
 
+const PUBLIC_THEME = 'src/app/(frontend)/public-theme.css'
+const PUBLIC_SCOPE =
+  /^(:global\(\[data-site-frame\]\)|:global\(:root:has\(\[data-site-frame\]\)\)|:root:has\(\[data-site-frame\]\))\s/
+const PUBLIC_RADIUS = new Set(['0px', '2px'])
+const PUBLIC_INK = /^var\(--pub-[a-z-]+\)$/
+const PUBLIC_WARNING = 'var(--calendar-ochre)'
+
+const isPublic = (file: string, rule: postcss.Rule | undefined) =>
+  file === PUBLIC_THEME || (!!rule && rule.selectors.every((s) => PUBLIC_SCOPE.test(s)))
+
+const publicAllows = (decl: postcss.Declaration) =>
+  decl.prop.startsWith('--radius-')
+    ? PUBLIC_RADIUS.has(decl.value)
+    : PUBLIC_INK.test(decl.value) || (decl.prop === '--warning' && decl.value === PUBLIC_WARNING)
+
 const declared = (rule: postcss.Rule, prop: string) => {
   let value: string | undefined
   for (const node of rule.nodes) if (node.type === 'decl' && node.prop === prop) value = node.value
@@ -52,10 +67,11 @@ const posterRingFails = (rule: postcss.Rule) => {
   return !ink || !paper || ratio(new Color(ink), new Color(paper)) < 3
 }
 
-const violation = (decl: postcss.Declaration) => {
+const violation = (file: string, decl: postcss.Declaration) => {
   const rule = decl.parent?.type === 'rule' ? (decl.parent as postcss.Rule) : undefined
   if (rule?.selectors.every(isRootScope)) return false
   if (SHADCN_RADIUS.test(decl.prop)) return false
+  if (isPublic(file, rule) && publicAllows(decl)) return false
   if (decl.prop.startsWith('--radius-')) return !SCALE.has(decl.value)
   if (PAPER.get(decl.prop) === decl.value) return false
   if (QUIET_BORDER.get(decl.prop) === decl.value) return false
@@ -83,7 +99,7 @@ describe('local token overrides', () => {
     const found: string[] = []
     for (const { file, css } of sheets) {
       postcss.parse(css, { from: file }).walkDecls(GUARDED, (decl) => {
-        if (violation(decl))
+        if (violation(file, decl))
           found.push(`${file}:${decl.source?.start?.line} ${decl.prop}: ${decl.value}`)
       })
     }

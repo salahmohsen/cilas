@@ -14,6 +14,7 @@ import {
 } from '@/lib/revalidate'
 import { importFields } from '@/fields/import'
 import { lastEditedByField, stampLastEditor } from '@/fields/last-edited-by'
+import { subtitleField } from '@/fields/subtitle'
 
 /**
  * A gathering that is not a course (CONTEXT.md). Its dates come from the same
@@ -59,6 +60,7 @@ export const Events: CollectionConfig = {
     lastEditedByField,
     tierField({ sidebar: true }),
     { name: 'title', type: 'text', required: true, localized: true },
+    subtitleField,
     slugField(),
     {
       name: 'cover_image',

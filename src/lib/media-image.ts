@@ -22,6 +22,8 @@ export const mediaPopulate = {
   alt: true,
   focalX: true,
   focalY: true,
+  width: true,
+  height: true,
   filename: true,
   prefix: true,
 } as const
@@ -40,4 +42,6 @@ export const mediaStudyImage = (media: Media | null | undefined) => ({
   image: media?.url ?? undefined,
   imageAlt: media?.alt ?? undefined,
   imageFocalPoint: media ? { focalX: media.focalX, focalY: media.focalY } : undefined,
+  imageWidth: media?.width ?? undefined,
+  imageHeight: media?.height ?? undefined,
 })

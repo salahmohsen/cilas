@@ -1,0 +1,21 @@
+/* The honeypot: clipped to nothing, not display: none, which some bots skip. */
+.spam-check-honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+/* Cloudflare's interaction-only widget is 0px tall until it needs a click, and
+   reserves about 70px while it starts. A 0px grid item still takes a row and a
+   gap, so the widget stays out of flow (not display: none, so the invisible
+   check still runs) until Cloudflare shows a challenge. */
+.spam-check-widget:not([data-challenge]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}

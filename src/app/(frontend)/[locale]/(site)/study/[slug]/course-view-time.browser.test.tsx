@@ -47,7 +47,7 @@ const facts = (c: Course, sessions: Session[], locale: 'en' | 'ar' = 'en') => {
       </NavigationProvider>
     </NextIntlClientProvider>,
   )
-  const dl = container.querySelector('dl.side-card-facts')
+  const dl = container.querySelector('dl.pub-course-facts')
   return {
     container,
     rows: [...(dl?.children ?? [])].map(

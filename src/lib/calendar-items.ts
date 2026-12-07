@@ -11,10 +11,25 @@ import { courseWeek, lastDay, nextMeeting } from './meetings'
 
 /**
  * The colours an item can have. The component draws each from the
- * `--calendar-<tone>` tokens in `foundation.css`; a host picks a name and
- * never a colour.
+ * `--calendar-<tone>` tokens: the first five in `foundation.css`, the public
+ * site's risograph inks in `public-theme.css`. A host picks a name and never
+ * a colour.
  */
-export const CALENDAR_TONES = ['yellow', 'blue', 'pink', 'green', 'neutral'] as const
+export const CALENDAR_TONES = [
+  'yellow',
+  'blue',
+  'pink',
+  'green',
+  'neutral',
+  'cobalt',
+  'vermilion',
+  'olive',
+  'obsidian',
+  'indigo',
+  'teal',
+  'ochre',
+  'plum',
+] as const
 export type CalendarTone = (typeof CALENDAR_TONES)[number]
 
 export type CalendarBlock = {

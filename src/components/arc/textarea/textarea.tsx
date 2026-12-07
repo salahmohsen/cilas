@@ -126,38 +126,16 @@ function MotionText({ text }: { text: string }) {
 }
 
 /** Helper and error copy: the row opens its height on a spring, then the words settle in. */
-function FieldMessage({
-  id,
-  text,
-  className,
-  alert,
-}: {
-  id?: string
-  text?: string
-  className?: string
-  alert?: boolean
-}) {
+function FieldMessage({ id, text, className }: { id?: string; text?: string; className?: string }) {
   return (
     <AnimatePresence initial={false}>
-      {text ? (
-        <MessageRow key="message" id={id} text={text} className={className} alert={alert} />
-      ) : null}
+      {text ? <MessageRow key="message" id={id} text={text} className={className} /> : null}
     </AnimatePresence>
   )
 }
 
 /** The row tracks the measured copy, so a longer message that wraps opens its next line instead of snapping. */
-function MessageRow({
-  id,
-  text,
-  className,
-  alert,
-}: {
-  id?: string
-  text: string
-  className?: string
-  alert?: boolean
-}) {
+function MessageRow({ id, text, className }: { id?: string; text: string; className?: string }) {
   const reduced = useReducedMotion()
   const copyRef = useRef<HTMLSpanElement>(null)
   const [height, setHeight] = useState<number | 'auto'>('auto')
@@ -198,7 +176,6 @@ function MessageRow({
         ref={copyRef}
         id={id}
         className={className}
-        role={alert ? 'alert' : undefined}
         initial={reduced ? false : { y: '0.35em', filter: `blur(${motionTokens.blur.soft}px)` }}
         animate={{ y: 0, filter: 'blur(0px)' }}
         transition={{
@@ -241,7 +218,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         }
       />
       <FieldMessage id={hintId} text={description} className={styles.hint} />
-      <FieldMessage id={errorId} text={error} className={styles.error} alert />
+      <FieldMessage id={errorId} text={error} className={styles.error} />
     </div>
   )
 })

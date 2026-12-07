@@ -35,5 +35,5 @@ export default async function BridgeYearPage({ params }: Props) {
   if (!year) notFound()
   if (years[0]?.slug === slug) redirect({ href: BRIDGE_PATH, locale })
 
-  return <BridgeYearView current={false} locale={locale} year={year} years={years} />
+  return <BridgeYearView current={false} year={year} years={years} />
 }

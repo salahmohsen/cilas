@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
+import type { FormEvent, KeyboardEvent, ReactNode, Ref } from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -73,6 +73,8 @@ export interface ContactLabels {
   emailInvalid: string
   messageMissing: string
   messageShort: string
+  /** Said once on a submit with gaps, for a reader who does not follow the focus to the first one. */
+  fieldsNeedAttention: (count: number) => string
   replyFact: string
   copyEmail: string
   copied: string
@@ -100,6 +102,8 @@ const DEFAULT_LABELS: ContactLabels = {
   emailInvalid: 'Enter an email like name@example.com',
   messageMissing: 'Tell us how we can help',
   messageShort: 'Add a little more detail, at least 20 characters',
+  fieldsNeedAttention: (count) =>
+    count === 1 ? '1 field needs attention' : `${count} fields need attention`,
   replyFact: 'Replies within one business day',
   copyEmail: 'Copy email',
   copied: 'Copied',
@@ -125,8 +129,8 @@ export interface ContactSectionProps {
   labels?: Partial<ContactLabels>
   /** The address shown beside the form, with a copy button; leave out for none. */
   email?: string | null
-  /** Drops the section's own width and padding, so it sits in the page's gutter. */
-  flush?: boolean
+  /** False drops the section, its heading, the facts beside the form and its own width and padding, for a host section that has its own heading. */
+  header?: boolean
   /** Shown inside the form, above the send row: a spam check, for one. */
   formExtra?: ReactNode
   className?: string
@@ -373,6 +377,7 @@ function ContactForm({
   const [submitted, setSubmitted] = useState(false)
   const [phase, setPhase] = useState<'editing' | 'sending' | 'sent'>('editing')
   const [failure, setFailure] = useState<string | null>(null)
+  const [summary, setSummary] = useState('')
   const [sentTo, setSentTo] = useState({ name: '', email: '' })
   const nameRef = useRef<HTMLInputElement>(null),
     emailRef = useRef<HTMLInputElement>(null),
@@ -401,6 +406,8 @@ function ContactForm({
     setFailure(null)
     const found = validate(values, labels)
     setErrors(found)
+    const gaps = Object.keys(found).length
+    setSummary(gaps ? labels.fieldsNeedAttention(gaps) : '')
     if (found.name) {
       nameRef.current?.focus()
       return
@@ -442,6 +449,7 @@ function ContactForm({
     setErrors({})
     setSubmitted(false)
     setFailure(null)
+    setSummary('')
     restoreFocus.current = true
     setPhase('editing')
   }
@@ -551,6 +559,10 @@ function ContactForm({
               </motion.p>
             )}
           </AnimatePresence>
+          {/* Each field's error is its description, read when focus lands on it; this line is the one announcement. */}
+          <p role="status" className={styles.srOnly}>
+            {summary}
+          </p>
           {extra}
           <div className={styles.submitRow}>
             <p className={styles.fine}>{labels.fine}</p>
@@ -950,7 +962,7 @@ export const ContactSection = forwardRef<HTMLElement, ContactSectionProps>(funct
     offices = contactExampleOffices,
     labels: labelsProp,
     email = 'hello@example.com',
-    flush = false,
+    header = true,
     formExtra,
     className,
   },
@@ -982,42 +994,45 @@ export const ContactSection = forwardRef<HTMLElement, ContactSectionProps>(funct
     },
   }[variant]
 
+  const Root = header ? 'section' : 'div'
   return (
-    <section
-      ref={ref}
+    <Root
+      ref={ref as Ref<HTMLDivElement>}
       className={[styles.contact, className].filter(Boolean).join(' ')}
       data-variant={variant}
-      data-flush={flush || undefined}
-      aria-labelledby={`${id}-title`}
+      data-embedded={header ? undefined : ''}
+      aria-labelledby={header ? `${id}-title` : undefined}
     >
       <div className={styles.inner}>
-        <div className={styles.intro}>
-          <h2 id={`${id}-title`} className={styles.title}>
-            {title ?? copy.title}
-          </h2>
-          <p className={styles.description}>{description ?? copy.description}</p>
-          {variant === 'form' && (
-            <ul className={styles.facts}>
-              <li>
-                <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                {labels.replyFact}
-              </li>
-              {email ? (
+        {header && (
+          <div className={styles.intro}>
+            <h2 id={`${id}-title`} className={styles.title}>
+              {title ?? copy.title}
+            </h2>
+            <p className={styles.description}>{description ?? copy.description}</p>
+            {variant === 'form' && (
+              <ul className={styles.facts}>
                 <li>
-                  <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span dir="ltr">{email}</span>
-                  <CopyButton
-                    value={email}
-                    label={labels.copyEmail}
-                    copiedLabel={labels.copied}
-                    iconOnly
-                    variant="plain"
-                  />
+                  <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {labels.replyFact}
                 </li>
-              ) : null}
-            </ul>
-          )}
-        </div>
+                {email ? (
+                  <li>
+                    <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span dir="ltr">{email}</span>
+                    <CopyButton
+                      value={email}
+                      label={labels.copyEmail}
+                      copiedLabel={labels.copied}
+                      iconOnly
+                      variant="plain"
+                    />
+                  </li>
+                ) : null}
+              </ul>
+            )}
+          </div>
+        )}
         {variant === 'form' && (
           <ContactForm
             topics={topics}
@@ -1037,7 +1052,7 @@ export const ContactSection = forwardRef<HTMLElement, ContactSectionProps>(funct
         )}
         {variant === 'offices' && <Offices offices={offices} />}
       </div>
-    </section>
+    </Root>
   )
 })
 

@@ -63,6 +63,7 @@ const expectFrame = async (
   await expect(page.locator('.deadline-message')).toHaveCount(expected.deadlines)
   await expect(page.locator('html')).toHaveAttribute('lang', locale)
   await expect(page.locator('html')).toHaveAttribute('dir', DIRECTIONS[locale])
+  await expect(page.locator('main h1')).toHaveCount(1)
 }
 
 const SIGNED_OUT = [

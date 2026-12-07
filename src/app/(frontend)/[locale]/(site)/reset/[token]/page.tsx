@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
+import { AuthShell } from '@/components/login/auth-shell'
 import { ResetForm } from '@/components/login/reset-form'
 import { resetMessages } from '@/components/login/reset-messages'
 
@@ -21,8 +22,8 @@ export default async function ResetPage({ params }: Props) {
   const messages = await resetMessages('Reset')
 
   return (
-    <div className="flex min-h-centered-page items-center justify-center px-4 py-16">
+    <AuthShell>
       <ResetForm locale={locale} messages={messages} token={token} />
-    </div>
+    </AuthShell>
   )
 }

@@ -1,7 +1,7 @@
 import { BRIDGE_PATH } from '@/lib/paths'
 import { detailPath, pathOf } from '@/lib/paths'
 import { CAIRO } from '@/lib/cairo-day'
-import { plainText } from '@/lib/plaintext'
+import { clipText, plainText } from '@/lib/plaintext'
 
 export type Card = {
   kind: 'Course' | 'Article' | 'Collection' | 'Cycle' | 'Programme' | 'Event'
@@ -83,6 +83,10 @@ const excerpt = (body: unknown, length = 180) => {
   return text.length > length ? `${text.slice(0, length).replace(/\s+\S*$/, '')}…` : text || null
 }
 
+/** A card's text: the document's subtitle, else the start of its rich text. */
+const leadOf = (doc: Doc, body: unknown) =>
+  clipText(typeof doc.subtitle === 'string' ? doc.subtitle : '', 180) || excerpt(body)
+
 const isPublic = (doc: Record<string, unknown>) =>
   doc._status === 'published' && (doc.tier === undefined || doc.tier === 'public')
 
@@ -141,7 +145,7 @@ export const cardOf = (
         kind: 'Course',
         byline: peopleOf(doc.fellows, site),
         meta: cycleLabel(doc.cycle),
-        text: excerpt(doc.description, 180) || (doc.subtitle as string | null) || null,
+        text: leadOf(doc, doc.description),
         image: imageOf(doc.cover_image, doc.title),
         url: `${site}${path}`,
       }
@@ -154,7 +158,7 @@ export const cardOf = (
         kind: 'Article',
         byline: peopleOf(doc.authors, site),
         meta: null,
-        text: excerpt(doc.body),
+        text: leadOf(doc, doc.body),
         image: imageOf(doc.cover_image, doc.title),
         url: `${site}${path}`,
       }
@@ -167,7 +171,7 @@ export const cardOf = (
         kind: 'Collection',
         byline: peopleOf(doc.editors, site),
         meta: count ? `${count} ${count === 1 ? 'text' : 'texts'}` : null,
-        text: (doc.subtitle as string | null) || excerpt(doc.intro),
+        text: leadOf(doc, doc.intro),
         image: imageOf(doc.cover_image, doc.title),
         url: `${site}/en/articles?publication=${encodeURIComponent(doc.slug)}`,
       }
@@ -200,7 +204,7 @@ export const cardOf = (
         ...base,
         kind: 'Event',
         meta: [whenOf(doc.schedule), placeOf(doc)].filter(Boolean).join(' · ') || null,
-        text: excerpt(doc.description),
+        text: leadOf(doc, doc.description),
         image: imageOf(doc.cover_image ?? doc.cover, doc.title),
         url: `${site}/en/calendar`,
       }

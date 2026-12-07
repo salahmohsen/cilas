@@ -11,6 +11,8 @@ type Props = {
   labels: CalendarLabels
   /** "November 2026" */
   months: string
+  /** Shown in place of the month's name, such as a month and year jump; the name is still said. */
+  heading?: ReactNode
   /** The host's name for the week, such as "Week 3 of 8", or null. */
   week: string | null
   /** "Nov 14 to Nov 20, 2026", said when the days shown change. */
@@ -32,6 +34,7 @@ type Props = {
 export function CalendarToolbar({
   labels,
   months,
+  heading,
   week,
   range,
   previousLabel,
@@ -45,10 +48,10 @@ export function CalendarToolbar({
 }: Props) {
   return (
     <header className={styles.header}>
-      <p className={styles.heading}>
-        <span className={styles.months}>{months}</span>
+      <div className={styles.heading}>
+        {heading ?? <span className={styles.months}>{months}</span>}
         {week ? <span className={styles.week}>{week}</span> : null}
-      </p>
+      </div>
       <p className={styles.srOnly} aria-live="polite">
         {range}
       </p>

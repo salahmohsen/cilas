@@ -8,6 +8,7 @@ import { InViewTitle } from '@/components/arc/in-view-title/in-view-title'
 import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
 import { CourseSyllabus, MaterialList, syllabusOf } from '@/components/course/course-syllabus'
 import { photoOf } from '@/components/person/contributors'
+import { PubChevron } from '@/components/pub-chevron'
 import { RichTextField } from '@/components/RichTextField'
 import { Link } from '@/i18n/navigation'
 import { personAvatarSeed } from '@/lib/avatar'
@@ -19,11 +20,30 @@ import { detailPath } from '@/lib/paths'
 import { textDirection } from '@/lib/text-direction'
 import type { Course, Session } from '@/payload-types'
 
+/** A part of the body a reader can jump to: its anchor and its `Course` heading key. */
+export type CourseSection = {
+  id: 'course-about' | 'course-teachers' | 'course-flow' | 'course-bibliography'
+  label: 'about' | 'whoTeaches' | 'flow' | 'bibliography'
+}
+
+/** The parts `CourseBody` shows for this course, in page order ("On this page"). */
+export const courseSections = (course: Course, sessions: readonly Session[]): CourseSection[] => [
+  ...(course.description ? [{ id: 'course-about', label: 'about' } as const] : []),
+  ...(fellowsOf(course).length || course.facilitator_note?.trim()
+    ? [{ id: 'course-teachers', label: 'whoTeaches' } as const]
+    : []),
+  ...(syllabusOf(sessions).length ? [{ id: 'course-flow', label: 'flow' } as const] : []),
+  ...(course.bibliography?.length
+    ? [{ id: 'course-bibliography', label: 'bibliography' } as const]
+    : []),
+]
+
 /**
- * What a course says about itself, without the page around it: the epigraph,
- * the description, the content warning, who teaches with the facilitator's
+ * What a course says about itself, without the page around it: the description, the content warning, who teaches with the facilitator's
  * note, the syllabus and the bibliography. It has no heading of its own, no
  * apply control and no frame, so the public page and the portal both place it.
+ * The portal keeps the poster look (`default`); the public page sets it in the
+ * site's hairlines and ink (`public`, the `.pub-course-*` rules in public-theme.css).
  */
 export const CourseBody: React.FC<{
   course: Course
@@ -31,7 +51,9 @@ export const CourseBody: React.FC<{
   sessions: readonly Session[]
   /** In the admin's live preview: mark fields for the visual editor. */
   editable?: boolean
-}> = ({ course, sessions, editable = false }) => {
+  variant?: 'default' | 'public'
+}> = ({ course, sessions, editable = false, variant = 'default' }) => {
+  const pub = variant === 'public'
   const pe = editableIn(editable)
   const t = useTranslations('Course')
   const tFallback = useTranslations('Fallback')
@@ -66,6 +88,74 @@ export const CourseBody: React.FC<{
   const noteInCard = fellows.length === 1
   const cardColors = (index: number) =>
     ({ '--poster-color': POSTER_COLORS[index % POSTER_COLORS.length] }) as React.CSSProperties
+  // The public page: each fellow under a hairline, a small square portrait,
+  // the name as a link and the bio; the facilitator's note under a dashed rule.
+  const publicFellows =
+    fellows.length || note ? (
+      <section aria-labelledby="course-teachers" className="mt-14" {...pe('fellows')}>
+        <h2 className="pub-course-h2" id="course-teachers">
+          {t('whoTeaches')}
+        </h2>
+        {fellows.length ? (
+          <ul className="mt-6 grid gap-8" role="list">
+            {fellows.map((person) => {
+              const hasBio = Boolean(textOf(person.bio).trim())
+              const photo = photoOf(person)
+              const href = detailPath('people', String(person.slug))
+              return (
+                <li className="pub-course-fellow" key={person.id}>
+                  <Link aria-hidden className="pub-course-fellow-photo" href={href} tabIndex={-1}>
+                    {photo ? (
+                      <Image
+                        alt=""
+                        height={72}
+                        loading="lazy"
+                        sizes="72px"
+                        src={photo}
+                        style={focalPointStyle(
+                          typeof person.photo === 'object' ? person.photo : undefined,
+                        )}
+                        width={72}
+                      />
+                    ) : (
+                      <AvatarFallback seed={personAvatarSeed(person.id)} aria-hidden />
+                    )}
+                  </Link>
+                  <div className="min-w-0">
+                    <h3 className="pub-course-fellow-name" id={`fellow-${person.id}`}>
+                      <Link className="group inline-flex items-center gap-1" href={href}>
+                        <span className="hover-underline" dir={textDirection(person.name)}>
+                          {person.name}
+                        </span>
+                        <PubChevron className="text-pub-secondary" />
+                      </Link>
+                    </h3>
+                    <p className="pub-course-fellow-role">{t('fellow')}</p>
+                    {hasBio ? (
+                      <div className="pub-course-fellow-bio" dir="auto">
+                        <RichTextField className="grid gap-3 [&_p]:m-0" data={person.bio} />
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+        {note ? (
+          <figure className="pub-course-fellow-note" {...pe('facilitator_note')}>
+            <figcaption className="pub-course-fellow-note-label">{t('note')}</figcaption>
+            <blockquote dir={noteDir} lang={noteDir === 'rtl' ? 'ar' : 'en'}>
+              {note.split(/\n\s*\n/).map((p, i) => (
+                <p className="whitespace-pre-line" key={i}>
+                  {p}
+                </p>
+              ))}
+            </blockquote>
+          </figure>
+        ) : null}
+      </section>
+    ) : null
   const fellowsSection =
     fellows.length || note ? (
       <section aria-labelledby="course-teachers" className="mt-12" {...pe('fellows')}>
@@ -173,33 +263,31 @@ export const CourseBody: React.FC<{
   return (
     <>
       {textLanguage !== locale ? (
-        <p className="mt-10 border-s-2 border-foreground ps-4 text-sm" role="note">
+        <p
+          className={pub ? 'pub-course-note' : 'mt-10 border-s-2 border-foreground ps-4 text-sm'}
+          role="note"
+        >
           {tFallback('onlyIn', { language: tLanguage(textLanguage) })}
         </p>
       ) : null}
 
-      {course.epigraph ? (
-        <div className="article-prose mt-10" {...pe('epigraph')}>
-          <blockquote>
-            <p dir="auto">{course.epigraph}</p>
-          </blockquote>
-        </div>
-      ) : null}
-
       {course.description ? (
-        <section aria-labelledby="course-about" className="mt-10">
-          <h2 className="course-heading" id="course-about">
+        <section aria-labelledby="course-about" className={pub ? 'pub-course-about' : 'mt-10'}>
+          <h2 className={pub ? 'pub-course-h2' : 'course-heading'} id="course-about">
             {t('about')}
           </h2>
           <div dir={dir} lang={lang} {...pe('description')}>
-            <RichTextField className="article-prose mt-4" data={course.description} />
+            <RichTextField
+              className={pub ? 'article-prose pub-course-prose mt-4' : 'article-prose mt-4'}
+              data={course.description}
+            />
           </div>
         </section>
       ) : null}
 
       {course.content_warning ? (
         <p
-          className="mt-6 border-s-2 border-foreground ps-4 text-sm"
+          className={pub ? 'pub-course-note' : 'mt-6 border-s-2 border-foreground ps-4 text-sm'}
           role="note"
           {...pe('content_warning')}
         >
@@ -207,10 +295,10 @@ export const CourseBody: React.FC<{
         </p>
       ) : null}
 
-      {fellowsSection}
+      {pub ? publicFellows : fellowsSection}
 
       {syllabus.length ? (
-        <div className="mt-12">
+        <div className={pub ? 'pub-course-syllabus' : 'mt-12'} id={pub ? 'course-flow' : undefined}>
           <CourseSyllabus
             variant="transparent"
             course={course}
@@ -221,8 +309,8 @@ export const CourseBody: React.FC<{
       ) : null}
 
       {course.bibliography?.length || editable ? (
-        <section aria-labelledby="course-bibliography" className="mt-12">
-          <h2 className="course-heading" id="course-bibliography">
+        <section aria-labelledby="course-bibliography" className={pub ? 'mt-14' : 'mt-12'}>
+          <h2 className={pub ? 'pub-course-h2' : 'course-heading'} id="course-bibliography">
             {t('bibliography')}
           </h2>
           <div className="mt-4">

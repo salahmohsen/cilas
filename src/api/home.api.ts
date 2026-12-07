@@ -9,11 +9,13 @@ import { siteTiers } from '@/access'
 import { listBridgeYears } from '@/api/programmes.api'
 import { getStudyIndex } from '@/api/study-index'
 import { registrationStatus } from '@/lib/registration'
-import { HERO_SCENES, isHeroScene } from '@/lib/hero-scenes'
 import { mediaImage, type MediaImage } from '@/lib/media-image'
-import type { Article, Media, Press } from '@/payload-types'
+import { plainText } from '@/lib/plaintext'
+import type { Article, Media, Press, SiteSetting } from '@/payload-types'
 
-/** The hero's description in this language, and the scene it stands on. */
+export type HomeHeroDescription = NonNullable<NonNullable<SiteSetting['hero']>['description']>
+
+/** The hero's description in this language; null when the editors left it blank. */
 export const getHomeHero = async (payload: Payload, locale: Locale) => {
   const settings = await payload.findGlobal({
     slug: 'site-settings',
@@ -22,10 +24,9 @@ export const getHomeHero = async (payload: Payload, locale: Locale) => {
     fallbackLocale: false,
     select: { hero: true },
   })
-  const scene = settings.hero?.scene
+  const description = settings.hero?.description
   return {
-    description: settings.hero?.description?.trim() ?? '',
-    scene: isHeroScene(scene) ? scene : HERO_SCENES[0].value,
+    description: description && plainText({ data: description }).trim() ? description : null,
   }
 }
 
@@ -36,8 +37,10 @@ export type OpenItem = {
   href: string
   /** What it is and when: "Thematic Course · Fall 2026, Cairo". */
   sublabel?: string
-  /** What it is: its course type; unset for a programme. */
+  /** What it is: its course type's name; unset for a programme. */
   type?: string
+  /** Its course type's value ("thematic", "lab"), the same in every language. */
+  courseType?: string
   /** When and where: "Fall 2026, Cairo". */
   when?: string
   /** Who teaches it. */
@@ -117,6 +120,7 @@ export const getOpenNow = async (
       href: c.href.replace(/^\/(en|ar)(?=\/)/, ''),
       sublabel: c.sublabel,
       type: c.facets.type?.[0]?.label,
+      courseType: c.facets.type?.[0]?.value,
       when: [
         [c.facets.season?.[0]?.label, c.facets.year?.[0]?.label].filter(Boolean).join(' '),
         c.facets.place?.[0]?.label,
@@ -134,30 +138,33 @@ export const getOpenNow = async (
 }
 
 /**
- * The featured articles, and the latest six of the rest; the featured ones
- * show as a grid, the rest to drag through. Until any article is featured,
- * the latest ones stand in, so the section is never empty.
+ * The home page's writing: every featured article, newest first; while
+ * fewer than `minCount` are featured, the newest of the rest fill the row.
  */
-export const getHomeArticles = async (
+export const getHomeWriting = async (
   payload: Payload,
   locale: Locale,
-): Promise<{ featured: Article[]; latest: Article[] }> => {
-  const query = (where: Where, limit: number) =>
-    payload.find({
-      collection: 'articles',
-      where: { and: [{ _status: { equals: 'published' } }, where] },
-      sort: ['-published_date', '-createdAt'],
-      depth: 2,
-      limit,
-      locale,
-      fallbackLocale: otherLocale(locale),
-      overrideAccess: false,
-    })
-  const [featured, latest] = await Promise.all([
-    query({ featured: { equals: true } }, 0),
-    query({ featured: { not_equals: true } }, 6),
-  ])
-  return { featured: featured.docs, latest: latest.docs }
+  minCount = 3,
+): Promise<Article[]> => {
+  const query = async (where: Where, limit: number) =>
+    (
+      await payload.find({
+        collection: 'articles',
+        where: { and: [{ _status: { equals: 'published' } }, where] },
+        sort: ['-published_date', '-createdAt'],
+        depth: 2,
+        limit,
+        locale,
+        fallbackLocale: otherLocale(locale),
+        overrideAccess: false,
+      })
+    ).docs
+  const featured = await query({ featured: { equals: true } }, 0)
+  if (featured.length >= minCount) return featured
+  return [
+    ...featured,
+    ...(await query({ featured: { not_equals: true } }, minCount - featured.length)),
+  ]
 }
 
 export type HomeStats = { years: number; courses: number; fellows: number }

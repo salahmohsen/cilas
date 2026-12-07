@@ -235,6 +235,30 @@ describe('cardOf', () => {
     })
   })
 
+  it('quotes an article or event subtitle before its text', () => {
+    const value = (subtitle: string) => ({
+      id: 2,
+      title: 'On Ignorance',
+      slug: 'on-ignorance',
+      _status: 'published',
+      subtitle,
+      body: { root: { type: 'root', children: [{ type: 'text', text: 'The essay.' }] } },
+    })
+    expect(cardOf({ relationTo: 'articles', value: value('A line') }, null, labels)?.text).toBe(
+      'A line',
+    )
+    expect(cardOf({ relationTo: 'articles', value: value(' ') }, null, labels)?.text).toBe(
+      'The essay.',
+    )
+    expect(
+      cardOf(
+        { relationTo: 'events', value: { ...value('An evening'), body: undefined } },
+        null,
+        labels,
+      )?.text,
+    ).toBe('An evening')
+  })
+
   it('links a Bridge programme to the Bridge page with Apply', () => {
     const card = cardOf(
       {

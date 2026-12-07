@@ -3,9 +3,9 @@ import type { ComponentProps, CSSProperties } from 'react'
 
 import { focalPointStyle, type FocalPoint } from '@/lib/media-image'
 
-/** The cover's width on course and Bridge pages: the main column beside the side card. */
+/** The cover's width on a Bridge year: the two-thirds column from 1024px (772px in the 1280px frame), the padded column below it. */
 export const COVER_SIZES =
-  '(min-width: 90rem) 61.5rem, (min-width: 64rem) calc(100vw - 28.5rem), (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 2rem)'
+  '(min-width: 80rem) 48.25rem, (min-width: 64rem) calc(66.67vw - 5rem), (min-width: 48rem) calc(100vw - 6rem), calc(100vw - 3rem)'
 
 type CoverImageProps = Omit<ComponentProps<typeof Image>, 'width' | 'height' | 'fill' | 'style'> & {
   width: number

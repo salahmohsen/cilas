@@ -63,7 +63,7 @@ export const resolveMentionDocument = (
               kind,
               title: a.title,
               meta: names(a.authors),
-              text: plain(a.body),
+              text: short(a.subtitle) || plain(a.body),
               image: imageOf(a.cover_image),
             },
           }
@@ -104,7 +104,7 @@ export const resolveMentionDocument = (
               kind,
               title: e.title,
               meta: day,
-              text: plain(e.description),
+              text: short(e.subtitle) || plain(e.description),
               image: imageOf(e.cover_image),
             },
           }

@@ -1758,6 +1758,15 @@
   },
   {
     "entity": "collection:courses",
+    "field": "subtitle",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:courses",
     "field": "generateSlug",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
@@ -1781,24 +1790,6 @@
       "create": "adminOnlyField#e1eb4a50",
       "read": "open",
       "update": "adminOnlyField#e1eb4a50"
-    }
-  },
-  {
-    "entity": "collection:courses",
-    "field": "subtitle",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "collection:courses",
-    "field": "epigraph",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
     }
   },
   {
@@ -4453,6 +4444,15 @@
   },
   {
     "entity": "collection:articles",
+    "field": "subtitle",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:articles",
     "field": "generateSlug",
     "rules": {
       "create": "adminOnlyField#e1eb4a50",
@@ -5126,6 +5126,15 @@
   {
     "entity": "collection:events",
     "field": "title",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:events",
+    "field": "subtitle",
     "rules": {
       "create": "open",
       "read": "open",
@@ -10707,15 +10716,6 @@
   {
     "entity": "global:site-settings",
     "field": "hero",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "global:site-settings",
-    "field": "hero.scene",
     "rules": {
       "create": "open",
       "read": "open",

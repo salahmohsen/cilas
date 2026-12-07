@@ -95,6 +95,7 @@ export function ImageGallery({ images = [], columnCount = '3' }: GalleryBlock) {
       </div>
       {opened && (
         <Lightbox
+          className="gallery-lightbox"
           open={open}
           onClose={() => setOpen(false)}
           src={active.src}

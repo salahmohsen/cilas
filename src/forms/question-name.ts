@@ -1,3 +1,5 @@
+import type { Form } from '@/payload-types'
+
 /**
  * A question's machine name: the key its answers are saved under, in forms,
  * course questions and the assistant's questions alike.
@@ -97,3 +99,9 @@ export const nameQuestions = <B extends Question>(
       : block,
   )
 }
+
+type FormBlock = NonNullable<Form['fields']>[number]
+
+/** A form block that asks something: any block but a message, once it has a name. */
+export const isQuestion = (b: FormBlock): b is Exclude<FormBlock, { blockType: 'message' }> =>
+  b.blockType !== 'message' && 'name' in b && Boolean(b.name)

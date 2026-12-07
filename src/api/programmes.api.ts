@@ -1,32 +1,25 @@
 import { type Locale } from '@/i18n/routing'
-import { mediaImage, mediaThumbnail, type MediaImage } from '@/lib/media-image'
-import { plainText } from '@/lib/plaintext'
+import { isPopulatedBridgeYear, sortBridgeYears } from '@/lib/bridge-years'
+import { mediaImage, type MediaImage } from '@/lib/media-image'
 import { previewWhere } from '@/lib/preview-access'
 import { componentCoursesWhere } from '@/lib/programme'
 import { relation as obj } from '@/lib/relation'
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import type { Course, Cycle, Media, Person, Programme, User } from '@/payload-types'
 
-const plain = (data: unknown): string =>
-  data && typeof data === 'object' && 'root' in data
-    ? plainText({ data: data as Parameters<typeof plainText>[0]['data'] })
-    : ''
-const clip = (text: string, max = 220) =>
-  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
-
-/** A course as the programme page shows it: a card with its cover, words and fellows. */
+/** A course as the programme page lists it: a row with its cover and fellows. */
 export type ProgrammeCourse = {
   id: number
   slug: string
   title: string
   type: Course['course_type']
-  /** Its summary, or the start of its description. */
-  excerpt: string
   image: MediaImage | null
-  /** ISO day the course starts (its cycle's start when it has no date). */
+  /** ISO day of its first class, when it has one. */
+  firstDay: string | null
+  /** ISO day the course starts, for order (its cycle's start when it has no first day). */
   startDate: string
-  fellows: Array<{ name: string; avatar: string | null }>
+  fellows: string[]
 }
 
 /** A part of the year: its label and note, its cycle, and the courses it draws. */
@@ -44,25 +37,49 @@ export type BridgeYear = {
   semesters: Array<{ cycle: Cycle; parts: ProgrammePart[] }>
 }
 
-/** The published Bridge years, latest first: the first is the current one. */
+/** The published courses a programme's components draw. */
+const countCourses = async (payload: Payload, components: Programme['components']) => {
+  const draws = (components ?? []).flatMap((c): Where[] => {
+    const where = componentCoursesWhere(c)
+    return where ? [where] : []
+  })
+  if (!draws.length) return 0
+  const { totalDocs } = await payload.count({
+    collection: 'courses',
+    where: {
+      and: [{ or: draws }, { tier: { equals: 'public' } }, { _status: { equals: 'published' } }],
+    },
+  })
+  return totalDocs
+}
+
+/**
+ * The published Bridge years with something to show, latest first: the first
+ * is the current one. Order comes from the years in each slug, and a year
+ * with no course, overview or open registration waits until it has one.
+ */
 export const listBridgeYears = async (payload: Payload, locale: Locale) => {
   const { docs } = await payload.find({
     collection: 'programmes',
     where: { and: [{ kind: { equals: 'bridge' } }, { _status: { equals: 'published' } }] },
-    // Slugs carry the years (bridge-programme-2025-2026) in every language, so the latest sorts first.
-    sort: '-slug',
     limit: 0,
     depth: 0,
     locale,
     fallbackLocale: 'en',
-    select: { title: true, slug: true },
+    select: { title: true, slug: true, overview: true, registration: true, components: true },
   })
-  return docs.flatMap((d) => (d.slug ? [{ slug: d.slug, title: d.title }] : []))
+  const years = sortBridgeYears(docs)
+  const courses = await Promise.all(years.map((y) => countCourses(payload, y.components)))
+  return years.flatMap((y, i) =>
+    y.slug && isPopulatedBridgeYear({ ...y, courses: courses[i]! })
+      ? [{ slug: y.slug, title: y.title }]
+      : [],
+  )
 }
 
 /**
- * A Bridge year: the latest published Bridge programme, or the one `slug`
- * names, with each of its components' courses worked out from its cycle
+ * A Bridge year: the current one (the first of `listBridgeYears`), or the
+ * one `slug` names, with each of its components' courses worked out from its cycle
  * (ADR 0003 — a programme never stores its courses). `draft` reads the
  * latest draft, for the admin's live preview (draft mode only).
  */
@@ -75,19 +92,20 @@ export const getBridgeYear = async (
   // programmes reads the published year.
   const scope = draft ? await previewWhere(payload, 'programmes', user) : false
   const drafting = scope !== false
+  const named = slug ?? (await listBridgeYears(payload, locale))[0]?.slug
+  if (!named) return null
   const { docs } = await payload.find({
     collection: 'programmes',
     where: {
       and: [
         { kind: { equals: 'bridge' } },
-        ...(slug ? [{ slug: { equals: slug } }] : []),
+        { slug: { equals: named } },
         ...(drafting ? [scope] : [{ _status: { equals: 'published' } }]),
       ],
     },
     draft: drafting,
     user,
     overrideAccess: false,
-    sort: '-slug',
     limit: 1,
     depth: 1,
     locale,
@@ -120,11 +138,9 @@ export const getBridgeYear = async (
           course_type: true,
           fellows: true,
           cover_image: true,
-          subtitle: true,
-          description: true,
           first_day: true,
         },
-        populate: { people: { name: true, photo: true } },
+        populate: { people: { name: true } },
       })
       return {
         label: component.label,
@@ -138,16 +154,11 @@ export const getBridgeYear = async (
               slug: c.slug ?? String(c.id),
               title: c.title,
               type: c.course_type,
-              excerpt: clip(c.subtitle || plain(c.description)),
               image: mediaImage(cover) ?? null,
+              firstDay: c.first_day?.slice(0, 10) ?? null,
               startDate:
                 c.first_day ?? (cycle.start_date ?? `${cycle.start_year}-01-01`).slice(0, 10),
-              fellows: (c.fellows ?? []).flatMap((f) => {
-                const person = obj<Person>(f)
-                if (!person?.name) return []
-                const photo = obj<Media>(person.photo)
-                return [{ name: person.name, avatar: mediaThumbnail(photo) ?? null }]
-              }),
+              fellows: (c.fellows ?? []).flatMap((f) => obj<Person>(f)?.name ?? []),
             }
           })
           // The part's courses in the order they start.

@@ -2,10 +2,12 @@
 
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { useLocale } from 'next-intl'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import { clientEnv as env } from '@/env.client'
 import { TURNSTILE_HEADER } from '@/lib/turnstile'
+
+import './spam-check.css'
 
 /**
  * The site's forms' guard against bots: a Cloudflare Turnstile check, shown
@@ -17,6 +19,8 @@ export function useSpamCheck(siteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
   const locale = useLocale()
   const widget = useRef<TurnstileInstance | null>(null)
   const honeypot = useRef<HTMLInputElement>(null)
+  // Cloudflare's own signal that the visitor has to click; until then the widget takes no room.
+  const [challenge, setChallenge] = useState(false)
 
   const fields = (
     <>
@@ -32,19 +36,22 @@ export function useSpamCheck(siteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
         />
       </div>
       {siteKey ? (
-        <Turnstile
-          ref={widget}
-          siteKey={siteKey}
-          className="spam-check-widget"
-          options={{
-            // Groups these checks in Cloudflare's Turnstile analytics.
-            action: 'turnstile-spin-v1',
-            appearance: 'interaction-only',
-            language: locale,
-            size: 'flexible',
-            theme: 'auto',
-          }}
-        />
+        <div className="spam-check-widget" data-challenge={challenge || undefined}>
+          <Turnstile
+            ref={widget}
+            siteKey={siteKey}
+            onAfterInteractive={() => setChallenge(false)}
+            onBeforeInteractive={() => setChallenge(true)}
+            options={{
+              // Groups these checks in Cloudflare's Turnstile analytics.
+              action: 'turnstile-spin-v1',
+              appearance: 'interaction-only',
+              language: locale,
+              size: 'flexible',
+              theme: 'auto',
+            }}
+          />
+        </div>
       ) : null}
     </>
   )
