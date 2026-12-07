@@ -230,19 +230,29 @@ export const nameEmailBlocks: NameEmailBlock[] = [
   { blockType: 'email', name: 'email', label: 'Email', required: true },
 ]
 
+type FormBlock = NonNullable<Form['fields']>[number]
+
 /**
  * Putting the two questions back stands for an admin's delete or rename: the
  * saved form always carries name and email, in that order, before anything.
+ * The saved block keeps its id, so its other languages stay, and an admin's
+ * label and help text stay; an empty label falls back to the default.
  */
-export const ensureNameEmail: CollectionBeforeChangeHook<Form> = ({ data }) => ({
-  ...data,
-  fields: [
-    ...(nameEmailBlocks as unknown as NonNullable<Form['fields']>),
-    ...(data.fields ?? []).filter((b) =>
-      'name' in b ? b.name !== 'name' && b.name !== 'email' : true,
-    ),
-  ],
-})
+export const ensureNameEmail: CollectionBeforeChangeHook<Form> = ({ data }) => {
+  const fields = data.fields ?? []
+  const asked = nameEmailBlocks.map((d) => {
+    const saved = fields.find((b) => 'name' in b && b.name === d.name)
+    const own = saved?.blockType === d.blockType ? saved : undefined
+    return { ...own, ...d, label: (own && 'label' in own && own.label) || d.label } as FormBlock
+  })
+  return {
+    ...data,
+    fields: [
+      ...asked,
+      ...fields.filter((b) => !('name' in b) || (b.name !== 'name' && b.name !== 'email')),
+    ],
+  }
+}
 
 /** Names a form's new questions. `name` and `email` stay the default questions'. */
 export const nameNewFormQuestions: CollectionBeforeValidateHook<Form> = ({ data, originalDoc }) =>
