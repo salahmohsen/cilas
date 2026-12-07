@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
+import '@/app/(frontend)/skin.css'
 import { SpaceSettings } from '@/components/space/space-settings'
 
 import messages from '../../../messages/en.json'

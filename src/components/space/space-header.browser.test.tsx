@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
+import '@/app/(frontend)/skin.css'
 
 import coverStyles from '@/components/cover.module.css'
 import type { PersonCard } from '@/lib/space-members'

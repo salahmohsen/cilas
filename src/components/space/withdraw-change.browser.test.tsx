@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
 import '../arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import { renderWithIntl } from '../../../testing/intl.test-utils'
 import { WithdrawChange } from './withdraw-change'
 
