@@ -962,8 +962,8 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 
 /* Dated editorial and event rows (home-writing.tsx, home-events.tsx) with
-   `/study`'s pure-CSS cover-reveal hover animation, sharing the 7rem date
-   column and only varying their lg+ track widths per section. */
+   `/study`'s pure-CSS cover-reveal hover animation. `#writing` and `#events`
+   share one lg+ grid; the other sections set their own tracks. */
 .pub-reveal-row {
   position: relative;
   isolation: isolate;
@@ -987,17 +987,17 @@ a:is(:hover, :focus-visible) .hover-underline {
     column-gap: 1.5rem;
     padding: 1.25rem var(--pub-gutter);
   }
-  .pub-writing-row-item {
-    grid-template-columns: 7rem minmax(0, 1.8fr) minmax(0, 0.9fr) 4.5rem 1rem;
+  /* `#writing` and `#events` rows share one grid so their title, tag/author,
+     reading time/place and chevron columns sit on the same rails. */
+  .pub-writing-row-item,
+  .pub-event-row-item {
+    grid-template-columns: 7rem minmax(0, 2fr) minmax(0, 0.85fr) 8rem 1rem;
   }
   /* `/study` rows: term, title, type, fellows, place, chevron. The term, type
      and place tracks are fixed so each column sits on one vertical rail. */
   .pub-study-row-item {
     grid-template-columns: 6.5rem minmax(0, 1.8fr) 7.5rem minmax(0, 0.9fr) 6rem 1rem;
     column-gap: 1.25rem;
-  }
-  .pub-event-row-item {
-    grid-template-columns: 7rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 1rem;
   }
   /* `/apply` rows: kind, title, who teaches, deadline, chevron. */
   .pub-open-row-item {

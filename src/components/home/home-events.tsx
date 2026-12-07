@@ -89,13 +89,13 @@ export async function HomeEvents({ events, now }: { events: Event[]; now: Date }
                   </span>
                 </div>
                 <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 lg:contents">
-                  <span className="flex flex-wrap gap-1.5 lg:-ms-1.5">
+                  <span className="flex flex-wrap gap-1.5">
                     <span className="pub-reveal-chip">{types(event.event_type)}</span>
                     {online && venue ? (
                       <span className="pub-reveal-chip">{tEvents('online')}</span>
                     ) : null}
                   </span>
-                  <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-xs) leading-5 lg:text-(length:--pub-text-sm)/6">
+                  <span className="pub-reveal-meta max-w-full truncate text-(length:--pub-text-xs) leading-5 lg:text-end lg:text-(length:--pub-text-sm)/6">
                     {location ? <bdi>{location}</bdi> : null}
                   </span>
                 </div>
