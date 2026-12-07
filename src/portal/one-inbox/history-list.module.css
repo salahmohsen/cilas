@@ -71,9 +71,16 @@
 
 .time {
   color: var(--text-secondary);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Mono has no Arabic digits: Arabic pages keep the page's sans for times. */
+:global([dir='rtl']) .time,
+:global(:lang(ar)) .time {
+  font-family: inherit;
 }
 
 /* Details as a sheet on a phone (below WIDE in portal/nav/breakpoint.ts) or beside any touch input: each row is a 44px touch target. A mouse alone keeps the compact row. */

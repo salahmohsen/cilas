@@ -117,7 +117,8 @@
   overflow-wrap: anywhere;
 }
 .side[data-side='after'] {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
 }
 .sideLabel {
   color: var(--text-secondary);

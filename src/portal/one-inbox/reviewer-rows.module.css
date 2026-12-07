@@ -27,7 +27,7 @@
   /* Flush with the headings and the buttons above it: no inline padding. */
   padding-block: 6px;
   padding-inline: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-surface);
   font-size: var(--text-sm);
 }
 
@@ -40,7 +40,7 @@
   min-inline-size: 0;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -87,7 +87,7 @@
   gap: var(--space-2);
   min-inline-size: 0;
   padding: 8px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--danger) 10%, transparent);
   font-size: var(--text-sm);
 }

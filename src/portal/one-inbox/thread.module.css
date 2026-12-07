@@ -312,7 +312,7 @@
 /* Word marks. The line under an added word and through a removed one stays without colour. */
 .changeBody ins,
 .changeBody del {
-  border-radius: 3px;
+  border-radius: var(--radius-inner);
   padding-inline: 2px;
 }
 
@@ -332,7 +332,7 @@
 .textGroup {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-surface);
 }
 
 .block {
@@ -432,7 +432,7 @@
 .entries {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-surface);
 }
 
 .entries > li {
@@ -483,7 +483,7 @@
   gap: var(--space-2);
   padding: 2px var(--space-3) 2px 2px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   font-size: var(--text-sm);
 }
 
@@ -546,7 +546,7 @@
   flex: none;
   inline-size: 1rem;
   block-size: 1rem;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: conic-gradient(var(--foreground) var(--ring-left), var(--border-strong) 0);
 }
 
@@ -564,10 +564,11 @@
 }
 
 .readOnly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
+  padding-block: var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }
@@ -810,7 +811,6 @@
   inset-inline: 0;
   inline-size: fit-content;
   margin-inline: auto;
-  box-shadow: var(--shadow-raised);
 
   @media (prefers-reduced-motion: no-preference) {
     animation: to-newest-in var(--duration-fast) var(--ease-standard);
@@ -836,8 +836,8 @@
   min-inline-size: 0;
   max-inline-size: 560px;
   padding: 9px 13px 11px;
-  border: 1px solid color-mix(in oklab, var(--warning) 22%, transparent);
-  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--warning) 30%, var(--border));
+  border-radius: var(--radius-surface);
   background: color-mix(in oklab, var(--warning) 8%, var(--surface));
 }
 

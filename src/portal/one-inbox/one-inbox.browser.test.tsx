@@ -4,9 +4,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
-import '../../app/(frontend)/styles.css'
 import '../../components/arc/foundation.css'
-import '../theme/tokens.css'
+import '../../app/(frontend)/styles.css'
 import bar from '../nav/bottom-bar.module.css'
 import '../nav/shell-root.css'
 import shell from '../nav/shell.module.css'
@@ -336,7 +335,7 @@ describe('the list header', () => {
       b!.borderTopColor,
       b!.borderTopLeftRadius,
     ])
-    expect(b!.borderTopLeftRadius).toBe('8px')
+    expect(b!.borderTopLeftRadius).toBe('2px')
     expect(b!.fontWeight).toBe('400')
     expect(tabs.top).toBeGreaterThan(search!.bottom)
     expect(Math.abs(tabs.left - listBox.left - 16)).toBeLessThanOrEqual(1)
