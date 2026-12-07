@@ -165,11 +165,6 @@
   min-height: 60vh;
 }
 
-/* Course and bridge programme layouts share the same side rail. */
-@utility grid-cols-programme-rail {
-  grid-template-columns: minmax(0, 1fr) 20rem;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -961,61 +956,6 @@ h1.article-title {
 }
 .dark .course-fellow-photo img {
   outline-color: oklch(1 0 0 / 0.1);
-}
-/* The Bridge Programme page. */
-.bridge-tagline {
-  margin-top: 1rem;
-  max-width: 40ch;
-  font-size: 1.25rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  text-wrap: pretty;
-}
-.bridge-highlights {
-  display: grid;
-  gap: 0.75rem 2rem;
-  margin-top: 1.75rem;
-  max-width: 46rem;
-}
-@media (min-width: 40rem) {
-  .bridge-highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.bridge-highlights li {
-  border-inline-start: 2px solid var(--border-strong, var(--border));
-  padding-inline-start: 0.875rem;
-  font-size: var(--text-base);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.bridge-figure {
-  margin-top: 2.5rem;
-}
-/* The years in the side card, latest first: one ruled row each, the shown year in medium weight. */
-.side-card-years {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.side-card-years > li + li {
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-years :is(a, span[aria-current]) {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.625rem var(--poster-pad);
-  color: inherit;
-  font-variant-numeric: tabular-nums;
-  text-decoration: none;
-}
-.side-card-years a:hover > :first-child {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.side-card-years [aria-current] {
-  font-weight: 600;
 }
 .bridge-link {
   display: inline-flex;

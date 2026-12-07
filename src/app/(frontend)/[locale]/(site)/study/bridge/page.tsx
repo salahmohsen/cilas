@@ -33,25 +33,17 @@ export default async function BridgePage({ params, searchParams }: Props) {
   const { isEnabled: isPreview } = await draftMode()
   const previewSlug = isPreview ? (await searchParams).programme : undefined
   const payload = await getPayload({ config })
-  const [year, years] = await Promise.all([
-    getBridgeYear(
-      payload,
-      lang,
-      previewSlug ? { slug: previewSlug, draft: true, user: await currentReader() } : {},
-    ),
-    listBridgeYears(payload, lang),
-  ])
+  const years = await listBridgeYears(payload, lang)
+  const slug = previewSlug ?? years[0]?.slug
+  if (!slug) notFound()
+  const year = await getBridgeYear(
+    payload,
+    lang,
+    previewSlug ? { slug, draft: true, user: await currentReader() } : { slug },
+  )
   if (!year) notFound()
   // A previewed draft is the current year only when it is the latest published one (or none is).
   const current = !previewSlug || !years.length || years[0]!.slug === previewSlug
 
-  return (
-    <BridgeYearView
-      current={current}
-      locale={locale}
-      preview={isPreview}
-      year={year}
-      years={years}
-    />
-  )
+  return <BridgeYearView current={current} preview={isPreview} year={year} years={years} />
 }
