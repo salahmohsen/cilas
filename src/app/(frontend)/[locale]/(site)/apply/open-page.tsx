@@ -8,7 +8,7 @@ import { getPayload } from 'payload'
 
 import type { Reader } from '@/lib/reader'
 import { getOpenNow } from '@/api/home.api'
-import { OpenGrid, type OpenPost } from '@/components/open-grid'
+import { OpenRows, type OpenRow } from '@/components/open-rows'
 import { Link } from '@/i18n/navigation'
 import { numberingSystemOf } from '@/lib/digits'
 
@@ -46,43 +46,32 @@ export async function OpenPage({ locale, reader }: { locale: string; reader: Rea
     })
   const and = locale === 'ar' ? ' و' : ' & '
 
-  const posts: OpenPost[] = items.map((item, i) => {
-    const kind = item.kind === 'programme' ? t('programme') : (item.type ?? t('programme'))
-    return {
-      id: `${item.kind}-${i}`,
-      href: `/${locale}${item.href}`,
-      title: item.title,
-      excerpt: item.when ?? '',
-      category: kind,
-      label: kind,
-      // The deadline stands where a post's date would; the given order keeps ours.
-      date: item.deadline ?? '9999-12-31',
-      dateLabel: item.deadline ? t('closesOn', { date: day(item.deadline) }) : t('noDeadline'),
-      readTime: 0,
-      readTimeLabel: '',
-      author: { name: item.fellows?.length ? item.fellows.join(and) : 'CILAS' },
-      image: item.image,
-      // A programme (the Bridge) leads, as the large card.
-      featured: item.kind === 'programme',
-    }
-  })
-  const categories = ['All', ...new Set(posts.map((p) => p.category))]
+  const rows: OpenRow[] = items.map((item, i) => ({
+    id: `${item.kind}-${i}`,
+    href: `/${locale}${item.href}`,
+    title: item.title,
+    kind: item.kind === 'programme' ? t('programme') : (item.type ?? t('programme')),
+    programme: item.kind === 'programme',
+    fellows: item.fellows?.length ? item.fellows.join(and) : 'CILAS',
+    when: item.when,
+    deadline: item.deadline ? t('closesOn', { date: day(item.deadline) }) : t('noDeadline'),
+    image: item.image,
+  }))
 
   return (
-    <div className="page-frame flex flex-col gap-10 py-10 sm:py-14">
-      <header className="home-section-header">
-        <h1 className="home-heading">{t('openTitle')}</h1>
-        <p className="home-lead">{posts.length ? t('openText') : t('noneOpen')}</p>
-      </header>
-      {posts.length ? (
-        <OpenGrid categories={categories} posts={posts} title={t('openTitle')} />
-      ) : (
-        <p>
-          <Link className="bridge-link" href="/study">
+    <>
+      <header className="px-(--pub-content-padding) pt-12 pb-8 sm:pt-16 lg:px-(--pub-gutter) lg:pt-24 lg:pb-10">
+        <h1 className="pub-study-title">{t('openTitle')}</h1>
+        <p className="pub-study-lead mt-5 text-pub-secondary">
+          {rows.length ? t('openText') : t('noneOpen')}
+        </p>
+        {rows.length ? null : (
+          <Link className="pub-button mt-8" href="/study">
             {t('browseCourses')}
           </Link>
-        </p>
-      )}
-    </div>
+        )}
+      </header>
+      {rows.length ? <OpenRows rows={rows} /> : null}
+    </>
   )
 }

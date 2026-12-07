@@ -578,3 +578,13 @@
   grid-template-columns: minmax(0, 1fr);
   padding: 0;
 }
+
+/* The form's one announcement on a submit with gaps: read, never seen, and out of the grid's rows. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

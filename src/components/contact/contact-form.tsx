@@ -51,6 +51,7 @@ export function ContactForm({
         emailInvalid: t('emailInvalid'),
         messageMissing: t('messageMissing'),
         messageShort: t('messageShort'),
+        fieldsNeedAttention: (count) => t('fieldsNeedAttention', { count }),
         replyFact: t('replyFact'),
         copyEmail: t('copyEmail'),
         copied: t('copied'),

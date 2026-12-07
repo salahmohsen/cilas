@@ -999,6 +999,11 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-event-row-item {
     grid-template-columns: 7rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 1rem;
   }
+  /* `/apply` rows: kind, title, who teaches, deadline, chevron. */
+  .pub-open-row-item {
+    grid-template-columns: 7.5rem minmax(0, 1.8fr) minmax(0, 0.9fr) 9.5rem 1rem;
+    column-gap: 1.25rem;
+  }
   /* The article index's rows: date, title, publication, author, reading time,
      chevron. The fixed tracks hold their width when a cell is empty. */
   .pub-article-row-item {
@@ -3059,9 +3064,12 @@ a:is(:hover, :focus-visible) .hover-underline {
   padding-block-start: 0;
   border-block-start: 0;
 }
-/* The registration form: the contact page's flat chrome. Fields on the
-   raised surface in a hairline, 2px corners, ink for every accent. */
-.pub-event-form {
+/* The public forms (events, course and Bridge applications): the contact
+   page's flat chrome. Fields on the raised surface in a hairline, 2px
+   corners, ink for every accent, 16px type so a phone does not zoom, and the
+   dashed rules of the rail between parts. The portal's applicant panel draws
+   the same form without this wrapper, so it keeps its own look. */
+.pub-form {
   --radius: 2px;
   --radius-control: 2px;
   --radius-pill: 2px;
@@ -3074,29 +3082,69 @@ a:is(:hover, :focus-visible) .hover-underline {
   --primary: var(--pub-ink);
   --primary-foreground: var(--pub-surface);
 }
-.pub-event-form :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+.pub-form :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  min-height: 2.75rem;
+  border: 1px solid var(--pub-hairline);
   border-radius: 2px;
+  background: var(--pub-surface-elevated);
   box-shadow: none;
+  font-size: 1rem;
 }
-.pub-event-form :is(input[type='radio'], input[type='checkbox']) {
+.pub-form :is(input[type='radio'], input[type='checkbox']) {
   accent-color: var(--pub-ink);
 }
-.pub-event-form .payload-form-actions {
-  border-color: var(--pub-rule);
+.pub-form .payload-form-description {
+  max-width: 62ch;
+  color: var(--pub-muted);
 }
-.pub-event-form .course-apply {
-  height: 2.5rem;
+.pub-form .payload-form-note {
+  border-top: 1px dashed var(--pub-rule);
+}
+.pub-form .payload-form-actions {
+  border-top: 1px dashed var(--pub-rule);
+}
+/* A chosen course's card: the rail's rule and square corners; the dark layer
+   over its cover stays, so its name reads on any photo. */
+.pub-form :is(.apply-course-card, .apply-course-cover) {
+  border-color: var(--pub-rule);
+  border-radius: 2px;
+}
+.pub-form .course-apply {
+  height: 2.75rem;
   padding-inline: 1.25rem;
   border-radius: 2px;
   background: var(--pub-ink);
   color: var(--pub-surface);
 }
-.pub-event-form .course-apply:hover {
+.pub-form .course-apply:hover {
   background: var(--pub-muted);
   opacity: 1;
 }
-.pub-event-form .course-apply:active {
+.pub-form .course-apply:active {
   scale: 1;
+}
+
+/* An application page (components/forms/apply-shell.tsx) once sent: what came
+   before the questions has done its job. The title names one course, but a
+   cycle form can send several, so the sent heading stands alone on screen;
+   the title stays for screen readers as the page's one h1. */
+.pub-apply:has(.payload-form-sent)
+  :is(
+    .pub-course-band > nav,
+    .pub-course-lead,
+    .pub-course-actions,
+    .pub-course-rail,
+    .pub-apply-before
+  ) {
+  display: none;
+}
+.pub-apply:has(.payload-form-sent) .pub-course-band {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The person page (components/person/person-page.tsx): the course page's

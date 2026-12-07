@@ -319,7 +319,7 @@ export async function EventPage({
                   <h2 className="pub-course-h2" id="event-registration-heading">
                     {t('register')}
                   </h2>
-                  <div className="pub-event-form mt-6">
+                  <div className="pub-form mt-6">
                     <PayloadForm
                       back={{ href: '/events', label: t('all') }}
                       confirmation={

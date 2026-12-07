@@ -29,6 +29,7 @@ import { useSession } from '@/components/use-session'
 import { isRtl } from '@/i18n/routing'
 import { Link } from '@/i18n/navigation'
 import { track } from '@/lib/analytics/track'
+import { isQuestion } from '@/forms/question-name'
 import type { Form } from '@/payload-types'
 
 import {
@@ -41,8 +42,6 @@ import {
 } from './payload-question'
 type Values = Record<string, Answer>
 
-const isQuestion = (b: Block): b is Question =>
-  b.blockType !== 'message' && 'name' in b && Boolean(b.name)
 const emptyFor = (q: Question): Answer =>
   q.blockType === 'checkboxGroup' || q.blockType === 'fileUpload'
     ? []

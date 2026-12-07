@@ -73,6 +73,8 @@ export interface ContactLabels {
   emailInvalid: string
   messageMissing: string
   messageShort: string
+  /** Said once on a submit with gaps, for a reader who does not follow the focus to the first one. */
+  fieldsNeedAttention: (count: number) => string
   replyFact: string
   copyEmail: string
   copied: string
@@ -100,6 +102,8 @@ const DEFAULT_LABELS: ContactLabels = {
   emailInvalid: 'Enter an email like name@example.com',
   messageMissing: 'Tell us how we can help',
   messageShort: 'Add a little more detail, at least 20 characters',
+  fieldsNeedAttention: (count) =>
+    count === 1 ? '1 field needs attention' : `${count} fields need attention`,
   replyFact: 'Replies within one business day',
   copyEmail: 'Copy email',
   copied: 'Copied',
@@ -373,6 +377,7 @@ function ContactForm({
   const [submitted, setSubmitted] = useState(false)
   const [phase, setPhase] = useState<'editing' | 'sending' | 'sent'>('editing')
   const [failure, setFailure] = useState<string | null>(null)
+  const [summary, setSummary] = useState('')
   const [sentTo, setSentTo] = useState({ name: '', email: '' })
   const nameRef = useRef<HTMLInputElement>(null),
     emailRef = useRef<HTMLInputElement>(null),
@@ -401,6 +406,8 @@ function ContactForm({
     setFailure(null)
     const found = validate(values, labels)
     setErrors(found)
+    const gaps = Object.keys(found).length
+    setSummary(gaps ? labels.fieldsNeedAttention(gaps) : '')
     if (found.name) {
       nameRef.current?.focus()
       return
@@ -442,6 +449,7 @@ function ContactForm({
     setErrors({})
     setSubmitted(false)
     setFailure(null)
+    setSummary('')
     restoreFocus.current = true
     setPhase('editing')
   }
@@ -551,6 +559,10 @@ function ContactForm({
               </motion.p>
             )}
           </AnimatePresence>
+          {/* Each field's error is its description, read when focus lands on it; this line is the one announcement. */}
+          <p role="status" className={styles.srOnly}>
+            {summary}
+          </p>
           {extra}
           <div className={styles.submitRow}>
             <p className={styles.fine}>{labels.fine}</p>

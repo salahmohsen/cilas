@@ -830,7 +830,11 @@
     "scholarship": "There is a possibility of offering partial scholarships for a limited number of students, you can apply by sending an email to admissions@ci-las.org after filling the application form.",
     "about": "About the programme",
     "backTo": "Back to the {title}",
-    "questions": "See the application questions"
+    "questions": "See the application questions",
+    "apply": "Apply",
+    "thisApplication": "This application",
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "notes": "Before you start"
   },
   "Home": {
     "metaTitle": "Cairo Institute of Liberal Arts and Sciences",
@@ -895,6 +899,8 @@
     "with": "With {names}",
     "noneOpenLink": "Sign up for the newsletter to hear when it opens.",
     "browseCourses": "Browse every course",
+    "openAll": "All",
+    "openFilter": "Filter by kind",
     "sections": {
       "label": "On this page",
       "registration": {
@@ -980,6 +986,7 @@
     "emailInvalid": "Enter an email like name@example.com",
     "messageMissing": "Write your message",
     "messageShort": "Add a little more, at least 20 characters",
+    "fieldsNeedAttention": "{count, plural, one {# field needs attention} other {# fields need attention}}",
     "replyFact": "Replies by email, usually within a few days",
     "copyEmail": "Copy the email address",
     "copied": "Copied"

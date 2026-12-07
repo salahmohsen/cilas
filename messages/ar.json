@@ -830,7 +830,11 @@
     "scholarship": "هناك إمكانية تقديم منح جزئية لعدد محدود من الطلاب، يمكنك التقديم لها عن طريق إرسال بريد إلكتروني على admissions@ci-las.org بعد الانتهاء من تقديم استمارة التقديم للبرنامج.",
     "about": "عن البرنامج",
     "backTo": "العودة إلى {title}",
-    "questions": "اطّلع على أسئلة التقديم"
+    "questions": "اطّلع على أسئلة التقديم",
+    "apply": "التقديم",
+    "thisApplication": "هذا الطلب",
+    "questionCount": "{count, plural, zero {لا أسئلة} one {سؤال واحد} two {سؤالان} few {{count, number, digits} أسئلة} many {{count, number, digits} سؤالًا} other {{count, number, digits} سؤال}}",
+    "notes": "قبل أن تبدأ"
   },
   "Home": {
     "metaTitle": "معهد القاهرة للعلوم والآداب الحرة",
@@ -895,6 +899,8 @@
     "with": "مع {names}",
     "noneOpenLink": "اشترك في النشرة البريدية لتعرف متى يُفتح.",
     "browseCourses": "تصفّح كل المقررات",
+    "openAll": "الكل",
+    "openFilter": "التصفية حسب النوع",
     "sections": {
       "label": "في هذه الصفحة",
       "registration": {
@@ -980,6 +986,7 @@
     "emailInvalid": "اكتب بريدًا مثل name@example.com",
     "messageMissing": "اكتب رسالتك",
     "messageShort": "أضف المزيد، ٢٠ حرفًا على الأقل",
+    "fieldsNeedAttention": "{count, plural, zero {لا حقول تحتاج إلى مراجعة} one {حقل واحد يحتاج إلى مراجعة} two {حقلان يحتاجان إلى مراجعة} few {{count, number, digits} حقول تحتاج إلى مراجعة} many {{count, number, digits} حقلًا يحتاج إلى مراجعة} other {{count, number, digits} حقل يحتاج إلى مراجعة}}",
     "replyFact": "نرد بالبريد الإلكتروني، عادةً خلال أيام قليلة",
     "copyEmail": "انسخ عنوان البريد",
     "copied": "نُسخ"

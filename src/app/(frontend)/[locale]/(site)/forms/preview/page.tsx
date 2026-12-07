@@ -33,7 +33,7 @@ export default async function FormPreviewPage({
   const { title, form, application } = preview
 
   return (
-    <div className="apply-page mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
       <h1 className="course-title mb-8">{title}</h1>
       <RenderedForm form={form} application={application} lang={localeOf(locale)} preview />
     </div>
