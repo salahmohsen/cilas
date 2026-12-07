@@ -184,7 +184,8 @@ describe('event editor feature rendering', () => {
       'dialog',
     )
     expect(screen.getByText('From the film')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Faces (1968)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Faces' })).toBeInTheDocument()
+    expect(screen.getByText(movie.overview)).toBeInTheDocument()
     expect(screen.getByText('A brief introduction.')).toBeInTheDocument()
     expect(screen.queryByText('The full biography stays on the profile.')).toBeNull()
     expect(screen.getByRole('link', { name: 'Speaker' })).toHaveAttribute(

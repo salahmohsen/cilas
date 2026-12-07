@@ -9,6 +9,9 @@ Sources used below:
 - PR #110: https://github.com/salahmohsen/cilas/pull/110
 - PR #113: https://github.com/salahmohsen/cilas/pull/113
 - "Arc study": a measured study of Arc's kanban, inbox and filter demos against our portal, 2026-12-04, ordered by the operator for PR #113.
+- "Public redesign brief": the operator-ordered redesign of the public site to the Laravel architectural theme, branch `feat/public-redesign-laravel-theme`, milestones M1 to M18 (2026-12, before its PR).
+
+Two looks share the code. The portal (`/tower`) and the admin follow Arc: the entries under "Arc surfaces and shapes" and the portal sections. The public site, everything inside `[data-site-frame]` (`src/components/site-frame.tsx`, tokens in `src/app/(frontend)/public-theme.css`), follows the Laravel architectural theme: the entries under "Public site". Where the two disagree, the entry whose scope names the surface wins.
 
 ## Sizing and type
 
@@ -17,7 +20,7 @@ Sources used below:
 - Rule: Text steps are 11px chips, 12px meta, 13px body and controls, 15px emphasis, 18px page and panel titles, on the whole site, public pages included, set once through foundation tokens.
 - Why: Arc's slightly smaller sizes feel better and more professional.
 - Evidence: "i like how sizes in in their ui is slightly smaller and feels more good and profissinal thak my portal features designs are lacking! i want my elemnts zises and font sizes align with arc defaults in the kanaban board example." (2026-12-04, PR #113). Operator decision on scope: the whole site, in `foundation.css` (2026-12-04, PR #113).
-- Scope: site-wide
+- Scope: site-wide base tokens. Inside `[data-site-frame]` the public theme's `--pub-text-*` steps set the size (T-047).
 - Confidence: high
 - Status: live
 
@@ -238,10 +241,10 @@ Sources used below:
 
 ### T-024: Arc radii through the tokens
 
-- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) for the whole site; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
+- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) in the portal and the admin; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
 - Why: The operator wants Arc's roundness, not ours.
 - Evidence: "the kanaban roundness variant also we need to copy it [Arc chip] this ours [our chip] extract all roundness tokens from kanaban component" (2026-12-04, PR #113).
-- Scope: site-wide
+- Scope: portal (`/tower`) and admin. The public site overrides the radius tokens inside `[data-site-frame]` (T-048).
 - Confidence: high
 - Status: live
 - Supersedes: T-005
@@ -251,7 +254,7 @@ Sources used below:
 - Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the rest border of a text field (`--field-border`) holds Arc's value in light and dark, although it is under 3:1; `prefers-contrast: more` lifts it. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Separators, handles and calendar lines keep `--border-strong` as it was. Change colors only in the token files.
 - Why: The operator wants the same colors as Arc.
 - Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123).
-- Scope: site-wide
+- Scope: portal (`/tower`) and admin. The public site has its own grounds and ink inside `[data-site-frame]` (T-047).
 - Confidence: high (Arc colors, Arc text field rest border, strong focus), medium (the AA exceptions)
 - Status: live
 
@@ -260,7 +263,7 @@ Sources used below:
 - Rule: A surface is parted by a 1px hairline border; a resting card adds only `--shadow-resting`, its border darkens under the pointer, and only a dragged or floating thing takes `--shadow-floating`.
 - Why: The operator wants Arc's shadows and border color.
 - Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study.
-- Scope: site-wide
+- Scope: portal (`/tower`) and admin. The public site has no drop shadows (T-048).
 - Confidence: high (copy Arc), medium (values)
 - Status: live
 
@@ -452,6 +455,53 @@ Sources used below:
 - Status: live
 - Supersedes: T-043
 
+## Public site
+
+### T-047: The public site is a quiet monochrome ground
+
+- Rule: Inside `[data-site-frame]` the ground is `#fdfdfc` (light) and `#0a0a09` (dark), raised surfaces are `#ffffff` and `#111110`, and the chrome (text, rules, controls, active states) is monochrome `#21201c` / `#eeeeec`. Color comes only from content: covers, the risograph inks of the offerings and the calendar's kinds. Set it once in the `--pub-*` tokens of `public-theme.css`.
+- Why: Inferred: a quiet, warm-neutral frame lets the covers and the illustrations carry the color, as in the Laravel reference.
+- Evidence: Public redesign brief; no verbatim quote recorded.
+- Scope: public site (`[data-site-frame]`)
+- Confidence: medium
+- Status: live
+
+### T-048: Public shapes are architectural, with no shadows
+
+- Rule: Structural surfaces, sections, cards and covers have 0px corners; controls, inputs, popovers, menus and toasts have 2px; only a person's avatar is round (hover cards, search results, people lists). Nothing casts a drop shadow: hairline rules and the raised surface color do the parting.
+- Why: Inferred: square edges and rules read as drawn architecture, not floating app cards.
+- Evidence: Public redesign brief; no verbatim quote recorded.
+- Scope: public site (`[data-site-frame]`); supersedes T-024 and T-029 there only
+- Confidence: medium
+- Status: live
+
+### T-049: The serif is for reading titles and the brand
+
+- Rule: The serif (Playfair Display, Amiri in Arabic) is only for a detail page's title, literary accents in running text, the navbar wordmark and the home hero. Directory and utility headers (Study, Articles, Events, People, Calendar, Search, Apply) are sans at weight 500.
+- Why: Inferred: the serif marks a work to read; a list or a tool page is navigation.
+- Evidence: Public redesign brief; directory titles moved to sans in commit `ce90e542`. No verbatim quote recorded.
+- Scope: public site
+- Confidence: medium
+- Status: live
+
+### T-050: Public detail pages use a dashed-rail split
+
+- Rule: A detail page (course, article, event, person, Bridge year, an application) puts its content in two thirds beside a sticky rail parted by a dashed rule; on a phone the rail's key facts come before the content.
+- Why: Inferred: the facts stay in view while the reader reads, as in the Laravel reference.
+- Evidence: Public redesign brief, milestones for course, article, profile, Bridge and Apply pages. No verbatim quote recorded.
+- Scope: public detail pages
+- Confidence: medium
+- Status: live
+
+### T-051: Public system screens and notices stay quiet
+
+- Rule: Sign-in, sign-up and the 404 and error pages are a 1:1 split with `bridge-studio-drawing.webp` on one side. The announcement bar is a quiet dark band (`#111110`) with no color fill. Toasts and empty notices may carry a small home-illustration or risograph accent, never a colored box.
+- Why: Inferred: the site's own drawings carry the brand on the screens that have little content of their own.
+- Evidence: Public redesign brief (auth and system states, notification panel and announcement bar milestones). No verbatim quote recorded.
+- Scope: public site
+- Confidence: medium
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -469,3 +519,4 @@ Sources used below:
 - 2026-12-06: T-043 superseded by T-046 (selected item is Arc's moving pill; the phone bar floats like Arc's glass bar, 100% match, built from our code). T-045 refine (floats, not docked) (PR #128).
 - 2026-12-06: T-046 refine (confidence split; the pill edge and the label weight are inferred contrast fixes, not Arc's) (PR #128).
 - 2026-12-06: T-044 refine (below 600px the page header is one 36px path row; the operator asked for a narrow breadcrumb or no header) (PR #128).
+- 2026-12-07: T-001, T-024, T-028, T-029 refine (scope named: portal and admin follow Arc; the public site inside `[data-site-frame]` follows its own theme). T-047 to T-051 new at medium (public ground and chrome, square shapes with no shadows, serif only for reading titles, dashed-rail detail split, quiet system screens) (public redesign brief).

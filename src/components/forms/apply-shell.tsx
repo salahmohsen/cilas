@@ -29,8 +29,8 @@ export function ApplyShell({
   open: boolean
   /** Whether applications are open, and until when. */
   status: string
-  /** The course or programme applied to. */
-  about: { title: string; href: string }
+  /** The course or programme applied to, and the link text that leads back to it. */
+  about: { title: string; href: string; back: string }
   notes?: ReactNode
   /** How many questions the form asks; unset when chosen courses add their own. */
   questions?: number
@@ -125,7 +125,7 @@ export function ApplyShell({
                 {open ? <p className="pub-course-fine">{tf('draft')}</p> : null}
                 <p className="pub-course-fine">
                   <Link className="underline underline-offset-4" href={about.href}>
-                    {t('backTo', { title: about.title })}
+                    {about.back}
                   </Link>
                 </p>
               </div>

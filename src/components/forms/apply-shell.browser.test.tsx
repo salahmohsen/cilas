@@ -18,7 +18,11 @@ const shell = (form: ReactNode, open = true) =>
   renderWithNavigation(
     <IntlProvider>
       <ApplyShell
-        about={{ title: 'Reading Arendt', href: '/study/reading-arendt' }}
+        about={{
+          title: 'Reading Arendt',
+          href: '/study/reading-arendt',
+          back: 'Back to Reading Arendt',
+        }}
         crumbs={[
           { label: 'Courses', href: '/study' },
           { label: 'Thematic courses', href: '/study?type=thematic' },

@@ -81,6 +81,7 @@ export async function CourseApplyPage({
     : null
 
   const back = detailPath('courses', String(course.slug))
+  const backLabel = t('backTo', { title: course.title })
   const type = course.course_type.toLowerCase()
   // Chosen courses add their own questions, so a count would be short.
   const questions = application?.courses.some((c) => c.questions.length)
@@ -88,7 +89,7 @@ export async function CourseApplyPage({
     : (shared.fields ?? []).filter(isQuestion).length
   return (
     <ApplyShell
-      about={{ title: course.title, href: back }}
+      about={{ title: course.title, href: back, back: backLabel }}
       crumbs={[
         { label: tStudy('title'), href: '/study' },
         { label: tc(`backTo.${type}`), href: `/study?type=${type}` },
@@ -103,7 +104,7 @@ export async function CourseApplyPage({
     >
       <RenderedForm
         analytics={{ kind: 'course', id: course.slug }}
-        back={{ href: back, label: t('backTo', { title: course.title }) }}
+        back={{ href: back, label: backLabel }}
         disabled={!open}
         form={shared}
         target={submitTarget}

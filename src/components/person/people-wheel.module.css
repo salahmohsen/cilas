@@ -25,12 +25,14 @@
    shadow, its label for screen readers only. */
 .jump {
   --control-height-md: 2rem;
-  --border-strong: var(--pub-hairline);
   --surface-raised: var(--pub-surface-elevated);
   --shadow-floating: none;
   --focus-ring: transparent;
   min-width: 0;
   flex: 1 1 auto;
+}
+:global([data-site-frame]) .jump {
+  --border-strong: var(--pub-hairline);
 }
 /* A jump field, not a select: no chevron, so the placeholder fits the rail at 1024px. */
 .jump input[role='combobox'] ~ svg {

@@ -65,7 +65,8 @@ export default async function ApplyPage({ params }: Props) {
       })
     : null
 
-  const about = { title: year.programme.title, href: BRIDGE_PATH }
+  const title = year.programme.title
+  const about = { title, href: BRIDGE_PATH, back: t('backToProgramme', { title }) }
   return (
     <ApplyShell
       about={about}
@@ -89,7 +90,7 @@ export default async function ApplyPage({ params }: Props) {
       {/* The questions are written in English, so they read left to right on either page. */}
       <RenderedForm
         analytics={{ kind: 'programme', id: 'bridge' }}
-        back={{ href: BRIDGE_PATH, label: t('backTo', { title: about.title }) }}
+        back={{ href: BRIDGE_PATH, label: about.back }}
         disabled={!open}
         form={form}
         lang="en"
