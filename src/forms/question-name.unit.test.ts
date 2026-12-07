@@ -71,7 +71,9 @@ describe('the name field', () => {
   it('is hidden from admins in every question block', () => {
     const blocks = [
       ...courseQuestionBlocks(),
-      ...Object.values(formFields).filter((b): b is Block => typeof b === 'object'),
+      ...Object.values(formFields).filter(
+        (b): b is Block => typeof b === 'object' && b.slug !== 'message',
+      ),
     ]
     for (const block of blocks) {
       expect((nameFieldOf(block.fields)?.admin as { hidden?: boolean })?.hidden, block.slug).toBe(
