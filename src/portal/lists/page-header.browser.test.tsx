@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { FoldProvider } from '../nav/fold-state'
@@ -52,7 +53,7 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     expect(box(container.querySelector('header')!).height).toBe(53)
     for (const action of container.querySelectorAll('button, a[href^="/admin"]')) {
       expect(box(action).height).toBe(32)
-      expect(getComputedStyle(action).borderRadius).toBe('8px')
+      expect(getComputedStyle(action).borderRadius).toBe('2px')
     }
   })
 

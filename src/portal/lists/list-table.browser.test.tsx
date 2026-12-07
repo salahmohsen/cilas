@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import type { Locale } from '@/i18n/routing'
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { UserMenu, type UserMenuUser } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'

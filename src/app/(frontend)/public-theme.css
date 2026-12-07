@@ -29,8 +29,8 @@
   --pub-hairline: #dad9d6;
   --pub-ink: #21201c;
   --pub-muted: #63635e;
-  --pub-subtle: #73736d;
-  --pub-secondary: #6f6f69;
+  --pub-subtle: var(--text-muted);
+  --pub-secondary: var(--text-muted);
   --pub-accent: var(--pub-ink);
   /* The four risograph inks of the offerings: Bridge, Thematic, Labs, Short
      courses and Workshops. The registration figures without a photograph
@@ -110,8 +110,8 @@
   --pub-hairline: #3b3a37;
   --pub-ink: #eeeeec;
   --pub-muted: #b5b3ad;
-  --pub-subtle: #82817a;
-  --pub-secondary: #85847d;
+  --pub-subtle: var(--text-muted);
+  --pub-secondary: var(--text-muted);
   /* Inks that read on the dark ground; obsidian turns warm graphite. */
   --calendar-riso-tint: 20%;
   --calendar-cobalt: #5b8cff;
@@ -3525,7 +3525,8 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* Toasts (Arc ToastStack, src/components/arc/toast-stack/). The region sits
    beside [data-site-frame], not in it, so the scope is on :root; the Portal
    has no site frame and keeps the Arc toast. Square corners, one hairline, no
-   shadow; ink by default, a status colour only on the icon and a 2px rail. */
+   shadow; ink by default, a status colour (the skin's) only on the icon and a
+   2px rail. */
 :root:has([data-site-frame]) [data-toast-region] {
   --border: var(--pub-hairline);
   --border-strong: var(--pub-ink);
@@ -3539,9 +3540,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   --text-secondary: var(--pub-muted);
   --text-muted: var(--pub-muted);
   --accent: var(--pub-ink);
-  --success: var(--calendar-olive);
-  --warning: var(--calendar-ochre);
-  --danger: var(--calendar-vermilion);
 }
 /* Dark: the front toast (#111110) stands ahead of the tucked ones, which take
    the page ground (#0a0a09), not a lighter grey behind it. */

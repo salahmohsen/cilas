@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { UserMenu } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
@@ -104,7 +105,7 @@ const moving = () => shell().dataset.foldMoving
 const cover = () => document.querySelector<HTMLElement>(`.${styles.cover}`)!
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius)
 
-const ROUNDED = 5
+const ROUNDED = 2
 const CIRCLE = 18
 
 const settled = (width: number) =>

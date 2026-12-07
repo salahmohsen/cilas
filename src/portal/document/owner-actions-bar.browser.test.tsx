@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import type { StatusKey } from '@/lib/review-status'

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { renderWithNavigation } from '../../../testing/navigation.test-utils'
