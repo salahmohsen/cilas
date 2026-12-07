@@ -19,9 +19,12 @@ export function RegisterBar({
   price,
   applyLabel,
   applyUrl,
+  tone = 'default',
 }: {
   primaryIds: readonly string[]
   variant: 'side' | 'bar'
+  /** `public`: the public site's monochrome bar (`.pub-course-register` in public-theme.css). */
+  tone?: 'default' | 'public'
   status: string
   price?: string | null
   applyLabel: string
@@ -54,7 +57,7 @@ export function RegisterBar({
   return (
     <div
       aria-hidden={!shown || undefined}
-      className="course-register"
+      className={tone === 'public' ? 'course-register pub-course-register' : 'course-register'}
       data-shown={shown || undefined}
       data-variant={variant}
       inert={!shown}

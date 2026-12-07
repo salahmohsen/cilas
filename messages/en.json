@@ -446,7 +446,10 @@
     "feedJumpTo": "Jump to {month}",
     "feedNoMatch": "No sessions match these filters.",
     "feedEmpty": "The sessions have not been announced yet.",
-    "feedUnscheduled": "Sessions without a date"
+    "feedUnscheduled": "Sessions without a date",
+    "breadcrumb": "Breadcrumb",
+    "onThisPage": "On this page",
+    "applyBy": "Apply by {date}"
   },
   "NotFound": {
     "title": "Page not found",

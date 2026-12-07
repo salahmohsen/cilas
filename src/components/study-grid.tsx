@@ -7,17 +7,8 @@ import Link from 'next/link'
 import type { StudyRow } from '@/api/study-index'
 import { courseTerm, TYPE_ICONS } from '@/components/course-rows'
 import { PubChevron } from '@/components/pub-chevron'
-import { RisoTile, type RisoInk } from '@/components/riso-tile'
+import { RisoTile, TYPE_INKS } from '@/components/riso-tile'
 import { focalPointStyle } from '@/lib/media-image'
-
-/** The ink a course type's tile prints in, so neighbouring types differ. */
-const TYPE_INKS: Record<string, RisoInk> = {
-  core: 'cobalt',
-  thematic: 'vermilion',
-  lab: 'obsidian',
-  workshop: 'olive',
-  short: 'cobalt',
-}
 
 /**
  * A cover keeps its own shape at the card's width, from a 4:5 portrait (the

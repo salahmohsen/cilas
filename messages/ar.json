@@ -446,7 +446,10 @@
     "feedJumpTo": "الانتقال إلى {month}",
     "feedNoMatch": "لا جلسات تطابق هذه التصفية.",
     "feedEmpty": "لم يُعلَن عن جلسات المقرر بعد.",
-    "feedUnscheduled": "جلسات بلا تاريخ"
+    "feedUnscheduled": "جلسات بلا تاريخ",
+    "breadcrumb": "مسار التنقل",
+    "onThisPage": "في هذه الصفحة",
+    "applyBy": "التقديم حتى {date}"
   },
   "NotFound": {
     "title": "الصفحة غير موجودة",

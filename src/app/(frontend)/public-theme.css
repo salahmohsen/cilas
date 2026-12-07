@@ -1486,3 +1486,807 @@ a:is(:hover, :focus-visible) .hover-underline {
     transition: none;
   }
 }
+
+/* The course page (study/[slug]/CourseView.tsx): laravel.com's event and post
+   anatomy. A header band (breadcrumb, editorial title, lead, Apply beside the
+   key facts), then the text in two thirds beside a dashed rail, then the other
+   courses of the cycle edge to edge. Its own classes, so Bridge, the apply
+   pages and the portal keep .course-*, .side-card* and .fellow-card*. */
+.pub-course-pad {
+  padding-inline: var(--pub-content-padding);
+}
+.pub-course-band {
+  padding-block: 3rem 2.5rem;
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-course-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-crumbs a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-course-crumbs a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+.pub-course-title {
+  max-width: 26ch;
+  margin: 1.5rem 0 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 36px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+/* The title keeps its own language's direction (dir), but lines up with the page. */
+:root[dir='ltr'] .pub-course-title {
+  text-align: left;
+}
+:root[dir='rtl'] .pub-course-title {
+  text-align: right;
+}
+.pub-course-title:dir(rtl),
+[dir='rtl'] .pub-course-title {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.pub-course-lead {
+  max-width: 60ch;
+  margin: 1.25rem 0 0;
+  color: var(--pub-muted);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pub-course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  margin-block-start: 2rem;
+}
+.pub-course .pub-button {
+  border-radius: 2px;
+}
+.pub-course-fine {
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-course-status[data-open] {
+  color: var(--pub-ink);
+}
+.pub-course-status[data-open]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--pub-ink);
+}
+
+/* Every fact, once, in the header: label in ink over value in muted. Two
+   columns on a phone, a wrapping row from 1024px. */
+.pub-course-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  width: 100%;
+  margin: 0;
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+}
+.pub-course-facts dt {
+  color: var(--pub-ink);
+  font-weight: 500;
+}
+.pub-course-facts dd {
+  margin: 0;
+  color: var(--pub-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pub-course-facts dd a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.pub-course-facts dd a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The body: the text column in two thirds, the dashed rail in one. The
+   column is a container, so the syllabus can span it past the text measure. */
+.pub-course-main {
+  container-type: inline-size;
+  padding-block: 2.5rem 3.5rem;
+}
+.pub-course-measure {
+  max-width: 724px;
+}
+.pub-course-measure [id] {
+  scroll-margin-block-start: 5rem;
+}
+/* Centered in the two-thirds column; a portrait narrows around its center. */
+[data-site-frame] .cover-image.pub-course-cover {
+  --cover-max-height: min(65svh, 36rem);
+  border-radius: 0;
+  outline: 1px solid var(--pub-rule);
+  outline-offset: -1px;
+}
+.pub-course-summary {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 2rem;
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--pub-rule);
+}
+.pub-course-aside-block {
+  margin-block-start: 3rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-rail {
+  padding: 3rem 2rem 5rem;
+  border-inline-start: 1px dashed var(--pub-rule);
+}
+/* Laravel's sticky rail: stuck under the header while it fits the screen; a
+   taller one scrolls until its end shows, then holds (course-rail.tsx sets top). */
+.pub-course-rail-inner {
+  position: sticky;
+  top: 5rem;
+  display: flex;
+  flex-direction: column;
+}
+.pub-course-rail-inner > * {
+  margin-inline: -2rem;
+  padding: 1.75rem 2rem;
+  border-block-start: 1px dashed var(--pub-rule);
+}
+.pub-course-rail-inner > :first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.pub-course-rail-inner > :last-child {
+  padding-block-end: 0;
+}
+.pub-course-rail-heading {
+  margin: 0 0 0.75rem;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+/* The (i) beside "Discuss it with AI": a 44px target that takes no more room
+   than the 16px icon, so the heading keeps its line and the icon sits by it. */
+.pub-course-rail-heading > button {
+  margin: -0.75rem -0.875rem;
+  color: var(--pub-muted);
+  transition: color var(--duration-standard) var(--ease-standard);
+}
+.pub-course-rail-heading > button:hover {
+  color: var(--pub-ink);
+}
+.pub-course-rail-heading > button:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -0.625rem;
+}
+
+/* Its card, the tooltip holding .ai-instructions-steps: the header dropdowns'
+   flat hairline, no shadow, square corners. */
+:root:has([data-site-frame]) [role='tooltip']:has(> .ai-instructions-steps) {
+  width: 20rem;
+  max-width: min(20rem, var(--radix-popover-content-available-width, calc(100vw - 24px)));
+  padding: 1rem;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  background: var(--pub-surface-elevated);
+  color: var(--pub-ink);
+  box-shadow: none;
+  font-family: var(--pub-font-sans);
+}
+:root:has([data-site-frame]) .ai-instructions-steps {
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+  color: var(--pub-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+:root:has([data-site-frame]) .ai-instructions-steps li::marker {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pub-course-apply {
+  width: 100%;
+}
+
+/* On this page: muted links; the one being read in ink, with a 3px bar
+   centred on the rail's dashed line. */
+.pub-course-toc ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pub-course-toc a {
+  position: relative;
+  display: block;
+  padding-block: 0.375rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-course-toc a:hover,
+.pub-course-toc a[aria-current] {
+  color: var(--pub-ink);
+}
+.pub-course-toc a[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-2rem - 2px);
+  width: 3px;
+  background: var(--pub-ink);
+}
+
+.pub-course-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+:is(.pub-course-avatar, .pub-course-fellow-photo) {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pub-surface-subtle);
+}
+.pub-course-avatar {
+  width: 40px;
+  height: 40px;
+}
+:is(.pub-course-avatar, .pub-course-fellow-photo) > :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pub-course-person-name {
+  display: block;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+.pub-course-person-role {
+  display: block;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.125rem;
+}
+
+/* Sharing and AI: the Arc button groups, square and flat. */
+:is(.pub-course-share, .pub-course-ai) {
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+}
+
+/* The text: Inter headings in ink, the body in muted at 17px, laravel.com's post. */
+.pub-course-h2 {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[dir='rtl'] .pub-course-h2 {
+  letter-spacing: 0;
+}
+.pub-course-note {
+  margin: 2.5rem 0 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--pub-ink);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  line-height: 1.5;
+}
+.pub-course-epigraph {
+  margin: 2.5rem 0 0;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 2px solid var(--pub-hairline);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: var(--pub-text-xl);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pub-course-epigraph p {
+  margin: 0;
+}
+.pub-course-about {
+  margin-block-start: 3rem;
+}
+.pub-course-prose.article-prose {
+  --tw-prose-body: var(--pub-muted);
+  --tw-prose-bullets: var(--pub-secondary);
+  --tw-prose-counters: var(--pub-muted);
+  max-width: none;
+  color: var(--pub-muted);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.pub-course-prose.article-prose :where(p) {
+  margin-block: 0 1.5rem;
+}
+.pub-course-prose.article-prose :where(li) {
+  color: var(--pub-muted);
+}
+.pub-course-prose.article-prose :where(h2, h3, h4) {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+}
+.pub-course-prose.article-prose :where(a) {
+  color: var(--pub-ink);
+  text-decoration-color: var(--pub-hairline);
+}
+[dir='rtl'] .pub-course-prose.article-prose {
+  font-size: 18px;
+  line-height: 1.85;
+}
+
+/* Who teaches it: each fellow under a hairline, a 72px portrait beside the
+   name and bio; the facilitator's note under a dashed rule. */
+.pub-course-fellow {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-fellow-photo {
+  width: 72px;
+  height: 72px;
+}
+.pub-course-fellow-name {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-lg);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.pub-course-fellow-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.pub-course-fellow-role {
+  margin: 0.125rem 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-xs);
+  line-height: 1.125rem;
+}
+.pub-course-fellow-bio {
+  margin-block-start: 0.875rem;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-base);
+  line-height: 1.65;
+}
+.pub-course-fellow-note {
+  margin: 2rem 0 0;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px dashed var(--pub-hairline);
+}
+.pub-course-fellow-note-label {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.pub-course-fellow-note blockquote {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-base);
+  line-height: 1.65;
+}
+.pub-course-fellow-note blockquote p {
+  margin: 0;
+}
+
+/* The syllabus feed keeps its behaviour and takes the site's ground, rules,
+   ink and square corners through its tokens, here only. */
+.pub-course-syllabus {
+  --background: var(--pub-surface);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-subtle);
+  --border: var(--pub-rule);
+  --border-subtle: var(--pub-rule);
+  --border-strong: var(--pub-hairline);
+  --foreground: var(--pub-ink);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --font-body: var(--pub-font-sans);
+  --radius-panel: 0px;
+  --radius-pill: 2px;
+  --radius-control: 2px;
+  --shadow-resting: none;
+  --feed-pad-inline: var(--pub-content-padding);
+  /* The whole two-thirds column, outer rail to dashed rail, past the measure. */
+  width: calc(100cqi + 2 * var(--pub-content-padding));
+  margin-block-start: 3.5rem;
+  margin-inline-start: calc(-1 * var(--pub-content-padding));
+}
+.pub-course-syllabus > section {
+  border-inline: 0;
+  border-radius: 0;
+}
+.pub-course-syllabus section > header h2 {
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: var(--pub-text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+[dir='rtl'] .pub-course-syllabus section > header h2 {
+  letter-spacing: 0;
+}
+
+/* Also in this cycle: laravel.com/blog's "More from Laravel." strip, three
+   cards edge to edge with hairline-collapsed borders, the cover on top. */
+.pub-course-related {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-course-related-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 3.5rem 2rem;
+}
+.pub-course-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  margin-inline-end: -1px;
+  margin-block-end: -1px;
+  padding: 0;
+  list-style: none;
+}
+.pub-course-card {
+  min-width: 0;
+  border-inline-end: 1px solid var(--pub-rule);
+  border-block-end: 1px solid var(--pub-rule);
+}
+.pub-course-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--pub-surface-subtle);
+}
+.pub-course-card-media > img {
+  transition: transform var(--duration-considered) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pub-course-card:hover .pub-course-card-media > img {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-course-card-media > img {
+    transition: none;
+  }
+  .pub-course-card:hover .pub-course-card-media > img {
+    transform: none;
+  }
+}
+.pub-course-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem var(--pub-gutter) 2rem;
+}
+.pub-course-card-title {
+  color: var(--pub-ink);
+  font-size: var(--pub-text-lg);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* The phone's Apply bar, in the site's surface, hairline and ink. */
+.pub-course-register.course-register[data-variant='bar'] {
+  border-block-start: 1px solid var(--pub-rule);
+  background: var(--pub-surface);
+  box-shadow: none;
+}
+.pub-course-register .course-apply {
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+  transition: none;
+}
+.pub-course-register .course-apply:hover {
+  background: var(--pub-muted);
+  opacity: 1;
+}
+.pub-course-register .course-status[data-open]::before {
+  background: var(--pub-ink);
+}
+.pub-course-register .course-register-price {
+  color: var(--pub-muted);
+}
+
+@media (min-width: 40rem) {
+  .pub-course-band {
+    padding-block-start: 4rem;
+  }
+  .pub-course-title {
+    font-size: 44px;
+  }
+  .pub-course-lead {
+    font-size: 18px;
+  }
+}
+@media (min-width: 48rem) {
+  .pub-course-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .pub-course-pad {
+    padding-inline: var(--pub-gutter);
+  }
+  .pub-course-band {
+    padding-block: 5rem 3rem;
+  }
+  .pub-course-title {
+    font-size: 52px;
+  }
+  .pub-course-actions {
+    margin-block-start: 2.5rem;
+  }
+  .pub-course-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    width: auto;
+  }
+  .pub-course-split {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pub-course-main {
+    grid-column: span 2;
+    padding-block: 3rem 5rem;
+  }
+  .pub-course-syllabus {
+    --feed-pad-inline: var(--pub-gutter);
+    width: calc(100cqi + 2 * var(--pub-gutter));
+    margin-inline-start: calc(-1 * var(--pub-gutter));
+  }
+  .pub-course-summary {
+    display: none;
+  }
+  .pub-course-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A rich-text image gallery (components/gallery/image-gallery.tsx): a
+   hairline mosaic of square cells in full colour, each opening the lightbox. */
+:root:has([data-site-frame]) [data-gallery-columns] {
+  align-items: stretch;
+  gap: 1px;
+  border: 1px solid var(--pub-rule);
+  background: var(--pub-rule);
+}
+@container (18rem <= width < 24rem) {
+  :root:has([data-site-frame]) [data-gallery-columns]:not([data-gallery-columns='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure {
+  background: var(--pub-surface);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a {
+  aspect-ratio: 1;
+  border-radius: 0;
+  background: var(--pub-surface-subtle);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a > img {
+  transition: scale var(--duration-considered) var(--ease-standard);
+}
+/* The expand mark: a small dark square in the end corner, shown on hover and focus. */
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a::after {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-end: 0.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: rgb(10 10 9 / 0.72)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eeeeec' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E")
+    center / 0.875rem no-repeat;
+  content: '';
+  opacity: 0;
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+:root:has([data-site-frame]) [data-gallery-columns] > figure > a:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover::after {
+    opacity: 1;
+  }
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover > img {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a > img {
+    transition: none;
+  }
+  :root:has([data-site-frame]) [data-gallery-columns] > figure > a:hover > img {
+    scale: none;
+  }
+}
+:root:has([data-site-frame]) [data-gallery-columns] figcaption {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.625rem;
+  color: var(--pub-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* The gallery's lightbox (components/interior/lightbox.tsx, .gallery-lightbox
+   on its shell): a warm charcoal canvas in both themes, the image square with
+   a faint hairline, the counter top start, close and zoom top end, previous
+   and next at the sides and the caption under the image. Its markup and
+   keyboard stay the shared component's. */
+:root:has([data-site-frame]) :has(+ .gallery-lightbox) {
+  background: rgb(10 10 9 / 0.94);
+}
+:root:has([data-site-frame]) .gallery-lightbox {
+  --lightbox-ink: #eeeeec;
+  color: var(--lightbox-ink);
+  font-family: var(--pub-font-sans);
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] img {
+  border-radius: 0 !important;
+  outline: 1px solid rgb(238 238 236 / 0.14);
+  outline-offset: -1px;
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] > div {
+  padding: 5rem 1rem 7rem;
+}
+:root:has([data-site-frame]) .gallery-lightbox [role='group'] :is([role='status'], [role='alert']) {
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: #111110;
+  color: var(--lightbox-ink);
+}
+:root:has([data-site-frame]) .gallery-lightbox > div:has(h2) {
+  padding: 1.25rem 1.5rem;
+}
+/* The caption, held under the image; its counter lifts to the top start. */
+:root:has([data-site-frame]) .gallery-lightbox > div:has(h2) > :first-child {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1.5rem;
+  width: fit-content;
+  max-width: min(60ch, calc(100% - 2rem));
+  margin-inline: auto;
+  border-radius: 0;
+  background: transparent;
+}
+:root:has([data-site-frame]) .gallery-lightbox h2 {
+  padding: 0;
+  color: #b5b3ad;
+  font-family: var(--pub-font-sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+}
+:root:has([data-site-frame]) .gallery-lightbox h2 > span {
+  position: fixed;
+  inset-block-start: 1.25rem;
+  inset-inline-start: 1.5rem;
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  color: var(--lightbox-ink);
+  font-family: var(--pub-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]) {
+  border: 1px solid rgb(238 238 236 / 0.22);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--lightbox-ink);
+  transition:
+    background-color var(--duration-standard) var(--ease-standard),
+    border-color var(--duration-standard) var(--ease-standard);
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]):hover {
+  border-color: rgb(238 238 236 / 0.4);
+  background: rgb(238 238 236 / 0.08);
+}
+:root:has([data-site-frame]) .gallery-lightbox button:is([aria-label]):focus-visible {
+  outline: 2px solid var(--lightbox-ink);
+  outline-offset: 2px;
+}
+/* Zoom and close keep the top end once the caption leaves the bar. */
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button[aria-label]) {
+  margin-inline-start: auto;
+}
+/* Previous and next, when there are four controls: at the sides, middle
+   height, on the sides their arrow keys name. */
+:root:has([data-site-frame])
+  .gallery-lightbox
+  div:has(> button:nth-child(4))
+  > :is(:nth-child(1), :nth-child(2)) {
+  position: fixed;
+  inset-block-start: calc(50% - 1.375rem);
+  background: rgb(10 10 9 / 0.6);
+}
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button:nth-child(4)) > :nth-child(1) {
+  left: 1.5rem;
+}
+:root:has([data-site-frame]) .gallery-lightbox div:has(> button:nth-child(4)) > :nth-child(2) {
+  right: 1.5rem;
+}
+@media (min-width: 48rem) {
+  :root:has([data-site-frame]) .gallery-lightbox [role='group'] > div {
+    padding: 5.5rem 6.5rem 6.5rem;
+  }
+}

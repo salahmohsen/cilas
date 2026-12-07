@@ -5,6 +5,15 @@ import { CardNoise } from '@/components/home/offerings-art/primitives'
 /** The risograph inks a tile prints in. Obsidian turns warm graphite in the dark theme. */
 export type RisoInk = 'cobalt' | 'vermilion' | 'olive' | 'obsidian'
 
+/** The ink a course type's tile prints in (by its lower-case value), so neighbouring types differ. */
+export const TYPE_INKS: Record<string, RisoInk> = {
+  core: 'cobalt',
+  thematic: 'vermilion',
+  lab: 'obsidian',
+  workshop: 'olive',
+  short: 'cobalt',
+}
+
 /** Five columns and a baseline at two thirds. */
 const GRID = 'M80 0V300M160 0V300M240 0V300M320 0V300M0 200H400'
 
