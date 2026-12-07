@@ -477,11 +477,11 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-049: The serif is for reading titles and the brand
 
-- Rule: The serif (Playfair Display, Amiri in Arabic) is only for a detail page's title, literary accents in running text, the navbar wordmark and the home hero. Directory and utility headers (Study, Articles, Events, People, Calendar, Search, Apply) are sans at weight 500.
-- Why: Inferred: the serif marks a work to read; a list or a tool page is navigation.
-- Evidence: Public redesign brief; directory titles moved to sans in commit `ce90e542`. No verbatim quote recorded.
+- Rule: The serif (Playfair Display, Amiri in Arabic) is only for a detail page's title, literary accents in running text, the navbar wordmark and the home hero. Directory, utility, sign-in and Apply headers are sans at weight 500. An application form's title (`.pub-apply-title`) is sans even though the page follows the course page's layout (T-050).
+- Why: Inferred: the serif marks a work to read; a list, a form or a tool page is navigation.
+- Evidence: Public redesign brief; directory titles moved to sans in commit `ce90e542`. Operator decision in the design review of 2026-12-07: Apply form headings are sans, not serif. No verbatim quote recorded.
 - Scope: public site
-- Confidence: medium
+- Confidence: high
 - Status: live
 
 ### T-050: Public detail pages use a dashed-rail split
@@ -495,9 +495,9 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-051: Public system screens and notices stay quiet
 
-- Rule: Sign-in, sign-up and the 404 and error pages are a 1:1 split with `bridge-studio-drawing.webp` on one side. The announcement bar is a quiet dark band (`#111110`) with no color fill. Toasts and empty notices may carry a small home-illustration or risograph accent, never a colored box.
+- Rule: Sign-in, sign-up and the 404 and error pages are a 1:1 split by a hairline. Every one of them (sign in, forgot, reset, welcome, 404, error) centers its content column in the start half beside `pigeons-tower.jpg` as a full-bleed cover anchored to the painting's right edge (where the tower stands, in both directions), in full color with no blend. The 404's band of four links puts its middle divider on the split's hairline. The announcement bar is a quiet dark band (`#111110`) with no color fill. Toasts and empty notices may carry a small home-illustration or risograph accent, never a colored box.
 - Why: Inferred: the site's own drawings carry the brand on the screens that have little content of their own.
-- Evidence: Public redesign brief (auth and system states, notification panel and announcement bar milestones). No verbatim quote recorded.
+- Evidence: Public redesign brief (auth and system states, notification panel and announcement bar milestones). Operator decisions in the design review of 2026-12-07: centered sign-in form and the pigeon tower cover, then the same cover on the 404 and error pages. No verbatim quote recorded.
 - Scope: public site
 - Confidence: medium
 - Status: live
@@ -520,3 +520,5 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - 2026-12-06: T-046 refine (confidence split; the pill edge and the label weight are inferred contrast fixes, not Arc's) (PR #128).
 - 2026-12-06: T-044 refine (below 600px the page header is one 36px path row; the operator asked for a narrow breadcrumb or no header) (PR #128).
 - 2026-12-07: T-001, T-024, T-028, T-029 refine (scope named: portal and admin follow Arc; the public site inside `[data-site-frame]` follows its own theme). T-047 to T-051 new at medium (public ground and chrome, square shapes with no shadows, serif only for reading titles, dashed-rail detail split, quiet system screens) (public redesign brief).
+- 2026-12-07: T-049 reinforce to high (Apply form titles are sans). T-051 refine (sign-in steps center the form beside the full-bleed pigeon tower cover; 404 and error keep the studio drawing). Operator design review of 2026-12-07.
+- 2026-12-07: T-051 refine (404 and error pages use the same centered split and pigeon tower cover as the sign-in steps). Operator follow-up.

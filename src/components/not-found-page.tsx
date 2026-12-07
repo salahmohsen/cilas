@@ -9,7 +9,7 @@ import { localDigits } from '@/lib/digits'
 
 /**
  * What every `notFound()` shows. Under the public frame: laravel.com's 404,
- * the split with the studio drawing and a band of four ways on. Under the
+ * the split with the pigeon tower and a band of four ways on. Under the
  * portal's frame: the words and the way home only.
  */
 export async function NotFoundPage({ variant = 'public' }: { variant?: 'public' | 'portal' }) {

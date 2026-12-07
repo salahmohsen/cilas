@@ -53,7 +53,7 @@ export async function HomeRegistration({ items, locale }: { items: OpenItem[]; l
   })
   return (
     <HomeSection
-      action={{ label: tSection('all'), href: '/study' }}
+      action={{ label: tSection('all'), href: '/apply' }}
       id="open"
       lead={tSection('lead')}
       rest={tSection('rest')}

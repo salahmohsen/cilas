@@ -92,7 +92,7 @@ export function ApplyShell({
               </li>
             </ol>
           </nav>
-          <h1 className="pub-course-title" dir="auto" id="apply-title">
+          <h1 className="pub-apply-title" dir="auto" id="apply-title">
             {title}
           </h1>
           {lead ? <p className="pub-course-lead">{lead}</p> : null}

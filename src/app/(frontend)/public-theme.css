@@ -1707,10 +1707,10 @@ a:is(:hover, :focus-visible) .hover-underline {
   text-wrap: balance;
 }
 /* The title keeps its own language's direction (dir), but lines up with the page. */
-:root[dir='ltr'] .pub-course-title {
+:root[dir='ltr'] :is(.pub-course-title, .pub-apply-title) {
   text-align: left;
 }
-:root[dir='rtl'] .pub-course-title {
+:root[dir='rtl'] :is(.pub-course-title, .pub-apply-title) {
   text-align: right;
 }
 .pub-course-title:dir(rtl),
@@ -3124,6 +3124,36 @@ a:is(:hover, :focus-visible) .hover-underline {
   scale: 1;
 }
 
+/* An application page's title: the sans face at medium weight, as the
+   directory, utility and sign-in pages, not the serif of the course page it
+   leads from. 36, 44 and 48px, so a long course title wraps in a few lines. */
+.pub-apply-title {
+  max-width: 28ch;
+  margin: 1.5rem 0 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-sans);
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.pub-apply-title:dir(rtl),
+[dir='rtl'] .pub-apply-title {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+@media (min-width: 40rem) {
+  .pub-apply-title {
+    font-size: 44px;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-apply-title {
+    font-size: 48px;
+  }
+}
+
 /* An application page (components/forms/apply-shell.tsx) once sent: what came
    before the questions has done its job. The title names one course, but a
    cycle form can send several, so the sent heading stands alone on screen;
@@ -3369,38 +3399,13 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 
 /* The auth and system pages (sign in, reset, 404, error): laravel.com's 404,
-   a 1:1 split by a hairline, the words on the start side and the studio
-   drawing on the end side. The drawing is ink on opaque paper: multiply drops
-   the paper on the light ground, and in dark an inverted copy screened onto
-   the dark ground keeps only the ink. The 1% clip takes off the scan's grey
-   edge. No ancestor between it and the page isolates, so the blend reaches
-   the ground. */
-:root:has([data-site-frame]) {
-  --pub-art-blend: multiply;
-  --pub-art-filter: none;
-  --pub-art-opacity: 1;
-}
-:root[data-theme='dark']:has([data-site-frame]),
-:root.dark:has([data-site-frame]) {
-  --pub-art-blend: screen;
-  --pub-art-filter: invert(1);
-  --pub-art-opacity: 0.88;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']):not(.light):has([data-site-frame]) {
-    --pub-art-blend: screen;
-    --pub-art-filter: invert(1);
-    --pub-art-opacity: 0.88;
-  }
-}
-.pub-auth-art {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1200 / 825;
-  clip-path: inset(1%);
-  mix-blend-mode: var(--pub-art-blend);
-  filter: var(--pub-art-filter);
-  opacity: var(--pub-art-opacity);
+   a 1:1 split by a hairline, the words on the start side and the painted
+   pigeon tower edge to edge on the end side. The tower stands at the right of
+   the painting, so the frame keeps the physical right edge in both
+   directions. In full color: no blend. */
+.pub-auth-cover {
+  object-fit: cover;
+  object-position: right bottom;
 }
 .pub-auth-kicker {
   margin: 0 0 1rem;
@@ -3480,20 +3485,19 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 
 /* The 404's band of four ways on: two by two on a phone, four across from
-   1024px, cells split by the frame's rules. */
+   1024px, cells split by the frame's rules. Each divider is a start-side
+   border, as on the split above, so the middle one meets the split's
+   hairline on the same pixel. */
 .pub-404-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-block-start: 1px solid var(--pub-rule);
 }
-.pub-404-links > li {
-  border-block-end: 1px solid var(--pub-rule);
+.pub-404-links > li:nth-child(even) {
+  border-inline-start: 1px solid var(--pub-rule);
 }
-.pub-404-links > li:nth-last-child(-n + 2) {
-  border-block-end: 0;
-}
-.pub-404-links > li:nth-child(odd) {
-  border-inline-end: 1px solid var(--pub-rule);
+.pub-404-links > li:nth-child(n + 3) {
+  border-block-start: 1px solid var(--pub-rule);
 }
 .pub-404-links a {
   display: flex;
@@ -3514,11 +3518,11 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-404-links {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .pub-404-links > li {
-    border-block-end: 0;
+  .pub-404-links > li:nth-child(n + 3) {
+    border-block-start: 0;
   }
-  .pub-404-links > li:not(:last-child) {
-    border-inline-end: 1px solid var(--pub-rule);
+  .pub-404-links > li:not(:first-child) {
+    border-inline-start: 1px solid var(--pub-rule);
   }
   .pub-404-links a {
     padding-inline: var(--pub-gutter);
