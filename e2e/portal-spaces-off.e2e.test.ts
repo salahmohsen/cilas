@@ -254,6 +254,7 @@ test.describe('portal spaces', () => {
                 await expect(
                   page.getByRole('heading', { level: 1, name: MESSAGES[locale].NotFound.title }),
                 ).toBeVisible()
+                await expect(page.locator('.pub-auth-art, .pub-404-links')).toHaveCount(0)
               } finally {
                 await spaces.set('off')
               }

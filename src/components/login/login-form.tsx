@@ -2,12 +2,11 @@
 
 import { useState, type FormEvent } from 'react'
 
-import styles from '@/components/arc/blocks/sign-in/sign-in.module.css'
 import { Button } from '@/components/arc/button/button'
 import { GoogleLogo } from '@/components/arc/lib/google-logo'
 import { Input } from '@/components/arc/input/input'
 import { PasswordField } from '@/components/arc/password-field/password-field'
-import { Link } from '@/i18n/navigation'
+import { AuthHeading, AuthLink } from '@/components/login/auth-shell'
 import { track } from '@/lib/analytics/track'
 
 export type LoginMessages = {
@@ -27,8 +26,8 @@ export type LoginMessages = {
 }
 
 /**
- * The login card, in the look of Arc's sign-in block (blocks/sign-in): Google
- * first, then email and password. Both end in Payload's own cookie. The page
+ * The sign-in step inside AuthShell: the page's heading, Google first, then
+ * email and password. Both end in Payload's own cookie. The page
  * reloads on success, so src/proxy.ts sees the cookie and serves the
  * signed-in pages.
  */
@@ -82,17 +81,13 @@ export function LoginForm({
   }
 
   return (
-    <section aria-labelledby="login-title" className={styles.signIn}>
-      <div className={styles.step}>
-        <div className={styles.heading}>
-          <h2 id="login-title">{m.title}</h2>
-          <p>{m.intro}</p>
-        </div>
-
+    <>
+      <AuthHeading lead={m.intro} title={m.title} />
+      <div className="pub-auth-form">
         {googleEnabled && (
           <>
             <Button
-              className={styles.wide}
+              className="w-full"
               loading={busy === 'google'}
               onClick={continueWithGoogle}
               type="button"
@@ -101,14 +96,15 @@ export function LoginForm({
               <GoogleLogo />
               {m.google}
             </Button>
-            <div className={styles.divider}>{m.or}</div>
+            <div className="pub-auth-divider">{m.or}</div>
           </>
         )}
 
-        <form className={styles.form} noValidate onSubmit={submit}>
+        <form className="grid gap-4" noValidate onSubmit={submit}>
           <Input
             autoCapitalize="none"
             autoComplete="email"
+            dir="ltr"
             inputMode="email"
             label={m.email}
             onChange={(e) => setEmail(e.target.value)}
@@ -129,17 +125,12 @@ export function LoginForm({
               {error}
             </p>
           )}
-          <Button className={styles.wide} loading={busy === 'password'} type="submit">
+          <Button className="w-full" loading={busy === 'password'} type="submit">
             {m.submit}
           </Button>
         </form>
       </div>
-
-      <footer className={styles.footer}>
-        <Link className={styles.textButton} href="/forgot">
-          {m.forgot}
-        </Link>
-      </footer>
-    </section>
+      <AuthLink href="/forgot">{m.forgot}</AuthLink>
+    </>
   )
 }

@@ -477,7 +477,10 @@
   "NotFound": {
     "title": "Page not found",
     "text": "The page you are looking for moved, vanished, or never existed.",
-    "home": "Back home"
+    "home": "Back home",
+    "missing": "Nothing lives at <chip>{path}</chip>.",
+    "browse": "Browse courses",
+    "more": "More of CILAS"
   },
   "Person": {
     "profiles": "People",
@@ -1153,7 +1156,8 @@
     "requestNew": "Send a new link",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "back": "Back to sign in"
+    "back": "Back to sign in",
+    "expiredTitle": "This link has expired"
   },
   "Welcome": {
     "metaTitle": "Set your password — CILAS",
@@ -2982,5 +2986,12 @@
     "filters": {
       "selected": "{label}, {count, number, digits} selected"
     }
+  },
+  "Error": {
+    "kicker": "Error",
+    "title": "Something went wrong",
+    "text": "This page did not load. Try again, or go back to the home page.",
+    "retry": "Try again",
+    "home": "Back home"
   }
 }

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
+import { AuthShell } from '@/components/login/auth-shell'
 import { LoginForm, type LoginMessages } from '@/components/login/login-form'
 import { env } from '@/env'
 import { currentReader } from '@/lib/reader'
@@ -47,13 +48,13 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const messages = Object.fromEntries(keys.map((k) => [k, t(k)])) as LoginMessages
 
   return (
-    <div className="flex min-h-centered-page items-center justify-center px-4 py-16">
+    <AuthShell priority>
       <LoginForm
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)}
         googleError={query.error === 'google'}
         messages={messages}
         next={next}
       />
-    </div>
+    </AuthShell>
   )
 }

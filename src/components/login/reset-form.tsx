@@ -1,16 +1,20 @@
 'use client'
 
+import { CircleAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
-import styles from '@/components/arc/blocks/sign-in/sign-in.module.css'
 import { Button } from '@/components/arc/button/button'
 import { PasswordField } from '@/components/arc/password-field/password-field'
+import { AuthHeading, AuthLink } from '@/components/login/auth-shell'
+import { PubChevron } from '@/components/pub-chevron'
 import { Link } from '@/i18n/navigation'
 import { passwordProblem, saveNewPassword } from '@/lib/password-reset'
 
 export type ResetMessages = {
   title: string
+  /** The heading once the link turns out to be spent. */
+  expiredTitle: string
   intro: string
   password: string
   confirm: string
@@ -26,8 +30,10 @@ export type ResetMessages = {
 }
 
 /**
- * Step two: the page the reset email links to. Payload signs the account in
- * when the password is saved, so the page then goes to My spaces, as the sign-in
+ * Step two: the page the reset email links to, inside AuthShell. Payload has
+ * no way to check a token without spending it, so a spent link shows only on
+ * submit: the heading changes and an alert offers a new link. Payload signs
+ * the account in when the password is saved, so the page then goes to My spaces, as the sign-in
  * page does when it has no `next`.
  */
 export function ResetForm({
@@ -67,49 +73,51 @@ export function ResetForm({
 
   const messages = { showPassword: m.showPassword, hidePassword: m.hidePassword }
 
-  return (
-    <section aria-labelledby="reset-title" className={styles.signIn}>
-      <div className={styles.step}>
-        <div className={styles.heading}>
-          <h2 id="reset-title">{m.title}</h2>
-          <p>{expired ? m.invalid : m.intro}</p>
-        </div>
-        {expired ? (
-          <Link className={styles.textButton} href="/forgot">
-            {m.requestNew}
-          </Link>
-        ) : (
-          <form className={styles.form} noValidate onSubmit={submit}>
-            <PasswordField
-              autoComplete="new-password"
-              label={m.password}
-              messages={messages}
-              onChange={(e) => setPassword(e.target.value)}
-              value={password}
-            />
-            <PasswordField
-              autoComplete="new-password"
-              label={m.confirm}
-              messages={messages}
-              onChange={(e) => setConfirm(e.target.value)}
-              value={confirm}
-            />
-            {error && (
-              <p className="text-sm text-(--danger)" role="alert">
-                {error}
-              </p>
-            )}
-            <Button className={styles.wide} loading={busy} type="submit">
-              {m.submit}
-            </Button>
-          </form>
-        )}
-      </div>
-      <footer className={styles.footer}>
-        <Link className={styles.textButton} href="/login">
-          {m.back}
+  if (expired) {
+    return (
+      <>
+        <AuthHeading title={m.expiredTitle} />
+        <p className="pub-auth-alert" role="alert">
+          <CircleAlert aria-hidden size={16} strokeWidth={1.75} />
+          {m.invalid}
+        </p>
+        <Link className="pub-button mt-8" data-size="lg" href="/forgot">
+          {m.requestNew}
+          <PubChevron />
         </Link>
-      </footer>
-    </section>
+        <AuthLink href="/login">{m.back}</AuthLink>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <AuthHeading lead={m.intro} title={m.title} />
+      <form className="pub-auth-form" noValidate onSubmit={submit}>
+        <PasswordField
+          autoComplete="new-password"
+          label={m.password}
+          messages={messages}
+          onChange={(e) => setPassword(e.target.value)}
+          value={password}
+        />
+        <PasswordField
+          autoComplete="new-password"
+          label={m.confirm}
+          messages={messages}
+          onChange={(e) => setConfirm(e.target.value)}
+          value={confirm}
+        />
+        {error && (
+          <p className="text-sm text-(--danger)" role="alert">
+            {error}
+          </p>
+        )}
+        <Button className="w-full" loading={busy} type="submit">
+          {m.submit}
+        </Button>
+      </form>
+      <AuthLink href="/login">{m.back}</AuthLink>
+    </>
   )
 }
