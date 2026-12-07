@@ -34,8 +34,8 @@ export default async function FormPreviewPage({
   const { title, form, application } = preview
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
-      <h1 className="course-title mb-8">{title}</h1>
+    <div className="pub-form mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
+      <h1 className="pub-apply-title mb-8!">{title}</h1>
       {/* A remount on save starts the preview over with the saved questions. */}
       <RenderedForm
         key={form.updatedAt}

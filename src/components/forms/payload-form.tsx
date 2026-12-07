@@ -139,6 +139,8 @@ export function PayloadForm({
   const disabled = closed || Boolean(review)
   const blocks = form.fields ?? []
   const sharedQuestions = blocks.filter(isQuestion)
+  const firstQuestion = blocks.findIndex(isQuestion)
+  const intro = blocks.slice(0, firstQuestion === -1 ? blocks.length : firstQuestion)
   const selectedCourses = (value: Values) =>
     application?.courses.filter(
       (c) =>
@@ -363,7 +365,11 @@ export function PayloadForm({
   const renderBlock = (block: Block, i: number) =>
     block.blockType === 'message' ? (
       review ? null : (
-        <div className="payload-form-note" key={block.id ?? i}>
+        <div
+          className="payload-form-note"
+          data-intro={intro.includes(block) ? '' : undefined}
+          key={block.id ?? i}
+        >
           {notes[block.id ?? ''] ?? null}
         </div>
       )
@@ -394,6 +400,7 @@ export function PayloadForm({
       <fieldset className="payload-form-questions" disabled={disabled}>
         {application ? (
           <>
+            {intro.map(renderBlock)}
             {sharedQuestions
               .filter((q) => q.name === 'name' || q.name === 'email')
               .map(renderQuestion)}
@@ -444,6 +451,7 @@ export function PayloadForm({
               </api.Field>
             ) : null}
             {blocks
+              .slice(intro.length)
               .filter((b) => !isQuestion(b) || (b.name !== 'name' && b.name !== 'email'))
               .map(renderBlock)}
             {chosen.map((c) => {

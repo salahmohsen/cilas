@@ -477,9 +477,9 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-049: The serif is for reading titles and the brand
 
-- Rule: The serif (Playfair Display, Amiri in Arabic) is only for a detail page's title, literary accents in running text, the navbar wordmark and the home hero. Directory, utility, sign-in and Apply headers are sans at weight 500. An application form's title (`.pub-apply-title`) is sans even though the page follows the course page's layout (T-050).
+- Rule: The serif (Playfair Display, Amiri in Arabic) is only for a detail page's title, literary accents in running text, the navbar wordmark and the home hero. Directory, utility, sign-in and Apply headers are sans at weight 500. An application form's title (`.pub-apply-title`) is sans even though the page follows the course page's layout (T-050). A public form's messages (`.payload-form-note`, `.payload-form-sent`) are sans too: headings at weight 500 in the ink color, and the body, `strong`, links, lists and quotes share the home hero's rich text tag scale (regular body copy, medium `strong` and links, no bold first paragraph, no box).
 - Why: Inferred: the serif marks a work to read; a list, a form or a tool page is navigation.
-- Evidence: Public redesign brief; directory titles moved to sans in commit `ce90e542`. Operator decision in the design review of 2026-12-07: Apply form headings are sans, not serif. No verbatim quote recorded.
+- Evidence: Public redesign brief; directory titles moved to sans in commit `ce90e542`. Operator decision in the design review of 2026-12-07: Apply form headings are sans, not serif. Operator, on the form messages: "the form heading shouldn't be serif" and "render my text with same styling for any h1 or paragraphs" (as the home hero).
 - Scope: public site
 - Confidence: high
 - Status: live
@@ -522,3 +522,4 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - 2026-12-07: T-001, T-024, T-028, T-029 refine (scope named: portal and admin follow Arc; the public site inside `[data-site-frame]` follows its own theme). T-047 to T-051 new at medium (public ground and chrome, square shapes with no shadows, serif only for reading titles, dashed-rail detail split, quiet system screens) (public redesign brief).
 - 2026-12-07: T-049 reinforce to high (Apply form titles are sans). T-051 refine (sign-in steps center the form beside the full-bleed pigeon tower cover; 404 and error keep the studio drawing). Operator design review of 2026-12-07.
 - 2026-12-07: T-051 refine (404 and error pages use the same centered split and pigeon tower cover as the sign-in steps). Operator follow-up.
+- 2026-12-08: T-049 refine. Public form messages use sans headings (weight 500) and the hero's rich text tag scale: regular body, medium `strong` and links, no bold first paragraph, no dashed rule above an opening message.
