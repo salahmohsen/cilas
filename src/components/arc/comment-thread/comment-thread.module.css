@@ -17,7 +17,7 @@
   box-sizing: border-box;
 }
 .root[data-resolved] {
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
 }
 .root[data-flush] {
   border: 0;
@@ -98,7 +98,7 @@
   gap: 6px;
   padding: 0 12px 0 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--foreground);
   cursor: pointer;
@@ -164,7 +164,7 @@
   display: flex;
   gap: 10px;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: var(--radius-surface);
   transition:
     background-color var(--duration-standard) var(--ease-standard),
     box-shadow var(--duration-standard) var(--ease-standard);
@@ -252,7 +252,7 @@
   gap: 5px;
   padding: 0 9px 0 7px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text-secondary);
   cursor: pointer;
@@ -321,7 +321,7 @@
   justify-content: center;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -377,7 +377,7 @@
   margin: 2px 0 0 -6px;
   padding: 0 8px 0 6px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -468,7 +468,7 @@
   max-height: 160px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--foreground);
   font: inherit;
@@ -503,9 +503,9 @@
   margin-top: 7px;
 }
 /* Icon buttons inside the field, at its end and on its last line, so the text keeps the width. */
-/* Its buttons sit 5px in, so their corners are the field's 14px less 5px. */
+/* Its buttons sit 5px in from the field's corner. */
 .inlineActions {
-  --inline-radius: 9px;
+  --inline-radius: var(--radius-control);
   position: absolute;
   inset-block-end: 5px;
   inset-inline-end: 5px;
@@ -551,7 +551,7 @@
   height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   cursor: pointer;
   font: inherit;
   font-weight: 500;
@@ -587,7 +587,7 @@
   padding: 4px;
   overflow: clip;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--surface-raised);
   list-style: none;
 }
@@ -597,7 +597,7 @@
   gap: 8px;
   min-height: 32px;
   padding: 0 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   cursor: pointer;
 }
 .suggestion[aria-selected='true'] {

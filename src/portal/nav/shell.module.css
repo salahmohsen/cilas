@@ -299,14 +299,11 @@
   }
 }
 
-/* A square tile with one hairline over its cover. The outline draws above the picture, which a border or an inset shadow would sit under. */
-.nextCard[data-sidebar-next] {
-  outline: 1px solid var(--border);
-  outline-offset: -1px;
-}
-
-.nextCard[data-sidebar-next]:hover {
-  outline-color: var(--border-hairline);
+/* More contrast asked: the card takes a strong edge, drawn as its outline so the picture is not inset. */
+@media (prefers-contrast: more) {
+  .nextCard[data-sidebar-next] {
+    outline-color: var(--border-strong);
+  }
 }
 
 .nextCard small {
@@ -851,6 +848,10 @@
   font-weight: 500;
 }
 
+.label + .count {
+  margin-inline-start: var(--space-2);
+}
+
 @media (forced-colors: active) {
   .count {
     border: 1px solid currentColor;
@@ -947,6 +948,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.utilities :global(.site-sheet-button) {
+  border-radius: var(--radius-control);
 }
 
 .accountGroup {

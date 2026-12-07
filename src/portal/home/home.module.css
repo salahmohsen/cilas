@@ -436,11 +436,9 @@ a.hero::after {
   --cover-radius: var(--radius-surface);
   box-sizing: border-box;
   block-size: 200px;
-  /* The badges sit 10px in from the tile's edge, which is the 1px hairline and then 9px. */
   /* Clear of the kind badge, which sits on top. */
   padding-block-start: 38px;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--cover-radius);
   --cover-ground: oklch(24% 0 0);
 }
@@ -465,8 +463,8 @@ a.hero::after {
 
 .kind {
   position: absolute;
-  inset-block-start: calc(10px - 1px);
-  inset-inline-start: calc(10px - 1px);
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
   display: inline-flex;
   box-sizing: border-box;
   align-items: center;
@@ -494,8 +492,8 @@ a.hero::after {
 
 .unread {
   position: absolute;
-  inset-block-start: calc(10px - 1px);
-  inset-inline-end: calc(10px - 1px);
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
   display: flex;
   text-shadow: none;
 }
@@ -536,10 +534,10 @@ a.hero::after {
   white-space: nowrap;
 }
 
-/* Hover: the hairline darkens, with no shadow. */
-@media (hover: hover) {
-  .spaceCard:is(:hover, :focus-visible) {
-    border-color: var(--border-strong);
+/* More contrast asked: the cover takes a strong edge, drawn as its outline so the picture is not inset. */
+@media (prefers-contrast: more) {
+  .spaceCard {
+    outline-color: var(--border-strong);
   }
 }
 

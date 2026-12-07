@@ -105,6 +105,9 @@
   --mention: #5b8cff;
   --band: #111110;
   --band-foreground: #eeeeec;
+  --shadow-resting: none;
+  --shadow-raised: none;
+  --shadow-floating: none;
   --shadow-drag: 0 14px 36px -10px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.45);
   --chart-1: #55adff;
   --chart-2: #9c37be;
