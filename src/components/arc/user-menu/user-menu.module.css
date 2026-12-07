@@ -240,8 +240,7 @@
   --presence-surface: var(--surface-raised);
   --row: 32px;
   --inset: 4px;
-  --menu-radius: var(--user-menu-radius, 10px);
-  --menu-line: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --menu-line: var(--border);
   position: fixed;
   top: 0;
   left: 0;
@@ -250,9 +249,9 @@
   width: 15.5rem;
   max-width: calc(100vw - 24px);
   padding: var(--inset);
-  border: 0.5px solid var(--border);
-  border-radius: var(--menu-radius);
-  background: var(--surface-raised);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
   box-shadow: var(--shadow-floating);
   color: var(--foreground);
   font-family: var(--font-body);
@@ -316,9 +315,9 @@
   overflow: hidden;
   height: 17px;
   padding: 0 5px;
-  border: 0.5px solid var(--menu-line);
-  border-radius: var(--user-menu-inner-radius, 4px);
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-inner);
+  background: transparent;
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 500;
@@ -339,15 +338,9 @@
   position: relative;
 }
 .separator {
-  height: 0.5px;
+  height: 1px;
   margin: var(--inset) calc(var(--inset) * -1);
   background: var(--menu-line);
-}
-@media (max-resolution: 1dppx) {
-  .separator {
-    height: 1px;
-    background: color-mix(in oklab, var(--foreground) 6%, transparent);
-  }
 }
 
 /* One highlight follows the pointer and the keyboard. It is the only hover treatment in the menu. */
@@ -356,8 +349,8 @@
   top: 0;
   right: 0;
   left: 0;
-  border-radius: var(--user-menu-inner-radius, 6px);
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  border-radius: var(--radius-inner);
+  background: var(--surface-hover);
   opacity: 0;
   pointer-events: none;
 }
@@ -373,7 +366,7 @@
   margin: 0;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--user-menu-inner-radius, 6px);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -444,7 +437,7 @@
   grid-auto-columns: var(--segment);
   grid-auto-flow: column;
   padding: 2px;
-  border-radius: var(--user-menu-inner-radius, 7px);
+  border-radius: var(--radius-inner);
   background: color-mix(in oklab, var(--foreground) 5%, transparent);
 }
 .thumb {
@@ -454,7 +447,7 @@
   bottom: 2px;
   left: 2px;
   width: var(--segment);
-  border-radius: var(--user-menu-inner-radius, 5px);
+  border-radius: var(--radius-inner);
   background: var(--surface-raised);
   box-shadow:
     0 1px 1.5px oklch(0% 0 0 / 0.08),
@@ -472,7 +465,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--user-menu-inner-radius, 5px);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -539,10 +532,10 @@
 .handle {
   display: block;
   width: 36px;
-  height: 5px;
+  height: 2px;
   margin: 0 auto 10px;
-  border-radius: var(--radius-pill);
-  background: var(--border-strong);
+  border-radius: 0;
+  background: var(--border-hairline);
   cursor: grab;
 }
 .sheet .header {
@@ -563,47 +556,7 @@
   display: none;
 }
 
-/* Public frame (laravel.com architecture): square corners, one hairline, no
-   shadow, flat hover ground, as NotificationCenter and ToastStack. The panel
-   portals to <body>, outside [data-site-frame], so the scope is on :root. The
-   Portal has no site frame and keeps the Arc look. The portrait stays a circle. */
-:global(:root:has([data-site-frame])) .panel {
-  --user-menu-radius: 2px;
-  --user-menu-inner-radius: 2px;
-  --menu-line: var(--pub-rule);
-  border: 1px solid var(--pub-hairline);
-  border-radius: 2px;
-  background: var(--pub-surface-elevated);
-  box-shadow: none;
-  font-family: var(--pub-font-sans);
-}
-:global(:root:has([data-site-frame])) .sheet {
-  border-radius: 2px 2px 0 0;
-  border-top: 1px solid var(--pub-hairline);
-  background: var(--pub-surface-elevated);
-  box-shadow: none;
-}
-:global(:root:has([data-site-frame])) .sheet .handle {
-  height: 2px;
-  border-radius: 0;
-  background: var(--pub-hairline);
-}
-:global(:root:has([data-site-frame])) .separator {
-  height: 1px;
-  background: var(--pub-rule);
-}
-:global(:root:has([data-site-frame])) .highlight {
-  border-radius: 2px;
-  background: var(--pub-surface-hover);
-}
-:global(:root:has([data-site-frame])) .item {
-  border-radius: 2px;
-}
-:global(:root:has([data-site-frame])) .plan {
-  border: 1px solid var(--pub-hairline);
-  border-radius: 2px;
-  background: transparent;
-}
+/* The menu portals to <body>, outside [data-site-frame], so the scope is on :root. A finger gets 44px rows. */
 @media (pointer: coarse) {
   :global(:root:has([data-site-frame])) .panel .item {
     min-height: 44px;

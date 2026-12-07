@@ -63,9 +63,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-panel);
-  background: var(--surface-raised);
+  background: var(--surface);
   color: var(--foreground);
   box-shadow: var(--shadow-raised);
   container-type: inline-size;
@@ -81,6 +81,28 @@
 }
 .item[data-front='false'][data-expanded='false'] .card {
   background: var(--surface-muted);
+}
+/* Dark: the front toast stands ahead of the tucked ones, which take the page ground, not a lighter grey behind it. */
+:global(:root[data-theme='dark']) .item[data-front='false'][data-expanded='false'] .card,
+:global(:root.dark) .item[data-front='false'][data-expanded='false'] .card {
+  background: var(--background);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light']):not(.light))
+    .item[data-front='false'][data-expanded='false']
+    .card {
+    background: var(--background);
+  }
+}
+/* Ink by default; a status colour shows only on the icon and a 2px rail on the start edge. */
+.card[data-tone='success'] {
+  border-inline-start: 2px solid var(--success);
+}
+.card[data-tone='warning'] {
+  border-inline-start: 2px solid var(--warning);
+}
+.card[data-tone='error'] {
+  border-inline-start: 2px solid var(--danger);
 }
 .card[data-dragging] {
   cursor: grabbing;
@@ -101,7 +123,7 @@
   height: 20px;
   flex: none;
   place-items: center;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   transition: color var(--duration-fast) var(--ease-standard);
 }
 .icon[data-type='success'] {
@@ -130,7 +152,7 @@
   height: 15px;
   border: 1.75px solid currentColor;
   border-right-color: transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
@@ -193,9 +215,9 @@
   min-width: 0;
   min-height: 28px;
   padding: 4px var(--space-3);
-  border-color: var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
+  border-color: var(--border-hairline);
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--foreground);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -210,17 +232,17 @@
   margin-block-start: -4px;
   margin-inline-end: -2px;
   place-items: center;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 @media (hover: hover) and (pointer: fine) {
   .action:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-muted);
+    border-color: var(--foreground);
+    background: var(--surface-hover);
   }
   .close:hover {
-    background: var(--surface-muted);
+    background: var(--surface-hover);
     color: var(--foreground);
   }
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../foundation.css'
+import '../../../app/(frontend)/skin.css'
 import '../../../app/(frontend)/public-theme.css'
 import { NotificationCenter, type NotificationItem } from './notification-center'
 import styles from './notification-center.module.css'
@@ -93,7 +94,7 @@ describe('NotificationCenter layout', () => {
     },
   )
 
-  it('takes the public frame: square, flat, unread as a start-edge bar; the Portal keeps Arc', async () => {
+  it('is square, flat and on a hairline on the public site and in the portal; only the public site has the start-edge unread bar', async () => {
     document.documentElement.setAttribute('dir', 'rtl')
     const frame = render(<div data-site-frame="" />)
     const { unmount } = render(
@@ -102,6 +103,7 @@ describe('NotificationCenter layout', () => {
     const panel = getComputedStyle(await panelOf())
     expect(panel.borderTopLeftRadius).toBe('2px')
     expect(panel.boxShadow).toBe('none')
+    expect(panel.borderTopColor).toBe('rgb(218, 217, 214)')
     const row = document.querySelector<HTMLElement>(`.${styles.item}`)!
     const bar = getComputedStyle(row, '::before')
     expect(bar.width).toBe('2px')
@@ -111,8 +113,12 @@ describe('NotificationCenter layout', () => {
     frame.unmount()
 
     render(<NotificationCenter notifications={[item('Review requested')]} open />)
-    const arc = getComputedStyle(await panelOf())
-    expect(arc.borderTopLeftRadius).not.toBe('2px')
-    expect(arc.boxShadow).not.toBe('none')
+    const portal = getComputedStyle(await panelOf())
+    expect(portal.borderTopLeftRadius).toBe('2px')
+    expect(portal.boxShadow).toBe('none')
+    expect(portal.borderTopColor).toBe('rgb(218, 217, 214)')
+    expect(
+      getComputedStyle(document.querySelector<HTMLElement>(`.${styles.item}`)!, '::before').width,
+    ).not.toBe('2px')
   })
 })

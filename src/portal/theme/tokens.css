@@ -12,8 +12,6 @@
   --portal-radius-shell: 0px;
   --portal-radius-well: 0px;
   --portal-radius-card: 0px;
-  --user-menu-radius: var(--radius-control);
-  --user-menu-inner-radius: var(--radius-inner);
   --portal-unread: var(--brand);
   --portal-unread-foreground: var(--brand-foreground);
   /* The bar that marks the current nav row, beside its weight (WCAG 1.4.1, 1.4.11). */

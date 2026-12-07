@@ -19,7 +19,7 @@
   max-width: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   background: none;
   color: var(--text-secondary);
   font: inherit;
@@ -54,7 +54,7 @@
   bottom: 0;
   left: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   background: var(--surface);
   transition:
     background-color var(--duration-fast) var(--ease-standard),
