@@ -5406,15 +5406,25 @@ export interface SiteSetting {
     cilasians?: boolean | null;
     governance?: boolean | null;
   };
-  hero: {
+  hero?: {
     /**
-     * The drawing the home page opens on, in both languages.
+     * Shown below the headline on the home page. Leave blank to use the default text for this language.
      */
-    scene: 'felucca' | 'crowd';
-    /**
-     * Shown below the institute name on the home page. Leave blank to hide the description for this language.
-     */
-    description?: string | null;
+    description?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
   };
   /**
    * Shown on the home page, in this order.
@@ -5676,7 +5686,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   hero?:
     | T
     | {
-        scene?: T;
         description?: T;
       };
   faq?:

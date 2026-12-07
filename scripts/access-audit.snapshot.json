@@ -10715,15 +10715,6 @@
   },
   {
     "entity": "global:site-settings",
-    "field": "hero.scene",
-    "rules": {
-      "create": "open",
-      "read": "open",
-      "update": "open"
-    }
-  },
-  {
-    "entity": "global:site-settings",
     "field": "hero.description",
     "rules": {
       "create": "open",

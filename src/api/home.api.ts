@@ -9,11 +9,13 @@ import { siteTiers } from '@/access'
 import { listBridgeYears } from '@/api/programmes.api'
 import { getStudyIndex } from '@/api/study-index'
 import { registrationStatus } from '@/lib/registration'
-import { HERO_SCENES, isHeroScene } from '@/lib/hero-scenes'
 import { mediaImage, type MediaImage } from '@/lib/media-image'
-import type { Article, Media, Press } from '@/payload-types'
+import { plainText } from '@/lib/plaintext'
+import type { Article, Media, Press, SiteSetting } from '@/payload-types'
 
-/** The hero's description in this language, and the scene it stands on. */
+export type HomeHeroDescription = NonNullable<NonNullable<SiteSetting['hero']>['description']>
+
+/** The hero's description in this language; null when the editors left it blank. */
 export const getHomeHero = async (payload: Payload, locale: Locale) => {
   const settings = await payload.findGlobal({
     slug: 'site-settings',
@@ -22,10 +24,9 @@ export const getHomeHero = async (payload: Payload, locale: Locale) => {
     fallbackLocale: false,
     select: { hero: true },
   })
-  const scene = settings.hero?.scene
+  const description = settings.hero?.description
   return {
-    description: settings.hero?.description?.trim() ?? '',
-    scene: isHeroScene(scene) ? scene : HERO_SCENES[0].value,
+    description: description && plainText({ data: description }).trim() ? description : null,
   }
 }
 

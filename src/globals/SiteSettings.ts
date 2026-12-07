@@ -1,10 +1,11 @@
 import { revalidatePath } from 'next/cache'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import type { Field, GlobalConfig } from 'payload'
 
-import { HERO_SCENES } from '@/lib/hero-scenes'
 import { PEOPLE_PAGES } from '@/lib/people-pages'
 import { isAdmin } from '@/access'
 import { SOCIAL_PLATFORMS } from '@/fields/social'
+import { questionDescriptionFeatures } from '@/lexical/question-description-features'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -82,31 +83,21 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
-          label: 'Home content',
+          label: 'Website content',
           fields: [
             {
               name: 'hero',
-              label: 'Hero',
+              label: 'Home hero',
               type: 'group',
               fields: [
                 {
-                  name: 'scene',
-                  type: 'select',
-                  required: true,
-                  defaultValue: HERO_SCENES[0].value,
-                  options: HERO_SCENES.map(({ value, label }) => ({ value, label })),
-                  admin: {
-                    description: 'The drawing the home page opens on, in both languages.',
-                    components: { Field: '/components/admin/hero-scene-picker#HeroScenePicker' },
-                  },
-                },
-                {
                   name: 'description',
-                  type: 'textarea',
+                  type: 'richText',
+                  editor: lexicalEditor({ features: questionDescriptionFeatures }),
                   localized: true,
                   admin: {
                     description:
-                      'Shown below the institute name on the home page. Leave blank to hide the description for this language.',
+                      'Shown below the headline on the home page. Leave blank to use the default text for this language.',
                   },
                 },
               ],

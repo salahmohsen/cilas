@@ -9,7 +9,7 @@ import type { Reader } from '@/lib/reader'
 import { getUpcomingEvents } from '@/api/events.api'
 import { getContactForm } from '@/api/contact.api'
 import { getHomeFaq } from '@/api/faq.api'
-import { getHomeWriting, getOpenNow, getPressOutlets } from '@/api/home.api'
+import { getHomeHero, getHomeWriting, getOpenNow, getPressOutlets } from '@/api/home.api'
 import { FaqSection } from '@/components/arc/blocks/faq-section/faq-section'
 import { ContactForm } from '@/components/contact/contact-form'
 import { HomeBrandsWall } from '@/components/home/home-brands-wall'
@@ -42,9 +42,10 @@ export async function homeMetadata(): Promise<Metadata> {
 export async function HomePage({ locale, reader }: { locale: string; reader: Reader }) {
   const payload = await getPayload({ config })
   const now = new Date()
-  const [t, tContact, open, writing, outlets, contact, faq, upcoming] = await Promise.all([
+  const [t, tContact, hero, open, writing, outlets, contact, faq, upcoming] = await Promise.all([
     getTranslations('Home'),
     getTranslations('Contact'),
+    getHomeHero(payload, locale as Locale),
     getOpenNow(payload, locale as Locale, reader),
     getHomeWriting(payload, locale as Locale),
     getPressOutlets(payload, locale as Locale),
@@ -64,6 +65,7 @@ export async function HomePage({ locale, reader }: { locale: string; reader: Rea
   return (
     <>
       <HomeEditorialHero
+        description={hero.description}
         action={
           open.length
             ? { label: t('seeOpen'), href: '/#open' }
