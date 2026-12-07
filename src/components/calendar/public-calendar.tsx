@@ -43,6 +43,10 @@ type Props = {
   readOnly?: boolean
   /** Legend kinds that start off; read once. */
   defaultHiddenKinds?: readonly string[]
+  /** Where the month and year jump sits: in the title row, or in the calendar's toolbar in place of the month's name. */
+  jumpPlacement?: 'header' | 'toolbar'
+  /** Where the colour key sits: in the side panel, or in a strip under the toolbar. */
+  legendPlacement?: 'panel' | 'bar'
 }
 
 const monthOfDay = (day: string) => day.slice(0, 7)
@@ -75,8 +79,10 @@ export function PublicCalendar({
   defaultHiddenKinds,
   access,
   header,
+  jumpPlacement = 'header',
+  legendPlacement,
 }: Props & {
-  /** Draws the title row in place of the page's own, for a page with its own header. */
+  /** Draws the title row in place of the page's own, for a page with its own header. `jump` is null when it sits in the toolbar. */
   header?: (parts: { title: string; jump: ReactNode; feed: ReactNode }) => ReactNode
 }) {
   const t = useTranslations('Calendar')
@@ -189,6 +195,8 @@ export function PublicCalendar({
       onJump={(at) => leave(() => load(view, at))}
     />
   )
+  const toolbarJump = jumpPlacement === 'toolbar' ? jump : undefined
+  const headerJump = jumpPlacement === 'header' ? jump : null
   const feed = (
     <>
       <div className="sm:hidden">
@@ -204,11 +212,13 @@ export function PublicCalendar({
     <div className="grid gap-4">
       {/* On a phone the feed is an icon beside the title, and the month and year take a row. */}
       {header ? (
-        header({ title: t('title'), jump, feed })
+        header({ title: t('title'), jump: headerJump, feed })
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="me-auto text-2xl font-medium">{t('title')}</h1>
-          <div className="order-last w-full sm:order-none sm:w-auto">{jump}</div>
+          {headerJump ? (
+            <div className="order-last w-full sm:order-none sm:w-auto">{headerJump}</div>
+          ) : null}
           {feed}
         </div>
       )}
@@ -238,6 +248,7 @@ export function PublicCalendar({
           day={day}
           view={view}
           onNavigate={navigate}
+          heading={toolbarJump}
           spaces={viewer.spaces}
           onDone={() =>
             router.push(`/${locale}${path}${calendarQuery(view, day)}`, { scroll: false })
@@ -271,6 +282,8 @@ export function PublicCalendar({
           today={today}
           panelOpenInMonth
           defaultHiddenKinds={defaultHiddenKinds}
+          heading={toolbarJump}
+          legendPlacement={legendPlacement}
           onNavigate={navigate}
           onOpen={(id) => {
             const href = items.find((item) => item.id === id)?.href

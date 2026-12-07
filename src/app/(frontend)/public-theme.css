@@ -39,6 +39,18 @@
   --pub-riso-vermilion: #e6340c;
   --pub-riso-obsidian: #111110;
   --pub-riso-olive: #80874f;
+  /* The calendar's eight kinds, each in its own ink: the pure ink for an
+     item's edge bar and swatch, a pale tint of it for the item, and the
+     page's ink for its title. */
+  --calendar-riso-tint: 14%;
+  --calendar-cobalt: var(--pub-riso-cobalt);
+  --calendar-vermilion: var(--pub-riso-vermilion);
+  --calendar-olive: #757c46;
+  --calendar-obsidian: #21201c;
+  --calendar-indigo: #4338ca;
+  --calendar-teal: #0f766e;
+  --calendar-ochre: #c97a10;
+  --calendar-plum: #9d2b6b;
 
   /* Playfair Display and Amiri for editorial titles only; the rest is sans. */
   --pub-font-editorial: var(--font-title);
@@ -97,6 +109,16 @@
   --pub-muted: #b5b3ad;
   --pub-subtle: #7c7b74;
   --pub-secondary: #6f6d66;
+  /* Inks that read on the dark ground; obsidian turns warm graphite. */
+  --calendar-riso-tint: 20%;
+  --calendar-cobalt: #5b8cff;
+  --calendar-vermilion: #ff6b4a;
+  --calendar-olive: #9ca668;
+  --calendar-obsidian: #a3a29c;
+  --calendar-indigo: #818cf8;
+  --calendar-teal: #2dd4bf;
+  --calendar-ochre: #f5c062;
+  --calendar-plum: #e07bb2;
 
   --background: var(--pub-surface);
   --foreground: var(--pub-ink);
@@ -1349,6 +1371,61 @@ a:is(:hover, :focus-visible) .hover-underline {
     gap: 2rem;
     mask-image: none;
   }
+}
+
+/* The calendar (calendar/page.tsx): a compact title band, so the month starts
+   above the fold, then the calendar edge to edge. Its grid, toolbar and key
+   take the frame in calendar.module.css. */
+.pub-calendar > div {
+  gap: 0;
+}
+.pub-calendar > div > :is(p, [role='alert'], [role='status']) {
+  margin: 0;
+  padding: 0.75rem var(--pub-content-padding);
+  border-bottom: 1px solid var(--pub-rule);
+}
+.pub-calendar-head {
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+  --radius-control: 2px;
+  --shadow-resting: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.pub-calendar-title {
+  margin: 0;
+  color: var(--pub-ink);
+  font-family: var(--pub-font-editorial);
+  font-size: 40px;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+[dir='rtl'] .pub-calendar-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.pub-calendar-intro {
+  max-width: 62ch;
+  font-size: var(--pub-text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 64rem) {
+  .pub-calendar > div > :is(p, [role='alert'], [role='status']) {
+    padding-inline: var(--pub-gutter);
+  }
+}
+/* The feed's menu leaves the band for <body>: it takes the same hairline and corners. */
+:root:has(.pub-calendar) [data-radix-popper-content-wrapper] {
+  --border: var(--pub-hairline);
+  --radius-panel: 2px;
+  --shadow-floating: none;
 }
 
 /* The pages under the courses: 48px between hairlines, the current page in ink. */

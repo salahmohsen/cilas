@@ -109,6 +109,10 @@ type Shared = {
   action?: ReactNode
   /** Legend kinds that start off; read once. */
   defaultHiddenKinds?: readonly string[]
+  /** Shown in the toolbar in place of the month's name, such as a month and year jump. */
+  heading?: ReactNode
+  /** Where the colour key sits: in the side panel, or in a strip under the toolbar that stays when the panel closes. */
+  legendPlacement?: 'panel' | 'bar'
 }
 
 export type CalendarProps = Shared &
@@ -167,6 +171,8 @@ export function Calendar({
   weekLabel,
   action,
   defaultHiddenKinds,
+  heading,
+  legendPlacement = 'panel',
   drafts,
   onCancelEdits,
   mode,
@@ -649,6 +655,51 @@ export function Calendar({
     />
   )
 
+  const legendKey = legend.length ? (
+    <ToggleGroup
+      multiple
+      orientation={legendPlacement === 'bar' ? 'horizontal' : 'vertical'}
+      className={styles.legend}
+      aria-label={labels.legend}
+      value={legend.map(({ kind }) => kind).filter((kind) => !hidden.has(kind))}
+      onValueChange={(shownKinds) => {
+        // A kind with no item in the loaded range is not in the legend, and stays as it was.
+        const legendKinds = legend.map(({ kind }) => kind)
+        setHidden(
+          new Set([
+            ...[...hidden].filter((kind) => !legendKinds.includes(kind)),
+            ...legendKinds.filter((kind) => !shownKinds.includes(kind)),
+          ]),
+        )
+      }}
+    >
+      {legend.map(({ kind, tone, edge }) => (
+        <Toggle key={kind} value={kind} className={styles.legendKind} data-tone={tone}>
+          <span className={styles.swatch} data-edge={edge} aria-hidden />
+          {labels.kind(kind)}
+        </Toggle>
+      ))}
+      {anyCancelled ? (
+        <span className={styles.legendNote} data-tone="neutral">
+          <span className={styles.swatch} data-cancelled aria-hidden />
+          {labels.cancelled}
+        </span>
+      ) : null}
+      {anyMarked ? (
+        <span className={styles.legendNote} data-tone="neutral">
+          <span className={styles.swatch} data-marked aria-hidden />
+          {labels.changed}
+        </span>
+      ) : null}
+      {pendingKinds.map((kind) => (
+        <span key={kind} className={styles.legendNote} data-tone="neutral">
+          <span className={styles.swatch} data-pending={kind} aria-hidden />
+          {labels.pending[kind].name}
+        </span>
+      ))}
+    </ToggleGroup>
+  ) : null
+
   return (
     <div className={styles.root} role="group" aria-label={labels.name}>
       {moveTarget && (
@@ -708,10 +759,12 @@ export function Calendar({
           open={panelOpen}
           onOpenChange={setPanelChoice}
           data-panel={panelOpen ? (panelChoice === null ? 'auto' : 'open') : undefined}
+          data-legend={legendPlacement}
         >
           <CalendarToolbar
             labels={labels}
             months={monthName}
+            heading={heading}
             week={shown.span === 'month' ? null : (weekLabel?.(week) ?? null)}
             range={rangeLabel}
             previousLabel={labels.previous(shown.span, count)}
@@ -731,6 +784,10 @@ export function Calendar({
             onNext={() => step(1)}
             onToday={() => go(wanted, cairoNow().date)}
           />
+
+          {legendPlacement === 'bar' && legendKey ? (
+            <div className={styles.legendBar}>{legendKey}</div>
+          ) : null}
 
           <div className={styles.main}>
             {editable && unscheduled.length ? (
@@ -827,50 +884,7 @@ export function Calendar({
               details={panelDetails}
               onOpen={pressBlock}
             >
-              {legend.length ? (
-                <ToggleGroup
-                  multiple
-                  orientation="vertical"
-                  className={styles.legend}
-                  aria-label={labels.legend}
-                  value={legend.map(({ kind }) => kind).filter((kind) => !hidden.has(kind))}
-                  onValueChange={(shownKinds) => {
-                    // A kind with no item in the loaded range is not in the legend, and stays as it was.
-                    const legendKinds = legend.map(({ kind }) => kind)
-                    setHidden(
-                      new Set([
-                        ...[...hidden].filter((kind) => !legendKinds.includes(kind)),
-                        ...legendKinds.filter((kind) => !shownKinds.includes(kind)),
-                      ]),
-                    )
-                  }}
-                >
-                  {legend.map(({ kind, tone, edge }) => (
-                    <Toggle key={kind} value={kind} className={styles.legendKind} data-tone={tone}>
-                      <span className={styles.swatch} data-edge={edge} aria-hidden />
-                      {labels.kind(kind)}
-                    </Toggle>
-                  ))}
-                  {anyCancelled ? (
-                    <span className={styles.legendNote} data-tone="neutral">
-                      <span className={styles.swatch} data-cancelled aria-hidden />
-                      {labels.cancelled}
-                    </span>
-                  ) : null}
-                  {anyMarked ? (
-                    <span className={styles.legendNote} data-tone="neutral">
-                      <span className={styles.swatch} data-marked aria-hidden />
-                      {labels.changed}
-                    </span>
-                  ) : null}
-                  {pendingKinds.map((kind) => (
-                    <span key={kind} className={styles.legendNote} data-tone="neutral">
-                      <span className={styles.swatch} data-pending={kind} aria-hidden />
-                      {labels.pending[kind].name}
-                    </span>
-                  ))}
-                </ToggleGroup>
-              ) : null}
+              {legendPlacement === 'panel' ? legendKey : null}
 
               {!editable && unscheduled.length ? (
                 <UnscheduledTray

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { Check } from 'lucide-react'
 import { useLocale, useMessages, useTranslations } from 'next-intl'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Alert } from '@/components/arc/alert/alert'
 import { ButtonGroup } from '@/components/arc/button-group/button-group'
@@ -29,6 +29,7 @@ export function PublicCalendarEditor({
   view,
   onNavigate,
   onDone,
+  heading,
 }: {
   spaces: Record<string, string>
   items: CalendarItem[]
@@ -38,6 +39,7 @@ export function PublicCalendarEditor({
   view: CalendarView
   onNavigate: (view: CalendarView, day: string) => void
   onDone: () => void
+  heading?: ReactNode
 }) {
   const { loadCalendarItems } = useScheduleActions()
   const router = useRouter()
@@ -112,6 +114,7 @@ export function PublicCalendarEditor({
           day={day}
           view={view}
           onNavigate={onNavigate}
+          heading={heading}
           action={
             <Button
               ref={done}
