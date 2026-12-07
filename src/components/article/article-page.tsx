@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Languages } from 'lucide-react'
 import Image from 'next/image'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { draftMode } from 'next/headers'
+import NextLink from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
@@ -722,7 +723,8 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
             <ul className="pub-course-cards" role="list">
               {relatedCards.map(({ c, ink }) => (
                 <li className="pub-course-card" key={c.id}>
-                  <Link
+                  {/* `c.href` carries the locale, so `next/link`: the i18n Link would add it twice. */}
+                  <NextLink
                     className="group flex h-full flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pub-ink"
                     href={c.href}
                   >
@@ -774,7 +776,7 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
                         <PubChevron className="text-pub-secondary" />
                       </span>
                     </span>
-                  </Link>
+                  </NextLink>
                 </li>
               ))}
             </ul>

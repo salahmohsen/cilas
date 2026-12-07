@@ -26,6 +26,7 @@ export function SiteFooter({
   place = null,
   newsletter = true,
   peoplePages = ALL_ON,
+  year = new Date().getFullYear(),
 }: {
   socials?: SocialLink[]
   place?: Place | null
@@ -33,6 +34,8 @@ export function SiteFooter({
   newsletter?: boolean
   /** Which people pages are on (Site settings → People pages). */
   peoplePages?: PeoplePages
+  /** Computed on the server, so the client renders the year the HTML has. */
+  year?: number
 }) {
   const t = useTranslations('Footer')
   const header = useTranslations('Header')
@@ -123,12 +126,12 @@ export function SiteFooter({
 
           <div className="pub-footer-split flex flex-col gap-y-4 text-(length:--pub-text-xs) leading-normal text-pub-subtle">
             <div className="flex flex-col gap-1.5 px-(--pub-content-padding) max-xl:order-last lg:px-(--pub-gutter)">
-              <p>{t('rights', { year: new Date().getFullYear() })}</p>
+              <p>{t('rights', { year })}</p>
             </div>
             <div className="px-(--pub-content-padding) lg:px-(--pub-gutter)">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <a
-                  className="relative inline-flex items-center gap-1.5 transition-colors after:absolute after:-inset-1 hover:text-pub-ink"
+                  className="relative inline-flex items-center gap-1.5 transition-colors after:absolute after:-inset-1 hover:text-pub-ink pointer-coarse:after:-inset-3.5"
                   href="https://creativecommons.org/licenses/"
                   rel="license noopener"
                   target="_blank"

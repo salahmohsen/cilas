@@ -605,6 +605,8 @@ export const articleDocument = async (
       : []) as Array<[string, string | null | undefined]>),
   ]) as never
 
+  const overview = article.subtitle ? `${t.subtitle}: ${article.subtitle}` : ''
+
   const notes = await endnotesOf(payload, body, l, references)
   const footnoteNumbers = new Map(notes.map((note) => [note.id, note.number]))
   const bodyMarkdown = await articleBodyToMarkdown(payload, body, l, footnoteNumbers, references)
@@ -623,6 +625,7 @@ export const articleDocument = async (
     pageUrl: linkTo(l, pathOf('articles', article)) ?? '',
     sections: [
       { heading: t.facts, body: facts },
+      ...(overview ? [{ heading: t.overview, body: overview }] : []),
       ...(bodyMarkdown ? [{ heading: '', body: bodyMarkdown }] : []),
       ...(endnotes ? [{ heading: t.endnotes, body: endnotes }] : []),
       ...(relatedList ? [{ heading: t.related, body: relatedList }] : []),

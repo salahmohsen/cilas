@@ -29,8 +29,8 @@
   --pub-hairline: #dad9d6;
   --pub-ink: #21201c;
   --pub-muted: #63635e;
-  --pub-subtle: #82827c;
-  --pub-secondary: #8d8d86;
+  --pub-subtle: #73736d;
+  --pub-secondary: #6f6f69;
   --pub-accent: var(--pub-ink);
   /* The four risograph inks of the offerings: Bridge, Thematic, Labs, Short
      courses and Workshops. The registration figures without a photograph
@@ -110,8 +110,8 @@
   --pub-hairline: #3b3a37;
   --pub-ink: #eeeeec;
   --pub-muted: #b5b3ad;
-  --pub-subtle: #7c7b74;
-  --pub-secondary: #6f6d66;
+  --pub-subtle: #82817a;
+  --pub-secondary: #85847d;
   /* Inks that read on the dark ground; obsidian turns warm graphite. */
   --calendar-riso-tint: 20%;
   --calendar-cobalt: #5b8cff;
@@ -384,6 +384,11 @@
 }
 .pub-button:hover .pub-chevron {
   translate: 2px 0;
+}
+@media (pointer: coarse) {
+  .pub-button {
+    min-height: 2.75rem;
+  }
 }
 [dir='rtl'] .pub-button:hover .pub-chevron {
   translate: -2px 0;
@@ -1661,6 +1666,9 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-reveal-chevron {
     transition: none;
   }
+  .pub-reveal-cover img {
+    scale: 1;
+  }
 }
 
 /* The course page (study/[slug]/CourseView.tsx): laravel.com's event and post
@@ -1831,7 +1839,7 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 .pub-course-rail {
   /* Under the text column: a card flung from the text passes over the rail,
-     both far below the sticky header (z-40) and the portalled cards (z-50). */
+     both far below the sticky header (z-20) and the portalled cards (z-50). */
   position: relative;
   z-index: 1;
   padding: 3rem 2rem 5rem;

@@ -10,6 +10,7 @@ import type { Article, Media, Person } from '@/payload-types'
 
 export type ArticleCard = {
   id: string
+  /** Locale-prefixed (`/en/articles/x`): render it with `next/link` or `<a>`, never the `@/i18n/navigation` Link, which adds the prefix again. */
   href: string
   title: string
   excerpt: string

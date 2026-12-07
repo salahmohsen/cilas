@@ -108,9 +108,11 @@ const movieBlock = await (async () => {
     locale: 'en',
   })
   for (const doc of docs) {
-    const node = (doc.description?.root?.children as Array<Record<string, any>> | undefined)?.find(
-      (child) => child.type === 'block' && child.fields?.blockType === 'movie',
-    )
+    const node = (
+      doc.description?.root?.children as
+        | Array<{ type?: string; fields?: { blockType?: string } }>
+        | undefined
+    )?.find((child) => child.type === 'block' && child.fields?.blockType === 'movie')
     if (node) return node
   }
   return null
@@ -276,8 +278,6 @@ const richBody = () =>
     ...(movieBlock ? [{ ...movieBlock, fields: { ...movieBlock.fields, id: id() } }] : []),
     p(t('The last paragraph.')),
   )
-
-const short = (text: string) => root(p(t(text)))
 
 /* ============================================================ probes */
 

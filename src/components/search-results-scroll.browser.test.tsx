@@ -74,7 +74,7 @@ function Harness() {
   )
 }
 
-const viewportOf = () => screen.getByRole('listbox').parentElement as HTMLElement
+const viewportOf = () => screen.getByRole('listbox').parentElement!.parentElement as HTMLElement
 
 async function scrollDown() {
   const viewport = viewportOf()

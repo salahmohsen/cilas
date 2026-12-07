@@ -183,6 +183,25 @@ describe('llms-document', () => {
     expect(md).toContain('Footnote text')
     expect(md).toContain('/people/')
   })
+  it('article doc prints its subtitle as an overview, in the document language', async () => {
+    const article = {
+      id: 1,
+      title: 'Test Article',
+      slug: uniq('test-article-subtitle'),
+      subtitle: 'A short framing line',
+      authors: [person],
+      published_date: '2026-01-01',
+    } as unknown as Article
+    const en = documentToMarkdown(await articleDocument(payload, article, null, 'en'))
+    expect(en).toContain('Overview')
+    expect(en).toContain('Subtitle: A short framing line')
+    const ar = documentToMarkdown(await articleDocument(payload, article, null, 'ar'))
+    expect(ar).toContain('العنوان الفرعي: A short framing line')
+    const bare = documentToMarkdown(
+      await articleDocument(payload, { ...article, subtitle: null }, null, 'en'),
+    )
+    expect(bare).not.toContain('Subtitle:')
+  })
   it("converts a body that holds a block and an inline block, which the plugin's default editor cannot read", async () => {
     const body = {
       root: {

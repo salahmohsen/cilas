@@ -1,7 +1,7 @@
 'use client'
 
 import { CircleAlert } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { Button } from '@/components/arc/button/button'
@@ -50,6 +50,16 @@ export function ResetForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
+  const errorId = useId()
+  const expiredHeadingRef = useRef<HTMLHeadingElement>(null)
+  const errorProps = {
+    'aria-describedby': error ? errorId : undefined,
+    'aria-invalid': Boolean(error) || undefined,
+  }
+
+  useEffect(() => {
+    if (expired) expiredHeadingRef.current?.focus()
+  }, [expired])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -76,7 +86,7 @@ export function ResetForm({
   if (expired) {
     return (
       <>
-        <AuthHeading title={m.expiredTitle} />
+        <AuthHeading headingRef={expiredHeadingRef} title={m.expiredTitle} />
         <p className="pub-auth-alert" role="alert">
           <CircleAlert aria-hidden size={16} strokeWidth={1.75} />
           {m.invalid}
@@ -95,6 +105,7 @@ export function ResetForm({
       <AuthHeading lead={m.intro} title={m.title} />
       <form className="pub-auth-form" noValidate onSubmit={submit}>
         <PasswordField
+          {...errorProps}
           autoComplete="new-password"
           label={m.password}
           messages={messages}
@@ -102,6 +113,7 @@ export function ResetForm({
           value={password}
         />
         <PasswordField
+          {...errorProps}
           autoComplete="new-password"
           label={m.confirm}
           messages={messages}
@@ -109,7 +121,7 @@ export function ResetForm({
           value={confirm}
         />
         {error && (
-          <p className="text-sm text-(--danger)" role="alert">
+          <p className="text-sm text-(--danger)" id={errorId} role="alert">
             {error}
           </p>
         )}

@@ -49,17 +49,26 @@ export function AuthHeading({
   title,
   lead,
   leadRole,
+  headingRef,
 }: {
   kicker?: string
   title: string
   lead?: React.ReactNode
   /** `status` where the lead changes in place and should be read out. */
   leadRole?: 'status'
+  /** Makes the title focusable, for a step that swaps the form out under focus. */
+  headingRef?: React.Ref<HTMLHeadingElement>
 }) {
   return (
     <div className="mb-10">
       {kicker ? <p className="pub-auth-kicker">{kicker}</p> : null}
-      <h1 className="pub-page-title">{title}</h1>
+      <h1
+        className={headingRef ? 'pub-page-title outline-none' : 'pub-page-title'}
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
+      >
+        {title}
+      </h1>
       {lead ? (
         <p className="pub-page-lead mt-4 max-w-xl text-pub-muted" role={leadRole}>
           {lead}

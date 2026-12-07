@@ -54,6 +54,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
             newsletter={Boolean(list)}
             place={place}
             socials={socials}
+            year={new Date().getFullYear()}
           />
         </div>
       </div>

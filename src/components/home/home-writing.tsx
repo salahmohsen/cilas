@@ -1,11 +1,11 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
 import { HomeSection } from '@/components/home/home-sidebar-layout'
 import { PubChevron } from '@/components/pub-chevron'
 import { RisoTile, WRITING_FIGURES, WRITING_INKS, type WritingInk } from '@/components/riso-tile'
-import { Link } from '@/i18n/navigation'
 import { toArticleCard, type ArticleCard } from '@/lib/article-cards'
 import { localDigits, numberingSystemOf } from '@/lib/digits'
 import { focalPointStyle } from '@/lib/media-image'

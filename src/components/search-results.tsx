@@ -456,7 +456,7 @@ export function ResultsFooter({
       </p>
       {hasMore ? (
         // Never disabled: a disabled button drops focus out of the panel,
-        // and Escape with it. A click while loading simply waits.
+        // and Escape with it. A click while loading is ignored.
         <button
           type="button"
           onClick={() => {
@@ -601,8 +601,8 @@ function SearchQueryBar({
 
 /** One neutral fill glides between rows. Measured imperatively, so a cursor
  * move never re-renders the list; reduced motion drops the transition. */
-function useCursorFill(inputId: string, activeRow: SearchRow | null) {
-  const listRef = useRef<HTMLUListElement>(null)
+function useCursorFill(inputId: string, activeRow: SearchRow | null, hasList: boolean) {
+  const listRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
   // The scroll listener reads the latest cursor through this ref.
   const activeRowRef = useRef<SearchRow | null>(null)
@@ -642,7 +642,7 @@ function useCursorFill(inputId: string, activeRow: SearchRow | null) {
       scroller.removeEventListener('scroll', remeasure)
       observer.disconnect()
     }
-  }, [measure])
+  }, [measure, hasList])
 
   return { listRef, fillRef }
 }
@@ -739,7 +739,7 @@ export function SearchResults({
   const activeRow = cursor == null ? null : rows[cursor]
   const activeId = activeRow ? `${inputId}-row-${activeRow.id}` : undefined
 
-  const { listRef, fillRef } = useCursorFill(inputId, activeRow)
+  const { listRef, fillRef } = useCursorFill(inputId, activeRow, rows.length > 0 && !privateContent)
   useSlashFocus(inputRef)
 
   useEffect(() => {
@@ -871,32 +871,33 @@ export function SearchResults({
             (rows.length === 0 ? (
               <SearchEmptyState searching={searching} failed={failed} query={query} />
             ) : (
-              <ul
-                ref={listRef}
-                id={`${inputId}-rows`}
-                role="listbox"
-                aria-label={t('resultsLabel')}
-                className="relative flex flex-col"
-              >
+              <div ref={listRef} className="relative">
                 <div
                   ref={fillRef}
                   aria-hidden="true"
                   className={`${styles.selection} pointer-events-none absolute inset-x-0 top-0 opacity-0 transition duration-150`}
                 />
-                {rows.map((row, index) => (
-                  <SearchRowItem
-                    key={row.id}
-                    row={row}
-                    index={index}
-                    section={sectionOf(row)}
-                    active={cursor === index}
-                    locale={locale}
-                    inputId={inputId}
-                    onHover={setActiveIndex}
-                    onOpen={onOpen}
-                  />
-                ))}
-              </ul>
+                <ul
+                  id={`${inputId}-rows`}
+                  role="listbox"
+                  aria-label={t('resultsLabel')}
+                  className="flex flex-col"
+                >
+                  {rows.map((row, index) => (
+                    <SearchRowItem
+                      key={row.id}
+                      row={row}
+                      index={index}
+                      section={sectionOf(row)}
+                      active={cursor === index}
+                      locale={locale}
+                      inputId={inputId}
+                      onHover={setActiveIndex}
+                      onOpen={onOpen}
+                    />
+                  ))}
+                </ul>
+              </div>
             ))}
         </ScrollArea>
         {privateContent ? null : (

@@ -1262,67 +1262,6 @@ h1.article-title {
   width: min(calc(100vw - var(--space-8)), 40rem);
   border-radius: 0;
 }
-/* On phones, the bottom sheet: printed paper like the card, which runs edge
-   to edge. The articles scroll between the head and the strip. */
-.collection-sheet[role='dialog'] {
-  --poster-ink: #121212;
-  --poster-paper: #ffffff;
-  --focus-outline: var(--poster-ink);
-  --border-strong: var(--paper-border-strong);
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-}
-.collection-sheet .collection-card {
-  border-inline: 0;
-  border-block-end: 0;
-  border-radius: 0;
-}
-.collection-sheet .collection-card-head,
-.collection-sheet .collection-card-strip {
-  position: sticky;
-  z-index: 1;
-  background: var(--poster-paper);
-}
-.collection-sheet .collection-card-head {
-  top: 0;
-}
-.collection-sheet .collection-card-strip {
-  bottom: 0;
-}
-/* The side card's row that opens it: the name and count on paper, the
-   card's colour on hover, an arrow at the end. */
-.side-card-collection {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.75rem var(--poster-pad);
-  border: 0;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-.side-card-collection-text {
-  display: grid;
-  gap: 0.125rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.side-card-collection svg {
-  flex: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .side-card-collection:hover {
-    background: var(--poster-color);
-  }
-}
-.side-card-collection:focus-visible {
-  outline: 3px solid var(--poster-ink);
-  outline-offset: -3px;
-}
 .collection-card {
   --poster-ink: #121212;
   --poster-paper: #ffffff;
@@ -1341,13 +1280,6 @@ h1.article-title {
 .collection-card a {
   color: var(--poster-ink);
   text-decoration: none;
-}
-.collection-card-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.collection-card-head[data-cover] {
-  grid-template-columns: min(28%, 10rem) minmax(0, 1fr);
 }
 /* The cover shows whole, on paper, inside the head's height: the name sets
    that height, not the image. */
@@ -1386,29 +1318,6 @@ h1.article-title {
   font-size: clamp(1rem, 2.6cqi, 1.5rem);
   font-weight: 400;
   line-height: 1.05;
-}
-.collection-card-title {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: flex-end;
-  margin: 0;
-  padding: var(--poster-pad);
-  background: var(--poster-color);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: 400;
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-.collection-card-title:dir(rtl) {
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-.collection-card-title a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
 }
 .collection-card-list {
   margin: 0;
@@ -1481,32 +1390,6 @@ h1.article-title {
   padding: 0.625rem var(--poster-pad);
   font-variant-numeric: tabular-nums;
 }
-.collection-card-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.625rem var(--poster-pad);
-  border-inline-start: 1px solid var(--poster-ink);
-  background: var(--poster-color);
-  font-weight: 600;
-}
-.collection-card-action svg {
-  flex: none;
-  transition: translate var(--duration-fast) var(--ease-standard);
-}
-.collection-card-action:dir(rtl) svg {
-  scale: -1 1;
-}
-.collection-card-action:hover svg,
-.collection-card-action:focus-visible svg {
-  translate: 3px 0;
-}
-.collection-card-action:dir(rtl):hover svg,
-.collection-card-action:dir(rtl):focus-visible svg {
-  translate: -3px 0;
-}
 /* Closes the dialog: a square box at the strip's end, on paper. */
 .collection-card-close {
   display: flex;
@@ -1525,22 +1408,12 @@ h1.article-title {
   }
 }
 .collection-card-close:focus-visible,
-.collection-card-item:focus-visible,
-.collection-card-action:focus-visible,
-.collection-card-title a:focus-visible {
+.collection-card-item:focus-visible {
   outline: 3px solid var(--poster-ink);
   outline-offset: -3px;
 }
-/* A narrow card: a narrower cover column, so the name keeps its width. */
-@container collection-card (max-width: 26rem) {
-  .collection-card-head[data-cover] {
-    grid-template-columns: min(32%, 7rem) minmax(0, 1fr);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .side-card-collection,
-  .collection-card-item,
-  .collection-card-action svg {
+  .collection-card-item {
     transition: none;
   }
 }

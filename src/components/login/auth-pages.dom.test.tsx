@@ -38,6 +38,16 @@ describe('auth pages', () => {
     expect(headings()[0]).toHaveTextContent(en.Forgot.title)
   })
 
+  it('tie a forgot error to the email field', () => {
+    renderWithIntl(<ForgotForm messages={en.Forgot as unknown as ForgotMessages} />)
+    const field = screen.getByRole('textbox', { name: /^Email$/ })
+    expect(field).not.toHaveAttribute('aria-invalid')
+    fireEvent.change(field, { target: { value: 'nope' } })
+    fireEvent.click(screen.getByRole('button', { name: en.Forgot.submit }))
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(en.Forgot.invalidEmail)
+  })
+
   it('turn a spent reset link into an expired heading, an alert and a way to a new link', async () => {
     renderWithIntl(
       <ResetForm locale="en" messages={en.Reset as unknown as ResetMessages} token="spent" />,
@@ -53,6 +63,7 @@ describe('auth pages', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(en.Reset.invalid)
     expect(headings()).toHaveLength(1)
     expect(headings()[0]).toHaveTextContent(en.Reset.expiredTitle)
+    expect(headings()[0]).toHaveFocus()
     expect(screen.getByRole('link', { name: en.Reset.requestNew })).toHaveAttribute(
       'href',
       expect.stringMatching(/\/forgot$/),

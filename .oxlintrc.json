@@ -170,13 +170,8 @@
           },
           {
             // Portal and admin mounts need the Arc token scope on the actual surface or trigger.
-            "pattern": "^(DrawerContent|HoverCard|Timeline|SplitButton)$",
+            "pattern": "^(DrawerContent|HoverCard|Timeline|SplitButton|BottomSheet)$",
             "allow": ["layout", "arc-scope"]
-          },
-          {
-            // The printed card defines the sheet’s ink and paper treatment.
-            "pattern": "^BottomSheet$",
-            "allow": ["layout", "arc-scope", "collection-sheet"]
           },
           {
             // The collection frame keeps its original width and the child supplies the corners.

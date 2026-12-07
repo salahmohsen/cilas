@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { Input } from '@/components/arc/input/input'
@@ -31,6 +31,7 @@ export function ForgotForm({ messages: m }: { messages: ForgotMessages }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const errorId = useId()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,6 +58,8 @@ export function ForgotForm({ messages: m }: { messages: ForgotMessages }) {
       {sentTo ? null : (
         <form className="pub-auth-form" noValidate onSubmit={submit}>
           <Input
+            aria-describedby={error ? errorId : undefined}
+            aria-invalid={Boolean(error) || undefined}
             autoCapitalize="none"
             autoComplete="email"
             dir="ltr"
@@ -69,7 +72,7 @@ export function ForgotForm({ messages: m }: { messages: ForgotMessages }) {
             value={email}
           />
           {error && (
-            <p className="text-sm text-(--danger)" role="alert">
+            <p className="text-sm text-(--danger)" id={errorId} role="alert">
               {error}
             </p>
           )}

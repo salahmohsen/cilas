@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/arc/button/button'
 import { GoogleLogo } from '@/components/arc/lib/google-logo'
@@ -47,6 +47,11 @@ export function LoginForm({
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState<null | 'google' | 'password'>(null)
   const [error, setError] = useState(googleError ? m.googleRefused : '')
+  const errorId = useId()
+  const errorProps = {
+    'aria-describedby': error ? errorId : undefined,
+    'aria-invalid': Boolean(error) || undefined,
+  }
 
   function continueWithGoogle() {
     setBusy('google')
@@ -102,6 +107,7 @@ export function LoginForm({
 
         <form className="grid gap-4" noValidate onSubmit={submit}>
           <Input
+            {...errorProps}
             autoCapitalize="none"
             autoComplete="email"
             dir="ltr"
@@ -114,6 +120,7 @@ export function LoginForm({
             value={email}
           />
           <PasswordField
+            {...errorProps}
             autoComplete="current-password"
             label={m.password}
             messages={{ showPassword: m.showPassword, hidePassword: m.hidePassword }}
@@ -121,7 +128,7 @@ export function LoginForm({
             value={password}
           />
           {error && (
-            <p className="text-sm text-(--danger)" role="alert">
+            <p className="text-sm text-(--danger)" id={errorId} role="alert">
               {error}
             </p>
           )}
