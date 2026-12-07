@@ -3,6 +3,8 @@ import type React from 'react'
 
 import { Link } from '@/i18n/navigation'
 
+import styles from './auth-shell.module.css'
+
 /**
  * The page of a sign-in step or a system state (404, error), laid out as
  * laravel.com's 404: a 1:1 split by a hairline from 1024px, the words
@@ -25,7 +27,7 @@ export function AuthShell({
       </div>
       <aside
         aria-hidden
-        className="relative hidden overflow-hidden border-s border-pub-rule lg:block"
+        className={`${styles.coverPanel} relative hidden overflow-hidden border-s border-pub-rule lg:block`}
       >
         <Image
           alt=""

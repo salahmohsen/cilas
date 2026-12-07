@@ -77,7 +77,7 @@ export function SiteFooter({
   return (
     <>
       {newsletter ? <NewsletterBand /> : null}
-      <footer className="border-t border-pub-rule py-8">
+      <footer className="border-t border-pub-rule pt-8">
         <div className="flex flex-col gap-16">
           <nav aria-label={t('label')} className="pub-footer-split flex flex-col gap-y-10">
             <div className="px-(--pub-content-padding) lg:px-(--pub-gutter)">
@@ -124,24 +124,6 @@ export function SiteFooter({
           <div className="pub-footer-split flex flex-col gap-y-4 text-(length:--pub-text-xs) leading-normal text-pub-subtle">
             <div className="flex flex-col gap-1.5 px-(--pub-content-padding) max-xl:order-last lg:px-(--pub-gutter)">
               <p>{t('rights', { year: new Date().getFullYear() })}</p>
-              {/* Not translated: a signature, the same on every page. */}
-              <span className="footer-signature self-start whitespace-nowrap" dir="ltr" lang="en">
-                Made with{' '}
-                <Heart
-                  aria-label="love"
-                  className="footer-signature-heart inline-block size-3 -translate-y-px fill-current text-red-500"
-                  role="img"
-                />{' '}
-                by{' '}
-                <a
-                  className="footer-signature-name"
-                  href="https://salahmohsen.com"
-                  rel="noopener"
-                  target="_blank"
-                >
-                  Salah Mohsen
-                </a>
-              </span>
             </div>
             <div className="px-(--pub-content-padding) lg:px-(--pub-gutter)">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -182,6 +164,29 @@ export function SiteFooter({
               </div>
             </div>
           </div>
+        </div>
+        {/* Not translated: a signature, the same on every page, always on the physical left. */}
+        <div
+          className="px-(--pub-content-padding) py-8 text-left text-(length:--pub-text-xs) leading-normal text-pub-subtle lg:px-(--pub-gutter)"
+          dir="ltr"
+        >
+          <span className="footer-signature inline-block whitespace-nowrap" lang="en">
+            Made with{' '}
+            <Heart
+              aria-label="love"
+              className="footer-signature-heart inline-block size-3 -translate-y-px fill-current text-red-500"
+              role="img"
+            />{' '}
+            by{' '}
+            <a
+              className="footer-signature-name"
+              href="https://salahmohsen.com"
+              rel="noopener"
+              target="_blank"
+            >
+              Salah Mohsen
+            </a>
+          </span>
         </div>
       </footer>
     </>
