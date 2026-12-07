@@ -176,10 +176,6 @@
   }
 }
 
-.boardArea :global([data-board-item]:not([data-lifted], [data-held])) {
-  box-shadow: var(--shadow-resting);
-}
-
 .boardArea :global([data-board-item]):has(> [data-sibling-highlight]) {
   border-color: var(--accent);
   background: var(--surface-muted);
@@ -230,6 +226,7 @@
   overflow: hidden;
   min-inline-size: 0;
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -300,8 +297,18 @@
 .time {
   flex: none;
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Mono has no Arabic digits: Arabic pages keep the page's sans for the number and the time. */
+:global([dir='rtl']) .number,
+:global([dir='rtl']) .time,
+:global(:lang(ar)) .number,
+:global(:lang(ar)) .time {
+  font-family: inherit;
 }
 
 .course {
@@ -653,15 +660,16 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: 6px;
+  border: 1px solid var(--border);
   border-radius: var(--portal-radius-well, var(--radius-surface));
   background: var(--portal-well, var(--surface-muted));
 }
 
 .skeletonCard {
   padding: 10px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--portal-radius-card, var(--radius-control));
-  background: var(--portal-card, var(--surface-raised));
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--portal-radius-card, var(--radius-surface));
+  background: var(--portal-card, var(--surface));
 }
 
 /* On a phone the search and the grouping share the first row, and the filters wrap below, as on the page. */

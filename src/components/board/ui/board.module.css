@@ -65,8 +65,15 @@
   align-items: baseline;
   color: var(--text-muted);
   font-size: var(--text-sm);
+  font-family: var(--font-mono);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+/* Mono has no Arabic digits: Arabic pages keep the page's sans for the counts. */
+:global([dir='rtl']) .count,
+:global(:lang(ar)) .count {
+  font-family: inherit;
 }
 
 .end {
@@ -96,7 +103,7 @@
   gap: var(--space-2);
   min-block-size: var(--space-16);
   padding: 6px;
-  border: 1px dashed transparent;
+  border: 1px solid var(--border);
   border-radius: var(--portal-radius-well, var(--radius-surface));
   background: var(--portal-well, var(--surface-muted));
 }
@@ -115,6 +122,7 @@
 }
 
 .list[data-target='true'] {
+  border-style: dashed;
   border-color: var(--accent);
 }
 
@@ -128,9 +136,10 @@
   isolation: isolate;
   min-inline-size: 0;
   padding: 10px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--portal-radius-card, var(--radius-control));
-  background: var(--portal-card, var(--surface-raised));
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--portal-radius-card, var(--radius-surface));
+  background: var(--portal-card, var(--surface));
+  box-shadow: var(--shadow-resting);
   cursor: default;
   touch-action: manipulation;
   user-select: none;
@@ -159,7 +168,7 @@
 .card[data-lifted='true'],
 .card[data-held='true'] {
   border-color: var(--accent);
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--shadow-drag);
 }
 
 .card[data-dragging='true'] {
@@ -177,9 +186,13 @@
 }
 
 :global([data-drag-preview]).card {
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--shadow-drag);
   rotate: 5deg;
   scale: 1.02;
+}
+
+.card:has(> .trigger:focus-visible) {
+  border-color: var(--portal-border-hover, var(--border-strong));
 }
 
 @media (hover: hover) and (pointer: fine) {
