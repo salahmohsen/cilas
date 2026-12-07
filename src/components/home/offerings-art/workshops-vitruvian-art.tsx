@@ -255,8 +255,7 @@ const GOLD = '#ffdd7a'
  * Short Courses & Workshops, Vitruvian variant: Leonardo's proportion study
  * as a paper-cut riso print. A charcoal square and a cobalt circle share one
  * base line and overprint where they cross; the cream figure stands in the
- * square, measured by hairlines an eighth of its height apart, with a gold
- * pinhole at the navel. On hover the measures light up in turn, a compass
+ * square, measured by hairlines an eighth of its height apart. On hover the measures light up in turn, a compass
  * stroke traces the circle, and the circle stance swings out from the
  * shoulders and hips as a second exposure.
  */
@@ -395,12 +394,7 @@ export function WorkshopsVitruvianArt() {
           ))}
         </g>
 
-        {/* Gold pinhole and crosshair at the navel, and the touch points */}
-        <g stroke={GOLD} strokeWidth="0.75">
-          <line x1={NAVEL[0] - 8} x2={NAVEL[0] + 8} y1={NAVEL[1]} y2={NAVEL[1]} />
-          <line x1={NAVEL[0]} x2={NAVEL[0]} y1={NAVEL[1] - 8} y2={NAVEL[1] + 8} />
-        </g>
-        <circle cx={NAVEL[0]} cy={NAVEL[1]} fill={GOLD} r="1.4" />
+        {/* Gold marks at the touch points */}
         <g
           className={styles.pose}
           fill={GOLD}
