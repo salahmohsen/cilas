@@ -1,13 +1,12 @@
 /* The hover copy of a logo, in its own colours. Light: its white box is
-   multiplied away. Dark: the #logo-wall-ink filter keeps each brand colour
-   true, lifts black ink to light and clears the white box (an inverting
-   filter turned a red box pink and a blue one lavender). The filter leaves
-   the box no pixels, so no blend mode is needed. */
+   multiplied away. Dark: the logo turns to bright monochrome (inverted
+   grey), and screen drops its inverted-white box to nothing, so the edges
+   carry no halo. */
 .color {
   mix-blend-mode: multiply;
 }
 :global(:root[data-theme='dark']) .color,
 :global(:root.dark) .color {
-  filter: url(#logo-wall-ink);
-  mix-blend-mode: normal;
+  filter: grayscale(1) invert(1) contrast(1.6) brightness(1.25);
+  mix-blend-mode: screen;
 }
