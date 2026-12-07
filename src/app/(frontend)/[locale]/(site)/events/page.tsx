@@ -1,20 +1,25 @@
 import { type Locale } from '@/i18n/routing'
-import type { ReactNode } from 'react'
 import config from '@payload-config'
 import { getPayload } from 'payload'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { getPublicEvents } from '@/api/events.api'
-import { EventCarousel } from '@/components/events/event-carousel'
-import { PastEventsGrid } from '@/components/events/past-events-grid'
-import { PublicEventCard } from '@/components/events/public-event-card'
-import { EventGrid } from '@/components/events/event-grid'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
-import { eventTiming, orderEvents } from '@/lib/events'
+import { EventCards } from '@/components/events/event-cards'
+import { EventRows } from '@/components/events/event-rows'
+import { EventsPagination } from '@/components/events/events-pagination'
+import { Link } from '@/i18n/navigation'
+import { localDigits } from '@/lib/digits'
+import { toEventCard, venueOf } from '@/lib/event-cards'
+import { orderEvents } from '@/lib/events'
 import { pageAlternates } from '@/lib/seo'
-import styles from '@/components/events/events.module.css'
+import { locationUrl } from '@/lib/space-event'
+import type { Event } from '@/payload-types'
 
 export const revalidate = 60
+
+/** Past events a page. */
+const PAGE_SIZE = 12
 
 export async function generateMetadata({
   searchParams,
@@ -36,6 +41,13 @@ export async function generateMetadata({
   }
 }
 
+/**
+ * The events, laid out as laravel.com/cloud/events: a header band with the
+ * counts, the upcoming events as a strip of square cards, then the past ones
+ * under a bar of kind tabs, as rows grouped by year. Tabs and pages are
+ * links (`?type=`, `?page=`), so the archive works and is crawlable without
+ * JavaScript.
+ */
 export default async function Page({
   params,
   searchParams,
@@ -52,63 +64,122 @@ export default async function Page({
   const now = new Date()
   const events = await getPublicEvents(payload, locale)
   const groups = orderEvents(events, now)
-  const cards: Record<string, ReactNode> = {}
-  const typeLabels: Record<string, string> = {}
-  const posts = groups.past.map((event) => {
-    const id = String(event.id)
-    cards[id] = <PublicEventCard event={event} now={now} />
-    typeLabels[event.event_type] = types(event.event_type)
-    return {
-      id,
-      title: event.title,
-      category: types(event.event_type),
-      date: eventTiming(event, now).day!,
-      excerpt: '',
-      readTime: 0,
-      author: { name: '' },
-    }
-  })
-  const page = Number(selected.page)
-  const initialPage = Number.isSafeInteger(page) && page > 0 ? page : 1
+  const words = {
+    type: (type: Event['event_type']) => types(type),
+    dateSoon: t('dateSoon'),
+    online: t('online'),
+  }
+  const card = (event: Event) => toEventCard(event, { now, locale, words })
+
+  // The kinds the past holds, in the order they first appear (newest first).
+  const kinds = [...new Set(groups.past.map((event) => event.event_type))]
+  const type = kinds.find((kind) => kind === selected.type)
+  const past = groups.past.filter((event) => !selected.type || event.event_type === selected.type)
+  const pageCount = Math.max(1, Math.ceil(past.length / PAGE_SIZE))
+  const asked = Number(selected.page)
+  const page = Number.isSafeInteger(asked) && asked > 0 ? Math.min(asked, pageCount) : 1
+  const rows = past.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(card)
+
+  const venues = new Set(events.flatMap((event) => venueOf(event)?.name ?? []))
+  const online = events.filter((event) => locationUrl(event.online_url)).length
+  const stats = [
+    { key: 'upcoming', count: groups.upcoming.length },
+    { key: 'past', count: groups.past.length },
+    { key: 'venues', count: venues.size },
+    { key: 'online', count: online },
+  ] as const
+
+  const tabs: Array<{ label: string; slug?: Event['event_type'] }> = [
+    { label: t('allTypes') },
+    ...kinds.map((kind) => ({ label: types(kind), slug: kind })),
+  ]
+
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+    <>
+      <header className="px-(--pub-content-padding) pt-12 pb-10 sm:pt-16 lg:px-(--pub-gutter) lg:pt-24 lg:pb-12">
+        <h1 className="pub-study-title">{t('title')}</h1>
+        <p className="pub-study-lead mt-5 text-pub-secondary">{t('intro')}</p>
+        <div className="mt-8">
+          <dl aria-label={t('stats.label')} className="pub-course-facts">
+            {stats
+              .filter(({ count }) => count > 0)
+              .map(({ key, count }) => (
+                <div key={key}>
+                  <dt>{t(`stats.${key}`)}</dt>
+                  <dd>{key === 'venues' ? localDigits(count, locale) : t('count', { count })}</dd>
+                </div>
+              ))}
+          </dl>
+        </div>
       </header>
-      <section className={styles.section} aria-labelledby="upcoming-events">
-        <h2 id="upcoming-events">{t('upcoming')}</h2>
+
+      <section aria-labelledby="upcoming-events" className="pub-course-related">
+        <div className="pub-course-related-head pub-course-pad">
+          <h2 className="pub-course-h2" id="upcoming-events">
+            {t('upcoming')}
+          </h2>
+        </div>
         {groups.upcoming.length ? (
-          <EventCarousel label={t('upcoming')}>
-            {groups.upcoming.map((event) => (
-              <div key={event.id} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-                <PublicEventCard event={event} now={now} />
-              </div>
-            ))}
-          </EventCarousel>
+          <EventCards action={t('viewEvent')} cards={groups.upcoming.map(card)} />
         ) : (
-          <EmptyState title={t('empty')} description={t('emptyText')} />
+          <div className="border-t border-pub-rule px-(--pub-content-padding) py-12 lg:px-(--pub-gutter)">
+            <EmptyState description={t('emptyText')} title={t('empty')} />
+          </div>
         )}
       </section>
-      {groups.undated.length > 0 && (
-        <section className={styles.section} aria-labelledby="undated-events">
-          <h2 id="undated-events">{t('undated')}</h2>
-          <EventGrid events={groups.undated} now={now} />
+
+      {groups.undated.length ? (
+        <section aria-labelledby="undated-events" className="pub-course-related">
+          <div className="pub-course-related-head pub-course-pad">
+            <h2 className="pub-course-h2" id="undated-events">
+              {t('undated')}
+            </h2>
+          </div>
+          <EventCards action={t('viewEvent')} cards={groups.undated.map(card)} />
         </section>
-      )}
-      {groups.past.length > 0 && (
-        <section className={styles.section} aria-labelledby="past-events">
-          <h2 id="past-events">{t('past')}</h2>
-          <PastEventsGrid
-            posts={posts}
-            cards={cards}
-            categories={Object.values(typeLabels)}
-            types={typeLabels}
-            initialType={selected.type}
-            initialPage={initialPage}
-          />
+      ) : null}
+
+      {groups.past.length ? (
+        <section
+          aria-labelledby="past-events-heading"
+          className="pub-course-related scroll-mt-16"
+          id="past-events"
+        >
+          <div className="pub-course-related-head pub-course-pad">
+            <h2 className="pub-course-h2" id="past-events-heading">
+              {t('past')}
+            </h2>
+          </div>
+          <div className="pub-study-bar pub-article-bar border-y border-pub-rule">
+            {tabs.length > 2 ? (
+              <nav aria-label={t('filterBy')} className="pub-article-tabs">
+                {tabs.map((tab) => (
+                  <Link
+                    aria-current={tab.slug === type ? 'page' : undefined}
+                    href={tab.slug ? `/events?type=${tab.slug}#past-events` : '/events#past-events'}
+                    key={tab.slug ?? ''}
+                  >
+                    <bdi>{tab.label}</bdi>
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
+            <p className="pub-study-bar-end font-mono text-(length:--pub-text-xs)/5 whitespace-nowrap text-pub-muted tabular-nums">
+              {t('count', { count: past.length })}
+            </p>
+          </div>
+          {rows.length ? (
+            <EventRows action={t('viewEvent')} cards={rows} locale={locale} />
+          ) : (
+            <p className="px-(--pub-content-padding) py-12 text-(length:--pub-text-sm) text-pub-muted lg:px-(--pub-gutter)">
+              {t('emptyType')}
+            </p>
+          )}
+          {pageCount > 1 ? (
+            <EventsPagination page={page} pageCount={pageCount} type={type} />
+          ) : null}
         </section>
-      )}
-    </div>
+      ) : null}
+    </>
   )
 }

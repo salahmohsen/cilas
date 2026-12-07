@@ -192,11 +192,10 @@ The Arc carousel (`src/components/arc/carousel/`) moves a flex track of fixed-wi
 
 Current carousels:
 
-| Carousel          | Component                                   | `slideSize`                          | Rotation |
-| ----------------- | ------------------------------------------- | ------------------------------------ | -------- |
-| Open registration | `src/components/home/poster-carousel.tsx`   | `100cqw` (the page frame)            | Yes      |
-| Events            | `src/components/events/event-carousel.tsx`  | `min(84cqw, 28rem)`; 3 up from 900px | No       |
-| People profiles   | `src/components/person/profile-columns.tsx` | `88cqw`, below `48rem` only          | No       |
+| Carousel          | Component                                   | `slideSize`                 | Rotation |
+| ----------------- | ------------------------------------------- | --------------------------- | -------- |
+| Open registration | `src/components/home/poster-carousel.tsx`   | `100cqw` (the page frame)   | Yes      |
+| People profiles   | `src/components/person/profile-columns.tsx` | `88cqw`, below `48rem` only | No       |
 
 ### People-profile columns
 
@@ -349,7 +348,6 @@ Files:
 - `src/components/home/open-now.tsx`: registration content and poster data.
 - `src/app/(frontend)/styles.css`: poster sizing, container queries, typography, dividers.
 - `src/components/home/poster-carousel.tsx`: registration carousel.
-- `src/components/events/event-carousel.tsx`: events carousel.
 - `src/components/person/profile-columns.tsx`: mobile profile carousel and desktop columns.
 - `src/components/rich-text-columns.module.css`: profile carousel and column styles.
 - `src/components/arc/lib/poster-colors.ts`: shared palette.

@@ -1775,7 +1775,25 @@
     "registrationClosed": "التسجيل مغلق.",
     "speakers": "المتحدثون",
     "agenda": "البرنامج",
-    "free": "مجانًا"
+    "free": "مجانًا",
+    "breadcrumb": "مسار التنقل",
+    "onThisPage": "في هذه الصفحة",
+    "about": "عن الفعالية",
+    "schedule": "المواعيد",
+    "type": "النوع",
+    "calendar": "أضف إلى التقويم",
+    "registerShort": "سجّل",
+    "allTypes": "الكل",
+    "seeAll": "كل الفعاليات",
+    "emptyType": "لا توجد فعاليات سابقة من هذا النوع.",
+    "count": "{count, plural, =0 {لا فعاليات} one {فعالية واحدة} two {فعاليتان} few {{count, number, digits} فعاليات} many {{count, number, digits} فعالية} other {{count, number, digits} فعالية}}",
+    "stats": {
+      "label": "الفعاليات في لمحة",
+      "upcoming": "القادمة",
+      "past": "السابقة",
+      "venues": "الأماكن",
+      "online": "عبر الإنترنت"
+    }
   },
   "ScheduleChanges": {
     "moved": "تُنقل {session} من {from} إلى {to}",

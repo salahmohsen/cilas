@@ -94,7 +94,7 @@ Why not one way for both: a prop keeps a single-action component's interface vis
 A route handler or server component that reads `@/env`, Payload or `next-intl/server` keeps that read in a thin outer layer and hands the values to a function that takes them as arguments. The test calls the inner function with real values.
 
 - **Route handlers.** The route passes the secret, the request and the job: `handleSpacesCron(request, { secret, run })`. The test passes a real, harmless job. Exemplars: `src/lib/space-cron-request.unit.test.ts`, `src/lib/calendar-feed.unit.test.ts`.
-- **`next-intl/server`.** The real `getTranslations` needs next-intl's `react-server` build and `src/i18n/request.ts`, which imports `next/root-params` (it throws outside Next's compiler). So the exported server component awaits `getTranslations` and `getFormatter` and renders a `…Body` that takes `t` and `format`. The test passes `serverTranslator(namespace, locale)` and `serverFormatter(locale)` from `server-intl.test-utils`: the real next-intl translator and formatter with the real messages. Exemplars: `src/components/events/event-attendance.unit.test.tsx`, `src/lib/public-event-card.unit.test.tsx`.
+- **`next-intl/server`.** The real `getTranslations` needs next-intl's `react-server` build and `src/i18n/request.ts`, which imports `next/root-params` (it throws outside Next's compiler). So the exported server component awaits `getTranslations` and `getFormatter` and renders a `…Body` that takes `t` and `format`. The test passes `serverTranslator(namespace, locale)` and `serverFormatter(locale)` from `server-intl.test-utils`: the real next-intl translator and formatter with the real messages. Exemplar: `src/components/events/event-logistics.unit.test.tsx`.
 
 ## Replacements
 

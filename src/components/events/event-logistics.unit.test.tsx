@@ -2,11 +2,11 @@ import { JSDOM } from 'jsdom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { EventAttendanceBody } from '@/components/events/event-attendance'
+import { EventLogisticsBody } from '@/components/events/event-logistics'
 import { detailPath } from '@/lib/paths'
 import type { Event } from '@/payload-types'
 
-import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
+import { serverTranslator } from '../../../testing/server-intl.test-utils'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 
 const event: Event = {
@@ -20,28 +20,30 @@ const event: Event = {
   schedule: { start_date: '2026-10-31' },
 }
 const now = new Date('2026-10-28T12:00:00Z')
-const render = async (value: Event = event, at = now) =>
-  new JSDOM(
+const render = async (value: Event = event, at = now) => {
+  const props = {
+    event: value,
+    now: at,
+    locale: 'en',
+    idPrefix: 'test',
+    t: serverTranslator('Events'),
+    spaces: serverTranslator('Spaces'),
+  }
+  return new JSDOM(
     renderToStaticMarkup(
       <IntlProvider>
-        {await EventAttendanceBody({
-          event: value,
-          now: at,
-          locale: 'en',
-          t: serverTranslator('Events'),
-          spaces: serverTranslator('Spaces'),
-          format: serverFormatter(),
-        })}
+        {await EventLogisticsBody({ ...props, part: 'place' })}
+        {await EventLogisticsBody({ ...props, part: 'attendance' })}
       </IntlProvider>,
     ),
   ).window.document
+}
 
-describe('event attendance details', () => {
-  it('keeps an unknown time explicit, and shows no attendance line for an open public event', async () => {
+describe('event logistics', () => {
+  it('shows no attendance block for an open public event', async () => {
     const page = await render()
-    expect(page.body.textContent).toContain('Time to be announced')
     expect(page.body.textContent).not.toContain('Attendance')
-    expect(page.querySelector('a.side-card-action')).toBeNull()
+    expect(page.querySelector('a[data-register]')).toBeNull()
   })
 
   it('embeds the pinned Maps location with the same loading and privacy settings as Spaces', async () => {
@@ -65,11 +67,11 @@ describe('event attendance details', () => {
       ...event,
       registration: { method: 'external' as const, url: 'https://example.com/register' },
     }
-    expect(
-      (await render(external)).querySelector<HTMLAnchorElement>('a.side-card-action')?.href,
-    ).toBe('https://example.com/register')
+    const open = (await render(external)).querySelector<HTMLAnchorElement>('a[data-register]')
+    expect(open?.href).toBe('https://example.com/register')
+    expect(open?.target).toBe('_blank')
     const ended = await render(external, new Date('2026-11-02T12:00:00Z'))
-    expect(ended.querySelector('a.side-card-action')).toBeNull()
+    expect(ended.querySelector('a[data-register]')).toBeNull()
     expect(ended.body.textContent).toContain('This event has ended')
   })
 
@@ -78,12 +80,10 @@ describe('event attendance details', () => {
       ...event,
       registration: { method: 'external', url: 'javascript:alert(1)' },
     })
-    expect(page.querySelector('a.side-card-action')).toBeNull()
+    expect(page.querySelector('a[data-register]')).toBeNull()
     expect(page.body.textContent).not.toContain('Registration is closed.')
   })
-})
 
-describe('event attendance calendar', () => {
   it('offers the event to a calendar only while it is upcoming', async () => {
     const page = await render()
     expect(page.body.textContent).toContain('Add to calendar')
@@ -93,9 +93,7 @@ describe('event attendance calendar', () => {
     const ended = await render(event, new Date('2026-11-02T12:00:00Z'))
     expect(ended.body.textContent).not.toContain('Add to calendar')
   })
-})
 
-describe('event attendance section', () => {
   it('shows the price, and registration that is set up but closed', async () => {
     const priced = await render({
       ...event,

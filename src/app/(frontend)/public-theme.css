@@ -2824,3 +2824,181 @@ a:is(:hover, :focus-visible) .hover-underline {
     padding: 5.5rem 6.5rem 6.5rem;
   }
 }
+
+/* The events (events/page.tsx, components/events/): laravel.com/cloud/events.
+   The cards are the course page's related strip with square covers and the
+   date in mono over the cover's top corner; a tile's kind moves to its foot so
+   the two never meet. The past reads as `/study`'s rows under year headings. */
+.pub-event-card-media {
+  aspect-ratio: 1;
+}
+.pub-event-card-when {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.125rem;
+  padding: 1.5rem;
+  color: #fff;
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+/* A photograph darkens under the date, from the corner it sits in. */
+.pub-event-card-media[data-photo] .pub-event-card-when {
+  padding-block-end: 3rem;
+  background: linear-gradient(to bottom, oklch(0 0 0 / 0.8), oklch(0 0 0 / 0.6) 55%, transparent);
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.4);
+}
+[dir='rtl'] :is(.pub-event-card-when, .pub-event-year) {
+  font-family: var(--pub-font-sans);
+}
+.pub-event-card-media .pub-writing-tile-label {
+  inset-block: auto 1.5rem;
+}
+.pub-event-years > section + section {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-year {
+  margin: 0;
+  padding: 0.75rem var(--pub-content-padding);
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-ink);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+}
+@media (min-width: 64rem) {
+  .pub-event-year {
+    padding-inline: var(--pub-gutter);
+  }
+  /* Date, title, kind, speakers or venue, chevron: the date and kind tracks
+     are fixed, so each column sits on one rail across the years. */
+  .pub-event-archive-row {
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) 8.5rem minmax(0, 0.9fr) 1rem;
+    column-gap: 1.25rem;
+  }
+}
+@media (min-width: 80rem) {
+  .pub-event-archive-row {
+    column-gap: 1.5rem;
+  }
+}
+
+/* The event page (components/events/event-page.tsx): the course page's band,
+   facts, dashed rail and related strip, plus the event's own blocks: dated
+   lists for the meetings and the programme, the map, the calendar menu and
+   the inline registration form in the contact page's flat chrome. */
+.pub-event-measure > .pub-event-section + .pub-event-section {
+  margin-block-start: 3.5rem;
+}
+.pub-course-cover + .pub-event-measure {
+  margin-block-start: 2.5rem;
+}
+.pub-event-section .pub-course-fellow-bio p {
+  margin: 0;
+}
+.pub-event-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-muted);
+  font-size: var(--pub-text-base);
+  line-height: 1.5rem;
+}
+.pub-event-list > li > :first-child {
+  color: var(--pub-ink);
+}
+.pub-event-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-block-end: 1rem;
+  border: 1px solid var(--pub-rule);
+  border-radius: 0;
+  background: var(--pub-surface-subtle);
+}
+.pub-event-link {
+  justify-self: start;
+  margin-block-start: 0.5rem;
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+/* Add to calendar: a full-width hairline button, square, no shadow. */
+.pub-event-calendar {
+  --radius-control: 2px;
+  --shadow-resting: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface);
+  --surface-muted: var(--pub-surface-hover);
+}
+.pub-event-calendar > button {
+  width: 100%;
+  max-width: none;
+  justify-content: space-between;
+}
+/* Under the text on a phone: the rail's blocks, each under a hairline. */
+.pub-event-aside > * {
+  margin-block-start: 3rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-event-aside > .pub-event-calendar {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+/* The registration form: the contact page's flat chrome. Fields on the
+   raised surface in a hairline, 2px corners, ink for every accent. */
+.pub-event-form {
+  --radius: 2px;
+  --radius-control: 2px;
+  --radius-pill: 2px;
+  --radius-panel: 2px;
+  --shadow-resting: none;
+  --shadow-floating: none;
+  --border: var(--pub-hairline);
+  --surface: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-elevated);
+  --primary: var(--pub-ink);
+  --primary-foreground: var(--pub-surface);
+}
+.pub-event-form :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.pub-event-form :is(input[type='radio'], input[type='checkbox']) {
+  accent-color: var(--pub-ink);
+}
+.pub-event-form .payload-form-actions {
+  border-color: var(--pub-rule);
+}
+.pub-event-form .course-apply {
+  height: 2.5rem;
+  padding-inline: 1.25rem;
+  border-radius: 2px;
+  background: var(--pub-ink);
+  color: var(--pub-surface);
+}
+.pub-event-form .course-apply:hover {
+  background: var(--pub-muted);
+  opacity: 1;
+}
+.pub-event-form .course-apply:active {
+  scale: 1;
+}

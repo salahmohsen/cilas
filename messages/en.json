@@ -1775,7 +1775,25 @@
     "registrationClosed": "Registration is closed.",
     "speakers": "Speakers",
     "agenda": "Programme",
-    "free": "Free"
+    "free": "Free",
+    "breadcrumb": "Breadcrumb",
+    "onThisPage": "On this page",
+    "about": "About",
+    "schedule": "Schedule",
+    "type": "Type",
+    "calendar": "Add to calendar",
+    "registerShort": "Register",
+    "allTypes": "All",
+    "seeAll": "See all events",
+    "emptyType": "No past events of this type.",
+    "count": "{count, plural, =0 {No events} one {# event} other {# events}}",
+    "stats": {
+      "label": "Events at a glance",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "venues": "Venues",
+      "online": "Online"
+    }
   },
   "ScheduleChanges": {
     "moved": "{session} moves from {from} to {to}",

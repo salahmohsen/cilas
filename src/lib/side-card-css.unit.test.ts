@@ -8,7 +8,6 @@ const components = [
   'src/components/side-card.tsx',
   'src/components/person/contributors.tsx',
   'src/components/article/reading-tools.tsx',
-  'src/components/events/event-attendance.tsx',
   'src/app/(frontend)/[locale]/(site)/study/[slug]/CourseView.tsx',
   'src/components/course/RegisterBar.tsx',
 ]
@@ -22,7 +21,7 @@ describe('side card styles', () => {
         ),
       ),
     )
-    expect(used.size).toBeGreaterThan(10)
+    expect(used.size).toBeGreaterThan(5)
     const missing = [...used].filter(
       (name) => !new RegExp(`\\.${escapeRegExp(name)}(?![\\w-])`).test(css),
     )
