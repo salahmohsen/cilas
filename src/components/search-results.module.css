@@ -1,9 +1,593 @@
-.selection {
-  transition-property: transform, height, opacity;
+/* The search panel in the public site's face: one flat ground inside the
+   1280px rail, hairline bands between its parts, square corners, ink for what
+   is chosen and the mono for counts, kinds and keys. The --pub tokens exist
+   only on pages with the public frame; elsewhere Arc's own tokens stand in. */
+.panel,
+.sheetFrame {
+  --search-ground: var(--pub-surface, var(--background));
+  --search-rule: var(--pub-rule, var(--border));
+  --search-hairline: var(--pub-hairline, var(--border));
+  --search-ink: var(--pub-ink, var(--foreground));
+  --search-muted: var(--pub-muted, var(--muted-foreground));
+  --search-secondary: var(--pub-secondary, var(--muted-foreground));
+  --search-hover: var(--pub-surface-hover, var(--muted));
+  --search-subtle: var(--pub-surface-subtle, var(--muted));
+  --search-mono: var(--pub-font-mono, ui-monospace, monospace);
+  --search-pad: var(--pub-content-padding, 1.5rem);
+  --search-control: 2rem;
+}
+@media (pointer: coarse) {
+  .panel,
+  .sheetFrame {
+    --search-control: 2.75rem;
+  }
 }
 
+.panel {
+  display: flex;
+  width: 100%;
+  max-width: var(--page-max, 80rem);
+  height: 100%;
+  flex-direction: column;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--search-ground);
+  color: var(--search-ink);
+  outline: none;
+}
+@media (min-width: 80rem) {
+  .panel {
+    border-inline: 1px solid var(--search-rule);
+  }
+}
+
+/* Matched words: bold ink with a hairline underline, no box, so nothing
+   breaks before punctuation or between joined Arabic letters. */
+.panel mark {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--search-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--search-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Query bar                                                           */
+/* ------------------------------------------------------------------ */
+
+.bar {
+  display: flex;
+  min-height: 3.5rem;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: var(--search-pad);
+  border-block-end: 1px solid var(--search-rule);
+}
+/* The bar is the field's frame: its padding sets the icon's edge. */
+.bar :has(> input) {
+  padding-inline: 0;
+}
+.bar input {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.bar input::placeholder {
+  color: var(--search-secondary);
+}
+.bar svg {
+  stroke-width: 1.75;
+}
+/* The field's clear X grows to a finger's size on touch screens. */
+@media (max-width: 47.99rem) {
+  .bar {
+    gap: 0.25rem;
+  }
+}
+@media (pointer: coarse) {
+  .bar input + span,
+  .bar input ~ span button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+.bar input ~ span button {
+  border-radius: 0;
+}
+
+.square,
+.close {
+  position: relative;
+  display: inline-grid;
+  min-width: var(--search-control);
+  height: var(--search-control);
+  flex: none;
+  grid-auto-flow: column;
+  place-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--search-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--search-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+}
+/* From 768px the filter strip takes over from the sheet's button. */
+@media (min-width: 48rem) {
+  .square {
+    display: none;
+  }
+  .close {
+    padding-inline: 0.625rem 0.375rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .square:hover,
+  .close:hover {
+    background: var(--search-hover);
+  }
+}
+.badge {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-end: -0.375rem;
+  display: grid;
+  min-width: 1rem;
+  height: 1rem;
+  place-items: center;
+  padding-inline: 0.25rem;
+  border-radius: 0;
+  background: var(--search-ink);
+  color: var(--search-ground);
+  font-family: var(--search-mono);
+  font-size: 10px;
+}
+
+/* The scope switch (Public site, My spaces): underline tabs. */
+.scope {
+  flex: none;
+  padding-inline: var(--search-pad);
+  border-block-end: 1px solid var(--search-rule);
+}
+.scope [role='group'] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.scope [role='group'] > div {
+  gap: 1.5rem;
+  padding: 0;
+}
+.scope button {
+  min-height: 3rem;
+  padding: 0;
+  border-radius: 0;
+  color: var(--search-muted);
+  font-size: 14px;
+}
+.scope button[aria-pressed='true'] {
+  color: var(--search-ink);
+}
+.scope button > [aria-hidden='true'] {
+  border: 0;
+  border-block-end: 2px solid var(--search-ink);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Filters: chips in the strip, rows in the sheet                      */
+/* ------------------------------------------------------------------ */
+
+.strip {
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem var(--search-pad);
+  border-block-end: 1px solid var(--search-rule);
+}
+.choices {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.strip .choices {
+  flex: 1;
+}
+.filter {
+  display: inline-flex;
+  height: var(--search-control);
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.125rem 0.625rem;
+  border: 1px solid var(--search-hairline);
+  border-radius: 0;
+  color: var(--search-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter:has([aria-checked='true']) {
+  color: var(--search-ink);
+}
+.filter[data-disabled] {
+  border-style: dashed;
+  border-color: var(--search-hairline);
+  color: var(--search-secondary);
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .filter:not([data-disabled]):hover {
+    background: var(--search-hover);
+  }
+}
+/* The checkbox keeps its role and name; it shows as a small square. */
+.filter [role='checkbox'] {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0;
+}
+.filter [role='checkbox'] > span {
+  width: 12px;
+  height: 12px;
+  border-color: var(--search-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+.filter [role='checkbox'][aria-checked='true'] > span {
+  border-color: var(--search-ink);
+}
+.filter [role='checkbox'] > span > * {
+  border-radius: 0;
+  background: var(--search-ink);
+}
+.filter [role='checkbox'] svg {
+  width: 12px;
+  height: 12px;
+  color: var(--search-ground);
+}
+.count {
+  color: var(--search-secondary);
+  font-family: var(--search-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.clearAll {
+  flex: none;
+  height: var(--search-control);
+  padding-inline: 0.625rem;
+  border-radius: 0;
+  color: var(--search-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--search-hairline);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clearAll:hover {
+    color: var(--search-ink);
+  }
+}
+
+/* The sheet: full-width rows, then its actions pinned to the visible bottom. */
+/* Doubled to outrank the sheet's own module, whatever order they load in. */
+.sheetFrame.sheetFrame {
+  border-radius: 0;
+  box-shadow: none;
+  border-block-start: 1px solid var(--search-hairline);
+  background: var(--search-ground);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+}
+.sheet .choices {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.sheet .filter {
+  height: 2.75rem;
+  border: 0;
+  border-block-end: 1px solid var(--search-rule);
+  border-radius: 0;
+  font-size: 15px;
+}
+.sheetActions {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  background: var(--search-ground);
+}
+.sheetActions > [data-primary] {
+  flex: 1;
+}
+
+/* Flat 2px buttons: Clear all, Show results, Show more results, Start again. */
+.action {
+  display: inline-flex;
+  min-height: var(--search-control);
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--search-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--search-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.sheet .action {
+  min-height: 2.75rem;
+}
+.action[data-primary] {
+  border-color: var(--search-ink);
+  background: var(--search-ink);
+  color: var(--search-ground);
+}
+.action:disabled,
+.action[aria-busy='true'] {
+  opacity: 0.5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action:not([data-primary], :disabled):hover {
+    background: var(--search-hover);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Count and sort                                                      */
+/* ------------------------------------------------------------------ */
+
+.header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem var(--search-pad);
+  border-block-end: 1px solid var(--search-rule);
+}
+.total {
+  color: var(--search-muted);
+  font-family: var(--search-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.total > :first-child {
+  color: var(--search-ink);
+}
+.sort [role='group'] {
+  border: 1px solid var(--search-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+.sort [role='group'] > div {
+  gap: 0;
+  padding: 0;
+}
+.sort button {
+  min-height: calc(var(--search-control) - 2px);
+  padding-inline: 0.75rem;
+  border-radius: 0;
+  color: var(--search-muted);
+  font-size: 13px;
+}
+.sort button[aria-pressed='true'] {
+  color: var(--search-ground);
+}
+.sort button > [aria-hidden='true'] {
+  border: 0;
+  border-radius: 0;
+  background: var(--search-ink);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Rows                                                                */
+/* ------------------------------------------------------------------ */
+
+.row {
+  position: relative;
+  padding-block: 0.75rem;
+  padding-inline: var(--search-pad);
+  border-block-end: 1px solid var(--search-rule);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* Private rows have no gliding cursor: hover and focus fill them in place. */
+li.row:is(:hover, :focus-within):not([role='option']) {
+  background: var(--search-hover);
+  box-shadow: inset 2px 0 0 var(--search-ink);
+}
+li.row:is(:hover, :focus-within):not([role='option']):dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--search-ink);
+}
+
+/* One lane for every row: a square cover, a round portrait or a square tile
+   with the kind's icon, all 40px, so every text column starts at one edge. */
+.media {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--search-rule);
+  border-radius: 0;
+  background: var(--search-subtle);
+  color: var(--search-secondary);
+  object-fit: cover;
+}
+.media[data-active] {
+  color: var(--search-ink);
+}
+.personAvatar.personAvatar {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.rowHead {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: start;
+}
+.title {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--search-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.kind {
+  flex: none;
+  color: var(--search-secondary);
+  font-family: var(--search-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Plex Mono has no Arabic: Arabic pages keep the mono's size, in the sans. */
+:is(.kind, .total, .showing, .hints, .count, .badge):lang(ar) {
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.snippet {
+  display: -webkit-box;
+  max-width: 78ch;
+  margin-block-start: 0.125rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  color: var(--search-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-start: 0.25rem;
+  color: var(--search-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.when {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.enter {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  width: var(--search-pad);
+  translate: 0 -50%;
+  text-align: center;
+  color: var(--search-secondary);
+  font-family: var(--search-mono);
+  font-size: 13px;
+}
+
+/* The cursor: one flat fill with an ink bar at the start edge, gliding. */
+.selection {
+  border-inline-start: 2px solid var(--search-ink);
+  background: var(--search-hover);
+  transition-property: transform, height, opacity;
+}
 @media (prefers-reduced-motion: reduce) {
-  .selection {
+  .selection,
+  .bar {
     transition-property: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+
+.bottom {
+  display: flex;
+  min-height: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: var(--search-pad);
+  border-block-start: 1px solid var(--search-rule);
+  background: var(--search-subtle);
+}
+.bottom kbd[data-size][data-size][data-size] {
+  background: var(--search-ground);
+}
+.bottom .action {
+  background: var(--search-ground);
+}
+.footer {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.375rem;
+}
+/* The private list's own footer sits under its rows, inside the scroll. */
+section > .footer {
+  padding: 0.75rem var(--search-pad);
+}
+.showing {
+  color: var(--search-secondary);
+  font-family: var(--search-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hints {
+  display: none;
+  gap: 1rem;
+  color: var(--search-secondary);
+  font-family: var(--search-mono);
+  font-size: 11px;
+}
+.hints > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+/* With a keyboard the hints take the start edge and the count joins the
+   button at the end; without one the count takes the start edge. */
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+  .hints {
+    display: flex;
+  }
+  .bottom .footer {
+    justify-content: flex-end;
+  }
+}
+@media (pointer: coarse) {
+  .enter {
+    display: none;
   }
 }

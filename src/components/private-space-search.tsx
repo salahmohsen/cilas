@@ -1,13 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FileText, MessageSquare } from 'lucide-react'
 import { SearchResultContent } from '@/components/search-result-content'
-import { ExpandableText } from '@/components/arc/expandable-text/expandable-text'
 import { useLocale, useTranslations } from 'next-intl'
 import { AUTH_CHANGED, announceAuthChange } from '@/lib/auth-events'
 import { ResultsFooter, SearchEmptyState } from '@/components/search-results'
 import type { SearchAggregates, SearchPage, SpaceOption } from '@/lib/private-search/model'
+import styles from '@/components/search-results.module.css'
 
 export function usePrivateSpaces() {
   const locale = useLocale()
@@ -164,7 +164,8 @@ export function PrivateSpaceSearch({
     }
   }, [query, run])
   const shown = page?.results.length ?? 0
-  useEffect(() => {
+  // Before paint, so the panel's count line never trails the rows it counts.
+  useLayoutEffect(() => {
     onSummary?.({ shown, searching: status === 'loading', aggregates: page?.aggregates ?? null })
   }, [onSummary, shown, status, page?.aggregates])
   return (
@@ -184,43 +185,35 @@ export function PrivateSpaceSearch({
           query={query}
         />
       ) : null}
-      <ul className="flex flex-col gap-1 px-4 py-4" aria-label={t('resultsLabel')}>
+      <ul className="flex flex-col" aria-label={t('resultsLabel')}>
         {page?.results.map((row) => (
-          <li
-            key={row.id}
-            className="w-full cursor-pointer rounded-2xl px-3.5 py-4 text-start break-words hover:bg-muted/60 focus-within:bg-muted/60 md:px-5 md:py-5"
-            onClick={() => onOpen(row.href)}
-          >
+          <li key={row.id} className={styles.row} onClick={() => onOpen(row.href)}>
             <SearchResultContent
               image={row.image}
               icon={
                 row.kind === 'post' ? (
-                  <FileText width={24} height={24} />
+                  <FileText width={16} height={16} strokeWidth={1.75} />
                 ) : (
-                  <MessageSquare width={24} height={24} />
+                  <MessageSquare width={16} height={16} strokeWidth={1.75} />
                 )
               }
             >
-              <button type="button" data-search-result className="w-full text-start">
-                <p className="text-base leading-(--leading-body) font-medium" dir="auto">
+              <button type="button" data-search-result className={styles.rowHead}>
+                <span className={styles.title} dir="auto">
                   {row.title}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground" dir="auto">
-                  {row.space} · {t(row.kind === 'post' ? 'privatePost' : 'privateComment')}
-                </p>
+                </span>
+                <span className={styles.kind}>
+                  {t(row.kind === 'post' ? 'privatePost' : 'privateComment')}
+                </span>
               </button>
-              <ExpandableText
-                lines={2}
-                moreLabel={t('readMore')}
-                lessLabel={t('showLess')}
-                className="mt-2.5"
-                style={{ fontSize: '15px', lineHeight: 1.45, color: 'inherit' }}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest('button')) event.stopPropagation()
-                }}
-              >
+              <p className={styles.snippet} dir="auto">
                 {row.snippet}
-              </ExpandableText>
+              </p>
+              <p className={styles.meta}>
+                <span className="min-w-0 truncate" dir="auto">
+                  {row.space}
+                </span>
+              </p>
             </SearchResultContent>
           </li>
         ))}
@@ -235,11 +228,7 @@ export function PrivateSpaceSearch({
         />
       ) : null}
       {status === 'restart' || status === 'error' ? (
-        <button
-          type="button"
-          className="mx-7 my-5 inline-flex h-10 items-center rounded-full border border-border px-5 text-sm font-medium hover:bg-muted"
-          onClick={() => void run()}
-        >
+        <button type="button" className={`${styles.action} mx-6 my-5`} onClick={() => void run()}>
           {t('privateRetry')}
         </button>
       ) : null}

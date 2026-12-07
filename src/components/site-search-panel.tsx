@@ -56,9 +56,9 @@ import {
 const PAGE_SIZE = 8
 
 const SECTION_ICONS: Record<SearchCollection, ReactNode> = {
-  courses: <BookOpen width={24} height={24} />,
-  articles: <Newspaper width={24} height={24} />,
-  people: <Users width={24} height={24} />,
+  courses: <BookOpen width={16} height={16} strokeWidth={1.75} />,
+  articles: <Newspaper width={16} height={16} strokeWidth={1.75} />,
+  people: <Users width={16} height={16} strokeWidth={1.75} />,
 }
 
 const COURSE_TYPE_LABELS = {
@@ -68,6 +68,22 @@ const COURSE_TYPE_LABELS = {
   WORKSHOP: 'typeWorkshop',
   SHORT: 'typeShort',
 } as const satisfies Record<CourseType, string>
+
+/** What one row is, in the singular: a filter names the group, a row the item. */
+const KIND_LABELS = {
+  CORE: 'kindCore',
+  THEMATIC: 'kindThematic',
+  LAB: 'kindLab',
+  WORKSHOP: 'kindWorkshop',
+  SHORT: 'kindShort',
+  articles: 'kindArticle',
+  people: 'kindPerson',
+} as const satisfies Record<CourseType | Exclude<SearchCollection, 'courses'>, string>
+
+const kindOf = (row: SearchRow) =>
+  row.collection === 'courses'
+    ? (KIND_LABELS[row.hit.courseType as CourseType] ?? 'kindCourse')
+    : KIND_LABELS[row.collection]
 
 const courseFacetId = (type: string) => `course:${type}`
 
@@ -331,13 +347,8 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   const seconds = times.length ? Math.max(...times) / 1000 : null
 
   const sectionOf = useCallback(
-    (row: SearchRow) => {
-      const id =
-        row.collection === 'courses' ? courseFacetId(row.hit.courseType ?? '') : row.collection
-      const label = facets.find((facet) => facet.id === id)?.label ?? ''
-      return { label, icon: SECTION_ICONS[row.collection] }
-    },
-    [facets],
+    (row: SearchRow) => ({ label: t(kindOf(row)), icon: SECTION_ICONS[row.collection] }),
+    [t],
   )
 
   const onOpen = useCallback(
@@ -353,7 +364,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50"
+      className="fixed inset-0 z-50 bg-background"
       role="dialog"
       aria-modal="true"
       aria-label={t('fieldLabel')}
@@ -407,21 +418,19 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
           onQueryChange={ask(setTerm)}
           scopeControl={
             privateActive || privateState?.spaces.length ? (
-              <div className="border-b border-border px-5 py-3">
-                <SegmentedControl
-                  value={scope}
-                  onValueChange={(value) => {
-                    setPrivateReport(null)
-                    setPrivateCounts(null)
-                    setScope(value)
-                  }}
-                  label={t('scopeLabel')}
-                  options={[
-                    { value: 'public', label: t('publicSearch') },
-                    { value: 'spaces', label: t('privateSpaces') },
-                  ]}
-                />
-              </div>
+              <SegmentedControl
+                value={scope}
+                onValueChange={(value) => {
+                  setPrivateReport(null)
+                  setPrivateCounts(null)
+                  setScope(value)
+                }}
+                label={t('scopeLabel')}
+                options={[
+                  { value: 'public', label: t('publicSearch') },
+                  { value: 'spaces', label: t('privateSpaces') },
+                ]}
+              />
             ) : null
           }
           privateContent={
