@@ -192,6 +192,12 @@
       "year": "السنة"
     },
     "read": "اقرأ · {minutes, number, digits} دقيقة",
+    "count": "{count, plural, =0 {لا مقالات} one {مقال واحد} two {مقالان} few {{count, number, digits} مقالات} many {{count, number, digits} مقالًا} other {{count, number, digits} مقال}}",
+    "readArticle": "اقرأ المقال",
+    "language": {
+      "ar": "العربية",
+      "en": "EN"
+    },
     "allArticles": "كل المقالات",
     "grid": {
       "all": "الكل",

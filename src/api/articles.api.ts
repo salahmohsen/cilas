@@ -3,7 +3,7 @@ import { relId } from '@/lib/relation'
 import { richTextHasContent } from '@/lib/rich-text-content'
 import type { Payload, Where } from 'payload'
 
-import type { Article, Media, Publication } from '@/payload-types'
+import type { Article, Publication } from '@/payload-types'
 import type { Reader } from '@/lib/reader'
 import { previewWhere } from '@/lib/preview-access'
 

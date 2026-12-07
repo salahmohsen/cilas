@@ -971,11 +971,22 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-event-row-item {
     grid-template-columns: 7rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 1rem;
   }
+  /* The article index's rows: date, title, publication, author, reading time,
+     chevron. The fixed tracks hold their width when a cell is empty. */
+  .pub-article-row-item {
+    grid-template-columns: 6.5rem minmax(0, 1.8fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 4.5rem 1rem;
+    column-gap: 1.25rem;
+  }
 }
 @media (min-width: 80rem) {
-  .pub-study-row-item {
+  .pub-study-row-item,
+  .pub-article-row-item {
     column-gap: 1.5rem;
   }
+}
+/* An article title with no break point wraps rather than widen the page. */
+.pub-article-title {
+  overflow-wrap: anywhere;
 }
 .pub-reveal-main {
   display: grid;
@@ -1261,6 +1272,83 @@ a:is(:hover, :focus-visible) .hover-underline {
   border-color: var(--pub-ink);
   border-radius: 1px;
   background: var(--pub-ink);
+}
+
+/* The article index's bar: laravel.com/blog's publication tabs at the start,
+   48px links with no padding of their own, the chosen one underlined in ink
+   and the pointed one in a hairline. On a narrow screen the tabs scroll
+   sideways under an edge fade at their end, and the switch stays in view. */
+.pub-article-bar {
+  flex-wrap: nowrap;
+  padding-block: 0;
+}
+.pub-article-tabs {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  gap: 1.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.pub-article-tabs::-webkit-scrollbar {
+  display: none;
+}
+[dir='rtl'] .pub-article-tabs {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+.pub-article-tabs > a {
+  position: relative;
+  display: inline-flex;
+  height: 3rem;
+  flex: none;
+  align-items: center;
+  color: var(--pub-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: color 100ms ease-out;
+}
+.pub-article-tabs > a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--pub-hairline);
+  scale: 0 1;
+  transition: scale 100ms ease-out;
+}
+.pub-article-tabs > a:is(:hover, :focus-visible) {
+  color: var(--pub-ink);
+}
+.pub-article-tabs > a:is(:hover, :focus-visible)::after {
+  scale: 1 1;
+}
+.pub-article-tabs > a:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+.pub-article-tabs > a[aria-current='page'] {
+  color: var(--pub-ink);
+}
+.pub-article-tabs > a[aria-current='page']::after {
+  background: var(--pub-ink);
+  scale: 1 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-article-tabs > a,
+  .pub-article-tabs > a::after {
+    transition: none;
+  }
+}
+@media (min-width: 64rem) {
+  .pub-article-tabs {
+    gap: 2rem;
+    mask-image: none;
+  }
 }
 
 /* The pages under the courses: 48px between hairlines, the current page in ink. */

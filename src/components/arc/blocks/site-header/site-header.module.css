@@ -71,6 +71,8 @@
 .brandSlot {
   display: flex;
   min-width: 0;
+  /* The menu and the controls never squeeze the brand under them. */
+  flex: none;
 }
 .brand {
   display: inline-flex;
@@ -93,8 +95,9 @@
   line-height: 1.15;
 }
 /* Under 640px the name goes and the mark stays, so the room goes to the menu
-   and the controls. From 640px the name shows at every width, beside the mark. */
-@container site-header (max-width: 639px) {
+   and the controls. From 1024px to 1199px the full menu and the controls fill
+   the narrower frame, so the name goes again. */
+@container site-header (max-width: 639px) or ((min-width: 1024px) and (max-width: 1199px)) {
   .brandName {
     position: absolute;
     width: 1px;

@@ -3,7 +3,9 @@ import type { getFormatter } from 'next-intl/server'
 
 import { authorNames, excerptOf, joinNames, publicationOf, readingMinutes } from '@/lib/articles'
 import { mediaImage, type MediaImage } from '@/lib/media-image'
+import { numberingSystemOf } from '@/lib/digits'
 import { storedWeeks } from '@/lib/meetings'
+import { scriptOf } from '@/lib/search-rows'
 import { pathOf } from '@/lib/paths'
 import type { Article, Course, Media, Person } from '@/payload-types'
 
@@ -18,8 +20,33 @@ export type ArticleCard = {
   readTime: number
   readTimeLabel: string
   author: { name: string; avatar?: string }
-  image?: MediaImage
+  /** The cover, with its size when known so a frame can follow its shape. */
+  image?: MediaImage & { width?: number; height?: number }
   featured?: boolean
+  /** The script the title is written in: on the other language's page it gets a chip. */
+  language?: 'ar' | 'en'
+}
+
+/**
+ * An article's date as the index prints it: day, month and year, or the year
+ * alone for an archive article, which the import dates on the first of January
+ * at midnight because only its year is known.
+ */
+export const articleDateLabel = (
+  iso: string,
+  locale: string,
+  format: Awaited<ReturnType<typeof getFormatter>>,
+): string => {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const yearOnly =
+    iso.slice(5, 10) === '01-01' && date.getUTCHours() === 0 && date.getUTCMinutes() === 0
+  return format.dateTime(date, {
+    ...(yearOnly ? {} : { day: 'numeric', month: 'short' }),
+    year: 'numeric',
+    timeZone: 'UTC',
+    numberingSystem: numberingSystemOf(locale),
+  })
 }
 
 /**
@@ -75,10 +102,19 @@ export const toArticleCard = (
     date: date.slice(0, 10),
     dateLabel: format.dateTime(new Date(date), 'year'),
     readTime: minutes,
-    readTimeLabel: minutesLabel(minutes),
+    // An article with no body has no reading time, not "0 min".
+    readTimeLabel: minutes > 0 ? minutesLabel(minutes) : '',
     author: { ...byline(writer ? [writer] : [], and), name: joinNames(authorNames(a), and) },
-    ...(image?.url ? { image: mediaImage(image) } : {}),
+    ...(image?.url
+      ? {
+          image: {
+            ...mediaImage(image)!,
+            ...(image.width && image.height ? { width: image.width, height: image.height } : {}),
+          },
+        }
+      : {}),
     ...(a.featured ? { featured: true } : {}),
+    language: scriptOf(a.title ?? ''),
   }
 }
 

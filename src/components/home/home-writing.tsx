@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import type { ReactNode } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
 import { HomeSection } from '@/components/home/home-sidebar-layout'
@@ -84,13 +85,16 @@ export async function HomeWriting({ articles, locale }: { articles: Article[]; l
  * One card of the 3-up hairline-collapsed featured strip: 16:9 cover (or
  * risograph tile), title, 2-line excerpt, author and date, and footer CTA.
  */
-function FeaturedCard({
+export function FeaturedCard({
   card,
+  chip,
   date,
   ink,
   readLabel,
 }: {
   card: ArticleCard
+  /** Beside the title: the article index's language chip. */
+  chip?: ReactNode
   date: string
   ink?: WritingInk
   readLabel: string
@@ -99,6 +103,7 @@ function FeaturedCard({
     <li className="flex min-w-0 flex-col border-e border-b border-pub-rule">
       <Link
         className="group flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pub-ink"
+        data-post=""
         href={card.href}
       >
         <div aria-hidden className="pub-writing-featured-media">
@@ -121,9 +126,12 @@ function FeaturedCard({
           ) : null}
         </div>
         <div className="pub-writing-featured-body">
-          <h3 className="pub-writing-featured-title font-sans font-medium text-pretty text-pub-ink group-hover:underline">
-            <bdi>{card.title}</bdi>
-          </h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="pub-writing-featured-title pub-article-title font-sans font-medium text-pretty text-pub-ink group-hover:underline">
+              <bdi>{card.title}</bdi>
+            </h3>
+            {chip}
+          </div>
           {card.excerpt ? (
             <p className="pub-writing-featured-excerpt line-clamp-2 font-medium text-pretty text-pub-secondary">
               <bdi>{card.excerpt}</bdi>

@@ -192,6 +192,12 @@
       "year": "Year"
     },
     "read": "Read · {minutes} min",
+    "count": "{count, plural, =0 {No articles} one {# article} other {# articles}}",
+    "readArticle": "Read article",
+    "language": {
+      "ar": "العربية",
+      "en": "EN"
+    },
     "allArticles": "All articles",
     "grid": {
       "all": "All",
