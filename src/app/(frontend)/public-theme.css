@@ -1298,7 +1298,7 @@ a:is(:hover, :focus-visible) .hover-underline {
 [dir='rtl'] .pub-article-tabs {
   mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
 }
-.pub-article-tabs > a {
+.pub-article-tabs > :is(a, button) {
   position: relative;
   display: inline-flex;
   height: 3rem;
@@ -1311,7 +1311,7 @@ a:is(:hover, :focus-visible) .hover-underline {
   white-space: nowrap;
   transition: color 100ms ease-out;
 }
-.pub-article-tabs > a::after {
+.pub-article-tabs > :is(a, button)::after {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -1321,26 +1321,26 @@ a:is(:hover, :focus-visible) .hover-underline {
   scale: 0 1;
   transition: scale 100ms ease-out;
 }
-.pub-article-tabs > a:is(:hover, :focus-visible) {
+.pub-article-tabs > :is(a, button):is(:hover, :focus-visible) {
   color: var(--pub-ink);
 }
-.pub-article-tabs > a:is(:hover, :focus-visible)::after {
+.pub-article-tabs > :is(a, button):is(:hover, :focus-visible)::after {
   scale: 1 1;
 }
-.pub-article-tabs > a:focus-visible {
+.pub-article-tabs > :is(a, button):focus-visible {
   outline: 2px solid var(--pub-ink);
   outline-offset: -2px;
 }
-.pub-article-tabs > a[aria-current='page'] {
+.pub-article-tabs > :is(a[aria-current='page'], button[aria-pressed='true']) {
   color: var(--pub-ink);
 }
-.pub-article-tabs > a[aria-current='page']::after {
+.pub-article-tabs > :is(a[aria-current='page'], button[aria-pressed='true'])::after {
   background: var(--pub-ink);
   scale: 1 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pub-article-tabs > a,
-  .pub-article-tabs > a::after {
+  .pub-article-tabs > :is(a, button),
+  .pub-article-tabs > :is(a, button)::after {
     transition: none;
   }
 }
@@ -3014,4 +3014,194 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 .pub-event-form .course-apply:active {
   scale: 1;
+}
+
+/* The person page (components/person/person-page.tsx): the course page's
+   band, facts and dashed rail, with the portrait at the top of the rail (in
+   the band beside the name below 1024px), and the work as the index pages'
+   rows across the whole two-thirds column, outer rail to dashed rail. */
+.pub-person-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+}
+.pub-person-head .pub-course-title {
+  margin-block-start: 0;
+}
+.pub-person-other-name {
+  margin: 0.5rem 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-lg);
+  line-height: 1.4;
+}
+/* In its own language's direction (dir), lined up with the page, as the title. */
+:root[dir='ltr'] .pub-person-other-name {
+  text-align: left;
+}
+:root[dir='rtl'] .pub-person-other-name {
+  text-align: right;
+}
+.pub-person-portrait {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--pub-rule);
+  background: var(--pub-surface-subtle);
+}
+.pub-person-portrait-small {
+  width: 72px;
+  flex: none;
+}
+.pub-person-places {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Flat 2px hairline buttons, as the share bar's; 44px under a finger. */
+.pub-person-links ul a {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pub-hairline);
+  border-radius: 2px;
+  color: var(--pub-ink);
+}
+.pub-person-links ul a:hover {
+  background: var(--pub-surface-hover);
+}
+@media (pointer: coarse) {
+  .pub-person-links ul a {
+    width: 44px;
+    height: 44px;
+  }
+}
+.pub-person-aside {
+  display: grid;
+  gap: 2rem;
+}
+/* From 1024px the rail holds these. */
+@media (min-width: 64rem) {
+  .pub-person-aside {
+    display: none;
+  }
+}
+.pub-person-aside:not(:first-child) {
+  margin-block-start: 3rem;
+}
+.pub-person-nothing {
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
+}
+/* The column's own padding (.pub-course-pad), so the rows' text lines up with the bio. */
+.pub-person-works {
+  --person-pad: var(--pub-content-padding);
+  container-type: inline-size;
+  width: calc(100cqi + 2 * var(--person-pad));
+  margin-inline-start: calc(-1 * var(--person-pad));
+}
+@media (min-width: 64rem) {
+  .pub-person-works {
+    --person-pad: var(--pub-gutter);
+  }
+}
+.pub-person-works:not(:first-child) {
+  margin-block-start: 3.5rem;
+}
+.pub-person-tab-count {
+  margin-inline-start: 0.375rem;
+  color: var(--pub-muted);
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.pub-person-section {
+  padding-block-start: 2.5rem;
+}
+.pub-person-works > .pub-person-section:first-child {
+  padding-block-start: 0;
+}
+.pub-person-section[hidden] {
+  display: none;
+}
+.pub-person-section > h2 {
+  padding: 0 var(--person-pad) 1rem;
+}
+/* Every row keeps its rule, so a section reads the same cut or whole. */
+.pub-person-section .pub-reveal-rows {
+  border-block-start: 1px solid var(--pub-rule);
+}
+.pub-person-section .pub-reveal-row:last-child {
+  border-bottom-width: 1px;
+}
+.pub-person-section:not([data-expanded]) .pub-reveal-row[data-extra] {
+  display: none;
+}
+.pub-person-more {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  padding-inline: var(--person-pad);
+  border-block-end: 1px solid var(--pub-rule);
+  color: var(--pub-ink);
+  font-size: var(--pub-text-sm);
+  font-weight: 500;
+}
+.pub-person-more:hover {
+  background: var(--pub-surface-hover);
+}
+.pub-person-more:focus-visible {
+  outline: 2px solid var(--pub-ink);
+  outline-offset: -2px;
+}
+/* A narrow column: the date line carries the kind and aside, over the title. */
+.pub-person-row-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.pub-person-row-when {
+  font-family: var(--pub-font-mono);
+  font-size: var(--pub-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+}
+/* Arabic words (a season) in the mono face come apart; Arabic dates read in sans, as the event years. */
+[dir='rtl'] .pub-person-row-when {
+  font-family: var(--pub-font-sans);
+}
+.pub-person-row-col {
+  display: none;
+}
+/* A wide one: when, title, kind, aside, chevron, each on one rail down the page. */
+@container (min-width: 48rem) {
+  .pub-person-row {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 8.5rem 8.5rem 1rem;
+    align-items: start;
+    column-gap: 1.25rem;
+  }
+  .pub-person-row-body {
+    display: contents;
+  }
+  .pub-person-row-when {
+    font-size: var(--pub-text-sm);
+    line-height: 1.5rem;
+  }
+  .pub-person-row-inline {
+    display: none;
+  }
+  .pub-person-row-col {
+    display: block;
+    min-width: 0;
+  }
+  .pub-person-row > .pub-reveal-chevron {
+    margin-block-start: 0.25rem;
+  }
 }

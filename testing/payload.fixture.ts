@@ -29,6 +29,8 @@ const DELETE_ORDER = [
   'sessions',
   'enrollments',
   'memberships',
+  'governance',
+  'events',
   'courses',
   'programmes',
   'publications',

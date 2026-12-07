@@ -15,7 +15,7 @@ import Link from 'next/link'
 
 import type { StudyRow } from '@/api/study-index'
 import { PubChevron } from '@/components/pub-chevron'
-import { localDigits } from '@/lib/digits'
+import { courseTerm } from '@/lib/course-search'
 import { focalPointStyle } from '@/lib/media-image'
 
 /** A course type's mark. */
@@ -26,13 +26,6 @@ export const TYPE_ICONS: Record<string, LucideIcon> = {
   workshop: Hammer,
   short: Hourglass,
 }
-
-/** A course's term: its season and year, the year alone, or a dash. */
-export const courseTerm = (row: StudyRow, locale: string) =>
-  localDigits(
-    row.season && row.year ? `${row.season.label} ${row.year}` : (row.year ?? '—'),
-    locale,
-  )
 
 /**
  * The courses of one page of the study list as the home page's writing rows:

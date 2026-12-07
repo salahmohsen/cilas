@@ -8,7 +8,7 @@ import { getPayload } from 'payload'
 import { getGovernance } from '@/api/people.api'
 import { requirePeoplePage } from '@/api/people-pages.api'
 import { PeoplePage } from '@/components/person/people-page'
-import { localDigits } from '@/lib/digits'
+import { governanceTerm } from '@/lib/person-profile'
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -31,7 +31,7 @@ export default async function GovernancePage({ params }: Props) {
   const t = await getTranslations('Governance')
   const members = await getGovernance(await getPayload({ config }), localeOf(locale))
   const term = (from: number | null, to: number | null) =>
-    from ? (to ? localDigits(`${from}–${to}`, locale) : t('since', { year: from })) : null
+    governanceTerm(from, to, locale, (year) => t('since', { year }))
 
   return (
     <PeoplePage

@@ -4,10 +4,9 @@ import type { getFormatter } from 'next-intl/server'
 import { authorNames, excerptOf, joinNames, publicationOf, readingMinutes } from '@/lib/articles'
 import { mediaImage, type MediaImage } from '@/lib/media-image'
 import { numberingSystemOf } from '@/lib/digits'
-import { storedWeeks } from '@/lib/meetings'
 import { scriptOf } from '@/lib/search-rows'
 import { pathOf } from '@/lib/paths'
-import type { Article, Course, Media, Person } from '@/payload-types'
+import type { Article, Media, Person } from '@/payload-types'
 
 export type ArticleCard = {
   id: string
@@ -115,43 +114,5 @@ export const toArticleCard = (
       : {}),
     ...(a.featured ? { featured: true } : {}),
     language: scriptOf(a.title ?? ''),
-  }
-}
-
-/**
- * A course as a blog-grid card: its cycle in place of a publication, its
- * length in place of a reading time, and its fellows on the byline.
- */
-export const toCourseCard = (
-  c: Course,
-  {
-    locale,
-    format,
-    weeksLabel,
-    and,
-  }: {
-    locale: string
-    format: Awaited<ReturnType<typeof getFormatter>>
-    weeksLabel: (w: number) => string
-    and: string
-  },
-): ArticleCard => {
-  const cycle = typeof c.cycle === 'object' && c.cycle ? c.cycle : null
-  const fellows = (c.fellows ?? []).filter((p): p is Person => typeof p === 'object' && p !== null)
-  const image = media(c.cover_image)
-  const date = c.first_day ?? cycle?.start_date ?? c.createdAt
-  const length = storedWeeks(c)
-  return {
-    id: String(c.id),
-    href: pathOf('courses', c, locale) ?? '#',
-    title: c.title,
-    excerpt: c.subtitle ?? '',
-    category: cycle?.title ?? '',
-    date: date.slice(0, 10),
-    dateLabel: format.dateTime(new Date(date), 'year'),
-    readTime: length,
-    readTimeLabel: length ? weeksLabel(length) : '',
-    author: byline(fellows, and),
-    ...(image?.url ? { image: mediaImage(image) } : {}),
   }
 }

@@ -1,4 +1,4 @@
-import { latinDigits } from '@/lib/digits'
+import { latinDigits, localDigits } from '@/lib/digits'
 import type { FocalPoint } from '@/lib/media-image'
 
 export const COURSE_FACETS = [
@@ -16,6 +16,13 @@ export type CourseFacet = (typeof COURSE_FACETS)[number]
 
 /** `rank` orders values with a natural order (seasons, course types). */
 export type FacetValue = { value: string; label: string; rank?: number }
+
+/** A course's term: its season and year, the year alone, or a dash. */
+export const courseTerm = (row: { season?: FacetValue; year?: string }, locale: string) =>
+  localDigits(
+    row.season && row.year ? `${row.season.label} ${row.year}` : (row.year ?? '—'),
+    locale,
+  )
 
 export type StudyCourse = {
   id: number

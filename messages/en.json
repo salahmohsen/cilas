@@ -478,7 +478,33 @@
     "credited": "Translations and other work",
     "taught": "Courses",
     "website": "Website",
-    "nothing": "No published contributions yet."
+    "nothing": "No published contributions yet.",
+    "breadcrumb": "Breadcrumb",
+    "details": "Details",
+    "onThisPage": "On this page",
+    "about": "About",
+    "events": "Events",
+    "work": "Work",
+    "all": "All",
+    "showAll": "Show all {count, number}",
+    "affiliations": "At CILAS",
+    "links": "Elsewhere",
+    "roles": {
+      "fellow": "Fellow",
+      "trustee": "Trustee",
+      "advisor": "Advisor",
+      "cilasian": "CILASian",
+      "speaker": "Speaker",
+      "author": "Author"
+    },
+    "facts": {
+      "role": "Role",
+      "taught": "Courses",
+      "written": "Writing",
+      "credited": "Translations",
+      "events": "Events",
+      "community": "Community"
+    }
   },
   "Fellows": {
     "metaTitle": "Fellows — CILAS",

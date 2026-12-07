@@ -478,7 +478,33 @@
     "credited": "ترجمات وأعمال أخرى",
     "taught": "المقررات",
     "website": "الموقع",
-    "nothing": "لا توجد مساهمات منشورة بعد."
+    "nothing": "لا توجد مساهمات منشورة بعد.",
+    "breadcrumb": "مسار التنقل",
+    "details": "التفاصيل",
+    "onThisPage": "في هذه الصفحة",
+    "about": "نبذة",
+    "events": "الفعاليات",
+    "work": "الأعمال",
+    "all": "الكل",
+    "showAll": "عرض الكل ({count, number, digits})",
+    "affiliations": "في سيلاس",
+    "links": "روابط",
+    "roles": {
+      "fellow": "زميل التدريس",
+      "trustee": "أمين",
+      "advisor": "مستشار",
+      "cilasian": "سيلاسي",
+      "speaker": "متحدث",
+      "author": "كاتب"
+    },
+    "facts": {
+      "role": "الدور",
+      "taught": "المقررات",
+      "written": "كتابات",
+      "credited": "ترجمات",
+      "events": "الفعاليات",
+      "community": "لمجتمع سيلاس"
+    }
   },
   "Fellows": {
     "metaTitle": "الزملاء — سيلاس",

@@ -1,12 +1,9 @@
-import { createFormatter, createTranslator } from 'next-intl'
+import { createTranslator } from 'next-intl'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { getStudyCourses } from '@/api/courses.api'
 import { getFellows } from '@/api/people.api'
-import { CAIRO } from '@/lib/cairo-day'
-import { toCourseCard } from '@/lib/article-cards'
-import { formatsOf } from '@/i18n/formats'
 import config from '@/payload.config'
 import type { Course } from '@/payload-types'
 
@@ -119,38 +116,5 @@ describe('lists by start date read the stored first day', () => {
     const fellows = await getFellows(payload, 'en')
     const mine = fellows.find((f) => f.id === fellow.id)
     expect(mine!.courses.map((c) => c.start)).toEqual(['2019-03-01', '2019-01-05'])
-  })
-
-  it('gives a course card its first day and its length in weeks from the first to the last day', () => {
-    const format = createFormatter({
-      locale: 'en',
-      timeZone: CAIRO,
-      formats: formatsOf('en'),
-    })
-    const tCourse = createTranslator({
-      locale: 'en',
-      messages: messagesOf.en,
-      namespace: 'Course',
-    })
-    const card = (c: Course) =>
-      toCourseCard(c, {
-        locale: 'en',
-        format,
-        weeksLabel: (count) => tCourse('weeks', { count }),
-        and: 'and',
-      })
-    expect(
-      card({ ...dated, first_day: '2026-03-03', last_day: '2026-04-21', cycle: null }),
-    ).toMatchObject({
-      date: '2026-03-03',
-      dateLabel: '2026',
-      readTime: 8,
-      readTimeLabel: '8 weeks',
-    })
-    expect(card({ ...cycleOnly, first_day: null, last_day: null, cycle: null })).toMatchObject({
-      date: cycleOnly.createdAt.slice(0, 10),
-      readTime: 0,
-      readTimeLabel: '',
-    })
   })
 })

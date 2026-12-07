@@ -4,7 +4,10 @@ import { plainText } from '@/lib/plaintext'
 import { relId } from '@/lib/relation'
 import type { Payload } from 'payload'
 
-import type { Article, Course, Person, User } from '@/payload-types'
+import { getSpeakerEvents } from '@/api/events.api'
+import { getFellowStudyRows, type StudyRow } from '@/api/study-index'
+import { orderEvents } from '@/lib/events'
+import type { Article, Event, Person, User } from '@/payload-types'
 
 /**
  * A person as a visitor sees them. Name and bio fall back to the other
@@ -36,19 +39,23 @@ export type Contributions = {
   written: Article[]
   /** Articles the person translated, edited or otherwise worked on. */
   credited: Credit[]
-  /** Published public courses the person taught. */
-  taught: Course[]
+  /** Published public courses the person taught, as the study list's rows, newest first. */
+  taught: StudyRow[]
+  /** Published public events the person speaks at, newest first. */
+  events: Event[]
 }
 
 /**
  * What a person has contributed that a visitor may see: published articles
- * they wrote or are credited on, and published courses they taught.
+ * they wrote or are credited on, the public courses they taught and the
+ * public events they speak at.
  */
 export const getContributions = async (
   payload: Payload,
-  personId: number,
+  person: Pick<Person, 'id' | 'slug'>,
   locale: Locale,
 ): Promise<Contributions> => {
+  const personId = person.id
   const query = {
     locale,
     fallbackLocale: otherLocale(locale),
@@ -56,7 +63,7 @@ export const getContributions = async (
     depth: 2,
     limit: 100,
   } as const
-  const [byAuthor, byOriginal, byCredit, courses] = await Promise.all([
+  const [byAuthor, byOriginal, byCredit, taught, speaking] = await Promise.all([
     payload.find({
       collection: 'articles',
       where: { and: [{ authors: { in: [personId] } }, { _status: { equals: 'published' } }] },
@@ -82,19 +89,9 @@ export const getContributions = async (
       sort: '-published_date',
       ...query,
     }),
-    payload.find({
-      collection: 'courses',
-      where: {
-        and: [
-          { fellows: { in: [personId] } },
-          { _status: { equals: 'published' } },
-          { tier: { equals: 'public' } },
-        ],
-      },
-      sort: '-createdAt',
-      joins: false,
-      ...query,
-    }),
+    // The study list's own index, so a row reads as it does on /study.
+    getFellowStudyRows(locale, person.slug ?? String(personId)),
+    getSpeakerEvents(payload, locale, personId),
   ])
 
   const written = [...byAuthor.docs]
@@ -110,7 +107,8 @@ export const getContributions = async (
     }
   }
 
-  return { written, credited, taught: courses.docs }
+  const { upcoming, past, undated } = orderEvents(speaking)
+  return { written, credited, taught, events: [...[...upcoming].reverse(), ...past, ...undated] }
 }
 
 /** Published `community` articles a person wrote or is credited on, as this reader may read them. */
@@ -314,4 +312,62 @@ export const getGovernance = async (
         ]
       : [],
   )
+}
+
+export type GovernanceRole = Omit<GovernanceMember, keyof PersonCard>
+export type MembershipRole = {
+  role: 'student' | 'residential_fellow' | 'visiting_fellow'
+  title: string | null
+  /** The programme's title, such as "Bridge 2019–2020". */
+  programme: string | null
+}
+export type Affiliations = { governance: GovernanceRole[]; memberships: MembershipRole[] }
+
+/**
+ * A person's places at CILAS beyond their work: their governance terms and
+ * their programme memberships, the newest programme first.
+ */
+export const getPersonAffiliations = async (
+  payload: Payload,
+  personId: number,
+  locale: Locale,
+): Promise<Affiliations> => {
+  const read = { locale, fallbackLocale: otherLocale(locale), pagination: false } as const
+  const [governance, memberships] = await Promise.all([
+    payload.find({
+      collection: 'governance',
+      where: { person: { equals: personId } },
+      depth: 0,
+      sort: ['order', 'createdAt'],
+      overrideAccess: false,
+      ...read,
+    }),
+    // As getCilasians: the read skips access for the draft programmes'
+    // titles. The caller found the person as a visitor, so they are visible.
+    payload.find({
+      collection: 'memberships',
+      where: { person: { equals: personId } },
+      depth: 1,
+      populate: { programmes: { title: true } },
+      overrideAccess: true,
+      ...read,
+    }),
+  ])
+  return {
+    governance: governance.docs.map((g) => ({
+      role: g.role,
+      title: g.title ?? null,
+      boardRole: g.board_role ?? null,
+      advisesOn: g.advises_on ?? null,
+      termFrom: g.term_from ?? null,
+      termTo: g.term_to ?? null,
+    })),
+    memberships: memberships.docs
+      .map((m) => ({
+        role: m.role,
+        title: m.title ?? null,
+        programme: typeof m.programme === 'object' && m.programme ? m.programme.title : null,
+      }))
+      .sort((a, b) => (b.programme ?? '').localeCompare(a.programme ?? '')),
+  }
 }

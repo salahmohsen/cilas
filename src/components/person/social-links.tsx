@@ -4,6 +4,16 @@ import { locationUrl } from '@/lib/space-event'
 import { SocialIcon, SOCIAL_LABELS } from './social-icon'
 import styles from './social-links.module.css'
 
+/** A person's website and social links, each with a URL a browser can open. */
+export const personLinks = (person: Pick<Person, 'website' | 'social_links'>): PersonLink[] =>
+  [
+    { kind: 'website' as const, url: person.website ?? '' },
+    ...(person.social_links ?? []).map(({ platform, url }) => ({ kind: platform, url })),
+  ].flatMap((link) => {
+    const url = locationUrl(link.url)
+    return url ? [{ ...link, url }] : []
+  })
+
 export function SocialLinks({
   person,
   websiteLabel,
@@ -11,14 +21,7 @@ export function SocialLinks({
   person: Pick<Person, 'website' | 'social_links'>
   websiteLabel: string
 }) {
-  const links: PersonLink[] = [
-    { kind: 'website', url: person.website ?? '' },
-    ...(person.social_links ?? []).map(({ platform, url }) => ({ kind: platform, url })),
-  ]
-  const validLinks = links.flatMap((link) => {
-    const url = locationUrl(link.url)
-    return url ? [{ ...link, url }] : []
-  })
+  const validLinks = personLinks(person)
   if (!validLinks.length) return null
 
   return (
