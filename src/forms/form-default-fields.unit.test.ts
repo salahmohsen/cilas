@@ -52,16 +52,39 @@ describe('ensureNameEmail', () => {
     ).toHaveLength(1)
   })
 
-  it('keeps the default labels: a rename is not a way out', () => {
-    const saved = run([question('name'), question('email', 'email'), question('track')])
-    const first = saved.fields.map((b) => ({
-      name: (b as { name?: string }).name,
-      label: (b as { label?: string }).label,
-    }))
-    expect(first.slice(0, 3)).toEqual([
-      { name: 'name', label: 'Name' },
+  it('keeps the machine names, but an admin may word the label', () => {
+    const saved = run([
+      { ...question('name'), label: 'Your name' },
+      { ...question('email', 'email'), label: '' },
+      question('track'),
+    ])
+    expect(
+      saved.fields.slice(0, 3).map((b) => ({
+        name: (b as { name?: string }).name,
+        label: (b as { label?: string }).label,
+      })),
+    ).toEqual([
+      { name: 'name', label: 'Your name' },
       { name: 'email', label: 'Email' },
       { name: 'track', label: 'track' },
     ])
+  })
+
+  it('keeps the saved block, so its other languages and help text stay', () => {
+    const description = { root: { children: [] } }
+    const saved = run([
+      message,
+      { ...question('email', 'email'), id: 'e1', description, required: false },
+      { ...question('name'), id: 'n1' },
+    ])
+    expect(saved.fields.slice(0, 2)).toMatchObject([
+      { id: 'n1', name: 'name', required: true },
+      { id: 'e1', name: 'email', required: true, description },
+    ])
+  })
+
+  it('replaces a block of the wrong type with the default question', () => {
+    const saved = run([{ ...question('email', 'textarea'), id: 'x', label: 'Mail' }])
+    expect(saved.fields[1]).toEqual(nameEmailBlocks[1])
   })
 })
