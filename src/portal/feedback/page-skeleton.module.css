@@ -5,14 +5,14 @@
   min-inline-size: 0;
 }
 
-/* An empty control at rest: the field's hairline and radius, no text. It does not pulse; the rows below do. */
+/* An empty control at rest: the field's hairline and 2px radius, no text. It does not pulse; the rows below do. */
 .control {
   display: block;
   flex: none;
   box-sizing: border-box;
   /* 32px, 44px under a finger (the foundation's coarse-pointer sizes). */
   block-size: var(--control-height-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: var(--surface-muted);
 }

@@ -10,8 +10,8 @@
   inline-size: min(100%, 35rem);
   margin-inline: auto;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  border: 1px solid var(--border-hairline, var(--border));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--background);
   color: var(--foreground);
 }
@@ -20,7 +20,7 @@
 @media (width < 700px) {
   /* It floats above the phone bar, so all four corners round; with the bar hidden it sits on the screen's edge again. */
   :global(html):not(:has([data-portal-bar-hidden])) .bar {
-    border-radius: var(--radius-surface);
+    border-radius: var(--radius-panel);
   }
 }
 
@@ -36,5 +36,12 @@
 
 .copy .count {
   color: var(--foreground);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([dir='rtl']) .copy .count,
+:global(:lang(ar)) .copy .count {
+  font-family: inherit;
 }
