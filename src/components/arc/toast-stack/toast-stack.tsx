@@ -72,7 +72,7 @@ export interface ToastStackProviderProps {
  * Use it for short, non-blocking results of what someone just did: new toasts rise from the bottom edge, older ones tuck behind,
  * and hovering or focusing the stack fans it out into a list. Toasts pause while the stack is open or the tab is hidden, and swipe right to dismiss.
  *
- * Page placement: outside a modal and not `contained`, the stack sits above `--toast-stack-offset` on `<html>` (default 0px), for fixed UI such as a bottom bar.
+ * Page placement: outside a modal and not `contained`, the stack sits above `--toast-stack-offset` on `<html>` (default `--safe-bottom`, the home indicator's room), for fixed UI such as a bottom bar.
  * It writes its list height to `--toast-stack-height` on `<html>`: pixels while a toast shows, `0px` with none, inside a modal or when `contained`.
  * A page can add it to `scroll-padding-block-end` so a focused row is not covered. Both properties live on `<html>`, so they assume one page stack.
  */

@@ -192,6 +192,17 @@ describe.each(SURFACES)('%s', (_name, selector, surface) => {
     ).toBeLessThanOrEqual(12)
   })
 
+  it.each(['top', 'bottom'] as const)(
+    'draws no dark line round the %s of a cover on a dark page',
+    async (quarter) => {
+      const element = await mount()
+      await loaded(element)
+      expect(
+        await outlineStray(element, { quarter, page: PAGE_GREY, sign: -1 }),
+      ).toBeLessThanOrEqual(3)
+    },
+  )
+
   it('draws no dark line round a light cover on a light page', async () => {
     const element = await mount(255)
     await loaded(element)

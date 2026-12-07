@@ -840,7 +840,7 @@ export function SearchResults({
       {scopeControl ? <div className={styles.scope}>{scopeControl}</div> : null}
       <FiltersStrip {...filters} />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" aria-busy={searching}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-safe" aria-busy={searching}>
         <ResultsHeader
           locale={locale}
           searching={searching}

@@ -30,7 +30,7 @@
   overflow: hidden;
   /* Keep the content and sticky footers inside the visible part at every detent. */
   padding-block-end: calc(
-    var(--sheet-extension) + var(--sheet-content-offset, 0px) + env(safe-area-inset-bottom, 0px)
+    var(--sheet-extension) + var(--sheet-content-offset, 0px) + var(--safe-bottom, 0px)
   );
   border: 1px solid var(--border);
   border-bottom: 0;
@@ -47,7 +47,7 @@
 /* The layer ends where the padding does: above the extension below the fold and the push down to the lowest detent, so a toast rests on the visible edge at every detent. */
 .sheet > .toastLayer {
   inset-block-end: calc(
-    var(--sheet-extension) + var(--sheet-content-offset, 0px) + env(safe-area-inset-bottom, 0px)
+    var(--sheet-extension) + var(--sheet-content-offset, 0px) + var(--safe-bottom, 0px)
   );
 }
 

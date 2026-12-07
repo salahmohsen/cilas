@@ -549,7 +549,7 @@
   margin-top: auto;
   border-top: 1px solid var(--pub-rule, var(--border));
   padding: 1rem var(--pub-content-padding, 1.5rem);
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1rem, var(--safe-bottom, 0px));
   background: var(--pub-surface, var(--background));
 }
 .sheetActions .action {

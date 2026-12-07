@@ -24,7 +24,9 @@
      grids from stretching on a 1920 screen. Long prose keeps its own measure
      (68ch, or the reader's 760px column) inside the frame. */
   --page-max: 90rem;
-  --page-gutter: 1rem;
+  --page-gutter: max(1rem, var(--safe-inline, 0px));
+  /* Toasts rise above this: the home indicator, or the fixed bar a page lifts it to. */
+  --toast-stack-offset: var(--safe-bottom, 0px);
 
   --background: #ffffff;
   --foreground: #0b0b0b;
@@ -62,12 +64,12 @@
 
 @media (min-width: 40rem) {
   :root {
-    --page-gutter: 1.5rem;
+    --page-gutter: max(1.5rem, var(--safe-inline, 0px));
   }
 }
 @media (min-width: 64rem) {
   :root {
-    --page-gutter: 2.5rem;
+    --page-gutter: max(2.5rem, var(--safe-inline, 0px));
   }
 }
 
@@ -163,6 +165,14 @@
 }
 @utility min-h-site-frame {
   min-height: 60vh;
+}
+/* The home indicator's room under the last thing on the page. */
+@utility pb-safe {
+  padding-bottom: var(--safe-bottom, 0px);
+}
+/* The notch's and the rounded corners' room beside a full-screen layer. */
+@utility px-safe {
+  padding-inline: var(--safe-inline, 0px);
 }
 
 @layer base {
@@ -1080,7 +1090,7 @@ h1.article-title {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.75rem max(1rem, var(--safe-inline, 0px)) calc(0.75rem + var(--safe-bottom, 0px));
   background: var(--background);
   box-shadow:
     0 -1px 0 var(--border),

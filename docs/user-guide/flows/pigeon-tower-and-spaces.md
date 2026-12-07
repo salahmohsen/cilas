@@ -52,7 +52,7 @@ An Announcement is pinned and everyone in the Space is told about it.
 
 ## Comment and react
 
-1. Open a post and write a comment. You can answer a comment, two levels deep.
+1. Open a post and write a comment. You can answer a comment, two levels deep. To go back to the Space, choose its name at the top of the post.
 2. Add a reaction: **Like** (Arabic: **إعجاب**), **Thank you** (Arabic: **شكرًا**), **Insightful** (Arabic: **مفيد**), **Same question** (Arabic: **عندي السؤال نفسه**), **Celebrate** (Arabic: **احتفال**) or **Boost** (Arabic: **تعزيز**).
 3. On an Event post, answer **Going** (Arabic: **سأحضر**), **Maybe** (Arabic: **ربما**) or **Not going** (Arabic: **لن أحضر**).
 4. On a Vote post, pick your choice. A vote has 2 to 10 options. It can be anonymous and can have a closing time.

@@ -296,11 +296,32 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await waitFor(() => expect(header.getBoundingClientRect().height).toBe(320))
   })
 
-  it('cuts a long title after two lines, with no tooltip', async () => {
-    const long = 'Seeing the unseen in the photographs of everyday life in Cairo '.repeat(4)
-    mount({ title: long })
+  const linesOf = (heading: HTMLElement) =>
+    Math.round(heading.clientHeight / parseFloat(getComputedStyle(heading).lineHeight))
+
+  const WHOLE = locale === 'ar' ? 2 : 3
+
+  it('shows a title that fits the room under the menu whole', async () => {
+    mount({
+      title: 'Seeing the unseen in the photographs of everyday life in Cairo '.repeat(WHOLE - 1),
+    })
     const heading = screen.getByRole('heading', { level: 1 })
+    expect(linesOf(heading)).toBeGreaterThanOrEqual(WHOLE - 1)
+    expect(linesOf(heading)).toBeLessThanOrEqual(WHOLE)
+    expect(heading.scrollHeight).toBeLessThanOrEqual(heading.clientHeight + 1)
+  })
+
+  it('fills the room under the menu with a long title and cuts it there, with no tooltip', async () => {
+    const long = 'Seeing the unseen in the photographs of everyday life in Cairo '.repeat(8)
+    const { container } = mount({ title: long })
+    const heading = screen.getByRole('heading', { level: 1 })
+    const header = container.querySelector(`.${styles.spaceHead}`)!.getBoundingClientRect()
+    expect(linesOf(heading)).toBeGreaterThanOrEqual(WHOLE)
     expect(heading.scrollHeight).toBeGreaterThan(heading.clientHeight + 1)
+    expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      menuButton().getBoundingClientRect().bottom,
+    )
+    expect(header.bottom - heading.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(24)
     expect(heading).toHaveTextContent(long.trim())
     expect(heading).not.toHaveAttribute('data-state')
   })

@@ -34,7 +34,7 @@
 
     position: fixed;
     /* The bar's host is the screen less 36px each side: Arc's demo hands its bar that. */
-    inset-inline: max(36px, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset-inline: max(36px, var(--safe-inline, 0px));
     inset-block-end: var(--portal-bar-offset);
     z-index: 40;
     display: flex;

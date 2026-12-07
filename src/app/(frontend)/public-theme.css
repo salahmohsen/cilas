@@ -74,7 +74,7 @@
      From 1280px the home page's "On this page" and the footer's brand share
      one 213px column. */
   --page-max: 80rem;
-  --pub-content-padding: 1.5rem;
+  --pub-content-padding: max(1.5rem, var(--safe-inline, 0px));
   --pub-gutter: 2rem;
   --pub-rail: 213px;
 
@@ -154,12 +154,12 @@
 
 @media (min-width: 48rem) {
   :root:has([data-site-frame]) {
-    --pub-content-padding: 3rem;
+    --pub-content-padding: max(3rem, var(--safe-inline, 0px));
   }
 }
 @media (min-width: 64rem) {
   :root:has([data-site-frame]) {
-    --pub-content-padding: 4rem;
+    --pub-content-padding: max(4rem, var(--safe-inline, 0px));
   }
 }
 
@@ -3561,10 +3561,10 @@ a:is(:hover, :focus-visible) .hover-underline {
     --surface-muted: var(--pub-surface);
   }
 }
-/* A finger's room above the home indicator; --toast-stack-offset still lifts
-   the stack over a fixed bar (RegisterBar sets it). */
+/* A finger's room above --toast-stack-offset: the home indicator, or the
+   fixed bar RegisterBar lifts it to. */
 :root:has([data-site-frame]) [data-toast-region]:not([class*='contained']) {
-  bottom: calc(var(--toast-stack-offset, 0px) + max(1rem, env(safe-area-inset-bottom)));
+  bottom: calc(var(--toast-stack-offset, 0px) + 1rem);
 }
 /* 1px exactly: ToastStack measures the card as its content plus 2px. */
 :root:has([data-site-frame]) [data-toast-region] [data-slot='card'] {

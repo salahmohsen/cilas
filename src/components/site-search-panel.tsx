@@ -364,7 +364,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-background"
+      className="fixed inset-0 z-50 bg-background px-safe"
       role="dialog"
       aria-modal="true"
       aria-label={t('fieldLabel')}

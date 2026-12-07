@@ -15,13 +15,16 @@ import { mouse } from '../../../testing/pointer.test-utils'
 import { unopenedSpacePanels } from '../../../testing/space-panels.test-utils'
 import { spaceRow } from '@/portal/nav/space-link.test-utils'
 import { HomeCardSkeleton, HomeSlotBox } from './card-boundary'
+import coverStyles from '@/components/cover.module.css'
 import styles from './home.module.css'
 import { SpacePanelsProvider, type SpacePanelActions } from './space-panels'
 import { SpacesCard, type SpaceCardData } from './spaces-card'
 
 const PICTURE = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='
+const THREE_LINES =
+  'Critical theory, contemporary art and the archive of everyday life in Cairo and its markets'
 const LONG = 'Critical theory, contemporary art and the archive of everyday life in Cairo '.repeat(
-  2,
+  4,
 )
 
 const tileData = (overrides: Partial<SpaceCardData> = {}) =>
@@ -44,6 +47,8 @@ const nameOf = (tile: Element) => part(tile, `.${styles.spaceName}`)
 const artOf = (tile: Element) => part(tile, `.${styles.art}`)
 const kindOf = (tile: Element) => part(tile, '[data-space-kind]')
 const rect = (element: Element) => element.getBoundingClientRect()
+const linesOf = (element: HTMLElement) =>
+  Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight))
 const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 const away = () => mouse.move({ x: 1100, y: 700 })
@@ -80,11 +85,11 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
   it('fills the tile with the cover, and puts the kind at the top start and the count at the top end', () => {
     render([tileData({ unread: 3 })])
     const tile = rect(tileOf())
-    expect(tile.width).toBe(232)
-    expect(tile.height).toBe(236)
+    expect(tile.width).toBe(208)
+    expect(tile.height).toBe(200)
     expect(rect(artOf(tileOf()))).toEqual(tile)
     const kind = rect(kindOf(tileOf()))
-    expect(kind.height).toBe(24)
+    expect(kind.height).toBe(20)
     expect(kind.top - tile.top).toBeCloseTo(10, 0)
     expect(inset('start', kind, tile)).toBeCloseTo(10, 0)
     const count = rect(part(tileOf(), `.${styles.unread}`))
@@ -161,7 +166,7 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
 
   it('with more contrast, draws one flat dark layer instead of the gradient', async () => {
     render([tileData()])
-    const shade = () => getComputedStyle(part(tileOf(), `.${styles.shade}`))
+    const shade = () => getComputedStyle(part(tileOf(), `.${coverStyles.scrim}`))
     expect(shade().backgroundImage).toContain('linear-gradient')
     await emulateMedia({ 'prefers-contrast': 'more' })
     await waitFor(() => expect(shade().backgroundImage).toBe('none'))
@@ -177,12 +182,26 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
     expect(tooltip()).toBeNull()
   })
 
-  it('cuts a long name after two lines and shows it whole in a tooltip for the eyes', async () => {
+  it('shows a name of three lines whole, with no tooltip', async () => {
+    render([tileData({ label: THREE_LINES })])
+    const tile = tileOf(/Critical theory/)
+    const name = nameOf(tile)
+    expect(linesOf(name)).toBe(3)
+    expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight + 1)
+    tile.focus()
+    await nextFrame()
+    expect(tooltip()).toBeNull()
+  })
+
+  it('fills the room the tile has left with a long name, cuts it there and shows it whole in a tooltip for the eyes', async () => {
     render([tileData({ label: LONG })])
     const tile = tileOf(/Critical theory/)
     const name = nameOf(tile)
+    const activity = part(tile, `.${styles.fact}`)
+    expect(linesOf(name)).toBeGreaterThan(3)
     expect(name.scrollHeight).toBeGreaterThan(name.clientHeight + 1)
-    expect(name.clientHeight).toBeLessThanOrEqual(42)
+    expect(rect(name).top).toBeGreaterThanOrEqual(rect(kindOf(tile)).bottom)
+    expect(rect(activity).top - rect(name).bottom).toBeCloseTo(8, 0)
     expect(tile.textContent).toContain(LONG)
     tile.focus()
     await waitFor(() => expect(tooltip()).toHaveTextContent(LONG.trim()))

@@ -52,9 +52,9 @@ On a phone, choose **More** (Arabic: **المزيد**), then **Public website** 
 
 ## Read your home page
 
-1. Open **Home**.
-2. **Next session** (Arabic: **الجلسة القادمة**) shows your next meeting. It may be called **Next in CILAS** (Arabic: **القادم في سيلاس**) when it shows a meeting from across CILAS. With nothing ahead it says **No sessions yet** (Arabic: **لا توجد جلسات بعد**) and shows a button, such as **Browse spaces** (Arabic: **تصفّح المساحات**) or **See open courses** (Arabic: **اطّلع على المقررات المفتوحة**).
-3. **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists what waits for you. **Latest** (Arabic: **الأحدث**) lists recent replies and decisions.
+1. Open **Home**. Your greeting is at the top of the page.
+2. **Next session** (Arabic: **الجلسة القادمة**) shows your next meeting. It may be called **Next in CILAS** (Arabic: **القادم في سيلاس**) when it shows a meeting from across CILAS. With nothing ahead it says **No sessions yet** (Arabic: **لا توجد جلسات بعد**) and shows a button, such as **Browse spaces** (Arabic: **تصفّح المساحات**) or **See open courses** (Arabic: **اطّلع على المقررات المفتوحة**). When two or three meetings start at the same time, each one has its own part with its own picture. Choose a part to open that meeting. With more meetings at that time, choose the **+ more** link under them to see that day in the Calendar.
+3. **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists what waits for you, with the number beside its title. **Latest** (Arabic: **الأحدث**) lists recent replies and decisions. **Open Inbox** (Arabic: **افتح الوارد**), beside its title, opens your Inbox.
 4. **Your spaces** (Arabic: **مساحاتك**) shows your Spaces with their covers. Choose one to open it.
 5. **This week** (Arabic: **هذا الأسبوع**) shows meetings and Events by day.
 

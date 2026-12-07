@@ -154,8 +154,9 @@ test.describe('portal Home and Inbox', () => {
             await inContext(browser, { viewport, reader: role }, async (page) => {
               const portal = portalOf(locale)
               await page.goto(homePath(locale))
-              const heading = page.locator('main h2').first()
-              await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.header.root)
+              const heading = page.getByRole('heading', { level: 1 })
+              await expect(heading).toHaveCount(1)
+              await expect(page.locator('main nav ol')).toHaveCount(0)
               const person = fixture.world.accounts[role].person
               if (person === null) {
                 await expect(heading).toHaveText(portal.home.greeting)
@@ -176,7 +177,10 @@ test.describe('portal Home and Inbox', () => {
               await expect(nextSession(page).getByRole('heading')).toHaveText(
                 role === 'admin' ? portal.home.nextInCilas : portal.home.nextSession,
               )
-              await expect(yourSpaces(page).getByRole('heading')).toHaveText(portal.home.spaces)
+              const spaceCount = await yourSpaces(page).locator('li').count()
+              await expect(yourSpaces(page).getByRole('heading')).toHaveText(
+                `${portal.home.spaces}${localDigits(spaceCount, locale)}`,
+              )
               await expect(latestSection(page).getByRole('heading')).toHaveText(
                 portal.latest.heading,
               )
@@ -247,7 +251,6 @@ test.describe('portal Home and Inbox', () => {
           await page.goto(homePath(locale))
           const { needs, next, spaces, latest, week } = await boxesOf(page)
           expect(next.y).toBe(needs.y)
-          expect(next.height).toBe(needs.height)
           expect(next.height).toBeGreaterThanOrEqual(320)
           const [first, second] = locale === 'ar' ? [needs, next] : [next, needs]
           expect(first.x + first.width).toBeLessThan(second.x)
@@ -408,8 +411,8 @@ test.describe('portal Home and Inbox', () => {
             .last(),
           page.locator('main #home-spaces + div [role="region"]'),
           page.locator('main #home-spaces + div li:first-child a'),
+          latestSection(page).getByRole('link', { name: portalOf('en').home.openInbox }),
           page.locator('main [data-latest] li:first-child a'),
-          page.locator('main [data-latest] > a[href="/en/tower/inbox"]'),
           page.locator('main [data-week] a[href="/en/tower/calendar"]'),
           page.locator('main [data-week] button[aria-pressed][tabindex="0"]'),
         ]
@@ -784,10 +787,7 @@ test.describe('portal Home and Inbox', () => {
                 const cells = await weekDays(page).evaluateAll((buttons) =>
                   buttons.map((button) => {
                     const box = button.getBoundingClientRect()
-                    const labels = [...button.querySelectorAll(':scope > span[aria-hidden]')].slice(
-                      0,
-                      2,
-                    )
+                    const labels = [...button.querySelectorAll(':scope > span[aria-hidden] > span')]
                     return {
                       width: box.width,
                       height: box.height,

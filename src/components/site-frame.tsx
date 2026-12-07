@@ -47,7 +47,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       <SiteDeadlines locale={locale as 'en' | 'ar'} />
       <CILASSiteHeader peoplePages={peoplePages} />
       <div className="flex flex-1 flex-col lg:px-16">
-        <div className="mx-auto flex w-full max-w-page flex-1 flex-col border-pub-rule lg:border-x">
+        <div className="mx-auto flex w-full max-w-page flex-1 flex-col border-pub-rule pb-safe lg:border-x">
           <main className="min-h-site-frame w-full max-w-page flex-1">{children}</main>
           <SiteFooter
             peoplePages={peoplePages}

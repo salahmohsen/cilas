@@ -21,7 +21,8 @@ export function generateStaticParams() {
 }
 
 // Matches the manifest's theme colour (src/app/manifest.ts).
-export const viewport: Viewport = { themeColor: '#18181b' }
+// `viewportFit: 'cover'` lets pages reach the notch and the home indicator; the `--safe-*` tokens (foundation.css) keep content clear of them.
+export const viewport: Viewport = { themeColor: '#18181b', viewportFit: 'cover' }
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Meta')

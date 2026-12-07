@@ -4,9 +4,11 @@ import Link from 'next/link'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
 import type { Locale } from '@/i18n/routing'
+import { localDigits } from '@/lib/digits'
 import type { SpaceMenuFacts } from '@/lib/space-menu'
 import type { SpaceKind } from '@/lib/spaces'
 import type { SpaceLink } from '@/portal/nav/space-links'
+import needsStyles from '@/portal/needs/needs.module.css'
 import styles from './home.module.css'
 import { SpaceList } from './space-list'
 import { SpaceTile } from './space-tile'
@@ -38,6 +40,9 @@ export function SpacesCard({
     <section aria-labelledby="home-spaces" className={styles.section}>
       <h2 id="home-spaces" className={styles.heading}>
         {t('spaces')}
+        {spaces.length > 0 && (
+          <span className={needsStyles.total}>{localDigits(spaces.length, locale)}</span>
+        )}
       </h2>
       {spaces.length ? (
         <ScrollArea
@@ -68,7 +73,7 @@ export function SpacesCard({
           {student && (
             <Link
               href={`/${locale}/study`}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.md} ${styles.action}`}
+              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.action}`}
             >
               {t('seeCourses')}
             </Link>
