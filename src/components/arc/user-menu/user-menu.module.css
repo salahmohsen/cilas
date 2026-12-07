@@ -249,7 +249,7 @@
   width: 15.5rem;
   max-width: calc(100vw - 24px);
   padding: var(--inset);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: var(--shadow-floating);
@@ -315,7 +315,7 @@
   overflow: hidden;
   height: 17px;
   padding: 0 5px;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-secondary);
@@ -350,7 +350,7 @@
   right: 0;
   left: 0;
   border-radius: var(--radius-inner);
-  background: var(--surface-hover);
+  background: var(--surface-hover, var(--surface-muted));
   opacity: 0;
   pointer-events: none;
 }
@@ -445,15 +445,16 @@
   z-index: -1;
   top: 2px;
   bottom: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: var(--segment);
   border-radius: var(--radius-inner);
   background: var(--surface-raised);
-  box-shadow:
-    0 1px 1.5px oklch(0% 0 0 / 0.08),
-    0 0 0 0.5px var(--menu-line);
+  box-shadow: 0 0 0 1px var(--menu-line);
   transform: translateX(calc(var(--index) * 100%));
   transition: transform var(--duration-spring) var(--ease-spring);
+}
+:global([dir='rtl']) .thumb {
+  transform: translateX(calc(var(--index) * -100%));
 }
 :global([data-theme='dark']) .thumb {
   background: color-mix(in oklab, var(--foreground) 20%, var(--surface-raised));
@@ -535,7 +536,7 @@
   height: 2px;
   margin: 0 auto 10px;
   border-radius: 0;
-  background: var(--border-hairline);
+  background: var(--border-hairline, var(--border));
   cursor: grab;
 }
 .sheet .header {

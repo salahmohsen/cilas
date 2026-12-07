@@ -1,14 +1,8 @@
 .age {
   flex: none;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* Mono has no Arabic digits: Arabic pages keep the page's sans for ages. */
-:global([dir='rtl']) .age,
-:global(:lang(ar)) .age {
-  font-family: inherit;
 }

@@ -138,14 +138,10 @@ button.choice:focus-visible {
   min-width: 4ch;
   text-align: end;
   color: var(--foreground);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
 }
 
-:global([dir='rtl']) .resultPercent,
-:lang(ar) .resultPercent {
-  font-family: inherit;
-}
 .resultVoters {
   display: flex;
   min-width: 0;

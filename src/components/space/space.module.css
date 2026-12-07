@@ -465,13 +465,8 @@
 .pinnedVoteShare {
   position: relative;
   color: var(--text-secondary);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .pinnedVoteShare,
-:lang(ar) .pinnedVoteShare {
-  font-family: inherit;
 }
 
 .pinnedText {
@@ -549,13 +544,8 @@
   gap: 4px;
   margin-inline-start: auto;
   padding-inline-start: var(--space-2);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .pinnedCount,
-:lang(ar) .pinnedCount {
-  font-family: inherit;
 }
 
 :global([dir='rtl']) .flipInRtl {
@@ -1678,13 +1668,8 @@
   gap: var(--space-1) var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-sm);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .eventTime,
-:lang(ar) .eventTime {
-  font-family: inherit;
 }
 
 .eventZone {
@@ -1799,22 +1784,6 @@
 
 .event[data-over] .eventLeaf {
   opacity: 0.6;
-}
-
-/* The cover: a light-on-dark island of the Arc tokens over the photo's field. */
-.event[data-cover] {
-  --foreground: oklch(100% 0 0);
-  --text-secondary: oklch(100% 0 0 / 0.84);
-  --surface: oklch(100% 0 0 / 0.2);
-  --surface-muted: oklch(100% 0 0 / 0.12);
-  --surface-raised: oklch(100% 0 0 / 0.2);
-  --border: oklch(100% 0 0 / 0.16);
-  --border-subtle: oklch(100% 0 0 / 0.1);
-  --accent: oklch(100% 0 0);
-  --accent-strong: oklch(100% 0 0);
-  --shadow-resting: none;
-  color-scheme: dark;
-  background: var(--event-field);
 }
 
 .event[data-cover] .eventBody {
@@ -1945,13 +1914,8 @@
 .rsvpCount {
   margin-inline-start: var(--space-1);
   color: var(--text-secondary);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .rsvpCount,
-:lang(ar) .rsvpCount {
-  font-family: inherit;
 }
 
 .rsvpCounts {

@@ -19,20 +19,6 @@ const cssFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
 
 const GUARDED = /^--(text-muted|border-strong|field-border|warning|focus-outline|radius-.+)$/
 const SHADCN_RADIUS = /^--radius-(sm|md|lg|xl|2xl|3xl|4xl)$/
-const SCALE = new Set([
-  '5px',
-  '6px',
-  '7px',
-  '8px',
-  '9px',
-  '10px',
-  '12px',
-  '14px',
-  '16px',
-  '18px',
-  '24px',
-])
-
 const PAPER = new Map([
   ['--text-muted', 'var(--paper-text-muted)'],
   ['--border-strong', 'var(--paper-border-strong)'],
@@ -69,7 +55,6 @@ const violation = (file: string, decl: postcss.Declaration) => {
   if (rule?.selectors.every(isRootScope)) return false
   if (SHADCN_RADIUS.test(decl.prop)) return false
   if (isPublic(file, rule) && publicAllows(decl)) return false
-  if (decl.prop.startsWith('--radius-')) return !SCALE.has(decl.value)
   if (PAPER.get(decl.prop) === decl.value) return false
   if (QUIET_BORDER.get(decl.prop) === decl.value) return false
   if (decl.prop === '--focus-outline' && decl.value === 'var(--poster-ink)')

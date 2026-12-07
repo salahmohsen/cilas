@@ -59,7 +59,6 @@
   --pub-font-editorial: var(--font-title);
   --pub-font-sans: var(--font-text);
   --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
-  --font-mono: var(--pub-font-mono);
   --pub-tracking-tight: -0.025em;
   /* laravel.com's text steps; Arabic reads one pixel larger (taste T-002). */
   --pub-text-xs: 13px;
@@ -99,6 +98,15 @@
   /* The rules and the subtle border are softer than the skin's. */
   --border: var(--pub-rule);
   --border-subtle: var(--pub-surface-subtle);
+}
+/* More contrast: the softer dark rules above outrank skin.css's block, so they step up to the strong border here. */
+@media (prefers-contrast: more) {
+  :root[data-theme='dark']:has([data-site-frame]),
+  :root.dark:has([data-site-frame]) {
+    --pub-rule: var(--border-strong);
+    --border: var(--border-strong);
+    --border-subtle: var(--border-strong);
+  }
 }
 
 :root:lang(ar):has([data-site-frame]) {

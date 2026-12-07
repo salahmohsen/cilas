@@ -38,14 +38,10 @@
   border-radius: var(--radius-pill);
   background: var(--foreground);
   color: var(--background);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-size: var(--text-2xs);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .badge {
-  font-family: inherit;
 }
 
 .checkbox,

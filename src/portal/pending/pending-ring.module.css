@@ -13,15 +13,10 @@
   background: transparent;
   color: var(--accent);
   font: inherit;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-}
-
-:global([dir='rtl']) .ring,
-:global(:lang(ar)) .ring {
-  font-family: inherit;
 }
 
 .ring[aria-disabled='true'] {

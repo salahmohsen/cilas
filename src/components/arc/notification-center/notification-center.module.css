@@ -54,7 +54,7 @@
   width: min(424px, calc(100vw - 24px));
   max-height: min(590px, calc(100vh - 24px));
   overflow: hidden;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--foreground);
@@ -111,7 +111,7 @@
   padding: 0 5px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-secondary);
@@ -166,7 +166,7 @@
   height: 31px;
   padding: 0 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -185,7 +185,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
 }
 .markAll {
@@ -193,7 +193,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 0;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
@@ -228,7 +228,7 @@
   animation: item-in var(--duration-standard) var(--ease-enter) calc(var(--index, 0) * 35ms) both;
 }
 .itemExpanded {
-  background: var(--surface-hover);
+  background: var(--surface-hover, var(--surface-muted));
 }
 .itemRead .itemTitle strong {
   color: var(--text-secondary);
@@ -330,7 +330,7 @@
   height: 30px;
   padding: 0 10px;
   overflow: clip;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
@@ -461,7 +461,7 @@
   .close:hover,
   .item:hover,
   .markAll:hover {
-    background: var(--surface-hover);
+    background: var(--surface-hover, var(--surface-muted));
   }
   .close:hover,
   .viewSwitch button:hover,
@@ -471,7 +471,7 @@
   .itemActions button:hover,
   .itemActions a:hover {
     border-color: var(--foreground);
-    background: var(--surface-hover);
+    background: var(--surface-hover, var(--surface-muted));
   }
 }
 @keyframes panel-open {

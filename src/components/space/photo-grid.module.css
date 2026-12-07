@@ -270,15 +270,11 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-:global([dir='rtl']) .position,
-:lang(ar) .position {
-  font-family: inherit;
-}
 .postViewer .position {
   color: var(--media-text-secondary);
 }

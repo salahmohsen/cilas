@@ -188,13 +188,9 @@
 
 .tabCount {
   color: var(--text-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .tabCount {
-  font-family: inherit;
 }
 
 .tools {
@@ -434,13 +430,9 @@
 }
 
 .table time {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-:global([dir='rtl']) .table time {
-  font-family: inherit;
 }
 
 /* On a phone the table paints whole rows, so the open row's wash goes on the row. */
@@ -566,15 +558,10 @@
 .position {
   margin-inline-start: auto;
   color: var(--text-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-:global([dir='rtl']) .position,
-:global([dir='rtl']) .panelUpdated {
-  font-family: inherit;
 }
 
 .sideBody {
@@ -625,7 +612,7 @@
 
 .panelUpdated {
   margin-block-end: var(--space-1);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }

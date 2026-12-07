@@ -8,10 +8,11 @@ Sources used below:
 
 - PR #110: https://github.com/salahmohsen/cilas/pull/110
 - PR #113: https://github.com/salahmohsen/cilas/pull/113
+- PR #144: https://github.com/salahmohsen/cilas/pull/144 (the Pigeon Tower redesign; the operator's decisions D1 to D4 of 2026-12-07)
 - "Arc study": a measured study of Arc's kanban, inbox and filter demos against our portal, 2026-12-04, ordered by the operator for PR #113.
 - "Public redesign brief": the operator-ordered redesign of the public site to the Laravel architectural theme, branch `feat/public-redesign-laravel-theme`, milestones M1 to M18 (2026-12, before its PR).
 
-Two looks share the code. The portal (`/tower`) and the admin follow Arc: the entries under "Arc surfaces and shapes" and the portal sections. The public site, everything inside `[data-site-frame]` (`src/components/site-frame.tsx`, tokens in `src/app/(frontend)/public-theme.css`), follows the Laravel architectural theme: the entries under "Public site". Where the two disagree, the entry whose scope names the surface wins.
+Two looks share the code. The admin follows Arc (`src/components/admin/dashboard/arc-scope.css`). Every frontend page, the public site and the portal (`/tower`), shares the Laravel architectural skin in `src/app/(frontend)/skin.css`: warm stone grounds, monochrome ink, square surfaces, 2px controls and no resting shadows (T-028, T-047, T-048). The public site adds its frame layout inside `[data-site-frame]` (`src/components/site-frame.tsx`, `src/app/(frontend)/public-theme.css`), and the portal adds its shell and boards in `src/portal/theme/tokens.css`. The entries under "Arc surfaces and shapes" hold Arc's sizes and behavior for the portal; their colors, radii and shadows yield to the skin entries. Where two entries disagree, the entry whose scope names the surface wins.
 
 ## Sizing and type
 
@@ -241,29 +242,29 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-024: Arc radii through the tokens
 
-- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) in the portal and the admin; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
+- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) in the admin; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
 - Why: The operator wants Arc's roundness, not ours.
 - Evidence: "the kanaban roundness variant also we need to copy it [Arc chip] this ours [our chip] extract all roundness tokens from kanaban component" (2026-12-04, PR #113).
-- Scope: portal (`/tower`) and admin. The public site overrides the radius tokens inside `[data-site-frame]` (T-048).
+- Scope: admin only (`arc-scope.css`). The public site and the portal take the skin's radii (T-048).
 - Confidence: high
 - Status: live
 - Supersedes: T-005
 
-### T-028: Arc color system, contrast kept
+### T-028: One color system per look, contrast kept
 
-- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the rest border of a text field (`--field-border`) holds Arc's value in light and dark, although it is under 3:1; `prefers-contrast: more` lifts it. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Separators, handles and calendar lines keep `--border-strong` as it was. Change colors only in the token files.
+- Rule: Every color token keeps its name and is set only in the token files. In the admin it holds Arc's value in light and dark; on the public site and in the portal it holds the skin's warm stone value (`skin.css`), the shell behind the sidebar included. Where a value fails WCAG AA, keep the passing one. One exception: the rest border of a text field (`--field-border`) is the hairline, although it is under 3:1; `prefers-contrast: more` lifts it to `--border-strong`. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Under `prefers-contrast: more` every rule and border takes `--border-strong`. Separators, handles and calendar lines keep `--border-strong` as it was.
 - Why: The operator wants the same colors as Arc.
-- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123).
-- Scope: portal (`/tower`) and admin. The public site has its own grounds and ink inside `[data-site-frame]` (T-047).
-- Confidence: high (Arc colors, Arc text field rest border, strong focus), medium (the AA exceptions)
+- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123). D3-A, warm stone tokens in the portal with the hairline field border at rest and `--border-strong` on focus, open and more contrast: approved, "agree" (2026-12-07, PR #144).
+- Scope: admin (Arc), and the public site and the portal (the skin). The public site's own ink and grounds are T-047.
+- Confidence: high (one token set per look, hairline field border at rest, strong focus), medium (the AA exceptions)
 - Status: live
 
 ### T-029: Quiet borders, one small shadow
 
-- Rule: A surface is parted by a 1px hairline border; a resting card adds only `--shadow-resting`, its border darkens under the pointer, and only a dragged or floating thing takes `--shadow-floating`.
+- Rule: A surface is parted by a 1px hairline border, and its border darkens under the pointer. In the admin a resting card adds only `--shadow-resting` and a dragged or floating thing takes `--shadow-floating`. On the public site and in the portal nothing casts a shadow at rest (T-048): only a board card while it is dragged takes `--shadow-drag`, and the phone bar keeps its own edge (T-046).
 - Why: The operator wants Arc's shadows and border color.
-- Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study.
-- Scope: portal (`/tower`) and admin. The public site has no drop shadows (T-048).
+- Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study. D4-B, the portal takes the public site's shapes and shadows: "i want this to match public feel and look" (2026-12-07, PR #144).
+- Scope: hairlines everywhere; Arc's shadows in the admin; the drag shadow only on the public site and in the portal.
 - Confidence: high (copy Arc), medium (values)
 - Status: live
 
@@ -271,7 +272,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
 - Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
@@ -372,7 +373,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-035: The sidebar account trigger is Arc's
 
-- Rule: The account trigger is a row as wide as the nav rows, 44px high: 10px corners like the area menu, a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
+- Rule: The account trigger is a row as wide as the nav rows, 44px high: the area menu's corners (`--radius-control`), a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
 - Why: The operator wants it the same as the account trigger on Arc's product listing screen.
 - Evidence: "the user menu trigger is not right, check how it's rendered in product arc page and fix it to be the same, icon and filling the sidebar should be fixed" (2026-12-05, sidebar rail fixes). Sizes: measured on https://uiarc.dev/components/screens/product-listing.
 - Scope: portal sidebar
@@ -447,9 +448,9 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-046: The phone bar floats like Arc's glass bar, and the selected item has Arc's moving pill
 
-- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text keeps the closest passing value. The pill has a 1px edge with 3:1 against the glass, and the current label is weight 500 while the others are 400. Inferred: Arc's pill has neither, and its contrast against the glass is 1.2:1 in light and 1.5:1 in dark (WCAG 1.4.1, 1.4.11).
+- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text keeps the closest passing value. The pill has a 1px edge with 3:1 against the glass, and the current label is weight 500 while the others are 400. Inferred: Arc's pill has neither, and its contrast against the glass is 1.2:1 in light and 1.5:1 in dark (WCAG 1.4.1, 1.4.11). The glass is tinted the skin's warm stone and edged by a crisp 1px hairline; its floating shadow (`--portal-bar-edge`) is the one exception to zero resting shadows (T-048).
 - Why: The operator reviewed the docked bar and found it unlike Arc's.
-- Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06).
+- Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06). D1-A, warm stone glass with a hairline edge, the shadow kept as the one exception: approved, "agree" (2026-12-07, PR #144).
 - Scope: the portal's phone bottom bar
 - Confidence: high (floats like Arc, moving pill, reduced rounding), medium (the measured numbers: the operator never stated them, they come from the Arc study)
 - Status: live
@@ -457,22 +458,22 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ## Public site
 
-### T-047: The public site is a quiet monochrome ground
+### T-047: Frontend pages are a quiet monochrome ground
 
-- Rule: Inside `[data-site-frame]` the ground is `#fdfdfc` (light) and `#0a0a09` (dark), raised surfaces are `#ffffff` and `#111110`, and the chrome (text, rules, controls, active states) is monochrome `#21201c` / `#eeeeec`. Color comes only from content: covers, the risograph inks of the offerings and the calendar's kinds. Set it once in the `--pub-*` tokens of `public-theme.css`.
+- Rule: The ground is `#fdfdfc` (light) and `#0a0a09` (dark), raised surfaces are `#ffffff` and `#111110`, and the chrome (text, rules, controls, primary actions, the current nav row, the focus ring) is monochrome ink `#21201c` / `#eeeeec`. Vermilion (`--brand`, `--danger`) is only for errors and danger, unread dots and the calendar's "now". Other color comes only from content: covers, the risograph inks of the offerings and the calendar's kinds. Set it once in `skin.css`; the public site's `--pub-*` tokens alias it.
 - Why: Inferred: a quiet, warm-neutral frame lets the covers and the illustrations carry the color, as in the Laravel reference.
-- Evidence: Public redesign brief; no verbatim quote recorded.
-- Scope: public site (`[data-site-frame]`)
-- Confidence: medium
+- Evidence: Public redesign brief; no verbatim quote recorded. D2-A, the same monochrome ink chrome in the portal with vermilion kept for danger, unread dots and the calendar's "now": approved, "agree" (2026-12-07, PR #144).
+- Scope: every frontend page: the public site and the portal (`/tower`). The admin keeps Arc (T-028).
+- Confidence: high (monochrome chrome, vermilion only for danger, unread and "now"), medium (the exact values)
 - Status: live
 
-### T-048: Public shapes are architectural, with no shadows
+### T-048: Frontend shapes are architectural, with no resting shadows
 
-- Rule: Structural surfaces, sections, cards and covers have 0px corners; controls, inputs, popovers, menus and toasts have 2px; only a person's avatar is round (hover cards, search results, people lists). Nothing casts a drop shadow: hairline rules and the raised surface color do the parting.
-- Why: Inferred: square edges and rules read as drawn architecture, not floating app cards.
-- Evidence: Public redesign brief; no verbatim quote recorded.
-- Scope: public site (`[data-site-frame]`); supersedes T-024 and T-029 there only
-- Confidence: medium
+- Rule: Structural surfaces, sections, cards and covers have 0px corners (`--radius-surface`); controls, inputs, popovers, menus, chips and toasts have 2px (`--radius-control`, `--radius-inner`, `--radius-panel`); only avatars, dots and counts are round (`--radius-pill`, 9999px). Nothing casts a shadow at rest: hairline rules and the raised surface color do the parting. Covers stay rimless (PR #139). The exceptions are a board card while it is dragged (`--shadow-drag`, T-029) and the phone bar (T-046).
+- Why: Inferred: square edges and rules read as drawn architecture, not floating app cards. For the portal: the operator wants it to match the public site.
+- Evidence: Public redesign brief; no verbatim quote recorded. D4-B: "i want this to match public feel and look" (2026-12-07, PR #144).
+- Scope: every frontend page: the public site and the portal (`/tower`). The admin keeps Arc's radii and shadows (T-024, T-029).
+- Confidence: high (match the public site in the portal, no resting shadows), medium (the exact values)
 - Status: live
 
 ### T-049: The serif is for reading titles and the brand
@@ -522,3 +523,4 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - 2026-12-07: T-001, T-024, T-028, T-029 refine (scope named: portal and admin follow Arc; the public site inside `[data-site-frame]` follows its own theme). T-047 to T-051 new at medium (public ground and chrome, square shapes with no shadows, serif only for reading titles, dashed-rail detail split, quiet system screens) (public redesign brief).
 - 2026-12-07: T-049 reinforce to high (Apply form titles are sans). T-051 refine (sign-in steps center the form beside the full-bleed pigeon tower cover; 404 and error keep the studio drawing). Operator design review of 2026-12-07.
 - 2026-12-07: T-051 refine (404 and error pages use the same centered split and pigeon tower cover as the sign-in steps). Operator follow-up.
+- 2026-12-08: T-046, T-028, T-029 refine; T-047, T-048 refine (scope widened from `[data-site-frame]` to every frontend page); T-024 refine (scope narrowed to the admin). T-025, T-035 refine (radii named by token, not Arc's pixels). The portal takes the shared Laravel skin (`skin.css`): warm stone glass bar with a hairline edge (D1-A), monochrome ink chrome (D2-A), warm stone tokens with the hairline field border at rest (D3-A), the public site's shapes and no resting shadows (D4-B) (PR #144).

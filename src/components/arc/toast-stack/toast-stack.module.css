@@ -63,7 +63,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--foreground);
@@ -86,13 +86,6 @@
 :global(:root[data-theme='dark']) .item[data-front='false'][data-expanded='false'] .card,
 :global(:root.dark) .item[data-front='false'][data-expanded='false'] .card {
   background: var(--background);
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light']):not(.light))
-    .item[data-front='false'][data-expanded='false']
-    .card {
-    background: var(--background);
-  }
 }
 /* Ink by default; a status colour shows only on the icon and a 2px rail on the start edge. */
 .card[data-tone='success'] {
@@ -215,7 +208,7 @@
   min-width: 0;
   min-height: 28px;
   padding: 4px var(--space-3);
-  border-color: var(--border-hairline);
+  border-color: var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
@@ -239,10 +232,10 @@
 @media (hover: hover) and (pointer: fine) {
   .action:hover {
     border-color: var(--foreground);
-    background: var(--surface-hover);
+    background: var(--surface-hover, var(--surface-muted));
   }
   .close:hover {
-    background: var(--surface-hover);
+    background: var(--surface-hover, var(--surface-muted));
     color: var(--foreground);
   }
 }

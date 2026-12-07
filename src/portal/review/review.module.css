@@ -109,15 +109,9 @@
 
 .when {
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-}
-
-/* Mono has no Arabic digits: Arabic pages keep the page's sans for times. */
-:global([dir='rtl']) .when,
-:global(:lang(ar)) .when {
-  font-family: inherit;
 }
 
 .what,

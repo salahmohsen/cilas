@@ -13,7 +13,6 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-mono: 'Roboto Mono', monospace;
   /* Two roles in two scripts (src/lib/fonts.ts): Latin first, Arabic after. */
   --font-text: var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif;
   --font-title: var(--font-playfair-display), var(--font-amiri), Georgia, serif;

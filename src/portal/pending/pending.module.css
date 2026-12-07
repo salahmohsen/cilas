@@ -36,12 +36,7 @@
 
 .copy .count {
   color: var(--foreground);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-figures);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-}
-
-:global([dir='rtl']) .copy .count,
-:global(:lang(ar)) .copy .count {
-  font-family: inherit;
 }

@@ -21,6 +21,7 @@
   /* The phone bar floats like Arc's glass tab bar, tinted the skin's warm stone with a crisp hairline (D1-A). Its fill is 62%, above Arc's 56%, because the warm ink is lighter than Arc's. Its labels keep 4.5:1 over any page, also over a white or black one (contrast.unit.test.ts). */
   --portal-bar-glass: rgb(253 253 252 / 0.62);
   --portal-bar-backdrop: blur(18px) saturate(1.8) brightness(1.04);
+  /* The floating bar's shadow is the one exception to zero resting shadows (D1-A, taste T-046). */
   --portal-bar-edge:
     0 0 0 1px var(--border-hairline), 0 10px 30px -10px rgb(33 32 28 / 0.3),
     0 2px 8px -2px rgb(33 32 28 / 0.1);

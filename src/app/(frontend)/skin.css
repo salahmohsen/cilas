@@ -45,6 +45,33 @@
   --shadow-floating: none;
   /* Only a board card while it is dragged lifts off the page. */
   --shadow-drag: 0 10px 30px -10px rgb(33 32 28 / 0.16), 0 2px 6px rgb(33 32 28 / 0.08);
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  /* Figures, dates and small labels: mono in Latin, the text face in Arabic. */
+  --font-figures: var(--font-mono);
+
+  /* The calendar's look (calendar.module.css). The admin's course calendar sets none of these and keeps Arc's. */
+  --calendar-rule: var(--border);
+  --calendar-hover: var(--surface-hover);
+  --calendar-weekend: color-mix(in oklab, var(--surface-muted) 70%, var(--background));
+  --calendar-selected-line: var(--foreground);
+  --calendar-head-edge: 1px solid var(--border);
+  --calendar-next-edge: 1px solid var(--border);
+  --calendar-next-when: var(--text-secondary);
+  --calendar-off-line: line-through;
+  --calendar-now: var(--brand);
+  --calendar-now-line: var(--brand);
+  --calendar-now-ink: var(--brand-foreground);
+  --calendar-today-radius: var(--radius-inner);
+  --calendar-event-radius: var(--radius-inner);
+  --calendar-swatch-radius: var(--radius-surface);
+  --calendar-close-radius: var(--radius-control);
+  --calendar-menu-item-radius: var(--radius-inner);
+  --calendar-popover-line: var(--border-hairline);
+  --calendar-popover-bg: var(--surface);
+  --calendar-popover-radius: var(--radius-panel);
+  --calendar-label-size: 11px;
+  --calendar-label-tracking: 0.06em;
+  --calendar-label-case: uppercase;
 
   --card: var(--surface);
   --card-foreground: var(--foreground);
@@ -74,6 +101,14 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--accent-strong);
+}
+
+/* Arabic has no capitals and no tracking, and its figures read in the text face: labels a step larger. */
+:root:is(:lang(ar), [dir='rtl']) {
+  --font-figures: var(--font-text);
+  --calendar-label-size: 12px;
+  --calendar-label-tracking: 0;
+  --calendar-label-case: none;
 }
 
 :root[data-theme='dark'] {

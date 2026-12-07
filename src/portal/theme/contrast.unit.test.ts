@@ -53,9 +53,10 @@ const pairs = (context: Context) => [
     '--danger',
     '--warning',
     '--success',
+    '--mention',
   ].flatMap((fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 4.5 }))),
   ...[
-    ...(context.contrast === 'more' ? ['--field-border'] : []),
+    ...(context.contrast === 'more' ? ['--field-border', '--border'] : []),
     '--border-strong',
     'ring',
   ].flatMap((fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 3 }))),

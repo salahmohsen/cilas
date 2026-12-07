@@ -312,12 +312,7 @@
 }
 
 .nextCard time {
-  font-family: var(--font-mono);
-}
-
-/* Mono has no Arabic digits: the time keeps the page's sans there. */
-:global([dir='rtl']) .nextCard time {
-  font-family: inherit;
+  font-family: var(--font-figures);
 }
 
 .nextCover {
@@ -702,7 +697,7 @@
   margin: var(--space-2) 0 var(--space-1);
   padding-inline: 12px;
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.06em;
@@ -710,10 +705,9 @@
   text-transform: uppercase;
 }
 
-/* Mono has no Arabic: the label keeps the sans, with no tracking or capitals. */
+/* Arabic has no capitals and no tracking. */
 :global([dir='rtl']) .heading,
 .heading:lang(ar) {
-  font-family: inherit;
   letter-spacing: 0;
   text-transform: none;
 }

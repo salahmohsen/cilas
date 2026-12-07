@@ -65,15 +65,9 @@
   align-items: baseline;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-
-/* Mono has no Arabic digits: Arabic pages keep the page's sans for the counts. */
-:global([dir='rtl']) .count,
-:global(:lang(ar)) .count {
-  font-family: inherit;
 }
 
 .end {
