@@ -37,7 +37,7 @@ Choose any other course to see it in a side panel, with its status, **Open** (Ar
 
 1. Open https://cilas.salahmohsen.com/en/tower/courses.
 2. Choose **Propose a course** (Arabic: **اقتراح مقرر**).
-3. In **Overview**, add the title, description, fellows, course type (Core, Thematic, Lab, Workshop or Short), how it meets (in person, online or both) and teaching languages.
+3. Add the title, and a **Subtitle** under it if you like: one line that shows on cards and link previews. In **Overview**, add the description, fellows, course type (Core, Thematic, Lab, Workshop or Short), how it meets (in person, online or both) and teaching languages.
 4. Save. Your work also saves on its own as you write.
 5. Open **Sessions** and add each Session on the calendar.
 6. Choose **Submit for review**.
