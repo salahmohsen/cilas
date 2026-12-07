@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload, type Payload, type Where } from 'payload'
 
+import { RefreshRouteOnSave } from '@/components/RefreshRouteOnSave'
 import { RenderedForm } from '@/components/forms/rendered-form'
 import { localeOf } from '@/i18n/routing'
 import { fullFormPreview } from '@/forms/preview-context'
@@ -35,7 +36,15 @@ export default async function FormPreviewPage({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
       <h1 className="course-title mb-8">{title}</h1>
-      <RenderedForm form={form} application={application} lang={localeOf(locale)} preview />
+      {/* A remount on save starts the preview over with the saved questions. */}
+      <RenderedForm
+        key={form.updatedAt}
+        form={form}
+        application={application}
+        lang={localeOf(locale)}
+        preview
+      />
+      <RefreshRouteOnSave />
     </div>
   )
 }
