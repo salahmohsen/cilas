@@ -38,7 +38,7 @@ export function CalendarJump({
   const yearList = years.includes(year) ? years : [...years, year].toSorted()
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" data-square-corners>
       <Select
         hideLabel
         items={MONTHS.map((m) => ({ value: String(m), label: monthName(m) }))}

@@ -77,6 +77,9 @@ export function AgendaList({
               </span>{' '}
               <span className={styles.agendaMonthDay}>
                 {formatDay(day, locale, { month: 'short', day: 'numeric' })}
+              </span>{' '}
+              <span className={styles.agendaMonth} aria-hidden>
+                {formatDay(day, locale, { month: 'short' })}
               </span>
             </p>
             <ul className={styles.agendaRows} aria-labelledby={headId}>

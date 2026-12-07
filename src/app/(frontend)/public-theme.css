@@ -52,7 +52,10 @@
   --calendar-ochre: #c97a10;
   --calendar-plum: #9d2b6b;
 
-  /* Playfair Display and Amiri for editorial titles only; the rest is sans. */
+  /* Playfair Display and Amiri (serif) only for the brand wordmark, the
+     homepage hero, a document's own title (.pub-course-title: course, article,
+     event, person) and literary accents (epigraph, original title, film
+     title). Directory and utility headers, and the rest, are sans. */
   --pub-font-editorial: var(--font-title);
   --pub-font-sans: var(--font-text);
   --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -630,18 +633,21 @@ a:is(:hover, :focus-visible) .hover-underline {
   }
 }
 
-/* An inner page's title (the contact page's): the editorial face at its
-   regular weight, 28px on a phone and 36px from 40rem, then a 17px lead. */
+/* A utility page's title (the contact page's): the sans face at medium
+   weight, 28px on a phone and 36px from 40rem, then a 17px lead. */
 .pub-page-title {
   margin: 0;
   color: var(--pub-ink);
-  font-family: var(--pub-font-editorial);
+  font-family: var(--pub-font-sans);
   font-size: 28px;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: normal;
-  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.1;
   text-wrap: balance;
+}
+[dir='rtl'] .pub-page-title {
+  letter-spacing: 0;
+  line-height: 1.25;
 }
 @media (min-width: 40rem) {
   .pub-page-title {
@@ -1200,16 +1206,16 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 /* The course archive (study/page.tsx): laravel.com/blog's header band, its
    tabs bar holding the filters and the list or grid switch, then the courses
-   edge to edge. The title is the editorial face at 40, 52 and 60px. */
+   edge to edge. The directory title (also /articles and /events) is the sans
+   face at medium weight, 40, 52 and 60px. */
 .pub-study-title {
   margin: 0;
   color: var(--pub-ink);
-  font-family: var(--pub-font-editorial);
+  font-family: var(--pub-font-sans);
   font-size: 40px;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: -0.02em;
-  line-height: 1.06;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
+  line-height: 1.08;
   text-wrap: balance;
 }
 [dir='rtl'] .pub-study-title {
@@ -1396,14 +1402,14 @@ a:is(:hover, :focus-visible) .hover-underline {
   justify-content: space-between;
   gap: 1rem 2rem;
 }
+/* The compact calendar header: sans at medium weight like the other directory titles. */
 .pub-calendar-title {
   margin: 0;
   color: var(--pub-ink);
-  font-family: var(--pub-font-editorial);
+  font-family: var(--pub-font-sans);
   font-size: 40px;
-  font-weight: 400;
-  font-synthesis-weight: none;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: var(--pub-tracking-tight);
   line-height: 1.1;
 }
 [dir='rtl'] .pub-calendar-title {

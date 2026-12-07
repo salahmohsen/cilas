@@ -405,3 +405,11 @@
     border-color: var(--border-strong);
   }
 }
+
+/* The public site's square corners: the shape's radius is a motion value inline, so only !important reaches it. */
+:global([data-square-corners]) .shape {
+  border-radius: 2px !important;
+}
+:global([data-square-corners]) :is(.highlight, .option) {
+  border-radius: 2px;
+}
