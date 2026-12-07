@@ -4,26 +4,27 @@
   gap: var(--space-8);
 }
 
+/* The grid of cards (the table is the other view). Two columns on a phone. */
 .rows {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* One row: the slot, then the text column. Rows are separated by a 1px gap, not hairlines, and wash on hover (Arc's Product listing). */
+/* One card: the cover on top, then the text column. A square cell with a 1px edge, washed by the skin's hover ground; nothing casts a shadow. */
 .row {
-  --row-radius: 10px;
+  --row-radius: var(--radius-surface);
   --row-wash: transparent;
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: stretch;
   min-inline-size: 0;
   padding: var(--space-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--row-radius);
   background: var(--row-wash);
 }
@@ -37,12 +38,12 @@
 }
 
 .row:has(.title[aria-current]) {
-  --row-wash: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --row-wash: var(--surface-muted);
 }
 
 @media (hover: hover) {
   .row:hover:not(:has(.title[aria-current])) {
-    --row-wash: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --row-wash: var(--surface-hover);
   }
 }
 
@@ -60,15 +61,16 @@
   z-index: 1;
 }
 
+/* The cover: a square 4:3 picture with a hairline ring. The status tags sit on its top start corner. */
 .slot {
   position: relative;
   flex: none;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius-surface);
   background: var(--surface-muted);
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .slot img {
@@ -79,8 +81,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 3px;
   min-inline-size: 0;
+  padding: var(--space-2) 2px 2px;
 }
 
 /* The row's title link, at least 24px tall to click (44px on touch). Its text takes two lines and is then cut with an ellipsis. */
@@ -89,7 +92,7 @@
   align-items: center;
   min-block-size: 24px;
   color: var(--foreground);
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: none;
 }
@@ -98,7 +101,7 @@
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
-  line-height: 24px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -114,6 +117,14 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+
+.meta:not([data-applicants]) {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .applicants {
@@ -136,6 +147,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   min-inline-size: 0;
+  padding-block: 3px 1px;
 }
 
 /* The error, no-result and empty-filter lines: one centred sentence and one button. */
@@ -176,8 +188,13 @@
 
 .tabCount {
   color: var(--text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+:global([dir='rtl']) .tabCount {
+  font-family: inherit;
 }
 
 .tools {
@@ -219,12 +236,13 @@
   gap: 0.375rem;
   min-block-size: var(--control-height-sm);
   padding-inline: 0.625rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--foreground);
   font: inherit;
   font-size: var(--text-sm);
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -246,7 +264,7 @@
 @media (hover: hover) and (pointer: fine) {
   .sortButton:hover,
   .clearFilters:hover {
-    background: var(--surface-muted);
+    background: var(--surface-hover);
     color: var(--foreground);
   }
 }
@@ -305,54 +323,6 @@
   display: contents;
 }
 
-/* The grid of cards (the table is the other view): each card has its cover on top. Two columns on a phone. */
-.rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
-  gap: var(--space-2);
-}
-
-.row {
-  flex-direction: column;
-  gap: 0;
-  --row-radius: 14px;
-  align-items: stretch;
-  padding: var(--space-2);
-}
-
-.slot {
-  inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 4 / 3;
-  border-radius: 10px;
-  box-shadow: none;
-}
-
-.body {
-  gap: 3px;
-  padding: 10px 2px 2px;
-}
-
-.title {
-  font-size: var(--text-sm);
-}
-
-.titleText {
-  line-height: 1.4;
-}
-
-.meta:not([data-applicants]) {
-  overflow: hidden;
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.badges {
-  padding-block: 3px 1px;
-}
-
 @media (width < 600px) {
   .rows {
     grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
@@ -365,16 +335,11 @@
   }
 
   .row {
-    --row-radius: 12px;
     padding: 6px;
   }
 }
 
 /* The status tags sit on the cover's top start corner, as Product listing's tag sits on the photo. */
-.slot {
-  position: relative;
-}
-
 .tags {
   position: absolute;
   z-index: 1;
@@ -383,10 +348,9 @@
   pointer-events: none;
 }
 
-/* On a photo a tag needs its own ground: solid, with its tone kept in its text and icon. */
+/* On a photo a tag needs its own ground: solid, with its tone kept in its text and icon. Its own 1px border parts it from the picture. */
 .tags [data-status-badge] {
   background-color: var(--surface);
-  box-shadow: 0 1px 2px color-mix(in oklab, black 18%, transparent);
 }
 
 /* The card's buttons: one row at the cover's width, a small gap under it, above the card's overlay link. */
@@ -405,11 +369,7 @@
   justify-content: center;
 }
 
-.body {
-  padding-block-start: var(--space-2);
-}
-
-/* The table's title cell: a 36px thumbnail, then the name over a muted second line, as Product listing's product cell. */
+/* The table's title cell: a 36px square thumbnail, then the name over a muted second line, as Product listing's product cell. */
 .tableTitle {
   display: flex;
   align-items: center;
@@ -423,8 +383,9 @@
   inline-size: 36px;
   block-size: 36px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-surface);
   background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .thumb img {
@@ -457,9 +418,9 @@
 }
 
 /*
- * Table: Arc's sortable data table, set to the Product listing's look: no
- * outer frame, a 36px quiet header, rows that wash instead of hairlines.
- * Its own fold below 620px (two-line rows, a sort strip) stays as it is.
+ * Table: Arc's sortable data table on the skin: no outer frame, a 36px quiet
+ * header closed by a hairline, square rows split by 1px subtle rules that wash
+ * on hover. Its own fold below 620px (two-line rows, a sort strip) stays.
  */
 .table {
   min-inline-size: 0;
@@ -468,17 +429,24 @@
 .table > div {
   --column-tint: transparent;
   border: 0;
+  border-radius: var(--radius-surface);
   background: transparent;
 }
 
 .table time {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+:global([dir='rtl']) .table time {
+  font-family: inherit;
 }
 
 /* On a phone the table paints whole rows, so the open row's wash goes on the row. */
 @media (width <= 620px) {
   .table table tbody tr:has(.title[aria-current]) {
-    --row-fill: color-mix(in oklab, var(--foreground) 7%, var(--surface));
+    --row-fill: var(--surface-muted);
   }
 }
 
@@ -506,7 +474,7 @@
 .table .title:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--foreground) 72%, transparent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-inner);
 }
 
 .table table tbody tr {
@@ -514,7 +482,7 @@
 }
 
 .table table tbody tr:has(.title[aria-current]) td {
-  --cell-fill: color-mix(in oklab, var(--foreground) 7%, var(--cell-base));
+  --cell-fill: var(--surface-muted);
 }
 
 @media (width > 620px) {
@@ -522,12 +490,12 @@
   .table table td {
     --cell-base: transparent;
     padding-inline: var(--space-2);
-    border-block-end: 0;
+    border-block-end: 1px solid var(--border-subtle);
   }
 
   .table table th {
     block-size: 36px;
-    border-block-end: 1px solid var(--border);
+    border-block-end-color: var(--border-hairline);
     font-size: var(--text-xs);
     font-weight: 400;
   }
@@ -536,27 +504,17 @@
     inline-size: auto;
     block-size: 26px;
     padding-inline: 6px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
   }
 
   .table table th[data-sorted] button {
-    background: color-mix(in oklab, var(--foreground) 5%, transparent);
-  }
-
-  .table table td:first-child {
-    border-start-start-radius: 10px;
-    border-end-start-radius: 10px;
-  }
-
-  .table table td:last-child {
-    border-start-end-radius: 10px;
-    border-end-end-radius: 10px;
+    background: var(--surface-muted);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .table table tbody tr:hover:not(:has(.title[aria-current])) td {
-    --cell-fill: color-mix(in oklab, var(--foreground) 5%, var(--cell-base));
+    --cell-fill: var(--surface-hover);
   }
 }
 
@@ -564,7 +522,7 @@
   color: var(--text-muted);
 }
 
-/* The list and, from 1080px, its side panel beside it (Product listing: a 340px card, 8px from the list). */
+/* The list and, from 1080px, its side panel beside it (a 340px slab, 8px from the list). */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -589,8 +547,8 @@
   flex-direction: column;
   max-block-size: calc(100dvh - var(--space-4));
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-surface);
   background: var(--surface);
 }
 
@@ -602,15 +560,21 @@
   gap: var(--space-2);
   min-block-size: 52px;
   padding-inline: var(--space-3);
-  border-block-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--border-hairline);
 }
 
 .position {
   margin-inline-start: auto;
   color: var(--text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+:global([dir='rtl']) .position,
+:global([dir='rtl']) .panelUpdated {
+  font-family: inherit;
 }
 
 .sideBody {
@@ -632,8 +596,9 @@
   inline-size: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-surface);
   background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 .panelCover img {
@@ -660,6 +625,7 @@
 
 .panelUpdated {
   margin-block-end: var(--space-1);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -730,13 +696,20 @@
   }
 }
 
-/* No frame at rest; under more contrast every row and card shows its edge, and the grid cover its ring. */
+/* More contrast: every card, cover and the side panel's slab take the strong edge (the skin already lifts the hairlines). */
 @media (prefers-contrast: more) {
   .row {
-    border-color: var(--border);
+    border-color: var(--border-strong);
   }
 
-  .slot {
-    box-shadow: inset 0 0 0 1px var(--border);
+  .slot,
+  .thumb,
+  .panelCover {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .sidePanel,
+  .sideHeader {
+    border-color: var(--border-strong);
   }
 }

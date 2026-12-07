@@ -110,7 +110,7 @@ export function ItemPanel({
     )
   return (
     <BottomSheet
-      className="arc-scope"
+      className={`arc-scope ${styles.sheet}`}
       open={open}
       onOpenChange={onOpenChange}
       title={title}

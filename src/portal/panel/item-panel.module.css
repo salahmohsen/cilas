@@ -2,6 +2,29 @@
   --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
 }
 
+/* The panel is a flat square slab: the skin's surface, one hairline on the seam toward the page, no corner and no shadow. */
+.drawer[data-side][data-state] {
+  border-width: 0;
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.drawer[data-side='right'][data-state] {
+  border-left: 1px solid var(--border-hairline);
+}
+
+.drawer[data-side='left'][data-state] {
+  border-right: 1px solid var(--border-hairline);
+}
+
+.sheet[data-state] {
+  border-color: var(--border-hairline);
+  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
 /* 613px: the width where a board is one column. The panel is a sheet there, as wide as the window. */
 @media (width <= 613px) {
   :global([role='dialog']):has(.body) {
