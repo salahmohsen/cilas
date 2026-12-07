@@ -10,10 +10,9 @@ import messages from '../../../../messages/en.json'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { AvatarGroup } from '@/components/arc/avatar-group/avatar-group'
 import { AvatarImage } from '@/components/arc/lib/avatar-image'
-import { AvatarFallback } from '@/components/arc/lib/avatar-fallback'
+import { AVATAR_COLORS, AvatarFallback } from '@/components/arc/lib/avatar-fallback'
 import { PeopleWheel } from '@/components/person/people-wheel'
 import { personAvatarSeed } from '@/lib/avatar'
-import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
 
 const seed = personAvatarSeed(42)
 const portrait = (svg: Element | null) =>
@@ -30,18 +29,22 @@ afterEach(() => {
 })
 
 describe('local Beam fallback', () => {
-  it('uses the registration poster palette through the built-in colors option', () => {
+  it('uses the home illustration palette and always pairs two distinct colors', () => {
     const seen = new Set<string>()
-    for (let id = 0; id < 20; id++) {
+    for (let id = 0; id < 30; id++) {
       const container = document.createElement('div')
       container.innerHTML = renderToString(<AvatarFallback seed={personAvatarSeed(id)} />)
-      for (const rectangle of container.querySelectorAll('g[mask] > rect')) {
-        const color = rectangle.getAttribute('fill')!
-        expect(POSTER_COLORS).toContain(color)
-        seen.add(color)
-      }
+      const [backdrop, head] = [...container.querySelectorAll('g[mask] > rect')].map((rectangle) =>
+        rectangle.getAttribute('fill')!,
+      )
+      expect(AVATAR_COLORS).toContain(backdrop)
+      expect(AVATAR_COLORS).toContain(head)
+      expect(backdrop).not.toBe(head)
+      seen.add(backdrop)
+      seen.add(head)
     }
-    expect(seen).toEqual(new Set(POSTER_COLORS))
+    expect(seen).toEqual(new Set(AVATAR_COLORS))
+    expect(AVATAR_COLORS).not.toContain('#111110')
   })
 
   it('generates deterministic, distinct SVGs without embedding names or making requests', () => {

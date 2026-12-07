@@ -2313,6 +2313,19 @@ a:is(:hover, :focus-visible) .hover-underline {
   box-shadow: none;
 }
 
+/* A mention: a dotted hairline that turns ink when its card is near. */
+[data-site-frame] a.article-mention {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--pub-hairline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration-standard) var(--ease-standard);
+}
+[data-site-frame] a.article-mention:is(:hover, :focus-visible) {
+  text-decoration-color: var(--pub-ink);
+}
+
 /* A card stack in the text: flat hairline cards, square, no shadow, ink
    controls; on phones its ruled rows lose the poster colour. */
 .pub-article-stack {
