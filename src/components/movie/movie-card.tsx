@@ -61,7 +61,7 @@ export function MovieCard({
   ].filter(([, value]) => value)
   return (
     <article
-      className={`poster ${styles.card} not-prose`}
+      className={`poster movie-card ${styles.card} not-prose`}
       style={{ '--poster-color': EVENT_POSTER_COLORS.screening } as CSSProperties}
     >
       <div className={styles.main}>

@@ -266,21 +266,3 @@ export const getArticleCollection = async (
     .filter((d): d is Article => Boolean(d))
   return { publication, articles }
 }
-
-/**
- * Publication covers by publication id. An article card falls back to its
- * publication's cover; the join that links them is not populated deep enough
- * to carry the image, so the covers are looked up once per page.
- */
-export const getPublicationCovers = async (payload: Payload): Promise<Map<number, Media>> => {
-  const { docs } = await payload.find({
-    collection: 'publications',
-    depth: 1,
-    limit: 50,
-    overrideAccess: false,
-  })
-  const covers = new Map<number, Media>()
-  for (const p of docs)
-    if (typeof p.cover_image === 'object' && p.cover_image?.url) covers.set(p.id, p.cover_image)
-  return covers
-}

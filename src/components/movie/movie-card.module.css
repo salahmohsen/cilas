@@ -14,7 +14,7 @@
   min-width: 0;
   background: var(--poster-paper);
   color: var(--poster-ink);
-  border-bottom: 1px solid var(--poster-ink);
+  border-bottom: 1px solid var(--poster-line, var(--poster-ink));
   aspect-ratio: 2 / 3;
   max-height: 32rem;
 }
@@ -34,7 +34,7 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-6);
-  border-bottom: 1px solid var(--poster-ink);
+  border-bottom: 1px solid var(--poster-line, var(--poster-ink));
   background: var(--poster-paper);
 }
 .header h3 {
@@ -81,7 +81,7 @@
   margin-inline-end: -1px;
   margin-bottom: -1px;
   background: var(--poster-paper);
-  border-top: 1px solid var(--poster-ink);
+  border-top: 1px solid var(--poster-line, var(--poster-ink));
 }
 .factList {
   display: contents;
@@ -93,8 +93,8 @@
   gap: var(--space-1);
   padding: var(--space-4) var(--space-6);
   background: var(--poster-paper);
-  border-inline-end: 1px solid var(--poster-ink);
-  border-bottom: 1px solid var(--poster-ink);
+  border-inline-end: 1px solid var(--poster-line, var(--poster-ink));
+  border-bottom: 1px solid var(--poster-line, var(--poster-ink));
   overflow-wrap: anywhere;
 }
 .facts dt {
@@ -105,7 +105,7 @@
   background: var(--poster-color);
   margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-6)) var(--space-2);
   padding: var(--space-1) var(--space-6);
-  border-bottom: 1px solid var(--poster-ink);
+  border-bottom: 1px solid var(--poster-line, var(--poster-ink));
 }
 .detailsCell {
   align-content: stretch;
@@ -201,7 +201,7 @@
     align-self: stretch;
     aspect-ratio: auto;
     border-bottom: 0;
-    border-inline-end: 1px solid var(--poster-ink);
+    border-inline-end: 1px solid var(--poster-line, var(--poster-ink));
   }
   .poster img {
     align-self: start;

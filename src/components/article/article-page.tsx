@@ -1,50 +1,47 @@
 import { CoverImage } from '@/components/cover-image'
 import { isRtl, type Locale } from '@/i18n/routing'
-import { pathOf } from '@/lib/paths'
+import { detailPath, pathOf } from '@/lib/paths'
 import { currentReader } from '@/lib/reader'
 import { isRelation as isObject } from '@/lib/relation'
 import config from '@payload-config'
 import { VisualEditing } from '@payload-inline-visual-editor/react'
-import { ArrowLeft, ArrowUpRight, Languages } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Languages } from 'lucide-react'
+import Image from 'next/image'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
-import {
-  getArticleCollection,
-  getArticleForReading,
-  getPublicationCovers,
-  getRelatedArticles,
-} from '@/api/articles.api'
+import { getArticleCollection, getArticleForReading, getRelatedArticles } from '@/api/articles.api'
 import type { Reader } from '@/lib/reader'
 import { resolveCardStacks } from '@/api/card-stacks.api'
 import { getContactEmail } from '@/api/contact.api'
-import { AdminFrameOnly, OutsideAdminFrame } from '@/components/admin-frame-only'
+import { AdminFrameOnly } from '@/components/admin-frame-only'
 import { AIInstructions } from '@/components/ai-instructions'
-import grid from '@/components/arc/blocks/blog-grid/blog-grid.module.css'
-import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
-import { ArticleActionRow } from '@/components/article/article-action-row'
 import { ArticleCardGrid } from '@/components/article/article-card-grid'
 import { ArticleCardStack } from '@/components/article/article-card-stack'
-import { ArticleSidebar } from '@/components/article/article-sidebar'
-import { ArticlesGrid } from '@/components/article/articles-grid'
-import { CollectionDialog } from '@/components/article/collection-dialog'
 import {
-  ArticleContents,
+  ArticleCollectionRail,
+  type CollectionEntry,
+} from '@/components/article/article-collection-rail'
+import { ArticleContributors, type Credit } from '@/components/article/article-contributors'
+import {
   ArticleNotes,
+  ArticleToc,
   ReadingProgress,
   TextSize,
 } from '@/components/article/reading-tools'
+import { CourseRail } from '@/components/course/course-rail'
 import { EditorFields, labelOf } from '@/components/editor-fields'
-import { NewsletterSignupEnd } from '@/components/newsletter-signup-end'
-import { ContributorRows, PersonLink, type Contributor } from '@/components/person/contributors'
+import { PersonLink, photoOf } from '@/components/person/contributors'
+import { PubChevron } from '@/components/pub-chevron'
 import { RefreshRouteOnSave } from '@/components/RefreshRouteOnSave'
 import { ResolvedRichTextField as RichTextField } from '@/components/resolved-rich-text-field'
+import { RisoTile, WRITING_FIGURES, WRITING_INKS } from '@/components/riso-tile'
 import { Schema } from '@/components/schema'
+import { NewsletterForm } from '@/components/newsletter-form'
 import { ShareBar } from '@/components/share-bar'
-import { SideCard, SideCardSection } from '@/components/side-card'
 import { StudyWithAI } from '@/components/study-with-ai'
 import { env } from '@/env'
 import { courseTypeKey } from '@/fields/course-type'
@@ -53,21 +50,34 @@ import { splitBody } from '@/lib/article-body'
 import { toArticleCard } from '@/lib/article-cards'
 import { excerptOf, publicationOf, readingMinutes, repeatsOpening, yearOf } from '@/lib/articles'
 import { localDigits } from '@/lib/digits'
+import { newsletterList } from '@/lib/newsletter-list'
 import { siteAiButtons } from '@/lib/ai-buttons'
 import { editableIn } from '@/lib/editable'
 import { ArticleFootnotes } from '@/components/article/article-footnotes'
 import { footnotesOf } from '@/lib/footnotes'
-import { mediaImage } from '@/lib/media-image'
+import { focalPointStyle } from '@/lib/media-image'
 import { absoluteUrl, articleSchema, breadcrumbSchema } from '@/lib/schema'
 import type { Article, Media, Person } from '@/payload-types'
 
 /** Which article, and who reads it (null: an anonymous visitor). */
 type View = { locale: string; slug: string; user: Reader }
 
+/** How many related articles the end of the page shows: one row. */
+const RELATED_SHOWN = 3
+
+/** The cover's width: the two-thirds column from 1024px (772px in the 1280px frame), the padded column below it. */
+const COVER_SIZES =
+  '(min-width: 80rem) 48.25rem, (min-width: 64rem) calc(66.67vw - 5rem), (min-width: 48rem) calc(100vw - 6rem), calc(100vw - 3rem)'
+
 /**
- * One article. The cached page renders it for anonymous visitors; the
- * signed-in page (src/proxy.ts sends signed-in readers there) passes the
- * account, so `community` articles open too.
+ * One article, in laravel.com's post anatomy and the course page's classes: a
+ * header band (breadcrumb, title, lead and every fact, once), then the text in
+ * two thirds beside a dashed rail with its collection, "On this page", its
+ * people, text size, sharing and AI; then one row of related articles.
+ *
+ * The cached page renders it for anonymous visitors; the signed-in page
+ * (src/proxy.ts sends signed-in readers there) passes the account, so
+ * `community` articles open too.
  */
 export async function ArticlePage({ locale: siteLocale, slug, user: reader }: View) {
   const locale = siteLocale as Locale
@@ -81,28 +91,39 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
   // In the admin's live preview, mark the fields for the visual editor.
   const pe = editableIn(preview)
 
-  const publicationCovers = await getPublicationCovers(payload)
   // The institute's email, the share bar's mail recipient.
   const email = await getContactEmail()
-  const [t, tl, tArticles, tShare, format, collection, tf, tm, showAi] = await Promise.all([
+  const [
+    t,
+    tl,
+    tArticles,
+    tShare,
+    tFallback,
+    format,
+    collection,
+    related,
+    tf,
+    tm,
+    showAi,
+    list,
+    tFooter,
+  ] = await Promise.all([
     getTranslations('Article'),
     getTranslations('Language'),
     getTranslations('Articles'),
     getTranslations('Share'),
+    getTranslations('Fallback'),
     getFormatter(),
     getArticleCollection(payload, article, locale, user),
+    // Editor picks, then the collection in its order, then shared tags and writers.
+    getRelatedArticles(payload, article, locale, RELATED_SHOWN, user),
     getTranslations('Study.filters'),
     getTranslations('Meta'),
     siteAiButtons(payload),
+    // The rail's signup shows only when there is a list to join, as the footer's does.
+    newsletterList(payload),
+    getTranslations('Footer'),
   ])
-  // A collection's article shows its editor's picks, else the rest of its
-  // collection, in order; any other article its related ones.
-  const picks = article.related_articles?.length ?? 0
-  const related = !collection
-    ? await getRelatedArticles(payload, article, locale, 3, user)
-    : picks > 0
-      ? await getRelatedArticles(payload, article, locale, picks, user)
-      : collection.articles.filter((a) => a.id !== article.id)
   const card = (a: Article) =>
     toArticleCard(a, {
       locale,
@@ -170,11 +191,25 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     (xs ?? []).filter(isObject<Person>).map(named)
   const writers = peopleOf(article.authors)
   const originalAuthors = peopleOf(original?.original_authors)
-  // The sidebar: writers, then translators and every other credit.
-  const contributors: Contributor[] = []
+  // The rail's people: writers, then translators and every other credit.
+  const credits: Credit[] = []
   const add = (person: Person, role: string) => {
-    if (!contributors.some((c) => c.person.id === person.id && c.role === role))
-      contributors.push({ person, role })
+    if (credits.some((c) => c.id === person.id && c.role === role)) return
+    const photo = photoOf(person)
+    credits.push({
+      id: person.id,
+      name: person.name,
+      href: detailPath('people', String(person.slug)),
+      role,
+      ...(photo
+        ? {
+            photo: {
+              src: photo,
+              style: focalPointStyle(typeof person.photo === 'object' ? person.photo : undefined),
+            },
+          }
+        : {}),
+    })
   }
   for (const w of writers) add(w, t('roles.author'))
   for (const c of article.credits ?? [])
@@ -199,8 +234,8 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     { name: tArticles('title'), path: `/${locale}/articles` },
     { name: title, path: pathOf('articles', article, locale) },
   ])
-  // The reader opens with a lead: the article's description when it has
-  // one, in its words and not the body's opening said twice.
+  // The header's lead: the article's description when it has one, in its
+  // words and not the body's opening said twice.
   const excerpt =
     article.meta?.description && !repeatsOpening(article.meta.description, body)
       ? article.meta.description
@@ -216,119 +251,151 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     ? { href: pub.print_edition_url, label: t('printEdition'), kind: 'print' as const }
     : undefined
 
-  // The side card: its collection, who made it, its sections, and the text
-  // size; on wide screens also sharing and Discuss it with AI, which narrow
-  // screens keep at the end of the text.
-  // On wide screens the card fits the window: only the people list shrinks,
-  // and it scrolls when it is long.
-  const sideCard = (narrow: boolean) => {
-    const content = (
-      <>
-        {collection && (
-          <SideCardSection label={t('inCollection')}>
-            <CollectionDialog
-              cover={mediaImage(
-                publicationCovers.get(collection.publication.id) ??
-                  (typeof collection.publication.cover_image === 'object'
-                    ? collection.publication.cover_image
-                    : null),
-              )}
-              current={article.id}
-              href={`/articles?publication=${collection.publication.slug}`}
-              labels={{
-                kicker: t('inCollection'),
-                current: t('readingNow'),
-                count: t('collectionCount', {
-                  count: collection.articles.length,
-                  n: localDigits(String(collection.articles.length), locale),
-                }),
-                all: t('collectionAll'),
-              }}
-              locale={locale}
-              title={collection.publication.title}
-              items={collection.articles.map((a) => ({
-                id: a.id,
-                title: card(a).title,
-                authors: card(a).author.name,
-                href: pathOf('articles', a) ?? '#',
-              }))}
-              closeLabel={t('closeCollection')}
-            />
-          </SideCardSection>
-        )}
-        {contributors.length > 0 && (
-          <div className={narrow ? undefined : 'side-card-grow'} {...pe('authors')}>
-            <SideCardSection label={t('people')}>
-              {narrow ? (
-                <ContributorRows contributors={contributors} />
-              ) : (
-                <ScrollArea label={t('people')}>
-                  <ContributorRows contributors={contributors} />
-                </ScrollArea>
-              )}
-            </SideCardSection>
-          </div>
-        )}
-        {hasContents && (
-          <SideCardSection fold={narrow} label={narrow ? t('contents') : t('onThisPage')}>
-            <ArticleContents
-              bare
-              container="article-text"
-              sectionTag={sectionTag}
-              sections={sections}
-            />
-          </SideCardSection>
-        )}
-        <SideCardSection label={t('textSize')}>
-          <TextSize cells target="article-text" />
-        </SideCardSection>
-        {!narrow && (
-          <>
-            <SideCardSection label={tShare('heading')}>
-              <ArticleActionRow flush label={tShare('heading')}>
-                <ShareBar
-                  email={email}
-                  file={printEdition}
-                  label={tShare('article')}
-                  path={articlePath}
-                  title={title}
-                />
-              </ArticleActionRow>
-            </SideCardSection>
-            {showAi && (
-              <SideCardSection label={tShare('aiHeading')} labelAction={<AIInstructions />}>
-                <ArticleActionRow flush label={tShare('aiHeading')}>
-                  <StudyWithAI kind="article" path={articlePath} />
-                </ArticleActionRow>
-              </SideCardSection>
-            )}
-          </>
-        )}
-      </>
-    )
-    return (
-      <SideCard>
-        {narrow ? (
-          content
-        ) : (
-          <ScrollArea
-            fade={0}
-            label={t('onThisPage')}
-            maxHeight="calc(var(--article-sidebar-height, 100dvh - 12rem) - 2px)"
-            viewportClassName="article-sidebar-viewport"
-          >
-            {content}
-          </ScrollArea>
-        )}
-      </SideCard>
-    )
-  }
+  // Its collection: where it sits, its neighbours, and every article as the rail lists it.
+  const place = collection ? collection.articles.findIndex((a) => a.id === article.id) : -1
+  const collectionHref = collection ? `/articles?publication=${collection.publication.slug}` : ''
+  const part = collection ? t('partOf', { n: place + 1, total: collection.articles.length }) : null
+  const previous = collection && place > 0 ? collection.articles[place - 1] : undefined
+  const next = collection && place >= 0 ? collection.articles[place + 1] : undefined
+  const entries: CollectionEntry[] = (collection?.articles ?? []).map((a, i) => ({
+    id: a.id,
+    index: localDigits(String(i + 1).padStart(2, '0'), locale),
+    title: a.title,
+    href: pathOf('articles', a) ?? '#',
+  }))
+  const collectionRail = collection ? (
+    <ArticleCollectionRail
+      current={article.id}
+      entries={entries}
+      heading={t('inCollection')}
+      href={collectionHref}
+      labels={{
+        showAll: t('showAllCollection', { count: entries.length }),
+        showFewer: t('showFewer'),
+      }}
+      part={part!}
+      title={collection.publication.title}
+    />
+  ) : null
 
-  // The layout is Arc's blog-grid reader (blocks/blog-grid): one centred
-  // column with a back link, meta line, title, byline, image and body. The
-  // reading tools sit around it.
+  // Every fact, once, in the header: when, where, how long, by whom, which part.
+  const writerFact = writers.length ? (
+    <PeopleLinks and={t('and')} people={writers} />
+  ) : credits[0] ? (
+    <Link href={credits[0].href}>{credits[0].name}</Link>
+  ) : null
+  const facts: Array<{ key: string; label: string; value: React.ReactNode; path?: string }> = [
+    {
+      key: 'published',
+      label: t('published'),
+      path: 'published_date',
+      value: <time dateTime={article.published_date ?? article.createdAt}>{year}</time>,
+    },
+    ...(pub
+      ? [
+          {
+            key: 'publication',
+            label: t('publication'),
+            value: (
+              <Link href={`/articles?publication=${pub.slug}`}>
+                <bdi>{pub.title}</bdi>
+              </Link>
+            ),
+          },
+        ]
+      : []),
+    ...(minutes > 0
+      ? [{ key: 'minutes', label: t('readingTime'), value: t('minutes', { count: minutes }) }]
+      : []),
+    ...(writerFact
+      ? [
+          {
+            key: 'author',
+            label: writers.length ? t('roles.author') : credits[0]!.role,
+            path: 'authors',
+            value: writerFact,
+          },
+        ]
+      : []),
+    ...(part ? [{ key: 'collection', label: t('collection'), value: part }] : []),
+  ]
+
+  // The rail and the phone's block both draw it, each with its own heading id.
+  const people = (id: string) => (
+    <section aria-labelledby={id} {...pe('authors')}>
+      <h2 className="pub-course-rail-heading" id={id}>
+        {t('people')}
+      </h2>
+      <ArticleContributors credits={credits} />
+    </section>
+  )
+  const share = (
+    <ShareBar
+      email={email}
+      file={printEdition}
+      label={tShare('article')}
+      path={articlePath}
+      title={title}
+    />
+  )
+  const ai = <StudyWithAI kind="article" path={articlePath} />
+  const newsletter = (id: string) => (
+    <section aria-labelledby={id}>
+      <h2 className="pub-course-rail-heading" id={id}>
+        {tFooter('newsletterTitle')}
+      </h2>
+      <p className="pub-rail-note">{tFooter('newsletterText')}</p>
+      <NewsletterForm source="article" variant="rail" />
+    </section>
+  )
+
+  // The related row: its collection's name when every card comes from it.
+  const relatedHeading =
+    collection && related.every((r) => collection.articles.some((a) => a.id === r.id))
+      ? t('moreFrom', { title: collection.publication.title })
+      : t('related')
+  // "See all 7 articles" when the collection has more than the row shows; else every article.
+  const seeAll =
+    collection && collection.articles.length - 1 > related.length
+      ? { href: collectionHref, label: t('seeAllArticles', { count: collection.articles.length }) }
+      : { href: '/articles', label: tArticles('allArticles') }
+  let tiles = 0
+  const relatedCards = related.map((a) => {
+    const c = card(a)
+    return { c, ink: c.image ? undefined : WRITING_INKS[tiles++ % WRITING_INKS.length] }
+  })
+
+  // Previous and next in the collection: the column's last row, edge to edge, flush with its foot.
+  const pager =
+    previous || next ? (
+      <nav aria-label={t('inCollection')} className="pub-article-pager">
+        {previous ? (
+          <Link className="group" href={pathOf('articles', previous) ?? '#'}>
+            <span className="pub-article-pager-label">
+              <ArrowLeft aria-hidden className="rtl:-scale-x-100" size={14} />
+              {t('previousInCollection')}
+            </span>
+            <span className="pub-article-pager-title group-hover:underline">
+              <bdi>{previous.title}</bdi>
+            </span>
+          </Link>
+        ) : null}
+        {next ? (
+          <Link className="group" data-next href={pathOf('articles', next) ?? '#'}>
+            <span className="pub-article-pager-label">
+              {t('nextInCollection')}
+              <ArrowRight aria-hidden className="rtl:-scale-x-100" size={14} />
+            </span>
+            <span className="pub-article-pager-title group-hover:underline">
+              <bdi>{next.title}</bdi>
+            </span>
+          </Link>
+        ) : null}
+      </nav>
+    ) : null
+
   return (
-    <div className={grid.root}>
+    <div className="pub-article">
       {preview && (
         <AdminFrameOnly>
           <RefreshRouteOnSave />
@@ -338,273 +405,386 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
       <ReadingProgress target="article-text" />
       {/* The article itself, as data a search engine reads. */}
       <Schema data={[schema, crumbs]} />
-      <div className={grid.inner}>
-        <div className="xl:grid xl:grid-cols-article-reader xl:gap-16">
-          {/* Margin: the contents, sticky beside the column on wide screens. */}
-          <aside className="hidden xl:block">
-            <ArticleSidebar>{sideCard(false)}</ArticleSidebar>
-          </aside>
-
-          <article
-            aria-labelledby="article-title"
-            className={`${grid.reader} article-reader prose-frame`}
-            {...pe.scope({ collection: 'articles', id: article.id })}
-          >
-            {preview ? (
-              <AdminFrameOnly>
-                <EditorFields
-                  pe={pe}
-                  fields={[
-                    { label: 'Visibility', path: 'tier', value: article.tier },
-                    { label: 'Slug', path: 'slug', value: article.slug },
-                    { label: 'Featured', path: 'featured', value: article.featured ? 'Yes' : 'No' },
-                    {
-                      label: 'Tags',
-                      path: 'tags',
-                      value: article.tags?.map((x) => x.tag).join(', '),
-                    },
-                    {
-                      label: 'Related articles',
-                      path: 'related_articles',
-                      value: article.related_articles?.map(labelOf).join(', '),
-                    },
-                    {
-                      label: 'Original language',
-                      path: 'translation.original_language',
-                      value: article.translation?.original_language,
-                    },
-                    {
-                      label: 'Original title',
-                      path: 'translation.original_title',
-                      value: article.translation?.original_title,
-                    },
-                    {
-                      label: 'Original authors',
-                      path: 'translation.original_authors',
-                      value: article.translation?.original_authors?.map(labelOf).join(', '),
-                    },
-                    {
-                      label: 'Original source',
-                      path: 'translation.original_source',
-                      value: article.translation?.original_source,
-                    },
-                    { label: 'SEO title', path: 'meta.title', value: article.meta?.title },
-                    {
-                      label: 'SEO description',
-                      path: 'meta.description',
-                      value: article.meta?.description,
-                    },
-                    { label: 'SEO image', path: 'meta.image', value: labelOf(article.meta?.image) },
-                  ]}
-                />
-              </AdminFrameOnly>
-            ) : null}
-            <Link
-              className={grid.back}
-              href={pub ? `/articles?publication=${pub.slug}` : '/articles'}
-            >
-              <ArrowLeft aria-hidden className="rtl:-scale-x-100" size={16} />
-              {pub?.title ?? t('back')}
-            </Link>
-
-            <header className={grid.readerHead} dir={contentDir} lang={contentLocale}>
-              <p className={grid.meta} dir={isRtl(locale) ? 'rtl' : 'ltr'} lang={locale}>
-                <span>{pub?.title ?? tl(contentLocale)}</span>
-                <span aria-hidden="true">·</span>
-                <time
-                  dateTime={article.published_date ?? article.createdAt}
-                  {...pe('published_date')}
-                >
-                  {year}
-                </time>
-                {minutes > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{t('minutes', { count: minutes })}</span>
-                  </>
-                )}
-              </p>
-              <h1
-                className={`${grid.readerTitle} article-title`}
-                id="article-title"
-                {...pe('title')}
-              >
-                {title}
-              </h1>
-            </header>
-
-            {cover?.url && (
-              <div className={`${grid.readerImage} article-cover`} {...pe('cover_image')}>
-                <CoverImage
-                  width={cover.width || 800}
-                  height={cover.height || 600}
-                  preload
-                  sizes="(min-width: 51rem) 760px, calc(100vw - 2rem)"
-                  focal={cover}
-                  alt={cover.alt}
-                  src={cover.url}
-                />
-              </div>
-            )}
-
-            {/* Narrow screens: the same card in the column, its contents folded. */}
-            <div className="xl:hidden">{sideCard(true)}</div>
-
-            {/* No text in the site language: show the content language, and say so. */}
-            {fallback && (
-              <p className="border-s-2 border-foreground ps-4 text-sm" role="note">
-                {(await getTranslations('Fallback'))('onlyIn', { language: tl(contentLocale) })}
-              </p>
-            )}
-
-            {/* Not grid.readerBody: its paragraph rules are for short previews and
-                would override the essay's measure, size and spacing. */}
-            <div
-              className="grid grid-cols-1 gap-5"
-              dir={contentDir}
-              id="article-text"
-              lang={contentLocale}
-            >
-              {excerpt && <p className="article-lead">{excerpt}</p>}
-              {text ? (
-                <div {...pe('body')}>
-                  <RichTextField
-                    user={user}
-                    blocks={{
-                      cardStack: (fields: { id?: string }) => {
-                        const stack = fields.id ? stacks[fields.id] : undefined
-                        if (!stack) return null
-                        return stack.layout === 'grid' ? (
-                          <ArticleCardGrid
-                            categories={stack.categories}
-                            label={stack.label}
-                            posts={stack.posts}
-                            seasons={stack.seasons}
-                          />
-                        ) : (
-                          <ArticleCardStack
-                            dir={isRtl(locale) ? 'rtl' : 'ltr'}
-                            items={stack.items}
-                            label={stack.label}
-                            locale={locale}
-                          />
-                        )
-                      },
-                    }}
-                    className="article-prose"
-                    data={text}
-                    footnoteLabel={t('footnote')}
-                    footnoteLocale={contentLocale}
-                    footnotes={footnotes}
-                  />
-                </div>
-              ) : (
-                <p className="opacity-60">—</p>
-              )}
-              <ArticleFootnotes
-                backLabel={t('backToText')}
-                footnotes={footnotes}
-                locale={contentLocale}
-                renderNote={(f) => (
-                  <RichTextField
-                    user={user}
-                    className="article-prose article-prose--notes"
-                    data={f.note}
-                  />
-                )}
-                title={t('footnotes')}
+      <article
+        aria-labelledby="article-title"
+        {...pe.scope({ collection: 'articles', id: article.id })}
+      >
+        {preview ? (
+          <AdminFrameOnly>
+            <div className="pub-course-pad pt-8">
+              <EditorFields
+                pe={pe}
+                fields={[
+                  { label: 'Visibility', path: 'tier', value: article.tier },
+                  { label: 'Slug', path: 'slug', value: article.slug },
+                  { label: 'Featured', path: 'featured', value: article.featured ? 'Yes' : 'No' },
+                  {
+                    label: 'Tags',
+                    path: 'tags',
+                    value: article.tags?.map((x) => x.tag).join(', '),
+                  },
+                  {
+                    label: 'Related articles',
+                    path: 'related_articles',
+                    value: article.related_articles?.map(labelOf).join(', '),
+                  },
+                  {
+                    label: 'Original language',
+                    path: 'translation.original_language',
+                    value: article.translation?.original_language,
+                  },
+                  {
+                    label: 'Original title',
+                    path: 'translation.original_title',
+                    value: article.translation?.original_title,
+                  },
+                  {
+                    label: 'Original authors',
+                    path: 'translation.original_authors',
+                    value: article.translation?.original_authors?.map(labelOf).join(', '),
+                  },
+                  {
+                    label: 'Original source',
+                    path: 'translation.original_source',
+                    value: article.translation?.original_source,
+                  },
+                  { label: 'SEO title', path: 'meta.title', value: article.meta?.title },
+                  {
+                    label: 'SEO description',
+                    path: 'meta.description',
+                    value: article.meta?.description,
+                  },
+                  { label: 'SEO image', path: 'meta.image', value: labelOf(article.meta?.image) },
+                ]}
               />
-              {notes && (
-                <div className="mt-6">
-                  <ArticleNotes title={t('notes', { count: noteCount })}>
+            </div>
+          </AdminFrameOnly>
+        ) : null}
+
+        <header className="pub-course-band pub-course-pad">
+          <nav aria-label={t('breadcrumb')}>
+            <ol className="pub-course-crumbs" role="list">
+              {pub ? (
+                <>
+                  <li>
+                    <Link href="/articles">{tArticles('title')}</Link>
+                  </li>
+                  <li aria-hidden>/</li>
+                  <li>
+                    <Link className="text-pub-ink" href={`/articles?publication=${pub.slug}`}>
+                      <bdi>{pub.title}</bdi>
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <li>
+                  <Link className="inline-flex items-center gap-1.5" href="/articles">
+                    <ArrowLeft aria-hidden className="rtl:-scale-x-100" size={14} />
+                    {tArticles('title')}
+                  </Link>
+                </li>
+              )}
+            </ol>
+          </nav>
+          <h1
+            className="pub-course-title article-title"
+            dir={contentDir}
+            id="article-title"
+            lang={contentLocale}
+            {...pe('title')}
+          >
+            {title}
+          </h1>
+          {excerpt ? (
+            <p
+              className="pub-course-lead"
+              dir="auto"
+              lang={contentLocale}
+              {...pe('meta.description')}
+            >
+              {excerpt}
+            </p>
+          ) : null}
+          <div className="pub-article-actions">
+            <dl className="pub-course-facts">
+              {facts.map(({ key, label, value, path }) => (
+                <div key={key} {...(path ? pe(path) : {})}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </header>
+
+        <div className="pub-course-split">
+          <div className="pub-course-main pub-course-pad">
+            {cover?.url ? (
+              <CoverImage
+                preload
+                sizes={COVER_SIZES}
+                alt={cover.alt ?? ''}
+                className="pub-course-cover"
+                width={cover.width || 800}
+                height={cover.height || 600}
+                focal={cover}
+                src={cover.url}
+                {...pe('cover_image')}
+              />
+            ) : null}
+            <div className="pub-article-measure pub-course-measure">
+              {/* No text in the site language: show the content language, and say so. */}
+              {fallback ? (
+                <p className="pub-course-note" role="note">
+                  {tFallback('onlyIn', { language: tl(contentLocale) })}
+                </p>
+              ) : null}
+
+              <div
+                className="pub-article-text grid grid-cols-1 gap-5"
+                dir={contentDir}
+                id="article-text"
+                lang={contentLocale}
+              >
+                {text ? (
+                  <div {...pe('body')}>
+                    <RichTextField
+                      user={user}
+                      blocks={{
+                        cardStack: (fields: { id?: string }) => {
+                          const stack = fields.id ? stacks[fields.id] : undefined
+                          if (!stack) return null
+                          return stack.layout === 'grid' ? (
+                            <ArticleCardGrid
+                              categories={stack.categories}
+                              label={stack.label}
+                              posts={stack.posts}
+                              seasons={stack.seasons}
+                            />
+                          ) : (
+                            <ArticleCardStack
+                              dir={isRtl(locale) ? 'rtl' : 'ltr'}
+                              items={stack.items}
+                              label={stack.label}
+                              locale={locale}
+                            />
+                          )
+                        },
+                      }}
+                      className="article-prose pub-article-prose"
+                      data={text}
+                      footnoteLabel={t('footnote')}
+                      footnoteLocale={contentLocale}
+                      footnotes={footnotes}
+                    />
+                  </div>
+                ) : (
+                  <p className="opacity-60">—</p>
+                )}
+                <ArticleFootnotes
+                  backLabel={t('backToText')}
+                  footnotes={footnotes}
+                  locale={contentLocale}
+                  renderNote={(f) => (
                     <RichTextField
                       user={user}
                       className="article-prose article-prose--notes"
-                      data={notes}
+                      data={f.note}
                     />
-                  </ArticleNotes>
-                </div>
-              )}
-            </div>
-
-            {/* Tools at the end of the text; on wide screens they are in the side card. */}
-            <section
-              aria-labelledby="article-share"
-              className="mt-2 grid gap-3 border-t border-border pt-6 xl:hidden"
-            >
-              <h2 className="font-sans text-sm text-(--text-muted)" id="article-share">
-                {tShare('heading')}
-              </h2>
-              <ArticleActionRow label={tShare('heading')}>
-                <ShareBar
-                  email={email}
-                  file={printEdition}
-                  label={tShare('article')}
-                  path={articlePath}
-                  title={title}
+                  )}
+                  title={t('footnotes')}
                 />
-              </ArticleActionRow>
-            </section>
+                {notes && (
+                  <div className="mt-6">
+                    <ArticleNotes title={t('notes', { count: noteCount })}>
+                      <RichTextField
+                        user={user}
+                        className="article-prose article-prose--notes"
+                        data={notes}
+                      />
+                    </ArticleNotes>
+                  </div>
+                )}
+              </div>
 
-            {/* Taking it with AI, its own section at the tools' spacing. */}
-            {showAi && (
-              <section
-                aria-labelledby="article-ai"
-                className="mt-6 grid gap-3 border-t border-border pt-6 xl:hidden"
-              >
-                <h2
-                  className="flex items-center justify-between gap-2 font-sans text-sm text-(--text-muted)"
-                  id="article-ai"
-                >
-                  {tShare('aiHeading')}
-                  <AIInstructions />
+              {/* The original this text translates, with a way to read it. */}
+              {hasOriginal && original && (
+                <OriginalCard
+                  authors={<PeopleLinks and={t('and')} people={originalAuthors} />}
+                  hasAuthors={originalAuthors.length > 0}
+                  labels={{
+                    from: originalLanguage
+                      ? t('translatedFrom', { language: originalLanguage })
+                      : t('translation'),
+                    read: t('readOriginal'),
+                  }}
+                  language={
+                    original.original_language && original.original_language !== 'other'
+                      ? original.original_language
+                      : undefined
+                  }
+                  source={original.original_source}
+                  title={original.original_title}
+                  url={original.original_url}
+                />
+              )}
+
+              {/* Phones and tablets: the rail's blocks, after the text. */}
+              {collectionRail ? (
+                <div className="pub-course-aside-block lg:hidden">{collectionRail}</div>
+              ) : null}
+              {credits.length ? (
+                <div className="pub-course-aside-block lg:hidden">{people('article-people')}</div>
+              ) : null}
+              <section aria-labelledby="article-size" className="pub-course-aside-block lg:hidden">
+                <h2 className="pub-course-rail-heading" id="article-size">
+                  {t('textSize')}
                 </h2>
-                <ArticleActionRow label={tShare('aiHeading')}>
-                  <StudyWithAI kind="article" path={articlePath} />
-                </ArticleActionRow>
+                <TextSize target="article-text" />
               </section>
-            )}
+              <section aria-labelledby="article-share" className="pub-course-aside-block lg:hidden">
+                <h2 className="pub-course-rail-heading" id="article-share">
+                  {tShare('article')}
+                </h2>
+                <div className="pub-course-share">{share}</div>
+              </section>
+              {showAi ? (
+                <section aria-labelledby="article-ai" className="pub-course-aside-block lg:hidden">
+                  <h2 className="pub-course-rail-heading flex items-center gap-1.5" id="article-ai">
+                    {tShare('aiHeading')}
+                    <AIInstructions />
+                  </h2>
+                  <div className="pub-course-ai">{ai}</div>
+                </section>
+              ) : null}
+              {list ? (
+                <div className="pub-course-aside-block lg:hidden">
+                  {newsletter('article-newsletter')}
+                </div>
+              ) : null}
+            </div>
+            {pager}
+          </div>
 
-            {/* The original this text translates, with a way to read it. */}
-            {hasOriginal && original && (
-              <OriginalCard
-                authors={<PeopleLinks and={t('and')} people={originalAuthors} />}
-                hasAuthors={originalAuthors.length > 0}
-                labels={{
-                  from: originalLanguage
-                    ? t('translatedFrom', { language: originalLanguage })
-                    : t('translation'),
-                  read: t('readOriginal'),
-                }}
-                language={
-                  original.original_language && original.original_language !== 'other'
-                    ? original.original_language
-                    : undefined
-                }
-                source={original.original_source}
-                title={original.original_title}
-                url={original.original_url}
-              />
-            )}
-
-            {/* Not in the admin's preview frame; an editor's own tab shows it, as visitors see it. */}
-            <OutsideAdminFrame>
-              <NewsletterSignupEnd locale={locale} />
-            </OutsideAdminFrame>
-          </article>
+          <aside aria-label={t('aboutText')} className="pub-course-rail max-lg:hidden">
+            <CourseRail>
+              {collectionRail}
+              {hasContents ? (
+                <ArticleToc
+                  container="article-text"
+                  heading={t('onThisPage')}
+                  sectionTag={sectionTag}
+                  sections={sections}
+                />
+              ) : null}
+              {credits.length ? people('article-people-wide') : null}
+              <section aria-labelledby="article-size-wide">
+                <h2 className="pub-course-rail-heading" id="article-size-wide">
+                  {t('textSize')}
+                </h2>
+                <TextSize target="article-text" />
+              </section>
+              <section aria-labelledby="article-share-wide">
+                <h2 className="pub-course-rail-heading" id="article-share-wide">
+                  {tShare('article')}
+                </h2>
+                <div className="pub-course-share">{share}</div>
+              </section>
+              {showAi ? (
+                <section aria-labelledby="article-ai-wide">
+                  <h2
+                    className="pub-course-rail-heading flex items-center gap-1.5"
+                    id="article-ai-wide"
+                  >
+                    {tShare('aiHeading')}
+                    <AIInstructions />
+                  </h2>
+                  <div className="pub-course-ai">{ai}</div>
+                </section>
+              ) : null}
+              {list ? newsletter('article-newsletter-wide') : null}
+            </CourseRail>
+          </aside>
         </div>
-      </div>
+      </article>
 
-      {related.length > 0 && (
-        <ArticlesGrid
-          categories={[]}
-          description=""
-          pageSize={3}
-          posts={related.map(card)}
-          showFeatured={false}
-          title={t('related')}
-        />
-      )}
+      {relatedCards.length ? (
+        <section aria-labelledby="article-related" className="pub-course-related">
+          <div className="pub-course-related-head pub-course-pad">
+            <h2 className="pub-course-h2" id="article-related">
+              {relatedHeading}
+            </h2>
+            <Link
+              className="group inline-flex items-center gap-1 text-(length:--pub-text-sm)/5 font-medium text-pub-ink"
+              href={seeAll.href}
+            >
+              <span className="hover-underline">{seeAll.label}</span>
+              <PubChevron className="text-pub-secondary" />
+            </Link>
+          </div>
+          <div className="overflow-hidden border-t border-pub-rule">
+            <ul className="pub-course-cards" role="list">
+              {relatedCards.map(({ c, ink }) => (
+                <li className="pub-course-card" key={c.id}>
+                  <Link
+                    className="group flex h-full flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pub-ink"
+                    href={c.href}
+                  >
+                    <span aria-hidden className="pub-course-card-media">
+                      {ink ? (
+                        <RisoTile
+                          figure={WRITING_FIGURES[ink]}
+                          foot={c.dateLabel}
+                          ink={ink}
+                          label={c.category}
+                        />
+                      ) : c.image ? (
+                        <Image
+                          alt=""
+                          className="object-cover"
+                          fill
+                          sizes="(min-width: 80rem) 426px, (min-width: 48rem) 33vw, 100vw"
+                          src={c.image.src}
+                          style={focalPointStyle(c.image)}
+                        />
+                      ) : null}
+                    </span>
+                    <span className="pub-course-card-body">
+                      <span className="font-mono text-(length:--pub-text-xs)/5 text-pub-muted">
+                        <bdi>{c.category}</bdi> ·{' '}
+                        <span className="tabular-nums">{c.dateLabel}</span>
+                      </span>
+                      <span className="pub-course-card-title group-hover:underline">
+                        <bdi>{c.title}</bdi>
+                      </span>
+                      {c.excerpt ? (
+                        <span className="line-clamp-2 text-(length:--pub-text-sm)/5 text-pub-muted">
+                          <bdi>{c.excerpt}</bdi>
+                        </span>
+                      ) : null}
+                      {c.author.name || c.readTime ? (
+                        <span className="text-(length:--pub-text-xs)/5 text-pub-muted">
+                          {c.author.name ? <bdi>{c.author.name}</bdi> : null}
+                          {c.author.name && c.readTime ? ' · ' : null}
+                          {c.readTime ? (
+                            <span className="whitespace-nowrap tabular-nums">
+                              {c.readTimeLabel}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      <span className="mt-auto inline-flex items-center gap-1 pt-4 text-(length:--pub-text-sm)/5 font-medium text-pub-ink">
+                        <span className="hover-underline">{t('readArticle')}</span>
+                        <PubChevron className="text-pub-secondary" />
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -626,7 +806,8 @@ function PeopleLinks({ people, and }: { people: Person[]; and: string }) {
 /**
  * "Translated from English": the original's title in its own language and
  * direction (linked when we know where it lives), its authors (to their
- * pages), its source, and a button to read it.
+ * pages), its source, and a button to read it. A hairline box, its label in
+ * mono, its title in the editorial face.
  */
 function OriginalCard({
   title,
@@ -647,24 +828,16 @@ function OriginalCard({
 }) {
   const external = { rel: 'noopener', target: '_blank' } as const
   return (
-    <aside className="relative overflow-hidden rounded-(--radius-panel) border border-border bg-(--surface-muted) p-6 sm:p-8">
-      <p className="flex items-center gap-2 text-xs font-medium tracking-normal text-(--text-muted) uppercase rtl:tracking-normal">
+    <aside className="pub-article-original">
+      <p className="flex items-center gap-2 font-mono text-(length:--pub-text-xs)/5 text-pub-muted">
         <Languages aria-hidden size={14} />
         {labels.from}
       </p>
       {title && (
         // Its own direction for the words, the card's edge for alignment.
-        <p
-          className="mt-4 font-heading text-2xl leading-snug text-balance rtl:text-right"
-          dir="auto"
-          lang={language}
-        >
+        <p className="pub-article-original-title rtl:text-right" dir="auto" lang={language}>
           {url ? (
-            <a
-              className="underline decoration-1 underline-offset-4 hover:decoration-2"
-              href={url}
-              {...external}
-            >
+            <a href={url} {...external}>
               {title}
             </a>
           ) : (
@@ -673,8 +846,8 @@ function OriginalCard({
         </p>
       )}
       {(hasAuthors || source) && (
-        <p className="mt-2 text-sm text-(--text-secondary)">
-          {hasAuthors && <span className="text-foreground">{authors}</span>}
+        <p className="mt-2 text-(length:--pub-text-sm)/5 text-pub-muted">
+          {hasAuthors && <span className="text-pub-ink">{authors}</span>}
           {hasAuthors && source && <span aria-hidden> · </span>}
           {source && (
             <span dir="auto" lang={language}>
@@ -684,11 +857,7 @@ function OriginalCard({
         </p>
       )}
       {url && (
-        <a
-          className="mt-6 inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-85"
-          href={url}
-          {...external}
-        >
+        <a className="pub-button mt-6" href={url} {...external}>
           {labels.read}
           <ArrowUpRight aria-hidden className="rtl:-scale-x-100" size={15} />
         </a>

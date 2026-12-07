@@ -253,10 +253,6 @@
     "footnotes": "Notes",
     "backToText": "Back to the text",
     "inCollection": "In this collection",
-    "readingNow": "Reading now",
-    "collectionCount": "{count, plural, one {# article} other {# articles}}",
-    "collectionAll": "The whole collection",
-    "closeCollection": "Close the collection",
     "foreword": "Foreword",
     "essayOf": "{n} of {total}",
     "mentionKinds": {
@@ -270,7 +266,19 @@
     "stackArticles": "Related articles",
     "stackCourses": "Courses",
     "collectionStack": "The essays of {title}",
-    "gridFilterBy": "Filter by course type"
+    "gridFilterBy": "Filter by course type",
+    "breadcrumb": "Breadcrumb",
+    "collection": "Collection",
+    "partOf": "Part {n} of {total}",
+    "previousInCollection": "Previous",
+    "nextInCollection": "Next",
+    "showAllCollection": "Show all {count} articles",
+    "showFewer": "Show fewer",
+    "moreContributors": "+ {count} more",
+    "showLess": "Show less",
+    "moreFrom": "More from {title}",
+    "seeAllArticles": "See all {count} articles",
+    "readArticle": "Read article"
   },
   "Study": {
     "heroQuote": "What we cover at CILAS matters less than what a student discovers.",

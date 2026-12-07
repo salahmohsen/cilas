@@ -199,7 +199,8 @@ export function OrbitCardStack({
                   </p>
                   {item.stat ? (
                     <div className="mt-4 border-t border-border pt-3 text-xs text-(--text-muted)">
-                      {item.stat}
+                      {/* In the page's language: "1 of 6" stays whole beside a card in another direction. */}
+                      <bdi dir={dir}>{item.stat}</bdi>
                     </div>
                   ) : null}
                 </div>

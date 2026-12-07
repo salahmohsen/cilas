@@ -48,7 +48,7 @@ export type RelatedCourse = {
 }
 
 /** How many courses of the cycle the end of the page shows. */
-const RELATED_SHOWN = 6
+const RELATED_SHOWN = 3
 
 /** The cover's width: the two-thirds column from 1024px (772px in the 1280px frame), the padded column below it. */
 const COVER_SIZES =

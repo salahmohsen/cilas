@@ -2,17 +2,15 @@
 
 import { BRIDGE_PATH } from '@/lib/paths'
 import { useTranslations } from 'next-intl'
-import { Check, Heart } from 'lucide-react'
-import { useState, type SubmitEvent } from 'react'
+import { Heart } from 'lucide-react'
 
 import { siCreativecommons } from 'simple-icons'
 
 import type { Place } from '@/api/place.api'
 import { CilasLogo } from '@/components/cilas-logo'
+import { NewsletterForm } from '@/components/newsletter-form'
 import { Link } from '@/i18n/navigation'
 import { ALL_ON, livePeoplePages, type PeoplePages } from '@/lib/people-pages'
-import { subscribeToNewsletter } from '@/lib/newsletter-subscribe'
-import { isEmail } from '@/lib/password-reset'
 import type { SocialLink } from '@/api/social.api'
 import { SocialIcon, SOCIAL_LABELS } from '@/components/person/social-icon'
 
@@ -124,47 +122,45 @@ export function SiteFooter({
           </nav>
 
           <div className="pub-footer-split flex flex-col gap-y-4 text-(length:--pub-text-xs) leading-normal text-pub-subtle">
-            <p className="px-(--pub-content-padding) max-xl:order-last lg:px-(--pub-gutter)">
-              {t('rights', { year: new Date().getFullYear() })}
-            </p>
+            <div className="flex flex-col gap-1.5 px-(--pub-content-padding) max-xl:order-last lg:px-(--pub-gutter)">
+              <p>{t('rights', { year: new Date().getFullYear() })}</p>
+              {/* Not translated: a signature, the same on every page. */}
+              <span className="footer-signature self-start whitespace-nowrap" dir="ltr" lang="en">
+                Made with{' '}
+                <Heart
+                  aria-label="love"
+                  className="footer-signature-heart inline-block size-3 -translate-y-px fill-current text-red-500"
+                  role="img"
+                />{' '}
+                by{' '}
+                <a
+                  className="footer-signature-name"
+                  href="https://salahmohsen.com"
+                  rel="noopener"
+                  target="_blank"
+                >
+                  Salah Mohsen
+                </a>
+              </span>
+            </div>
             <div className="px-(--pub-content-padding) lg:px-(--pub-gutter)">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  <a
-                    className="relative inline-flex items-center gap-1.5 transition-colors after:absolute after:-inset-1 hover:text-pub-ink"
-                    href="https://creativecommons.org/licenses/"
-                    rel="license noopener"
-                    target="_blank"
+                <a
+                  className="relative inline-flex items-center gap-1.5 transition-colors after:absolute after:-inset-1 hover:text-pub-ink"
+                  href="https://creativecommons.org/licenses/"
+                  rel="license noopener"
+                  target="_blank"
+                >
+                  <svg
+                    aria-hidden
+                    className="size-3.5 shrink-0"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    <svg
-                      aria-hidden
-                      className="size-3.5 shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d={siCreativecommons.path} />
-                    </svg>
-                    {t('license')}
-                  </a>
-                  {/* Not translated: a signature, the same on every page. */}
-                  <span className="footer-signature" dir="ltr" lang="en">
-                    Made with{' '}
-                    <Heart
-                      aria-label="love"
-                      className="footer-signature-heart inline-block size-3 -translate-y-px fill-current text-red-500"
-                      role="img"
-                    />{' '}
-                    by{' '}
-                    <a
-                      className="footer-signature-name"
-                      href="https://salahmohsen.com"
-                      rel="noopener"
-                      target="_blank"
-                    >
-                      Salah Mohsen
-                    </a>
-                  </span>
-                </div>
+                    <path d={siCreativecommons.path} />
+                  </svg>
+                  {t('license')}
+                </a>
                 {socials.length ? (
                   // Icons only, from Site settings; the platform names each link.
                   <ul className="flex items-center gap-5" role="list">
@@ -210,34 +206,10 @@ function FooterLinkItem({ label, href, external }: FooterLink) {
 
 /**
  * laravel.com/blog's newsletter band, above the footer: the title, a line
- * on what comes, then the address and Subscribe. An empty or malformed
- * address is caught here; a refusal from the list says so under the form.
+ * on what comes, then the form (newsletter-form.tsx).
  */
 function NewsletterBand() {
   const t = useTranslations('Footer')
-  const signup = useTranslations('NewsletterSignup')
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
-  const [error, setError] = useState<string | null>(null)
-
-  const problem = (value: string) =>
-    !value.trim() ? t('newsletter.empty') : isEmail(value) ? null : t('newsletter.invalid')
-
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (state !== 'idle') return
-    const found = problem(email)
-    setError(found)
-    if (found) return
-    setState('sending')
-    try {
-      await subscribeToNewsletter(email.trim(), 'footer')
-      setState('done')
-    } catch {
-      setState('idle')
-      setError(t('newsletter.failed'))
-    }
-  }
 
   return (
     <section
@@ -256,53 +228,7 @@ function NewsletterBand() {
           {t('newsletterText')}
         </p>
       </div>
-      <form className="pub-newsletter-form flex w-full flex-col gap-3" noValidate onSubmit={submit}>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <label className="sr-only" htmlFor="newsletter-email">
-            {signup('emailLabel')}
-          </label>
-          {/* An email address reads left to right in any language. */}
-          <input
-            aria-describedby="newsletter-status"
-            aria-invalid={error ? true : undefined}
-            autoComplete="email"
-            className="pub-newsletter-input"
-            dir="ltr"
-            id="newsletter-email"
-            inputMode="email"
-            onChange={(event) => {
-              setEmail(event.target.value)
-              if (error) setError(problem(event.target.value))
-            }}
-            placeholder={t('newsletter.placeholder')}
-            readOnly={state !== 'idle'}
-            type="email"
-            value={email}
-          />
-          <button
-            aria-disabled={state === 'done' || undefined}
-            className="pub-newsletter-submit"
-            disabled={state === 'sending'}
-            type="submit"
-          >
-            {state === 'done' ? (
-              <>
-                <Check aria-hidden size={15} strokeWidth={2.25} />
-                {t('newsletter.subscribed')}
-              </>
-            ) : (
-              t('newsletter.subscribe')
-            )}
-          </button>
-        </div>
-        <p
-          aria-live="polite"
-          className={`min-h-5 text-(length:--pub-text-sm)/5 ${error ? 'text-(--danger)' : 'text-pub-muted'}`}
-          id="newsletter-status"
-        >
-          {state === 'done' ? t('newsletter.done') : error}
-        </p>
-      </form>
+      <NewsletterForm source="footer" variant="band" />
     </section>
   )
 }
