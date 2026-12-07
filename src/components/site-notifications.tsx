@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useState } from 'react'
-import { formatDistanceToNow, isYesterday } from 'date-fns'
+import { isYesterday } from 'date-fns'
 
 import {
   NotificationCenter,
@@ -26,20 +26,6 @@ import { useNotificationFeed } from '@/components/use-notification-feed'
 
 const LIMIT = 20
 
-const relativeTime = (date: Date) => {
-  if (isYesterday(date)) return 'Yesterday'
-
-  return formatDistanceToNow(date, { addSuffix: false })
-    .replace(' minutes', 'm')
-    .replace(' minute', 'm')
-    .replace(' hours', 'h')
-    .replace(' hour', 'h')
-    .replace(' days', 'd')
-    .replace(' day', 'd')
-    .replace('about ', '')
-    .replace('less than a minute', 'now')
-}
-
 /**
  * The signed-in account's notifications on the site (Arc's notification
  * center), the same ones as the admin's bell (src/collections/Notifications.ts):
@@ -53,6 +39,19 @@ export function SiteNotifications() {
   const locale = useLocale() as Locale
   const notify = useNotificationToast()
   const [items, setItems] = useState<NotificationItem[] | null>(null)
+
+  /** The age in the fewest letters, in the page's language and digits: "5m", "٥ د", "Yesterday". */
+  const relativeTime = useCallback(
+    (date: Date) => {
+      const minutes = Math.floor((Date.now() - date.getTime()) / 60_000)
+      if (minutes < 1) return t('age.now')
+      if (minutes < 60) return t('age.minutes', { n: minutes })
+      if (isYesterday(date)) return t('age.yesterday')
+      if (minutes < 1440) return t('age.hours', { n: Math.floor(minutes / 60) })
+      return t('age.days', { n: Math.floor(minutes / 1440) })
+    },
+    [t],
+  )
 
   const toItem = useCallback(
     (n: StoredNotification): NotificationItem => {
@@ -73,7 +72,7 @@ export function SiteNotifications() {
         href: resolveNotificationLink(n, locale) ?? undefined,
       }
     },
-    [locale, t],
+    [locale, relativeTime, t],
   )
 
   const load = useCallback(async () => {

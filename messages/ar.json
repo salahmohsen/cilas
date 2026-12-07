@@ -1212,6 +1212,13 @@
     "clearRead": "إزالة المقروءة",
     "triggerUnread": "{count, plural, =1 {، {shown} غير مقروء} other {، {shown} غير مقروءة}}",
     "triggerUnreadMany": "، أكثر من {cap} غير مقروءة",
+    "age": {
+      "now": "الآن",
+      "minutes": "{n, number, digits} د",
+      "hours": "{n, number, digits} س",
+      "yesterday": "أمس",
+      "days": "{n, number, digits} ي"
+    },
     "kinds": {
       "submitted": "طلب مراجعة",
       "withdrawn": "تم السحب",

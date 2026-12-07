@@ -1212,6 +1212,13 @@
     "clearRead": "Clear read",
     "triggerUnread": "{count, plural, one {, {shown} unread} other {, {shown} unread}}",
     "triggerUnreadMany": ", more than {cap} unread",
+    "age": {
+      "now": "now",
+      "minutes": "{n, number, digits}m",
+      "hours": "{n, number, digits}h",
+      "yesterday": "Yesterday",
+      "days": "{n, number, digits}d"
+    },
     "kinds": {
       "submitted": "Review requested",
       "withdrawn": "Withdrawn",

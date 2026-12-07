@@ -2957,16 +2957,39 @@ h3 {
 .deadline-message.deadline-message [data-variant='compact'] {
   font-weight: 600;
   color: inherit;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+/* Until the clock first reads (the server's HTML, and the moment after
+   hydration) the countdown has no digits yet: it holds its place unseen
+   rather than showing bare "Days Hours". */
+.deadline-message.deadline-message [data-variant='compact'][data-pending] {
+  opacity: 0;
 }
 .deadline-message.deadline-message [data-variant='compact'] [class*='name'] {
+  margin-inline-start: 0.3em;
   color: inherit;
   opacity: 0.7;
+  font-size: inherit;
 }
-/* Narrow bars read from the start edge (the bar's own rule), so the
-   sentence does too. */
+/* "39 Days 6 Hours": a space between each number and its word, a wider one
+   between the groups. English digits are mono, as the site's other figures;
+   Arabic keeps the body face and its own digits. */
+.deadline-message.deadline-message [data-variant='compact'] [class*='units'] {
+  gap: 0.65em;
+  font-size: inherit;
+}
+.deadline-message:lang(en) [data-variant='compact'] [class*='number'] {
+  font-family: var(--pub-font-mono, var(--font-mono));
+  font-weight: 500;
+}
+/* Narrow bars read as one run of text from the start edge (the bar's own
+   rule), so the sentence does too. */
 @container (max-width: 560px) {
   .deadline-message {
-    justify-content: flex-start;
+    display: inline;
+  }
+  .deadline-message > [data-variant] {
+    margin-inline-start: 0.4em;
   }
 }
 

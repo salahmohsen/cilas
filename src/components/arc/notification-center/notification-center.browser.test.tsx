@@ -1,14 +1,23 @@
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../foundation.css'
+import '../../../app/(frontend)/public-theme.css'
 import { NotificationCenter, type NotificationItem } from './notification-center'
+import styles from './notification-center.module.css'
 
 afterEach(() => {
   cleanup()
   document.documentElement.removeAttribute('dir')
 })
+
+const panelOf = async () =>
+  vi.waitFor(() => {
+    const found = document.querySelector<HTMLElement>('[role="dialog"]')
+    if (!found) throw new Error('the panel is not open')
+    return found
+  })
 
 const LONG_LATIN = 'Quarterly review of the editorial calendar and the reading group schedule'
 
@@ -54,5 +63,56 @@ describe('NotificationCenter titles', () => {
     )
     expect(strong.scrollWidth).toBeGreaterThan(strong.clientWidth)
     expect(firstCharVisible(strong)).toBe(true)
+  })
+})
+
+describe('NotificationCenter layout', () => {
+  it.each(['rtl', 'ltr'] as const)(
+    'indents the details from the start edge (%s page)',
+    async (dir) => {
+      document.documentElement.setAttribute('dir', dir)
+      render(<NotificationCenter notifications={[item('Review requested')]} open />)
+      fireEvent.click(
+        await screen.findByRole('button', { name: /^Review requested.*Show details$/ }),
+      )
+      const details = await vi.waitFor(() => {
+        const found = document.querySelector<HTMLElement>(`.${styles.details}`)
+        if (!found) throw new Error('no details')
+        return found
+      })
+      const style = getComputedStyle(details)
+      const [start, end] =
+        dir === 'rtl'
+          ? [style.paddingRight, style.paddingLeft]
+          : [style.paddingLeft, style.paddingRight]
+      expect([start, end]).toEqual(['47px', '0px'])
+      expect(
+        getComputedStyle(screen.getByRole('button', { name: /Show details|Hide details/ }))
+          .textAlign,
+      ).toBe('start')
+    },
+  )
+
+  it('takes the public frame: square, flat, unread as a start-edge bar; the Portal keeps Arc', async () => {
+    document.documentElement.setAttribute('dir', 'rtl')
+    const frame = render(<div data-site-frame="" />)
+    const { unmount } = render(
+      <NotificationCenter notifications={[item('Review requested')]} open />,
+    )
+    const panel = getComputedStyle(await panelOf())
+    expect(panel.borderTopLeftRadius).toBe('2px')
+    expect(panel.boxShadow).toBe('none')
+    const row = document.querySelector<HTMLElement>(`.${styles.item}`)!
+    const bar = getComputedStyle(row, '::before')
+    expect(bar.width).toBe('2px')
+    expect(bar.right).toBe('0px')
+    expect(getComputedStyle(document.querySelector(`.${styles.unreadDot}`)!).display).toBe('none')
+    unmount()
+    frame.unmount()
+
+    render(<NotificationCenter notifications={[item('Review requested')]} open />)
+    const arc = getComputedStyle(await panelOf())
+    expect(arc.borderTopLeftRadius).not.toBe('2px')
+    expect(arc.boxShadow).not.toBe('none')
   })
 })

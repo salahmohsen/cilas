@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { SideCardApply } from '@/components/side-card'
 
@@ -11,6 +11,7 @@ import { newTab } from '@/lib/new-tab'
  * screens a block that sticks at the end of the side column, on narrow ones a
  * bar along the bottom of the screen. It stays out of sight while the details'
  * own Apply button is still on screen, so the button never shows twice.
+ * While the bottom bar shows, toasts rise above it (--toast-stack-offset).
  */
 export function RegisterBar({
   primaryIds,
@@ -31,6 +32,7 @@ export function RegisterBar({
   applyUrl: string
 }) {
   const [shown, setShown] = useState(false)
+  const bar = useRef<HTMLDivElement>(null)
 
   const primaryKey = primaryIds.join(' ')
   useEffect(() => {
@@ -54,8 +56,26 @@ export function RegisterBar({
     }
   }, [primaryKey])
 
+  useEffect(() => {
+    const node = bar.current
+    if (variant !== 'bar' || !shown || !node) return
+    const root = document.documentElement.style
+    const prior = root.getPropertyValue('--toast-stack-offset')
+    const measure = () =>
+      root.setProperty('--toast-stack-offset', `${node.getBoundingClientRect().height}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      if (prior) root.setProperty('--toast-stack-offset', prior)
+      else root.removeProperty('--toast-stack-offset')
+    }
+  }, [shown, variant])
+
   return (
     <div
+      ref={bar}
       aria-hidden={!shown || undefined}
       className={tone === 'public' ? 'course-register pub-course-register' : 'course-register'}
       data-shown={shown || undefined}

@@ -3476,3 +3476,82 @@ a:is(:hover, :focus-visible) .hover-underline {
     padding-inline: var(--pub-gutter);
   }
 }
+
+/* Toasts (Arc ToastStack, src/components/arc/toast-stack/). The region sits
+   beside [data-site-frame], not in it, so the scope is on :root; the Portal
+   has no site frame and keeps the Arc toast. Square corners, one hairline, no
+   shadow; ink by default, a status colour only on the icon and a 2px rail. */
+:root:has([data-site-frame]) [data-toast-region] {
+  --border: var(--pub-hairline);
+  --border-strong: var(--pub-ink);
+  --radius-panel: 2px;
+  --radius-pill: 2px;
+  --shadow-raised: none;
+  --shadow-floating: none;
+  --surface: var(--pub-surface-elevated);
+  --surface-raised: var(--pub-surface-elevated);
+  --surface-muted: var(--pub-surface-subtle);
+  --text-secondary: var(--pub-muted);
+  --text-muted: var(--pub-muted);
+  --accent: var(--pub-ink);
+  --success: var(--calendar-olive);
+  --warning: var(--calendar-ochre);
+  --danger: var(--calendar-vermilion);
+}
+/* Dark: the front toast (#111110) stands ahead of the tucked ones, which take
+   the page ground (#0a0a09), not a lighter grey behind it. */
+:root[data-theme='dark']:has([data-site-frame]) [data-toast-region],
+:root.dark:has([data-site-frame]) [data-toast-region] {
+  --surface-muted: var(--pub-surface);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light):has([data-site-frame]) [data-toast-region] {
+    --surface-muted: var(--pub-surface);
+  }
+}
+/* A finger's room above the home indicator; --toast-stack-offset still lifts
+   the stack over a fixed bar (RegisterBar sets it). */
+:root:has([data-site-frame]) [data-toast-region]:not([class*='contained']) {
+  bottom: calc(var(--toast-stack-offset, 0px) + max(1rem, env(safe-area-inset-bottom)));
+}
+/* 1px exactly: ToastStack measures the card as its content plus 2px. */
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'] {
+  border-width: 1px;
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='success'] {
+  border-inline-start: 2px solid var(--success);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='warning'] {
+  border-inline-start: 2px solid var(--warning);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='error'] {
+  border-inline-start: 2px solid var(--danger);
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='spinner'] {
+  border-radius: 50%;
+}
+:root:has([data-site-frame]) [data-toast-region] [data-slot='action'] {
+  background: transparent;
+  color: var(--pub-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='action']:hover {
+    border-color: var(--pub-ink);
+    background: var(--pub-surface-hover);
+  }
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='close']:hover {
+    background: var(--pub-surface-hover);
+    color: var(--pub-ink);
+  }
+}
+@media (pointer: coarse) {
+  :root:has([data-site-frame]) [data-toast-region] :is([data-slot='action'], [data-slot='close']) {
+    min-height: 44px;
+  }
+  :root:has([data-site-frame]) [data-toast-region] [data-slot='close'] {
+    width: 44px;
+    height: 44px;
+    margin-block-start: -8px;
+    margin-inline-end: -8px;
+  }
+}

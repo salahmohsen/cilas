@@ -49,3 +49,17 @@ it('opens Spaces links in Arabic and keeps admin links', async () => {
     '/admin/collections/users/3',
   )
 })
+
+it('writes each age in Arabic words and Arabic-Indic digits', async () => {
+  renderWithIntl(
+    <ToastStackProvider>
+      <SiteNotifications />
+    </ToastStackProvider>,
+    { locale: 'ar' },
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: messagesOf.ar.Notifications.label }))
+  const times = await screen.findAllByText((_, element) => element?.tagName === 'TIME')
+  expect(times).toHaveLength(docs.length)
+  for (const time of times) expect(time.textContent).toMatch(/^[٠-٩]+ ي$/)
+})
