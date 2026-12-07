@@ -22,15 +22,25 @@
 
 .total {
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
 
+/* Mono has no Arabic digits: Arabic pages keep the page's sans for counts and times. */
+:global([dir='rtl']) .total,
+:global([dir='rtl']) .time,
+:global(:lang(ar)) .total,
+:global(:lang(ar)) .time {
+  font-family: inherit;
+}
+
 .rows {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  /* The rows' hover fill and their hairlines reach the card's padding; the text stays on the card's edge. */
+  margin: 0 calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
 }
@@ -50,9 +60,16 @@
   gap: var(--space-3);
   min-block-size: 36px;
   min-inline-size: 0;
-  padding-block: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   color: var(--foreground);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .need:hover,
+  .note:is(a):hover {
+    background: var(--surface-hover);
+  }
 }
 
 .need:hover .verb,
@@ -140,6 +157,7 @@
 
 .time {
   flex: none;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -174,7 +192,7 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
+  background: var(--brand);
 }
 
 .notice,
