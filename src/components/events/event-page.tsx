@@ -168,6 +168,11 @@ export async function EventPage({
           <h1 className="pub-course-title" dir="auto" id="event-title">
             {event.title}
           </h1>
+          {event.subtitle ? (
+            <p className="pub-course-lead" dir="auto">
+              {event.subtitle}
+            </p>
+          ) : null}
           <div className="pub-course-actions">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {target ? (

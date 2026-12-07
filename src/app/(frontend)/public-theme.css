@@ -54,8 +54,8 @@
 
   /* Playfair Display and Amiri (serif) only for the brand wordmark, the
      homepage hero, a document's own title (.pub-course-title: course, article,
-     event, person) and literary accents (epigraph, original title, film
-     title). Directory and utility headers, and the rest, are sans. */
+     event, person) and literary accents (original title, film title).
+     Directory and utility headers, and the rest, are sans. */
   --pub-font-editorial: var(--font-title);
   --pub-font-sans: var(--font-text);
   --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -2011,21 +2011,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   color: var(--pub-ink);
   font-size: var(--pub-text-sm);
   line-height: 1.5;
-}
-.pub-course-epigraph {
-  margin: 2.5rem 0 0;
-  padding-inline-start: 1.25rem;
-  border-inline-start: 2px solid var(--pub-hairline);
-  color: var(--pub-ink);
-  font-family: var(--pub-font-editorial);
-  font-size: var(--pub-text-xl);
-  font-weight: 400;
-  font-synthesis-weight: none;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.pub-course-epigraph p {
-  margin: 0;
 }
 .pub-course-about {
   margin-block-start: 3rem;

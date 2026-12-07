@@ -148,8 +148,10 @@ describe('toSearchDocument', () => {
 describe('search schema', () => {
   it('queries both languages of every field, weights aligned', () => {
     const { query_by, query_by_weights } = searchParametersOf('articles')
-    expect(query_by).toBe('title_en,title_ar,owner_en,owner_ar,body_en,body_ar')
-    expect(query_by_weights).toBe('10,10,5,5,3,3')
+    expect(query_by).toBe(
+      'title_en,title_ar,subtitle_en,subtitle_ar,owner_en,owner_ar,body_en,body_ar',
+    )
+    expect(query_by_weights).toBe('10,10,8,8,5,5,3,3')
   })
 
   it('names the physical collection after its schema', () => {

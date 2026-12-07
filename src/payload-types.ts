@@ -1167,19 +1167,15 @@ export interface Course {
   cover_image?: (number | null) | Media;
   title: string;
   /**
+   * One line under the title, e.g. “An introduction to translation studies”. Cards, link previews and the SEO Generate button use it first, before the main text.
+   */
+  subtitle?: string | null;
+  /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
   generateSlug?: boolean | null;
   slug: string;
   legacy_url?: string | null;
-  /**
-   * A second line under the title, e.g. “An introduction to translation studies”.
-   */
-  subtitle?: string | null;
-  /**
-   * A short quote or question shown before the description, e.g. “What does a city remember?”
-   */
-  epigraph?: string | null;
   description?: {
     root: {
       type: string;
@@ -2042,6 +2038,10 @@ export interface Article {
   last_edited_by?: (number | null) | User;
   title: string;
   /**
+   * One line under the title, e.g. “An introduction to translation studies”. Cards, link previews and the SEO Generate button use it first, before the main text.
+   */
+  subtitle?: string | null;
+  /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
   generateSlug?: boolean | null;
@@ -2239,6 +2239,10 @@ export interface Event {
   last_edited_by?: (number | null) | User;
   tier: 'owner' | 'community' | 'public';
   title: string;
+  /**
+   * One line under the title, e.g. “An introduction to translation studies”. Cards, link previews and the SEO Generate button use it first, before the main text.
+   */
+  subtitle?: string | null;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -3912,11 +3916,10 @@ export interface CoursesSelect<T extends boolean = true> {
   tier?: T;
   cover_image?: T;
   title?: T;
+  subtitle?: T;
   generateSlug?: T;
   slug?: T;
   legacy_url?: T;
-  subtitle?: T;
-  epigraph?: T;
   description?: T;
   fellows?: T;
   course_type?: T;
@@ -4370,6 +4373,7 @@ export interface PlacesSelect<T extends boolean = true> {
 export interface ArticlesSelect<T extends boolean = true> {
   last_edited_by?: T;
   title?: T;
+  subtitle?: T;
   generateSlug?: T;
   slug?: T;
   cover_image?: T;
@@ -4479,6 +4483,7 @@ export interface EventsSelect<T extends boolean = true> {
   last_edited_by?: T;
   tier?: T;
   title?: T;
+  subtitle?: T;
   generateSlug?: T;
   slug?: T;
   cover_image?: T;

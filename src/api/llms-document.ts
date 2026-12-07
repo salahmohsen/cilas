@@ -452,12 +452,7 @@ export const courseDocument = async (
     ],
   ])
 
-  const overview = [
-    course.subtitle ? `${t.subtitle}: ${course.subtitle}` : null,
-    course.epigraph ? `> ${course.epigraph}` : null,
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const overview = course.subtitle ? `${t.subtitle}: ${course.subtitle}` : ''
 
   const description = await toMarkdown(payload, course.description?.description, l, references)
 

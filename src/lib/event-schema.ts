@@ -29,6 +29,8 @@ export const eventSchema = ({
       : null
   const online = event.online_url
   if (!venue?.name || !venue.address) return null
+  const description =
+    (event.meta?.description || event.subtitle || '').trim() || plainOf(event.description)
 
   const meetings = expandSchedule(event.schedule).filter((m) => !m.cancelled)
   const first = meetings[0]
@@ -71,9 +73,7 @@ export const eventSchema = ({
     ...(typeof event.cover_image === 'object' && event.cover_image?.url
       ? { image: [absoluteUrl(event.cover_image.url)] }
       : {}),
-    ...(event.description?.root?.children?.length
-      ? { description: plainOf(event.description) }
-      : {}),
+    ...(description ? { description } : {}),
     eventAttendanceMode: online
       ? `${CONTEXT}/MixedEventAttendanceMode`
       : `${CONTEXT}/OfflineEventAttendanceMode`,

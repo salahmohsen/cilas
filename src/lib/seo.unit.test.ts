@@ -110,6 +110,20 @@ describe('seoDefaults', () => {
     ).toMatchObject({ description: 'First line of the essay.' })
   })
 
+  it.each([
+    ['courses', 'description'],
+    ['articles', 'body'],
+    ['events', 'description'],
+  ] as const)('takes a %s subtitle before its %s, and skips a blank one', (collection, field) => {
+    const doc = { title: 'X', [field]: lexical('The main text.') }
+    expect(seoDefaults(collection, { ...doc, subtitle: 'The line under the title' })).toMatchObject(
+      { description: 'The line under the title' },
+    )
+    expect(seoDefaults(collection, { ...doc, subtitle: '   ' })).toMatchObject({
+      description: 'The main text.',
+    })
+  })
+
   it('cuts a long description at a word, with an ellipsis', () => {
     const { description } = seoDefaults('publications', { title: 'P', subtitle: long })
     expect(description!.length).toBeLessThanOrEqual(160)

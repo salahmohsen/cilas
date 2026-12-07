@@ -8,7 +8,7 @@ import { localDigits } from '@/lib/digits'
 import { eventTiming } from '@/lib/events'
 import { focalPointStyle, mediaImage } from '@/lib/media-image'
 import { detailPath } from '@/lib/paths'
-import { plainTextExcerpt } from '@/lib/plaintext'
+import { leadText } from '@/lib/plaintext'
 import { registrationStatus } from '@/lib/registration'
 import { locationUrl } from '@/lib/space-event'
 import type { Event } from '@/payload-types'
@@ -38,7 +38,7 @@ export async function HomeEvents({ events, now }: { events: Event[]; now: Date }
           const { day } = eventTiming(event, now)
           const cover =
             typeof event.cover_image === 'object' ? mediaImage(event.cover_image) : undefined
-          const excerpt = plainTextExcerpt(event.description, 160)
+          const excerpt = leadText(event.subtitle, event.description, 160)
           const place = typeof event.place === 'object' ? event.place : null
           const online = Boolean(locationUrl(event.online_url))
           const venue = event.external_venue?.name || place?.name

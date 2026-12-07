@@ -39,7 +39,6 @@ ${documentRules}
 | --- | --- |
 | Course name | title |
 | Second line or tagline under the name | subtitle |
-| Opening quote or question | epigraph |
 | About, overview, aims, why this course | description: prose only. No dates, times, fees, teachers, reading lists or week-by-week plan |
 | Teachers, fellows, facilitators | fellows: ids from lookup. Their biographies belong to the person record, not the course: put them in source_unmapped |
 | Week-by-week or session-by-session plan | syllabus: one row per session, in order. Its topic is title, its text is description |
@@ -81,6 +80,7 @@ ${documentRules}
 | In the document | Field |
 | --- | --- |
 | Title | title |
+| Second line or tagline under the title | subtitle |
 | Author byline | authors: ids from lookup. Never write the byline into body |
 | Main text | body, with its headings, quotes and lists in Markdown. Leave out the title, byline, notes and credits |
 | Footnotes or endnotes | real footnotes in body: [^1] in the text and [^1]: note text, in each locale |

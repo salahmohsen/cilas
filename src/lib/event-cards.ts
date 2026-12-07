@@ -3,7 +3,7 @@ import { listSeparator } from '@/lib/locale-format'
 import { eventTiming, type EventTiming } from '@/lib/events'
 import { mediaImage, type MediaImage } from '@/lib/media-image'
 import { detailPath } from '@/lib/paths'
-import { plainTextExcerpt } from '@/lib/plaintext'
+import { leadText } from '@/lib/plaintext'
 import { locationUrl } from '@/lib/space-event'
 import type { Event } from '@/payload-types'
 
@@ -72,7 +72,7 @@ export const toEventCard = (
     speakers: (event.speakers ?? [])
       .flatMap(({ person }) => (typeof person === 'object' && person?.name ? [person.name] : []))
       .join(listSeparator(locale)),
-    excerpt: plainTextExcerpt(event.description, 160),
+    excerpt: leadText(event.subtitle, event.description, 160),
     image: typeof event.cover_image === 'object' ? mediaImage(event.cover_image) : undefined,
   }
 }

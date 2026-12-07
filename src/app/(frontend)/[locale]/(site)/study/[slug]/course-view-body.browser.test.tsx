@@ -58,7 +58,6 @@ const course = (title: string, text: string) =>
     title,
     subtitle: 'A subtitle',
     course_type: 'THEMATIC',
-    epigraph: `${text} epigraph`,
     description: rich(`${text} description`),
     content_warning: `${text} warning`,
     facilitator_note: `${text} note.\n\nBring a notebook.`,

@@ -77,7 +77,6 @@ const plain = (data: unknown): string =>
 const courseTexts = (c: Course): string[] => [
   c.title,
   c.subtitle ?? '',
-  c.epigraph ?? '',
   plain(c.description),
   c.facilitator_note ?? '',
   c.language_note ?? '',

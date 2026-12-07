@@ -31,18 +31,17 @@ export const SEARCH_COLLECTIONS = {
       title: 10,
       subtitle: 8,
       owner: 8,
-      epigraph: 7,
       description: 5,
       syllabus: 3,
     },
-    snippets: ['description', 'syllabus'],
+    snippets: ['subtitle', 'description', 'syllabus'],
   },
   articles: {
     title: 'title',
     // `owner` joins the authors, the translated-from authors and every
     // credited person, so a name finds everything they stand behind.
-    fields: { title: 10, owner: 5, body: 3 },
-    snippets: ['body'],
+    fields: { title: 10, subtitle: 8, owner: 5, body: 3 },
+    snippets: ['subtitle', 'body'],
   },
   people: {
     title: 'name',

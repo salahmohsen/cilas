@@ -324,6 +324,7 @@ await upsert('events', 'probe-full-event', {
   tier: 'public',
   _status: 'published',
   cover_image: images[3],
+  subtitle: 'A subtitle: one line under the title, as cards and link previews show it',
   event_type: 'screening',
   description: richBody(),
   speakers: [
@@ -392,7 +393,6 @@ const probeCourse = await upsert('courses', 'probe-full-course', {
   _status: 'published',
   cover_image: images[0],
   subtitle: 'A subtitle: an introduction to everything the page can show',
-  epigraph: 'What does a city remember?',
   description: richBody(),
   fellows: people.slice(0, 2),
   course_type: 'THEMATIC',

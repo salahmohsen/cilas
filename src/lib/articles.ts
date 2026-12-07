@@ -1,4 +1,4 @@
-import { plainText } from '@/lib/plaintext'
+import { leadText, plainText } from '@/lib/plaintext'
 import { isRelation as isObject, relId } from '@/lib/relation'
 
 import type { Article, Person, Publication } from '@/payload-types'
@@ -13,17 +13,14 @@ export const joinNames = (names: string[], and = 'and'): string =>
 export const publicationOf = (article: Pick<Article, 'publications'>): Publication | undefined =>
   (article.publications?.docs ?? []).find(isObject<Publication>)
 
-/** The opening of the body as plain text, cut at a word boundary. */
-export const excerptOf = (article: Pick<Article, 'body'>, max = 220): string => {
-  if (!article.body) return ''
-  const firstParagraph = article.body.root.children.find((n) => n.type === 'paragraph')
-  const text = plainText({
-    data: { root: { ...article.body.root, children: firstParagraph ? [firstParagraph] : [] } },
-  })
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (text.length <= max) return text
-  return `${text.slice(0, text.lastIndexOf(' ', max))}…`
+/** What a preview says about an article: its subtitle, else its first paragraph, cut at a word boundary. */
+export const excerptOf = (article: Pick<Article, 'body' | 'subtitle'>, max = 220): string => {
+  const firstParagraph = article.body?.root.children.find((n) => n.type === 'paragraph')
+  const opening =
+    article.body && firstParagraph
+      ? { root: { ...article.body.root, children: [firstParagraph] } }
+      : null
+  return leadText(article.subtitle, opening, max)
 }
 
 /**

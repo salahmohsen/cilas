@@ -39,8 +39,7 @@ export const courseSections = (course: Course, sessions: readonly Session[]): Co
 ]
 
 /**
- * What a course says about itself, without the page around it: the epigraph,
- * the description, the content warning, who teaches with the facilitator's
+ * What a course says about itself, without the page around it: the description, the content warning, who teaches with the facilitator's
  * note, the syllabus and the bibliography. It has no heading of its own, no
  * apply control and no frame, so the public page and the portal both place it.
  * The portal keeps the poster look (`default`); the public page sets it in the
@@ -270,20 +269,6 @@ export const CourseBody: React.FC<{
         >
           {tFallback('onlyIn', { language: tLanguage(textLanguage) })}
         </p>
-      ) : null}
-
-      {course.epigraph ? (
-        pub ? (
-          <blockquote className="pub-course-epigraph" {...pe('epigraph')}>
-            <p dir="auto">{course.epigraph}</p>
-          </blockquote>
-        ) : (
-          <div className="article-prose mt-10" {...pe('epigraph')}>
-            <blockquote>
-              <p dir="auto">{course.epigraph}</p>
-            </blockquote>
-          </div>
-        )
       ) : null}
 
       {course.description ? (

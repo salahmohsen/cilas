@@ -62,6 +62,26 @@ describe('event cards', () => {
     expect(card({ ...event, online_url: 'javascript:alert(1)' }).place).toBeUndefined()
   })
 
+  it('quotes the subtitle, else the description', () => {
+    const description = {
+      root: {
+        type: 'root',
+        version: 1,
+        children: [
+          {
+            type: 'paragraph',
+            version: 1,
+            children: [{ type: 'text', version: 1, text: 'What happens there.' }],
+          },
+        ],
+      },
+    } as unknown as Event['description']
+    expect(card({ ...event, description, subtitle: 'An evening of films' }).excerpt).toBe(
+      'An evening of films',
+    )
+    expect(card({ ...event, description, subtitle: ' ' }).excerpt).toBe('What happens there.')
+  })
+
   it('labels undated and past events', () => {
     const undated = card({ ...event, schedule: {} })
     expect(undated.status).toBe('undated')

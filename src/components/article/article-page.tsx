@@ -87,7 +87,7 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
 
   const reading = await getArticleForReading(payload, slug, { locale, preview: draftCookie, user })
   if (!reading) notFound()
-  const { article, contentLocale, body, title, other, draft: preview } = reading
+  const { article, contentLocale, body, title, subtitle, other, draft: preview } = reading
   // In the admin's live preview, mark the fields for the visual editor.
   const pe = editableIn(preview)
 
@@ -223,7 +223,7 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     locale,
     inLanguage: contentLocale,
     title,
-    description: article.meta?.description || excerptOf({ body }, 160),
+    description: article.meta?.description || excerptOf({ subtitle, body }, 160),
     image: metaImage?.url ? absoluteUrl(metaImage.url) : null,
     authors: writers,
     publisherName: tm('siteName'),
@@ -234,11 +234,12 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     { name: tArticles('title'), path: `/${locale}/articles` },
     { name: title, path: pathOf('articles', article, locale) },
   ])
-  // The header's lead: the article's description when it has one, in its
-  // words and not the body's opening said twice.
-  const excerpt =
-    article.meta?.description && !repeatsOpening(article.meta.description, body)
-      ? article.meta.description
+  // The header's lead: the subtitle, else the article's description when it
+  // has one, in its words and not the body's opening said twice.
+  const lead = subtitle
+    ? { text: subtitle, path: 'subtitle' }
+    : article.meta?.description && !repeatsOpening(article.meta.description, body)
+      ? { text: article.meta.description, path: 'meta.description' }
       : null
 
   const year = article.published_date
@@ -495,14 +496,9 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
           >
             {title}
           </h1>
-          {excerpt ? (
-            <p
-              className="pub-course-lead"
-              dir="auto"
-              lang={contentLocale}
-              {...pe('meta.description')}
-            >
-              {excerpt}
+          {lead ? (
+            <p className="pub-course-lead" dir="auto" lang={contentLocale} {...pe(lead.path)}>
+              {lead.text}
             </p>
           ) : null}
           <div className="pub-article-actions">

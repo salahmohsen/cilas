@@ -13,11 +13,11 @@ export async function articleMetadata({ locale, slug, user }: View): Promise<Met
   const payload = await getPayload({ config })
   const reading = await getArticleForReading(payload, slug, { locale: locale as Locale, user })
   if (!reading) return {}
-  const { article, title, body } = reading
+  const { article, title, subtitle, body } = reading
   return buildPageMetadata({
     ...seoValues(article.meta, {
       title: `${title} — CILAS`,
-      description: excerptOf({ body }, 160),
+      description: excerptOf({ subtitle, body }, 160),
       image: article.cover_image,
     }),
     path: detailPath('articles', String(article.slug)),
