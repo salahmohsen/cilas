@@ -306,8 +306,10 @@ a.hero::after {
   display: grid;
   flex: 1;
   gap: 1px;
-  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-surface);
+}
+
+.nextParts:not([data-parts='1']) {
   background: var(--border-hairline);
 }
 

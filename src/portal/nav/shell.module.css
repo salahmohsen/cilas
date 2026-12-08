@@ -302,7 +302,8 @@
 /* More contrast asked: the card takes a strong edge, drawn as its outline so the picture is not inset. */
 @media (prefers-contrast: more) {
   .nextCard[data-sidebar-next] {
-    outline-color: var(--border-strong);
+    outline: 1px solid var(--border-strong);
+    outline-offset: -1px;
   }
 }
 
@@ -698,7 +699,7 @@
   padding-inline: 12px;
   color: var(--text-muted);
   font-family: var(--font-figures);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 22px;
