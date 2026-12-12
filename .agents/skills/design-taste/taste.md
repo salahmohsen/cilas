@@ -261,7 +261,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-029: Quiet borders, one small shadow
 
-- Rule: A surface is parted by a 1px hairline border, and its border darkens under the pointer. In the admin a resting card adds only `--shadow-resting` and a dragged or floating thing takes `--shadow-floating`. On the public site and in the portal nothing casts a shadow at rest (T-048): only a board card while it is dragged takes `--shadow-drag`, and the phone bar keeps its own edge (T-046).
+- Rule: A surface is parted by a 1px hairline border, and its border darkens under the pointer. In the admin a resting card adds only `--shadow-resting` and a dragged or floating thing takes `--shadow-floating`. On the public site and in the portal nothing casts a shadow at rest (T-048): only a board card while it is dragged takes `--shadow-drag`. The phone bar is flat too (T-064).
 - Why: The operator wants Arc's shadows and border color.
 - Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study. D4-B, the portal takes the public site's shapes and shadows: "i want this to match public feel and look" (2026-12-07, PR #144).
 - Scope: hairlines everywhere; Arc's shadows in the admin; the drag shadow only on the public site and in the portal.
@@ -437,9 +437,9 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (a narrow breadcrumb, no count), medium (36px, 32px actions)
 - Status: live
 
-### T-045: Our own glass bottom bar that gets out of the way
+### T-045: Our own bottom bar that gets out of the way
 
-- Rule: The phone bottom bar is our own build on a blur surface. It shrinks and hides its labels on scroll down and grows on scroll up, with a spring that does not overshoot (instant under reduced motion), mirrors in Arabic, and is made of links with `aria-current` (current item: T-046), and it floats above the page edge, not docked (T-046). It hides while an Inbox item is open. A search slot comes only with the command bar. Never copy Arc Pro source (T-023).
+- Rule: The phone bottom bar is our own build. It shrinks and hides its labels on scroll down and grows on scroll up, with a spring that does not overshoot (instant under reduced motion), mirrors in Arabic, and is made of links with `aria-current`. Its surface, place and current item are T-064: flat and docked. It hides while an Inbox item is open. A search slot comes only with the command bar. Never copy Arc Pro source (T-023).
 - Why: Inferred: the operator likes Arc's glass tab bar, which gives the page more room while reading.
 - Evidence: "after analysing the arc glass tab bar rebuild it yourself. you may use ui sdk if it will help" (2026-12-05, mobile shell). Behavior: operator decisions (2026-12-05).
 - Scope: the portal's phone bottom bar
@@ -453,8 +453,19 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06). D1-A, warm stone glass with a hairline edge, the shadow kept as the one exception: approved, "agree" (2026-12-07, PR #144).
 - Scope: the portal's phone bottom bar
 - Confidence: high (floats like Arc, moving pill, reduced rounding), medium (the measured numbers: the operator never stated them, they come from the Arc study)
-- Status: live
+- Status: superseded
 - Supersedes: T-043
+- Superseded by: T-064 (the whole entry: the float, the glass, its shadow, the moving pill and Arc's measured numbers; the tower redesign takes the bar into the hairline language)
+
+### T-064: The phone bar is a flat row docked on the bottom edge
+
+- Rule: The phone bottom bar is full width and fixed to the bottom edge, on the page ground (`--background`) with one 1px hairline on top. It has no glass, no blur, no shadow, no corner and no float, and it pads itself by the home indicator's room. Its items share the row evenly, each at least 44px. The current item takes the ink, weight 500 and a short 2px ink mark on the bar's top edge, with nothing behind it; the others are `--text-secondary` at weight 400. Count badges stay. The room the page keeps for it is one variable, `--portal-bar-height` (the bar's full height and the home indicator's room), which every bottom reservation reads through `--portal-bottom-inset` and `--portal-clearance`. Under a finger it steps aside while a text field has focus, so the keyboard never lifts it over the field.
+- Why: Inferred: the tower is one hairline language with the public site (T-048, T-054 to T-062), and a floating glass pill reads as an app card, not a drawn page. It brings back T-043's quiet current item.
+- Evidence: Tower phase 11 brief: "the phone bottom navigation bar ... becomes a flat, docked bar in the hairline language: full width, fixed to the bottom edge, a 1px hairline top edge, the page background (no glass blur, no floating pill, no shadow, no rounded corners), safe-area inset respected", current page "quiet: ink colour + a short top hairline or underline mark, not a tinted pill" (2026-12-12, PR #144). The 56px row, the 24px by 2px mark and the keyboard rule: master decisions in that phase.
+- Scope: the portal's phone bottom bar
+- Confidence: high (flat, docked, hairline top, quiet current item), medium (56px row, the mark's size, stepping aside for the keyboard)
+- Status: live
+- Supersedes: T-046
 
 ## Public site
 
@@ -469,7 +480,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-048: Frontend shapes are architectural, with no resting shadows
 
-- Rule: Structural surfaces, sections, cards and covers have 0px corners (`--radius-surface`); controls, inputs, popovers, menus, chips and toasts have 2px (`--radius-control`, `--radius-inner`, `--radius-panel`); only avatars, dots and counts are round (`--radius-pill`, 9999px). Nothing casts a shadow at rest: hairline rules and the raised surface color do the parting. Covers stay rimless (PR #139). The exceptions are a board card while it is dragged (`--shadow-drag`, T-029) and the phone bar (T-046).
+- Rule: Structural surfaces, sections, cards and covers have 0px corners (`--radius-surface`); controls, inputs, popovers, menus, chips and toasts have 2px (`--radius-control`, `--radius-inner`, `--radius-panel`); only avatars, dots and counts are round (`--radius-pill`, 9999px). Nothing casts a shadow at rest: hairline rules and the raised surface color do the parting. Covers stay rimless (PR #139). The one exception is a board card while it is dragged (`--shadow-drag`, T-029). The phone bar has no shadow either (T-064); its floating glass exception (T-046) is superseded.
 - Why: Inferred: square edges and rules read as drawn architecture, not floating app cards. For the portal: the operator wants it to match the public site.
 - Evidence: Public redesign brief; no verbatim quote recorded. D4-B: "i want this to match public feel and look" (2026-12-07, PR #144).
 - Scope: every frontend page: the public site and the portal (`/tower`). The admin keeps Arc's radii and shadows (T-024, T-029).
@@ -658,3 +669,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-061 new (a space's head is the cover beside its title with no scrim, the paper tile without a cover, flat hairline posts and pinned columns, quiet tags in words, underline tabs, the dashed rail). T-025 refine (a space's head is the second named exception to the page header) (PR #144).
 - 2026-12-12: T-062 new (flat overlays with a hairline edge and no blur, token radii in every Arc part the tower renders, a flat First steps checklist, QuietTag as the one tag look) (PR #144).
 - 2026-12-12: T-063 new (public form fields are Arc's through tokens, so focus and errors show; the course name under a rimless cover; answers and messages take the direction of their own words; no sideways scroll) (PR #144).
+- 2026-12-12: T-064 new (the phone bar is a flat row docked on the bottom edge with a hairline top and a short ink mark on the current item; it steps aside for the keyboard). T-046 superseded by T-064 (floating glass bar and moving pill). T-045 refine (no blur surface, no float). T-048, T-029 refine (the phone bar is no longer a shadow exception) (PR #144).

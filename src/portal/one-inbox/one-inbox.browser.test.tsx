@@ -472,12 +472,12 @@ describe('inside the real portal surface', () => {
     expect(box(surface()).width).toBe(main().clientWidth)
   })
 
-  it('on a phone the list runs under the floating bar, and its last row scrolls clear of it', async () => {
+  it('on a phone the list runs under the docked bar, and its last row scrolls clear of it', async () => {
     await page.viewport(390, 700)
     await showInShell()
     await waitFor(() => expect(layoutOf()).toBe('single'))
-    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }).firstElementChild!)
-    expect(bar.height).toBe(62)
+    const bar = box(screen.getByRole('navigation', { name: 'Portal bar' }))
+    expect(bar.bottom).toBe(700)
     expect(bar.top).toBeLessThan(700)
     expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
     const scroller = [list(), ...ancestors(list())].find((node) =>

@@ -32,7 +32,7 @@ Pigeon Tower (Arabic: برج الحمام) is the signed-in area. Its menu has:
 - **Calendar** (Arabic: **التقويم**)
 - **Articles** (Arabic: **المقالات**)
 
-Your Spaces are listed there too. On a phone, a bar floats above the bottom of the page. It shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**). A soft shape sits behind the page you are on and moves when you choose another one. A page that you open from **More** puts the shape on **More**. The page scrolls under the bar. The bar gets smaller while you scroll down and grows again when you scroll up. It hides while you read an Inbox item, so you can always see the message box. Go back to the list to see the bar again.
+Your Spaces are listed there too. On a phone, a bar sits along the bottom edge of the screen. It shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**). The page you are on is darker, and a short line marks it at the top of the bar. A page that you open from **More** puts the line on **More**. The end of the page always stops above the bar. While you type in a box on a phone, the bar steps aside, so it never covers what you type. The bar gets smaller while you scroll down and grows again when you scroll up. It hides while you read an Inbox item, so you can always see the message box. Go back to the list to see the bar again.
 
 To fold the sidebar on a computer:
 

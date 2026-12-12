@@ -1,4 +1,4 @@
-/* The portal's bottom bar floats under 700px; the settings save bar sits on the bar's room (--settings-bar-bottom), which already keeps 16px clear and the home indicator's room. */
+/* Under 700px the settings save bar sits on the portal's docked bottom bar (--settings-bar-bottom), whose room already holds the home indicator's. */
 .page {
   max-inline-size: 56rem;
   margin-inline: auto;

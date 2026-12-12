@@ -470,7 +470,7 @@
 
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
-  /* The floating bar rides over the page's end: the page's own scroller keeps the room (--portal-clearance). With the bar hidden, the page ends above the home indicator. */
+  /* The bar covers the page's end: the page's own scroller keeps the room (--portal-clearance). With the bar hidden, the page ends above the home indicator. */
   :global(html):has([data-portal-bar-hidden]) .main:has([data-portal-bleed]) {
     padding-block-end: calc(var(--portal-bottom-inset, 0px) + var(--pending-bar-block-size, 0px));
   }
@@ -1094,7 +1094,7 @@
 }
 
 :global(html) {
-  /* What the bottom edge keeps free: the floating bar and its room (which already clears the home indicator), or the home indicator alone. */
+  /* What the bottom edge keeps free: the docked bar (which already holds the home indicator's room), or the home indicator alone. */
   --portal-bottom-inset: max(var(--portal-bar-height, 0px), var(--safe-bottom, 0px));
   --portal-clearance: calc(
     var(--portal-bottom-inset) + var(--toast-stack-height, 0px) +

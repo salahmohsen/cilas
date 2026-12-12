@@ -8,10 +8,9 @@
 /* 700px: keep in step with WIDE in breakpoint.ts */
 @media (width < 700px) {
   :root:has([data-portal-shell]) {
-    /* The floating bar: 62px high when full, 22px above the bottom (8px above the home indicator when that is higher), and 16px clear above it. The page keeps this room while the bar is compact. */
-    --portal-bar-full: 62px;
-    --portal-bar-offset: max(22px, calc(var(--safe-bottom, 0px) + 8px));
-    --portal-bar-height: calc(var(--portal-bar-offset) + var(--portal-bar-full) + var(--space-4));
+    /* The docked bar: its 1px top hairline, a 56px row of items when full, and the home indicator's room under the row. The page keeps this room while the bar is compact. */
+    --portal-bar-row: 56px;
+    --portal-bar-height: calc(1px + var(--portal-bar-row) + var(--safe-bottom, 0px));
     --toast-stack-offset: var(--portal-bottom-inset);
     scroll-padding-block-end: var(--portal-clearance);
   }
