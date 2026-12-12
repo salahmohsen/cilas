@@ -5,10 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Check, Paperclip, Send } from 'lucide-react'
+import { Check, Info, Paperclip, Send } from 'lucide-react'
 
 import { ActionSwap } from '@/components/arc/action-swap/action-swap'
-import { Alert } from '@/components/arc/alert/alert'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
@@ -95,9 +94,12 @@ export function Composer({
   if (kinds.length === 0) return null
   if (archived)
     return (
-      <Alert tone="info" title={t('readOnlyNotice')}>
-        {ts('archivedWhy')}
-      </Alert>
+      <p className={styles.readOnly}>
+        <Info size={16} strokeWidth={1.75} aria-hidden="true" />
+        <span>
+          <strong>{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
+        </span>
+      </p>
     )
 
   const form = (

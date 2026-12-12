@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { MessagesSquare } from 'lucide-react'
 
 import { Alert } from '@/components/arc/alert/alert'
-import { Badge } from '@/components/arc/badge/badge'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { CourseSession, syllabusOf } from '@/components/course/course-syllabus'
 import { StudyWithAI } from '@/components/study-with-ai'
 import { AIInstructions } from '@/components/ai-instructions'
@@ -52,9 +52,9 @@ export function PostSession({
         aria-label={t('sessionChipLabel', { name })}
         dir="auto"
       >
-        <Badge size="md" icon={<MessagesSquare size={14} aria-hidden="true" />}>
+        <QuietTag icon={<MessagesSquare size={12} strokeWidth={1.75} aria-hidden="true" />}>
           {name}
-        </Badge>
+        </QuietTag>
       </a>
     )
   }

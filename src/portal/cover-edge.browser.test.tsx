@@ -82,11 +82,12 @@ const outlineStray = async (
 
 const SURFACES: [string, string, ReactNode][] = [
   [
-    'the space page’s cover header',
-    `.${spaceStyles.spaceHead}`,
+    'the space page’s cover',
+    `.${spaceStyles.headCover}`,
     <SpaceHeader
       key="header"
       title="Studio"
+      kind="course"
       cover={WHITE_COVER_WHERE_A_RIM_SHOWS_MOST}
       archived={false}
       members={null}

@@ -8,7 +8,12 @@ export async function SpaceLoading() {
 
   return (
     <div className={styles.page} role="status" aria-label={t('loading')} aria-busy="true">
-      <div className={`${styles.spaceHead} ${styles.loadingHead}`} aria-hidden="true" />
+      <div className={styles.spaceHead} aria-hidden="true">
+        <span className={styles.headCover} />
+        <div className={styles.headWords}>
+          <Skeleton lines={2} />
+        </div>
+      </div>
       <div className={styles.layout} aria-hidden="true">
         <div className={styles.feed}>
           <div className={styles.loadingComposer}>
@@ -43,19 +48,21 @@ export async function SpaceLoading() {
             </div>
           ))}
         </div>
-        <div className={styles.rail}>
-          <div className={styles.group}>
-            <div className={styles.groupHead}>
-              <Skeleton lines={1} className={styles.loadingBack} />
-            </div>
-            <div className={styles.groupBody}>
-              <Skeleton lines={4} />
-            </div>
-            {[0, 1, 2].map((row) => (
-              <div key={row} className={`${styles.row} ${styles.loadingRailRow}`}>
-                <Skeleton lines={1} />
+        <div className={styles.railColumn}>
+          <div className={styles.rail}>
+            <div className={styles.group}>
+              <div className={styles.groupHead}>
+                <Skeleton lines={1} className={styles.loadingBack} />
               </div>
-            ))}
+              <div className={styles.groupBody}>
+                <Skeleton lines={4} />
+              </div>
+              {[0, 1, 2].map((row) => (
+                <div key={row} className={`${styles.row} ${styles.loadingRailRow}`}>
+                  <Skeleton lines={1} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

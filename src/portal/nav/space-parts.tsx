@@ -15,12 +15,15 @@ export function SpaceCover({
   className,
   imageStyle,
   fallback,
+  preload = false,
 }: {
   src: string | null
   sizes: string
   className: string
   imageStyle?: CSSProperties
   fallback?: ReactNode
+  /** The page's largest picture: fetch it before the rest. */
+  preload?: boolean
 }) {
   const [failed, setFailed] = useState<string | null>(null)
   return (
@@ -31,6 +34,7 @@ export function SpaceCover({
           alt=""
           fill
           sizes={sizes}
+          preload={preload}
           style={imageStyle}
           onError={() => setFailed(src)}
         />

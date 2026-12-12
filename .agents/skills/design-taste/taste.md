@@ -272,7 +272,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. A page's filters may sit in row one after the count (the `filters` slot, the Inbox's types, T-058) instead of a toolbar row. No large page title (Home's masthead is the one exception, T-054). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. A page's filters may sit in row one after the count (the `filters` slot, the Inbox's types, T-058) instead of a toolbar row. No large page title (Home's masthead and a space's head are the exceptions, T-054, T-061). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
 - Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
@@ -594,6 +594,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (flat, quiet, public form), medium (the details: hairline under the headings, Accept first)
 - Status: live
 
+## Spaces
+
+### T-061: A space's head is the cover beside its title, and its feed is flat hairline rows
+
+- Rule: A space page has no `PortalPageHeader`. Its head is the public course page's: the cover beside the words (a 288px 4:3 box from 720px; 16:9 above the words on a phone), never under them, so there is no scrim, no blur, no rounded corner and no fill; a space with no cover prints the `paper` `RisoTile` with its kind's figure (T-054). The title is the public serif at 36px (28px on a phone), weight 400, shown whole. Under it: open or archived in words beside a small dot, the members' faces with a figure-face `+N`, and the menu as a plain 32px tower control at the head's top end (44px under a finger). One hairline closes the head. The feed's posts are rows under hairlines with no box and no tint, a pinned post included; the pinned row is hairline-parted columns with no fill and no tinted announcement; a post's, a pinned card's and a session's labels are the lists' quiet tags with their words always shown; "New" is a word beside the unread dot. The view switch is the underline tabs. From 1024px the rail sits past a dashed rule that runs the row's height, its parts parted by dashed rules, its Next session and About as underline tabs. A read-only space says so in a plain line with its icon (T-041).
+- Why: Inferred: the tower and the public site are one language (T-054, T-055, T-057), and words on a picture need a shade that the public covers never use.
+- Evidence: Tower phase 7 brief: "Cover: no scrim, no blur, no rounded corners (like the public course/event covers). Put the title and status below or beside the image, not on it", "posts as hairline rows/sections, not boxed cards; pinned items flat with hairlines, no tinted fills", "Labels and chips: quiet tags via status-tags or plain text, meaning in words, not tint", "Rail: dashed split rail as on the public course page" (2026-12-12, PR #144).
+- Scope: the space pages (`/tower/community/[id]`, `/tower/course/[slug]`, `/tower/cohort/[slug]`) and their post pages
+- Confidence: high (no scrim, flat rows, quiet tags, dashed rail), medium (the details: 288px 4:3 beside the words, 16:9 on a phone, the serif title)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -622,3 +633,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-058 new (the Inbox is one header row with quiet Type chips, dashed rails and flat hairline sections). T-025 refine (filters may sit in row one through the `filters` slot) (PR #144).
 - 2026-12-12: T-059 new (one calendar tree for the site and the tower, riso inks everywhere, the bar tells own, other and event apart) (PR #144).
 - 2026-12-12: T-060 new (Applicants as flat hairline columns with quiet tags; answers in the public form style; flat panel, one primary first). T-030 refine (no status icon in a column header, no tinted chips). T-027 refine (a grouping of words takes the underline tabs) (PR #144).
+- 2026-12-12: T-061 new (a space's head is the cover beside its title with no scrim, the paper tile without a cover, flat hairline posts and pinned columns, quiet tags in words, underline tabs, the dashed rail). T-025 refine (a space's head is the second named exception to the page header) (PR #144).

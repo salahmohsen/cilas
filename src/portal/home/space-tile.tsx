@@ -7,7 +7,8 @@ import { useRef } from 'react'
 
 import { ContextMenu } from '@/components/arc/context-menu/context-menu'
 import { Tooltip } from '@/components/arc/tooltip/tooltip'
-import { RisoTile, WRITING_FIGURES } from '@/components/riso-tile'
+import { RisoTile } from '@/components/riso-tile'
+import { SPACE_FIGURES } from '@/components/space/space-figures'
 import { useSpaceMenuEntries } from '@/components/space/space-menu-entries'
 import { isRtl } from '@/i18n/routing'
 import type { SpaceMenuFacts, SpacePanel } from '@/lib/space-menu'
@@ -20,13 +21,6 @@ import styles from './home.module.css'
 import { useSpacePanels } from './space-panels'
 
 const KIND_ICON = { community: MessagesSquare, cohort: Users, course: BookOpen } as const
-
-/** A tile without a cover prints the public site's tile on bare paper, with one figure per kind. */
-const KIND_FIGURE: Record<SpaceKind, string> = {
-  community: WRITING_FIGURES.vermilion,
-  cohort: WRITING_FIGURES.cobalt,
-  course: WRITING_FIGURES.olive,
-}
 
 /**
  * A space as a tile in two parts: its cover (or the paper tile without one) over its kind, unread
@@ -76,7 +70,7 @@ export function SpaceTile({
             src={space.cover}
             sizes="224px"
             className={styles.art!}
-            fallback={<RisoTile ink="paper" figure={KIND_FIGURE[space.kind]} />}
+            fallback={<RisoTile ink="paper" figure={SPACE_FIGURES[space.kind]} />}
           />
           <span className={styles.info}>
             <span className={styles.spaceName} data-clip>

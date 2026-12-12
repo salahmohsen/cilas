@@ -125,18 +125,26 @@ export async function PostHead({
       : null
   // An event shows no label: its card already carries the calendar leaf.
   const labels = [
-    post.pinned && { id: 'pinned', label: t('pinned'), icon: <Pin size={16} /> },
+    post.pinned && {
+      id: 'pinned',
+      label: t('pinned'),
+      icon: <Pin size={12} strokeWidth={1.75} aria-hidden="true" />,
+    },
     post.kind === 'announcement' && {
       id: 'announcement',
       label: t('announcement'),
-      icon: <Megaphone size={16} />,
+      icon: <Megaphone size={12} strokeWidth={1.75} aria-hidden="true" />,
       tone: 'info' as const,
     },
-    post.kind === 'vote' && { id: 'vote', label: t('kind_vote'), icon: <Vote size={16} /> },
+    post.kind === 'vote' && {
+      id: 'vote',
+      label: t('kind_vote'),
+      icon: <Vote size={12} strokeWidth={1.75} aria-hidden="true" />,
+    },
     post.locked && {
       id: 'locked',
       label: t('locked'),
-      icon: <Lock size={16} />,
+      icon: <Lock size={12} strokeWidth={1.75} aria-hidden="true" />,
       tone: 'warning' as const,
     },
   ].filter(
@@ -264,11 +272,7 @@ export async function FeedRow({
     <PostDialog href={postHref} photos={row.files.some((f) => f.isImage)}>
       <article
         id={id}
-        className={
-          post.pinned || post.kind === 'announcement'
-            ? `${styles.post} ${styles.pinnedPost}`
-            : styles.post
-        }
+        className={styles.post}
         aria-labelledby={`${id}-author`}
         aria-describedby={text || post.kind === 'event' ? `${id}-body` : undefined}
         aria-posinset={position}

@@ -18,6 +18,17 @@
   min-width: 0;
 }
 
+/* The feed's posts: rows under hairlines, the first one's edge on top. */
+.posts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.posts[role='feed'] {
+  border-block-start: 1px solid var(--border);
+}
+
 .loadingBack.loadingBack {
   width: 8rem;
   min-height: var(--space-6);
@@ -36,51 +47,14 @@
 .loadingControls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   width: min(100%, 16rem);
   min-height: var(--control-height-md);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
 }
 
 .loadingComposer {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
-}
-
-/* Arc's small expanding group: 3px inset, 2px gaps, 28px controls. The
-   resting action shows its label; its neighbours remain circular. */
-.loadingHeadActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
-
-.loadingHeadButton.loadingHeadButton {
-  width: 28px;
-}
-
-.loadingHeadExpanded.loadingHeadExpanded {
-  width: 6rem;
-}
-
-.loadingHeadButton > span,
-.loadingHeadExpanded > span {
-  padding: 0;
-}
-
-.loadingHeadButton > span > span,
-.loadingHeadExpanded > span > span {
-  width: 100%;
-  height: 28px;
+  border: 1px solid var(--field-border, var(--border));
   border-radius: var(--radius-control);
 }
 
@@ -95,6 +69,7 @@
 }
 
 .loadingRailRow {
+  padding-inline: 0;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -104,12 +79,10 @@
   margin: 0;
 }
 
-/* One bordered group, divided rows: the checklist, My spaces, the composer. */
+/* One flat section under a hairline, divided rows: the composer, the edit form, the rail's parts. */
 .group {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
   min-width: 0;
+  border-block: 1px solid var(--border);
 }
 
 .editFields {
@@ -129,14 +102,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding-block: var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .groupBody {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding-block: var(--space-4);
 }
 
 .groupFoot {
@@ -145,7 +118,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding-block: var(--space-3);
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -181,67 +154,24 @@
   min-width: 0;
 }
 
-.rowTitle {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.done {
-  color: var(--text-secondary);
-}
-
 .meta {
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
 .numeric {
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-.link {
-  font-size: var(--text-sm);
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--border-strong);
-}
-
-.rowLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-.rowLink:hover {
-  background: var(--surface-muted);
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  flex-shrink: 0;
 }
 
 .post {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
+  padding-block: var(--space-6);
+  border-block-end: 1px solid var(--border);
   min-width: 0;
   scroll-margin-block-start: var(--portal-sticky-inset, var(--space-24));
-}
-
-/* A pinned post (an announcement pins itself) stands apart in the feed: a faint warning tint. */
-.pinnedPost {
-  border-color: color-mix(in oklch, var(--warning) 10%, var(--border));
-  background: color-mix(in oklch, var(--warning) 2%, var(--surface));
 }
 
 /* Pinned posts as a row of cards above the feed. Every card shares one frame
@@ -262,17 +192,6 @@
   min-height: 32px;
 }
 
-.pinnedSeeAll {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.pinnedSeeAll:hover {
-  color: var(--foreground);
-}
-
 .pinnedControls {
   display: flex;
   gap: var(--space-2);
@@ -287,14 +206,14 @@
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: transparent;
   color: var(--foreground);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .pinnedNav:hover:not(:disabled) {
-  background: var(--surface-muted);
+  background: var(--surface-hover);
 }
 
 .pinnedNav:disabled {
@@ -302,12 +221,14 @@
   cursor: default;
 }
 
-/* The next card peeks past the edge, so the row reads as one that scrolls. */
+/* The next card peeks past the edge, so the row reads as one that scrolls. Hairlines part the
+   cards and close the row, as Home's bands do. */
 .pinnedRow {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(256px, 78%);
-  gap: var(--space-3);
+  gap: 0;
+  border-block: 1px solid var(--border);
   /* Room for the 2px focus ring at its 2px offset, which the scroll box would clip. */
   margin: -4px;
   padding: 4px;
@@ -332,32 +253,43 @@
   scroll-snap-align: start;
 }
 
+.pinnedItem + .pinnedItem {
+  border-inline-start: 1px solid var(--border);
+}
+
 .pinnedCard {
   display: flex;
   flex-direction: column;
   min-block-size: 17.5rem;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
   scroll-margin-block-start: var(--portal-sticky-inset, var(--space-24));
-  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.pinnedCard:hover {
-  background: var(--surface-muted);
+@media (hover: hover) and (pointer: fine) {
+  .pinnedCard:hover .pinnedTitle {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
 }
 
-/* An announcement speaks for the space, so it carries the accent's faint wash. */
-.pinnedCard[data-kind='announcement'] {
-  border-color: color-mix(in oklab, var(--accent) 18%, var(--border));
-  background: color-mix(in oklab, var(--accent-subtle) 45%, var(--surface));
+/* New since the last visit: a word beside the unread dot, not a tinted pill. */
+.pinnedFresh {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
 }
 
-.pinnedCard[data-kind='announcement']:hover {
-  background: color-mix(in oklab, var(--accent-subtle) 80%, var(--surface));
+.pinnedFresh::before {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  content: '';
 }
 
 .pinnedMedia {
@@ -367,7 +299,7 @@
   place-items: center;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border);
   background: var(--surface-muted);
 }
 
@@ -440,9 +372,8 @@
   height: 28px;
   overflow: hidden;
   padding-inline: var(--space-3);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--surface);
   font-size: var(--text-xs);
 }
 
@@ -450,7 +381,7 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  background: var(--surface-muted);
 }
 
 .pinnedVoteLabel {
@@ -481,7 +412,8 @@
 .pinnedBadges {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   margin-block-end: var(--space-1);
 }
 
@@ -568,14 +500,6 @@
   gap: var(--space-3);
 }
 
-.composerActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
 .error {
   font-size: var(--text-sm);
   color: var(--danger);
@@ -590,7 +514,6 @@
 /* The settings dialog: a header and a footer that stay, the fields scrolling between them. */
 .settingsDialog[role='dialog'] {
   width: min(calc(100vw - var(--space-8)), 560px);
-  box-shadow: var(--shadow-floating);
 }
 
 .settingsPanel {
@@ -738,15 +661,8 @@
   line-height: var(--leading-body);
 }
 
-.footerLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border-subtle);
-}
-
-/* Two columns from 1024px: the feed at a reading width, the rail beside it. */
+/* Two columns from 1024px: the feed at a reading width, the rail beside it past a dashed rule,
+   as on the public course page. The rule runs the row's height; the rail inside it is sticky. */
 .layout {
   display: grid;
   gap: var(--space-6);
@@ -757,7 +673,7 @@
   min-width: 0;
 }
 
-.rail {
+.railColumn {
   display: none;
 }
 
@@ -768,9 +684,15 @@
     align-items: start;
   }
 
+  .railColumn {
+    display: block;
+    align-self: stretch;
+    padding-inline-start: var(--space-6);
+    border-inline-start: 1px dashed var(--border);
+  }
+
   .rail {
     display: grid;
-    gap: var(--space-4);
     position: sticky;
     /* Taller than the screen: it scrolls with the page until its end shows, then stays there. */
     inset-block-start: min(
@@ -783,9 +705,35 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .layout[data-wide] > .rail {
+  .layout[data-wide] > .railColumn {
     display: none;
   }
+}
+
+/* The rail's parts: flat, parted by dashed rules like the public rail's. */
+.rail > *,
+.rail .railPanel > * {
+  padding-block: var(--space-5);
+  border-block-start: 1px dashed var(--border);
+}
+
+.rail > :first-child,
+.rail .railPanel > :first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.rail .group {
+  border-block-end: 0;
+}
+
+.rail .groupHead {
+  padding-block: 0 var(--space-3);
+  border-bottom: 0;
+}
+
+.rail .groupBody {
+  padding-block: 0;
 }
 
 /* A wide tab: the calendar takes the row; the rest keeps the reading width. */
@@ -817,11 +765,33 @@
   gap: var(--space-3);
 }
 
+/* An archived space says so in a plain line with its icon: no box (T-041). */
+.readOnly {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.readOnly > svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+.readOnly strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
 /* The line where posts newer than the previous visit end. */
 .divider {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin: 0;
+  padding-block: var(--space-4) 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -849,9 +819,9 @@
   width: 100%;
   min-height: 56px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text-secondary);
   font: inherit;
   text-align: start;
@@ -859,101 +829,16 @@
 }
 
 .prompt:hover {
-  background: var(--surface-muted);
+  border-color: var(--border-strong);
 }
 
-/* One status pill. Every name is in the text; the grid column clips it to nothing at rest. */
 .labelGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
   margin: 0;
-  padding: 3px;
+  padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  cursor: default;
-}
-
-.labelItem {
-  --label-color: var(--text-secondary);
-  --label-background: var(--surface-muted);
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  min-width: 28px;
-  border-radius: var(--radius-inner);
-  background: var(--label-background);
-  color: var(--label-color);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.labelItem[data-tone='info'] {
-  --label-color: var(--accent-strong);
-  --label-background: var(--accent-subtle);
-}
-
-.labelItem[data-tone='warning'] {
-  --label-color: var(--warning);
-  --label-background: color-mix(in oklab, var(--warning) 11%, var(--surface));
-}
-
-.labelIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-}
-
-.labelText {
-  display: grid;
-  grid-template-columns: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-columns var(--duration-standard) var(--ease-standard),
-    opacity var(--duration-fast) var(--ease-standard);
-}
-
-.labelText > span {
-  min-width: 0;
-  overflow: hidden;
-  padding-inline-end: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .labelGroup:hover .labelText {
-    grid-template-columns: 1fr;
-    opacity: 1;
-  }
-}
-
-.labelGroup:focus-visible .labelText,
-.labelGroup[data-open] .labelText {
-  grid-template-columns: 1fr;
-  opacity: 1;
-}
-
-/* The end padding sits inside the clipped cell, so it closes with the name. */
-.labelGroup:focus-visible .labelText > span,
-.labelGroup[data-open] .labelText > span {
-  padding-inline-end: var(--space-3);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .labelGroup:hover .labelText > span {
-    padding-inline-end: var(--space-3);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .labelText {
-    transition: none;
-  }
 }
 
 .postLabels {
@@ -986,34 +871,10 @@
   min-width: 0;
 }
 
-.memberList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.memberRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 .kpis {
   display: grid;
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-}
-
-.cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
 .prose {
@@ -1052,15 +913,6 @@
   color: var(--mention);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-/* The post page's thread: comments in a list, replies indented one level. */
-.thread {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-5);
 }
 
 .replies {
@@ -1445,16 +1297,6 @@
   color: var(--foreground);
 }
 
-.chipClose {
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
 /* A link's preview: the page's image, then its site, title and summary. */
 .linkCard {
   display: grid;
@@ -1727,32 +1569,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The calendar button in the top corner, over the photo or the tonal surface. */
-.eventCorner {
-  position: absolute;
-  inset-block-start: var(--space-4);
-  inset-inline-end: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
-}
-
-.eventCorner button {
-  border-radius: inherit;
-}
-
-/* Over a photo the button is glass: the few pixels behind it blur, so it reads on any picture. */
-.event[data-cover] .eventCorner {
-  background: oklch(0% 0 0 / 0.28);
-  box-shadow: 0 0 0 1px oklch(100% 0 0 / 0.14);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-}
-
-.event[data-cover] .eventCorner button {
-  color: var(--foreground);
-}
-
 /* No cover: the leaf leads the card where the photo would be. */
 .eventLeaf {
   display: grid;
@@ -1860,11 +1676,7 @@
   .eventBlur {
     display: none;
   }
-  .event[data-cover] .eventCorner {
-    background: var(--event-field);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+
   .event[data-cover] {
     --surface: color-mix(in oklch, var(--event-field), oklch(100% 0 0) 18%);
     --surface-muted: color-mix(in oklch, var(--event-field), oklch(100% 0 0) 10%);
@@ -1883,15 +1695,6 @@
   display: grid;
   justify-items: center;
   gap: var(--space-3);
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The clear button sits under the choice, so the three answers keep the full width on a phone. */
-.rsvpChoose {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
   min-width: 0;
   max-width: 100%;
 }
@@ -1916,29 +1719,6 @@
   color: var(--text-secondary);
   font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-}
-
-.rsvpCounts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-}
-
-.rsvpCounts li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-secondary);
-}
-
-.rsvpCounts li[data-mine] {
-  color: var(--foreground);
-  font-weight: 500;
 }
 
 .eventRows {
@@ -1977,76 +1757,6 @@
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.coverPreview {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--radius-control);
-  background: var(--surface-muted);
-}
-
-.coverPreview > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 30%;
-}
-
-.coverPreview::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px oklch(0% 0 0 / 0.1);
-  pointer-events: none;
-}
-
-:global([data-theme='dark']) .coverPreview::after {
-  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.1);
-}
-
-.coverActions {
-  position: absolute;
-  z-index: 1;
-  inset-block-end: var(--space-3);
-  inset-inline-end: var(--space-3);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.coverAdd {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-instant) var(--ease-standard),
-    color var(--duration-instant) var(--ease-standard);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .coverAdd:hover:not(:disabled) {
-    background: var(--surface-muted);
-    color: var(--foreground);
-  }
-}
-
-.coverAdd:disabled {
-  cursor: progress;
-  opacity: 0.6;
 }
 
 .voteFields {
@@ -2389,7 +2099,7 @@
 /* Arc's tab panel sets secondary small text; the rail's cards keep their own. */
 .rail .railPanel {
   display: grid;
-  gap: var(--space-4);
+  padding-block-start: var(--space-4);
   color: inherit;
   font-size: inherit;
   line-height: inherit;
@@ -2434,10 +2144,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
+  padding-block: var(--space-5);
+  border-block-end: 1px solid var(--border);
 }
 
 .lockFace {
@@ -2471,8 +2179,7 @@
   padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
-  background: color-mix(in oklab, var(--surface-raised) 92%, transparent);
-  box-shadow: var(--shadow-floating);
+  background: var(--surface-raised);
   text-align: center;
 }
 
@@ -2896,129 +2603,136 @@ button.rsvpCell {
   line-height: 1.35;
 }
 
-/* The space's head: its cover fills it under cover.module.css's scrim, with white text on top. */
+/* The space's head, as the public course page sets one: the cover beside the words, never under
+   them, so the picture needs no shade. One hairline closes it. On a phone the cover leads. */
 .spaceHead {
-  --poster-ink: oklch(100% 0 0);
-  --poster-paper: oklch(20% 0 0);
-  --focus-outline: var(--poster-ink);
-
-  --cover-radius: var(--radius-surface);
-
-  position: relative;
-  isolation: isolate;
-  block-size: 300px;
-  border-radius: var(--cover-radius);
-  --cover-ground: oklch(16% 0 0);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cover cover'
+    'words menu';
+  gap: var(--space-4);
+  padding-block-end: var(--space-6);
+  border-block-end: 1px solid var(--border);
 }
 
+/* The box is sized before the picture comes, so nothing moves when it does. Rimless; forced
+   colours draw the clear outline. */
 .headCover {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
+  grid-area: cover;
+  position: relative;
   display: block;
-}
-
-.headCover img {
-  object-fit: cover;
-}
-
-.loadingHead {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   background: var(--surface-muted);
 }
 
-.spaceHead .headMenu {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  cursor: pointer;
+.headCover > img {
+  object-fit: cover;
 }
 
-.spaceHead .headMenu:is(:hover, [aria-expanded='true']) {
-  background: oklch(0% 0 0 / 0.7);
-}
-
-.headBottom {
-  position: absolute;
-  inset-inline: 28px;
-  /* The title takes the height between the menu button and the bottom (cover.module.css). */
-  inset-block: 64px 24px;
+.headWords {
+  grid-area: words;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-6);
-}
-
-/* The dot sits beside the title, in the block that carries the title's shade. */
-.headTitleRow {
-  --cover-title-size: 56px;
-  --cover-title-leading: 1.25;
-  --cover-title-gap: 14px;
-  --cover-title-bleed: 24px;
-}
-
-.headTitleRow:dir(rtl) {
-  --cover-title-leading: 1.35;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-inline-size: 0;
 }
 
 .headTitle {
+  margin: 0;
+  color: var(--foreground);
+  /* The space's name is a detail page's title: the public serif, which spaces' text faces leave. */
   font-family: var(--font-playfair-display), var(--font-amiri), serif;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .headTitle:dir(rtl) {
   letter-spacing: 0;
+  line-height: 1.35;
 }
 
+.headFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-inline-size: 0;
+}
+
+/* Open or archived, in words; the dot beside the word says the same. */
 .headStatus {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
 }
 
 .headStatus::before {
-  inline-size: 12px;
-  block-size: 12px;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: var(--radius-pill);
-  background: oklch(76% 0.19 148);
-  box-shadow: 0 0 0 3px oklch(0% 0 0 / 0.45);
+  background: var(--success);
   content: '';
 }
 
 .headStatus[data-archived]::before {
-  background: oklch(72% 0 0);
+  background: var(--text-muted);
 }
 
 @media (forced-colors: active) {
   .headStatus::before {
-    border: 2px solid CanvasText;
+    border: 1px solid CanvasText;
   }
+}
+
+/* A plain tower control at the head's top end. */
+.headMenu {
+  grid-area: menu;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.headMenu:is(:hover, [aria-expanded='true']) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
 .headFaces {
   display: flex;
   flex: none;
   align-items: center;
-  padding: 4px;
+  min-block-size: 32px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
 .headFaces > * {
   border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 2px oklch(14% 0 0);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
 .headFaces > * + * {
@@ -3030,44 +2744,46 @@ button.rsvpCell {
   content: attr(data-rest);
 }
 
-.headMoreFaces {
-  display: grid;
-  place-items: center;
-  min-inline-size: 32px;
-  block-size: 32px;
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  text-shadow: none;
+.headMoreFaces.headMoreFaces {
+  margin-inline-start: var(--space-2);
+  box-shadow: none;
+  font-family: var(--font-figures);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1023px) {
-  .spaceHead {
-    block-size: 280px;
-  }
-
-  .headTitleRow {
-    --cover-title-size: 44px;
+@media (hover: hover) and (pointer: fine) {
+  .headFaces:hover {
+    color: var(--foreground);
   }
 }
 
-/* The phone width of useNarrow, where the menu is a sheet. */
-@media (max-width: 719px) {
+@media (pointer: coarse) {
+  .headMenu {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .headFaces {
+    min-block-size: 44px;
+  }
+}
+
+/* Beside the cover from the width of useNarrow: a 4:3 cover the words' height. */
+@media (min-width: 720px) {
   .spaceHead {
-    block-size: 320px;
+    grid-template-columns: 288px minmax(0, 1fr) auto;
+    grid-template-areas: 'cover words menu';
+    gap: var(--space-6);
   }
 
-  .headBottom {
-    inset-inline: 18px;
-    inset-block-end: 18px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+  .headCover {
+    aspect-ratio: 4 / 3;
   }
 
-  .headTitleRow {
-    --cover-title-size: 34px;
-    --cover-title-gap: 10px;
-    --cover-title-bleed: 16px;
+  .headTitle {
+    font-size: 36px;
+    line-height: 1.08;
   }
 }
 
