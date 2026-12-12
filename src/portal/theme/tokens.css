@@ -1,15 +1,11 @@
 /* Tokens only space pages use, on :root while the page has [data-page='spaces'], so sheets portalled to <body> get them too.
    Colours and radii are the shared skin's (skin.css); the portal names the layers of its shell and boards after them. */
 :root:has([data-page='spaces']) {
-  /* The shell behind the sidebar, then the content panel (--surface) on it, then a board's well and card. */
+  /* The shell behind the sidebar, then the content panel (--surface) on it, then a board's card. */
   --portal-shell: var(--background);
-  --portal-well: var(--surface-muted);
   --portal-card: var(--surface);
-  /* The tinted ground of a card's chips. */
-  --portal-chip: var(--surface-muted);
   --portal-border-hover: var(--border-strong);
-  /* Square surfaces, cards and board columns (D4-B); controls and menus keep the skin's 2px. */
-  --portal-radius-well: 0px;
+  /* Square surfaces and cards (D4-B); controls and menus keep the skin's 2px. */
   --portal-radius-card: 0px;
   --portal-unread: var(--brand);
   --portal-unread-foreground: var(--brand-foreground);

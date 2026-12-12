@@ -117,14 +117,14 @@ function PanelBody({
           <bdi>{subject.title}</bdi>
         </h3>
         <p className={styles.facts}>
-          {choice?.cycle ? <span className={styles.money}>{choice.cycle.title}</span> : null}
+          {choice?.cycle ? <span className={styles.meta}>{choice.cycle.title}</span> : null}
           {subject.kind === 'programme' ? <ProgrammeBadge /> : null}
           <StatusBadge decision={card.decision} />
           {choice ? <Contribution choice={choice} /> : null}
           {admin && card.conflict ? (
             <span className={styles.failed}>{t('card.conflict')}</span>
           ) : admin && card.email ? (
-            <span className={card.email === 'failed' ? styles.failed : styles.money}>
+            <span className={card.email === 'failed' ? styles.failed : styles.meta}>
               {t(
                 card.email === 'failed'
                   ? 'card.emailFailed'
@@ -151,10 +151,10 @@ function PanelBody({
           </div>
         ) : card.decision === 'pending' ? (
           <div className={styles.actions}>
+            <Button onClick={() => onDecide('accepted')}>{t('panel.accept')}</Button>
             <Button variant="secondary" onClick={() => onDecide('rejected')}>
               {t('panel.decline')}
             </Button>
-            <Button onClick={() => onDecide('accepted')}>{t('panel.accept')}</Button>
           </div>
         ) : (
           <div className={styles.actions}>
@@ -169,7 +169,7 @@ function PanelBody({
               </Button>
             ) : null}
             {holdsMembership(card) ? (
-              <p className={styles.money}>{t('announce.membership')}</p>
+              <p className={styles.meta}>{t('announce.membership')}</p>
             ) : null}
           </div>
         )}
@@ -177,7 +177,7 @@ function PanelBody({
 
       {admin && others.length ? (
         <section className={styles.siblings} aria-label={t('panel.otherChoices')}>
-          <h4 className={styles.money}>{t('panel.otherChoices')}</h4>
+          <h4 className={styles.meta}>{t('panel.otherChoices')}</h4>
           <ul>
             {others.map((other) => (
               <li key={other.key}>
@@ -191,7 +191,7 @@ function PanelBody({
         </section>
       ) : null}
 
-      <section className={styles.review} aria-label={t('panel.answers')}>
+      <section className={`pub-form ${styles.review}`} aria-label={t('panel.answers')}>
         {/* The form reads its values once, so each application mounts its own. */}
         <PayloadForm key={application.id} {...reviewOf(application)} lang={locale} />
       </section>

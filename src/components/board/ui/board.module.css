@@ -39,19 +39,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  box-sizing: border-box;
   block-size: 32px;
   margin: 0;
-  padding-inline: 10px var(--space-2);
+  padding-inline: 0;
+  border-block-end: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
-}
-
-.icon {
-  display: inline-flex;
-  flex: none;
 }
 
 .title {
@@ -77,6 +74,12 @@
 .lane {
   grid-column: 1 / -1;
   padding-block: var(--space-3) var(--space-1);
+  border-block-start: 1px solid var(--border-hairline);
+}
+
+/* The column headings' rule already parts the first lane. */
+.heading + .lane {
+  border-block-start: 0;
 }
 
 .laneTitle {
@@ -96,10 +99,8 @@
   flex-direction: column;
   gap: var(--space-2);
   min-block-size: var(--space-16);
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--portal-radius-well, var(--radius-surface));
-  background: var(--portal-well, var(--surface-muted));
+  padding-block: var(--space-2);
+  border: 1px solid transparent;
 }
 
 .column {
@@ -130,10 +131,9 @@
   isolation: isolate;
   min-inline-size: 0;
   padding: 10px var(--space-3);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border);
   border-radius: var(--portal-radius-card, var(--radius-surface));
   background: var(--portal-card, var(--surface));
-  box-shadow: var(--shadow-resting);
   cursor: default;
   touch-action: manipulation;
   user-select: none;

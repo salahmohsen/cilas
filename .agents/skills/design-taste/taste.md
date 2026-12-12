@@ -290,7 +290,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-027: One toolbar style
 
-- Rule: Every portal filter bar looks the same: search with a leading icon and a `/` keycap (`--border` at rest, `--foreground` under the pointer), filter buttons with an icon and a label, no chevron, weight 400, and the segmented control at the end.
+- Rule: Every portal filter bar looks the same: search with a leading icon and a `/` keycap (`--border` at rest, `--foreground` under the pointer), filter buttons with an icon and a label, no chevron, weight 400, and the segmented control at the end. A segmented control of words (a board's grouping) takes the lists' underline tabs (`underline-tabs.module.css`); one of icons (grid or list) keeps its track.
 - Why: The operator found Arc's toolbar better than ours.
 - Evidence: The toolbar words in T-025 (2026-12-04, PR #113). Values: Arc study.
 - Scope: portal-wide
@@ -299,9 +299,9 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-030: Board column and card composition
 
-- Rule: A column header is a status icon, a name (500) and a muted count, with "+" only where adding makes sense. A card is: a kind icon in its color, a short muted number and time, an avatar at the end; the name as title; tinted chips with a small colored icon. Real data only. Columns never get narrower than 264px; only a phone window (613px or less) shows one column with snap. A status or action in a card footer wraps to a second line and is never cut.
+- Rule: A column header is a name (500) and a muted count in the figure face over one hairline, with "+" only where adding makes sense; no status icon (T-060). A card is: a muted kind icon, a short muted number and time, an avatar at the end; the name as title; its facts as quiet tags and plain figures, no tinted chips (T-060). Real data only. Columns never get narrower than 264px; only a phone window (613px or less) shows one column with snap. A status or action in a card footer wraps to a second line and is never cut.
 - Why: The operator wants Arc's header and card composition.
-- Evidence: The column header words in T-029 and the chip words in T-024 (2026-12-04, PR #113). Composition: Arc study.
+- Evidence: The column header words in T-029 and the chip words in T-024 (2026-12-04, PR #113). Composition: Arc study. Icons and chips quieted by the Tower phase 6 brief (2026-12-12, PR #144).
 - Scope: portal boards
 - Confidence: high (copy Arc), medium (composition details)
 - Status: live
@@ -583,6 +583,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (one palette, one tree), medium (no bar for another's course)
 - Status: live
 
+## Applicants
+
+### T-060: The Applicants board is flat hairline columns, and the answers are the public form
+
+- Rule: Board columns have no well: a heading row (name and figure-face count, no icon) over one hairline, then square hairline cards on the sheet with no fill behind them and no shadow; swimlanes are parted by hairlines. A card's facts are quiet: the status, programme and email state are the lists' quiet tags (tone on the icon only), the contribution is plain figure-face text (a fee reduction says so in words), and the other courses are a quiet text link; no tinted pill, no coloured kind icon. The side panel shows the applicant's answers inside `.pub-form`, as the public Apply page drew them; its decision area is flat under one hairline with the one primary (Accept) first, and its other choices are rows parted by hairlines with a quiet tag each.
+- Why: The board should speak the hairline language of Home, the lists and the Inbox (T-054, T-055, T-058), and an admin reads an application as the applicant saw it.
+- Evidence: Tower phase 6 brief: "the applicant's answers shown in the public form style", "flat cards with hairlines, no shadows, quiet status via status-tags, no tinted pills, mono figures, quiet lane headings, no coloured icons; keep meaning in words", "siblings section flat; panel decision area flat with one clear primary" (2026-12-12, PR #144).
+- Scope: the Applicants board (`/tower/applicants`) and its side panel
+- Confidence: high (flat, quiet, public form), medium (the details: hairline under the headings, Accept first)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -610,3 +621,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-057 new (the document page reads like the public course page; flat status band, quiet history, title once in a drawer). T-016 refine (the panel tabs are the list tabs' underline row) (PR #144).
 - 2026-12-12: T-058 new (the Inbox is one header row with quiet Type chips, dashed rails and flat hairline sections). T-025 refine (filters may sit in row one through the `filters` slot) (PR #144).
 - 2026-12-12: T-059 new (one calendar tree for the site and the tower, riso inks everywhere, the bar tells own, other and event apart) (PR #144).
+- 2026-12-12: T-060 new (Applicants as flat hairline columns with quiet tags; answers in the public form style; flat panel, one primary first). T-030 refine (no status icon in a column header, no tinted chips). T-027 refine (a grouping of words takes the underline tabs) (PR #144).

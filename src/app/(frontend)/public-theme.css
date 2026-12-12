@@ -3094,8 +3094,8 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* The public forms (events, course and Bridge applications): the contact
    page's flat chrome. Fields on the raised surface in a hairline, 2px
    corners, ink for every accent, 16px type so a phone does not zoom, and the
-   dashed rules of the rail between parts. The portal's applicant panel draws
-   the same form without this wrapper, so it keeps its own look. */
+   dashed rules of the rail between parts. The Tower's applicant panel shows
+   a saved application in the same wrapper, so it reads as the applicant saw it. */
 .pub-form {
   --radius-pill: 2px;
   --border: var(--pub-hairline);
