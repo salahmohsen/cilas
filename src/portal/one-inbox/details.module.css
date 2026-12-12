@@ -227,7 +227,6 @@
   .previewDialog[role='dialog'] {
     width: 100vw;
     max-height: 100dvh;
-    border-radius: 0;
   }
 
   .previewFrame {

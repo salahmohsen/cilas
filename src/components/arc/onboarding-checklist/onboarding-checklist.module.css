@@ -1,10 +1,9 @@
+/* A flat section between two hairlines: no box, no fill. */
 .card {
   container-type: inline-size;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
+  border-block: 1px solid var(--border-hairline, var(--border));
   color: var(--foreground);
 }
 .header {
@@ -12,7 +11,7 @@
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
-  padding: var(--space-5);
+  padding-block: var(--space-4);
 }
 .heading {
   display: grid;
@@ -107,7 +106,6 @@
   overflow: hidden;
 }
 .bodyInner {
-  padding: var(--space-2);
   border-top: 1px solid var(--border);
 }
 .list {
@@ -115,25 +113,18 @@
   padding: 0;
   list-style: none;
 }
-/* Rows fold from their measured height and clip while they do. */
+/* Rows fold from their measured height and clip while they do. Hairlines part them; the open row says it is current by its words and its action, not by a fill. */
 .step {
   overflow: hidden;
+}
+.step + .step {
+  border-top: 1px solid var(--border);
 }
 .stepInner {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: var(--space-3);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-panel);
-  transition: background-color var(--duration-standard) var(--ease-standard);
-}
-.step[data-current] .stepInner {
-  background: var(--surface-muted);
-}
-@media (hover: hover) and (pointer: fine) {
-  .step:not([data-current]) .stepInner:hover {
-    background: color-mix(in oklab, var(--surface-muted) 60%, transparent);
-  }
+  padding-block: var(--space-1);
 }
 .check {
   display: grid;
@@ -205,7 +196,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: var(--leading-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -332,16 +323,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
-  margin-top: 2px;
-  padding: 0 var(--space-3) 0 64px;
+  padding-block: 0;
+  padding-inline: calc(40px + var(--space-3)) 0;
   border: 0;
-  border-radius: var(--radius-panel);
+  border-top: 1px solid var(--border);
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -350,7 +342,6 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .groupToggle:hover {
-    background: color-mix(in oklab, var(--surface-muted) 60%, transparent);
     color: var(--foreground);
   }
 }
@@ -393,7 +384,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hide,
-  .stepInner,
   .checkVisual,
   .titleText,
   [data-done] .titleText,

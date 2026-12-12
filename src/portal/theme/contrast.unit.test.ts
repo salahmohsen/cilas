@@ -190,6 +190,7 @@ describe('portal contrast table', () => {
       '--radius-control': '8px',
       '--radius-panel': '14px',
       '--radius-surface': '12px',
+      '--radius-sheet': '22px',
     })
     expect(radii(skinCss)).toEqual({
       '--radius-surface': '0px',
@@ -197,6 +198,7 @@ describe('portal contrast table', () => {
       '--radius-control': '2px',
       '--radius-panel': '2px',
       '--radius-pill': '9999px',
+      '--radius-sheet': 'var(--radius-surface)',
     })
     expect(tokensCss).not.toMatch(/--radius-(inner|control|panel|surface|pill):/)
   })

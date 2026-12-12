@@ -858,7 +858,6 @@ h1.article-title {
 /* The dialog: the card is its only surface. */
 .collection-dialog[role='dialog'] {
   width: min(calc(100vw - var(--space-8)), 40rem);
-  border-radius: 0;
 }
 .collection-card {
   --poster-ink: #121212;

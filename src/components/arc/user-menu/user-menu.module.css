@@ -91,7 +91,7 @@
   padding-block: 0;
   padding-inline: 6px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   text-align: start;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -215,7 +215,7 @@
   width: 58%;
   height: 22%;
   min-height: 1.5px;
-  border-radius: 1px;
+  border-radius: var(--radius-pill);
   transform: scaleX(0);
 }
 .dot[data-status='busy'] {

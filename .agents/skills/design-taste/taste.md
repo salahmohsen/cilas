@@ -605,6 +605,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (no scrim, flat rows, quiet tags, dashed rail), medium (the details: 288px 4:3 beside the words, 16:9 on a phone, the serif title)
 - Status: live
 
+## Overlays and shared parts
+
+### T-062: Overlays are flat, every radius is a token, and a tag has one look
+
+- Rule: On every frontend page a dialog, drawer, bottom sheet, popover, menu, select, combobox, hover card and editor menu is flat: a 1px `--border-hairline` edge, the skin's radius (a drawer's free edge is `--radius-sheet`, the surface's 0px), no shadow and no glass. A modal keeps a plain scrim with no blur (`--scrim-filter: none`). Close buttons are 2px controls; only grabbers, avatars, dots, check circles, spinners and counts stay round. An Arc part the tower renders reads every corner from a radius token, never a px value. The First steps checklist is a flat section between hairlines, its steps parted by hairlines, with no box and no fill on the open or the hovered step. In the tower a status, label or choice tag is the lists' `QuietTag` (word, hairline, tone on the icon only); Arc's tinted Badge tones stay for the admin. The admin keeps Arc's blur, edges and radii through the same tokens' fallbacks.
+- Why: Inferred: the tower and the public site are one hairline language (T-048, T-054 to T-061), and blur or a rounded floating sheet reads as an app card, not a drawn page.
+- Evidence: Tower phases 8 and 9 brief: "dialog, drawer, sheet, popover/menu surfaces flat in the Tower language: 1px hairline edge, radius from the skin token (no hard-coded px), no glass blur on the panel; a plain scrim stays where it means modal", "Badge / ChipGroup / StatusBadge use quiet tags", "First steps checklist: flat, hairline sections, no boxed card or grey tinted active row" (2026-12-12, PR #144).
+- Scope: every frontend page (the public site's overlays included); the Arc parts the tower renders
+- Confidence: high (flat overlays, token radii, one tag look), medium (the details: hairline rather than `--border` on modal panels, square close buttons)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -634,3 +645,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-059 new (one calendar tree for the site and the tower, riso inks everywhere, the bar tells own, other and event apart) (PR #144).
 - 2026-12-12: T-060 new (Applicants as flat hairline columns with quiet tags; answers in the public form style; flat panel, one primary first). T-030 refine (no status icon in a column header, no tinted chips). T-027 refine (a grouping of words takes the underline tabs) (PR #144).
 - 2026-12-12: T-061 new (a space's head is the cover beside its title with no scrim, the paper tile without a cover, flat hairline posts and pinned columns, quiet tags in words, underline tabs, the dashed rail). T-025 refine (a space's head is the second named exception to the page header) (PR #144).
+- 2026-12-12: T-062 new (flat overlays with a hairline edge and no blur, token radii in every Arc part the tower renders, a flat First steps checklist, QuietTag as the one tag look) (PR #144).

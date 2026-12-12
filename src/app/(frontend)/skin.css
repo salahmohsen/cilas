@@ -40,6 +40,9 @@
   --radius-control: 2px;
   --radius-panel: 2px;
   --radius-pill: 9999px;
+  --radius-sheet: var(--radius-surface);
+  /* A modal sits over a plain scrim, with no blur behind it. */
+  --scrim-filter: none;
   --shadow-resting: none;
   --shadow-raised: none;
   --shadow-floating: none;

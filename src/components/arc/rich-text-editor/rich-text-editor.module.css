@@ -75,7 +75,7 @@
 }
 .editor code {
   padding: 0.12em 0.38em;
-  border-radius: 6px;
+  border-radius: var(--radius-inner);
   background: var(--surface-muted);
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 0.86em;
@@ -122,7 +122,7 @@
   padding: 12px 14px;
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--surface-muted);
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: var(--text-sm);
@@ -165,8 +165,8 @@
   z-index: 40;
   translate: -50% -100%;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 1px solid var(--border-hairline, var(--border));
+  border-radius: var(--radius-panel);
   background: var(--surface-raised);
   box-shadow: var(--shadow-floating);
 }
@@ -216,7 +216,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -271,7 +271,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
   color: var(--text-muted);
   cursor: pointer;
@@ -298,8 +298,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  border: 1px solid var(--border);
-  border-radius: 18px;
+  border: 1px solid var(--border-hairline, var(--border));
+  border-radius: var(--radius-panel);
   background: var(--surface-raised);
   box-shadow: var(--shadow-floating);
 }
@@ -324,7 +324,7 @@
   top: 0;
   right: 0;
   left: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--foreground) 6.5%, transparent);
   pointer-events: none;
 }
@@ -335,7 +335,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   color: var(--text-secondary);
   cursor: pointer;
   font-size: var(--text-sm);
@@ -422,7 +422,7 @@
   display: block;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
   color: var(--foreground);
   font-size: var(--text-sm);
