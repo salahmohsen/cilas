@@ -117,6 +117,7 @@ export const publicItems = (
       kind: kindOf(meeting),
       title: meeting.title,
       ...siteLook(meeting),
+      sayKind: true,
       cancelled: Boolean(meeting.cancelled),
       readOnly: true,
       version: '',

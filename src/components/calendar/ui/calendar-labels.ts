@@ -78,7 +78,7 @@ export type CalendarLabels = {
   /** "19:00 to 21:00" */
   timeRange: (start: string, end: string) => string
   /**
-   * A block's spoken name. `kind` is "" or the legend name of an item that has an edge,
+   * A block's spoken name. `kind` is "" or the legend name of an item that says its kind,
    * kept apart from `status`, which is "" or what it is now: "Cancelled and unsaved".
    */
   blockName: (parts: {

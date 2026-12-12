@@ -36,21 +36,29 @@ const nameOf = (it: CalendarItem, marked: ReadonlySet<string> = new Set()) => {
 }
 
 describe('a block name', () => {
-  it('holds the kind after the time when the item has an edge', () => {
-    expect(nameOf(item({ edge: 'solid' }))).toBe(
+  it('holds the kind after the time when the item says its kind', () => {
+    expect(nameOf(item({ sayKind: true }))).toBe(
       'Week 3, Tuesday, November 17, 7 PM to 9 PM, Your courses',
     )
   })
 
   it('does not join the kind to the state list with "and"', () => {
-    const name = nameOf(item({ edge: 'solid', cancelled: true }), new Set(['c1']))
+    const name = nameOf(item({ sayKind: true, cancelled: true }), new Set(['c1']))
     expect(name).toBe(
       'Week 3, Tuesday, November 17, 7 PM to 9 PM, Your courses, Cancelled and Changed',
     )
   })
 
-  it('has no kind when the item has no edge', () => {
-    expect(nameOf(item({ kind: 'event:talk' }))).toBe('Week 3, Tuesday, November 17, 7 PM to 9 PM')
+  it('has no kind when the item does not say it, whatever its bar', () => {
+    expect(nameOf(item({ kind: 'event:talk', edge: 'double' }))).toBe(
+      'Week 3, Tuesday, November 17, 7 PM to 9 PM',
+    )
+  })
+
+  it('says the kind of an item with no bar', () => {
+    expect(nameOf(item({ kind: 'course:other', sayKind: true }))).toBe(
+      'Week 3, Tuesday, November 17, 7 PM to 9 PM, Other courses',
+    )
   })
 
   it('starts with the title', () => {

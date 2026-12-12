@@ -48,6 +48,8 @@ export type CalendarItem = {
   tone: CalendarTone
   /** A bar on the start edge of the item's blocks and legend swatch, in its tone's line colour: a shape cue beside the colour. */
   edge?: 'solid' | 'double'
+  /** Its spoken name says its kind's legend name ("Your courses"), whatever its look. */
+  sayKind?: true
   /** This item is visible in edit mode but cannot be changed there. */
   readOnly?: true
   cancelled: boolean
