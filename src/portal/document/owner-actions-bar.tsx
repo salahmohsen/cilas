@@ -18,9 +18,8 @@ import { RestoreLine } from './restore-line'
 type Discarded = { restoreFrom: number | null }
 
 /**
- * The owner's moves on one document. Every button has the same inline size, so
- * nothing shifts when Withdraw gives way to Request removal. After a move the
- * page refreshes (the action does that), and focus goes to the first button of
+ * The owner's moves on one document, small secondary buttons at their own
+ * width. After a move the page refreshes (the action does that), and focus goes to the first button of
  * the new state, or to the banner when there is none.
  */
 export function OwnerActionsBar({
@@ -107,7 +106,7 @@ export function OwnerActionsBar({
               key={button}
               type="button"
               variant="secondary"
-              className={styles.button}
+              size="sm"
               data-owner-button={button}
               loading={working === button}
               disabled={working !== null && working !== button}

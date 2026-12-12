@@ -4,6 +4,7 @@ import { LayoutGrid, List } from 'lucide-react'
 import { useOptimistic } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
+import underline from '@/portal/theme/underline-tabs.module.css'
 
 import type { ListViewMode } from './list-params'
 import { useListMotion } from './list-motion'
@@ -31,7 +32,7 @@ export function ListTabs({
     <SegmentedControl
       label={label}
       touchTargets
-      className={styles.tabs}
+      className={underline.tabs}
       value={shown}
       onValueChange={(next) => {
         const option = options.find((candidate) => candidate.value === next)

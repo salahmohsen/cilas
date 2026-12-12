@@ -14,6 +14,7 @@ import { OwnerActionsBar } from '@/portal/document/owner-actions-bar'
 import type { ReviewedRead } from '@/portal/review/read-document'
 import { ReviewMoves } from '@/portal/review/review-history'
 import quiet from '@/portal/theme/quiet-link.module.css'
+import underline from '@/portal/theme/underline-tabs.module.css'
 
 import type { ListCollection } from './groups'
 import { itemActionsOf } from './item-actions'
@@ -136,7 +137,7 @@ export async function ListPanelBody({
           />
         )}
       </div>
-      <Tabs defaultValue="details">
+      <Tabs defaultValue="details" className={underline.tabs}>
         <TabsList aria-label={t('lists.panel.sections')}>
           <TabsTrigger value="details">{t('lists.panel.details')}</TabsTrigger>
           <TabsTrigger value="history">{t('lists.panel.history')}</TabsTrigger>

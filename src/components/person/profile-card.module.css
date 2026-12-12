@@ -204,8 +204,7 @@
   }
 }
 
-/* The fellow look (the course page's fellow cards, styles.css .fellow-card*):
-   the name on the colour panel in the section-heading face, the bio on paper
+/* The fellow look: the name on the colour panel in the section-heading face, the bio on paper
    in the course text size, muted ink, at a reading measure. */
 .card[data-look='fellow'] .name {
   padding: var(--poster-pad);

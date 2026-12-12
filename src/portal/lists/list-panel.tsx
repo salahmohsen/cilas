@@ -360,6 +360,7 @@ export function ListPanel({
     <ItemPanel
       open={shownId !== null}
       title={title}
+      titleInBody
       nav={nav}
       onClose={() => show(null)}
       onCloseAutoFocus={(event) => {

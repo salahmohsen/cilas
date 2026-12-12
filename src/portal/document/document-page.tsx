@@ -62,8 +62,8 @@ export const documentMetadata = async (
 }
 
 /**
- * The read-only page of an article or a course: its status banner, the review
- * history, the owner's moves (owners only), and the document. A reader who may
+ * The read-only page of an article or a course: its status band with the
+ * owner's moves (owners only), the review history, and the document. A reader who may
  * not open it, and an id that is no document, get not found.
  */
 export async function DocumentPage({
@@ -127,15 +127,21 @@ export async function DocumentPage({
             : undefined
         }
       />
-      <ReviewBanner statusKey={read.key} viewer={viewer} latestNote={rows.at(-1)?.note ?? null} />
-      {viewer === 'owner' && (
-        <OwnerActionsBar
-          collection={collection}
-          id={id}
-          statusKey={read.key}
-          act={ownerMoveAction}
-        />
-      )}
+      <ReviewBanner
+        statusKey={read.key}
+        viewer={viewer}
+        latestNote={rows.at(-1)?.note ?? null}
+        actions={
+          viewer === 'owner' && (
+            <OwnerActionsBar
+              collection={collection}
+              id={id}
+              statusKey={read.key}
+              act={ownerMoveAction}
+            />
+          )
+        }
+      />
       <ReviewHistory rows={rows} open={viewer === 'admin'} locale={locale} />
       <DocumentBody collection={collection} doc={doc} sessions={read.sessions} user={user} />
     </>

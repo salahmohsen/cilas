@@ -1728,8 +1728,9 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* The course page (study/[slug]/CourseView.tsx): laravel.com's event and post
    anatomy. A header band (breadcrumb, editorial title, lead, Apply beside the
    key facts), then the text in two thirds beside a dashed rail, then the other
-   courses of the cycle edge to edge. Its own classes, so Bridge, the apply
-   pages and the portal keep .course-*, .side-card* and .fellow-card*. */
+   courses of the cycle edge to edge. Its own classes, so Bridge and the apply
+   pages keep .course-* and .side-card*. The portal's document page draws the
+   same course body. */
 .pub-course-pad {
   padding-inline: var(--pub-content-padding);
 }

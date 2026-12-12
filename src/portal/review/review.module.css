@@ -1,15 +1,29 @@
-/* The banner under the header: the status tags, the next line, the latest note. */
+/* The band under the header: no box, no fill (T-041). The status at the start,
+   the owner's moves at the end, one hairline under it. */
 .banner {
-  margin-block-end: var(--space-4);
-  /* The banner takes focus after an owner move (tabindex -1). Arc shows no ring on
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--border);
+  /* The band takes focus after an owner move (tabindex -1). Arc shows no ring on
      a tabindex -1 target (foundation.css), so none shows here. */
   scroll-margin-block-start: var(--space-4);
 }
 
+.status {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
 .next,
 .noteText {
-  display: block;
-  margin: var(--space-2) 0 0;
+  margin: 0;
   font-size: var(--text-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -27,23 +41,21 @@
 }
 
 .note {
-  display: block;
-  margin-block-start: var(--space-3);
+  margin: var(--space-1) 0 0;
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--border);
+  border-inline-start: 2px solid var(--foreground);
 }
 
 .noteLabel {
-  display: block;
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 500;
 }
 
-/* The history: a disclosure of dated moves, oldest first. */
+/* The history: a quiet disclosure of dated moves, oldest first, closed by a hairline. */
 .history {
-  margin-block-end: var(--space-6);
-  border-block: 1px solid var(--border);
+  margin-block-end: var(--space-8);
+  border-block-end: 1px solid var(--border);
 }
 
 .summary {
@@ -51,10 +63,25 @@
   align-items: center;
   gap: var(--space-2);
   min-block-size: 44px;
+  color: var(--text-secondary);
   cursor: pointer;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .summary:hover {
+    color: var(--foreground);
+  }
+}
+
+.history[open] > .summary {
+  color: var(--foreground);
 }
 
 /* The disclosure marker: points to the end when closed, down when open. */
@@ -119,12 +146,26 @@
   color: var(--text-secondary);
 }
 
-/* The document body, then the fields no body draws. */
+/* The document body, then the fields no body draws, at the public pages' text
+   measure. The body is the container the course syllabus spans, past the measure;
+   with no page padding or gutter of its own it lines up with the text. */
 .body {
+  --pub-content-padding: 0px;
+  --pub-gutter: 0px;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   min-inline-size: 0;
+}
+
+.body > * {
+  max-inline-size: 724px;
+}
+
+/* The history's hairline already parts the body from what is above it. */
+.body > div > :first-child {
+  margin-block-start: 0;
 }
 
 .clampBox {

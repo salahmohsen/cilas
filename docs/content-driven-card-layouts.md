@@ -274,15 +274,14 @@ A section that holds a list rather than a single card (the course flow beside th
 
 ### Reference implementations
 
-| Element             | Markup                                                    | Styles (`src/app/(frontend)/styles.css`) |
-| ------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| Registration poster | `src/components/home/poster.tsx`                          | `.poster*`                               |
-| Fellow card         | `src/app/(frontend)/[locale]/study/[slug]/CourseView.tsx` | `.fellow-card*`                          |
-| Study page header   | `src/app/(frontend)/[locale]/study/page.tsx`              | `.study-card*`, `.study-*`               |
-| Side card           | `src/components/side-card.tsx`                            | `.side-card*`                            |
-| Profile card        | `src/components/person/profile-card.tsx`                  | `profile-card.module.css`                |
-| Spaces event card   | `src/components/space/event-details.tsx` (`EventFace`)    | `space.module.css` (poster look block)   |
-| Collection card     | `src/components/article/collection-card.tsx`              | `.collection-card*`                      |
+| Element             | Markup                                                 | Styles (`src/app/(frontend)/styles.css`) |
+| ------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| Registration poster | `src/components/home/poster.tsx`                       | `.poster*`                               |
+| Study page header   | `src/app/(frontend)/[locale]/study/page.tsx`           | `.study-card*`, `.study-*`               |
+| Side card           | `src/components/side-card.tsx`                         | `.side-card*`                            |
+| Profile card        | `src/components/person/profile-card.tsx`               | `profile-card.module.css`                |
+| Spaces event card   | `src/components/space/event-details.tsx` (`EventFace`) | `space.module.css` (poster look block)   |
+| Collection card     | `src/components/article/collection-card.tsx`           | `.collection-card*`                      |
 
 The fellow card maps the poster like this: photo (media cell, 4:3 when stacked; when wide, a `min(36%, 18rem)` column that the photo fills from top to bottom, at least square, so its end meets the end of the text beside it; the image covers the cell from its focal point), name on the colour panel (section-heading style, regular weight), the bio as a paper cell under the name, then one ruled foot row instead of the poster's strip: the notice label (icon box and "From the fellow") under the photo column, and "View profile" in the card's colour across the text column, its words on the bio's text edge. The fellows' note follows on paper. The note is course-level: with one fellow it closes that card; with several it gets its own card after theirs, in the next palette colour, with an empty paper cell where the action would be. A card without a note keeps an empty paper box under the photo on wide cards, and gives the action the whole row on narrow ones. Content sizes the card; nothing shares a height with a neighbour.
 
@@ -352,7 +351,6 @@ Files:
 - `src/components/rich-text-columns.module.css`: profile carousel and column styles.
 - `src/components/arc/lib/poster-colors.ts`: shared palette.
 - `src/components/arc/poster-layout.test.mjs`: rendered geometry regression.
-- `src/app/(frontend)/[locale]/study/[slug]/CourseView.tsx`: fellow cards in Who teaches it, in the poster look (section 7); content sizes all; the `fellow-card` container switches at `44rem`, later than posters, because a photo that fills a column beside a long bio needs that width to stay a portrait and not a strip.
 
 ## 11. Wide blocks in prose
 

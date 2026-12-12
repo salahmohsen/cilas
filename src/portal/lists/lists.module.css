@@ -211,47 +211,6 @@
   min-inline-size: 0;
 }
 
-/*
- * The status tabs: a quiet row of words with an ink rule under the held one, not a boxed segmented
- * control. Arc's control keeps its keys and its gliding highlight; only the highlight is drawn as a
- * 2px underline (a border, so forced colors keep it). The track scrolls sideways when the tabs do not fit.
- * `.controls` lifts these over the toolbar's segmented look.
- */
-.tabs {
-  box-sizing: border-box;
-  align-self: flex-start;
-  max-inline-size: 100%;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.controls .tabs > div {
-  gap: var(--space-4);
-  padding: 0;
-}
-
-.controls .tabs [data-value] {
-  padding-inline: 0;
-  border-radius: 0;
-  color: var(--text-secondary);
-  font-weight: 400;
-}
-
-.controls .tabs [data-value][aria-pressed='true'] {
-  color: var(--foreground);
-}
-
-.controls .tabs [data-value] > [aria-hidden='true'] {
-  inset: auto 0 0;
-  block-size: 0;
-  border: 0;
-  border-block-end: 2px solid var(--foreground);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
 .tabCount {
   color: var(--text-muted);
   font-family: var(--font-figures);

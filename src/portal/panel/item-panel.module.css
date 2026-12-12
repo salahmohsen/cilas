@@ -37,6 +37,16 @@
   min-inline-size: 0;
 }
 
+/* The header's title (the dialog's name) stays for screen readers only when the body shows it. */
+.titleInBody h2:not(.body h2) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Previous, next and Copy link in the panel's header, beside its close button. */
 .nav {
   display: flex;

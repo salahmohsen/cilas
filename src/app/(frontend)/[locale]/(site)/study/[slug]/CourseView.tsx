@@ -387,12 +387,7 @@ export const CourseView: React.FC<{
                 {materialsLine}
               </div>
 
-              <CourseBody
-                course={course}
-                sessions={sessions}
-                editable={editable}
-                variant="public"
-              />
+              <CourseBody course={course} sessions={sessions} editable={editable} />
 
               <section aria-labelledby="course-share" className="pub-course-aside-block lg:hidden">
                 <h2 className="pub-course-rail-heading" id="course-share">

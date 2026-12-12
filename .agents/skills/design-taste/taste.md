@@ -162,7 +162,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-016: Details and History tabs, compact history
 
-- Rule: A details sidebar splits into `Details | History` tabs under the status summary, and History is a compact one-line list (day groups, time at the end).
+- Rule: A details sidebar splits into `Details | History` tabs under the status summary, and History is a compact one-line list (day groups, time at the end). In the Articles and Courses side panel the tabs are the list tabs' quiet row: words with a 2px ink underline on the held one, no box (`src/portal/theme/underline-tabs.module.css`, one module for both rows).
 - Why: Inferred: history must not push the details out of view.
 - Evidence: Approved proposal (2026-12-03, PR #110).
 - Scope: portal details panels
@@ -552,6 +552,15 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: medium
 - Status: live
 
+### T-057: The document page reads like the public course page
+
+- Rule: `/tower/courses/[id]` and `/tower/articles/[id]` set the body as the public pages do: the course body is the public `.pub-course-*` body (fellows under hairlines with a 72px portrait, the note under a dashed rule, the syllabus across the body's width) and an article is `.pub-article-prose`, both at the 724px text measure, with no Apply bar and no page frame. Above the body: one flat status band (status tags, the next-step line, the latest note; the owner's moves as small secondary buttons at their own width at its end), then History as a quiet disclosure, each closed by one hairline. No alert box, no tint, no fixed-width buttons, no poster cards. A drawer or sheet whose body shows the item's title shows it once: the header keeps it for screen readers only.
+- Why: Inferred: the tower and the public site are one language (T-055), and a box around the status and a poster card around a fellow are noise.
+- Evidence: Tower phase 3 brief: "a course reads like the public course page", "the banner a flat section (hairline, no tinted Alert box), owner actions quiet and not fixed-width, history a quiet hairline disclosure", "the phone drawer shows the item title twice" (2026-12-12, PR #144).
+- Scope: the portal document page and the list side panel
+- Confidence: medium
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -576,3 +585,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-08: T-046, T-028, T-029 refine; T-047, T-048 refine (scope widened from `[data-site-frame]` to every frontend page); T-024 refine (scope narrowed to the admin). T-025, T-035 refine (radii named by token, not Arc's pixels). The portal takes the shared Laravel skin (`skin.css`): warm stone glass bar with a hairline edge (D1-A), monochrome ink chrome (D2-A), warm stone tokens with the hairline field border at rest (D3-A), the public site's shapes and no resting shadows (D4-B) (PR #144).
 - 2026-12-12: T-052, T-053, T-054 new (flush tower sheet; no sidebar Next card on Home and Dashboard in the workspace switcher; Home as hairline bands with the paper RisoTile for coverless spaces). T-003 and T-025 refine (Home's day strip and masthead are the named exceptions) (`feat/tower-redesign-laravel-theme`).
 - 2026-12-12: T-055, T-056 new (the lists are the public grids and rows with one quiet line and one status tag; the actions move to the side panel). T-006 refine (scope narrowed to boards and inboxes). T-017 refine (one primary before the group). T-052 refine (the lists take the ground, `data-portal-ground`) (PR #144).
+- 2026-12-12: T-057 new (the document page reads like the public course page; flat status band, quiet history, title once in a drawer). T-016 refine (the panel tabs are the list tabs' underline row) (PR #144).
