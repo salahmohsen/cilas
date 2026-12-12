@@ -146,8 +146,7 @@
   /* Small headings that name a group (a sidebar's "Share", a footer column)
      read as labels, in the text face. */
   footer h2,
-  footer h3,
-  .course-side-heading {
+  footer h3 {
     font-family: var(--font-sans);
   }
 }
@@ -280,15 +279,6 @@
 .article-prose--notes:where([dir='rtl'] *) {
   font-size: calc(1.05rem * var(--reading-scale, 1));
   @apply leading-[1.7];
-}
-
-/* Article reader (Arc blog-grid layout): the opening lead and title. */
-.article-lead {
-  margin: 0;
-  color: var(--foreground);
-  font-size: calc(1.3rem * var(--reading-scale, 1));
-  line-height: 1.5;
-  text-wrap: pretty;
 }
 h1.article-title {
   overflow-wrap: anywhere;
@@ -486,41 +476,14 @@ h1.article-title {
   object-fit: cover;
   border-radius: calc(var(--radius) * 2);
 }
-.cover-image,
-.course-related-image img {
+.cover-image {
   outline: 1px solid oklch(0 0 0 / 0.1);
   outline-offset: -1px;
 }
-.dark .cover-image,
-.dark .course-related-image img {
+.dark .cover-image {
   outline-color: oklch(1 0 0 / 0.1);
 }
-
-/* Sidebar cards: elevation from a layered shadow, not a border. */
-/* The course page's side column: no surfaces, its groups held apart by space
-   alone. Within a group things sit 0.75rem apart; between groups, 2.5rem. */
-.course-side {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-.course-side-heading {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-.course-facts {
-  display: grid;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
 /* Under the cover on mid-width screens the facts have room for two columns. */
-@media (min-width: 36rem) and (max-width: 63.99rem) {
-  .course-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2rem;
-  }
-}
 
 /* The status dot sits in the same 1.25rem column as the facts' icons, so the
    status, the facts and the materials share one text edge. */
@@ -552,37 +515,6 @@ h1.article-title {
     --paper-border-strong: oklch(40% 0 0);
   }
 }
-/* A photo's edge: pure black or white at a tenth, never a tinted grey. */
-.course-fellow-photo {
-  display: inline-flex;
-  width: fit-content;
-  border-radius: 999px;
-}
-.course-fellow-photo img {
-  outline: 1px solid oklch(0 0 0 / 0.1);
-  outline-offset: -1px;
-}
-.dark .course-fellow-photo img {
-  outline-color: oklch(1 0 0 / 0.1);
-}
-.bridge-link {
-  display: inline-flex;
-  height: 2.25rem;
-  align-items: center;
-  border-radius: 999px;
-  padding-inline: 1rem;
-  box-shadow: 0 0 0 1px var(--border);
-  font-size: var(--text-sm);
-  transition-property: background-color, scale;
-  transition-duration: 150ms;
-}
-.bridge-link:hover {
-  background: var(--surface-muted, var(--muted));
-}
-.bridge-link:active {
-  scale: 0.96;
-}
-
 /* Forms built in the admin. */
 .payload-form-actions {
   display: grid;
@@ -640,9 +572,6 @@ h1.article-title {
 }
 .payload-form-sent .article-prose > * {
   margin-block: 0 0.75rem;
-}
-.payload-form-sent .bridge-link {
-  margin-top: 0.75rem;
 }
 
 /* Closed is red, open is green. */
@@ -746,100 +675,8 @@ h1.article-title {
   color: oklch(0.62 0.11 240);
 }
 
-/* The flow: one row per session that opens to its text and materials. */
-.course-session {
-  border-radius: calc(var(--radius) * 2);
-  box-shadow: 0 0 0 1px var(--border);
-}
-.course-session[open] {
-  background: var(--card);
-}
-.course-session summary {
-  display: flex;
-  cursor: pointer;
-  list-style: none;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 0.9rem 1rem;
-  border-radius: inherit;
-}
-.course-session summary::-webkit-details-marker {
-  display: none;
-}
-.course-session summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-.course-session summary:hover .course-session-chevron {
-  color: var(--foreground);
-}
-.course-session-number {
-  flex: none;
-  padding-top: 0.15rem;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-.course-session-chevron {
-  flex: none;
-  margin-top: 0.15rem;
-  color: var(--text-muted);
-  transition-property: rotate, color;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-.course-session[open] .course-session-chevron {
-  rotate: 180deg;
-}
-.course-session-body {
-  display: grid;
-  gap: 1.25rem;
-  padding: 0 1rem 1.25rem calc(1rem + 1rem + 1.25rem);
-}
-.course-session-body .article-prose {
-  font-size: var(--text-base);
-}
-@media (max-width: 40rem) {
-  .course-session-body {
-    padding-inline-start: 1rem;
-  }
-}
-
 .course-related {
   display: block;
-}
-.course-related-image {
-  position: relative;
-  display: grid;
-  aspect-ratio: 4 / 3;
-  place-items: center;
-  overflow: hidden;
-  border-radius: calc(var(--radius) * 2);
-  background: var(--surface-muted, var(--muted));
-  color: var(--text-muted);
-}
-.course-related-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* Rests in grayscale, like the blog grid's cards; color comes back on hover or keyboard focus. */
-  filter: grayscale(1);
-  transition:
-    scale 300ms cubic-bezier(0.2, 0, 0, 1),
-    filter var(--duration-considered) var(--ease-standard);
-}
-.course-related:hover .course-related-image img {
-  scale: 1.03;
-  filter: none;
-}
-.course-related:focus-visible .course-related-image img {
-  filter: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .course-related-image img,
-  .course-session-chevron {
-    transition: none;
-  }
 }
 
 /* A collection's contents in a dialog, opened from the article's side card, as a poster card
@@ -854,10 +691,6 @@ h1.article-title {
   container: collection-card / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-}
-/* The dialog: the card is its only surface. */
-.collection-dialog[role='dialog'] {
-  width: min(calc(100vw - var(--space-8)), 40rem);
 }
 .collection-card {
   --poster-ink: #121212;
@@ -877,34 +710,6 @@ h1.article-title {
 .collection-card a {
   color: var(--poster-ink);
   text-decoration: none;
-}
-/* The cover shows whole, on paper, inside the head's height: the name sets
-   that height, not the image. */
-.collection-card-cover {
-  display: grid;
-  min-block-size: 8rem;
-  border-inline-end: 1px solid var(--poster-ink);
-  /* Around the cover, thin 45-degree lines in the card's ink, as under a
-     short photo on the fellow and profile cards. */
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0 0.5rem,
-      color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-    ),
-    var(--poster-paper);
-}
-.collection-card-cover-frame {
-  position: relative;
-  min-block-size: 0;
-}
-.collection-card-cover img {
-  object-fit: contain;
-}
-.collection-card-panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 .collection-card-label {
   flex: 0 0 auto;
@@ -971,40 +776,6 @@ h1.article-title {
   font-size: var(--text-sm);
   color: color-mix(in oklab, var(--poster-ink) 72%, transparent);
 }
-.collection-card-here {
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-.collection-card-strip {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  border-block-start: 1px solid var(--poster-ink);
-  font-size: clamp(0.8125rem, 1.4cqi, 0.9375rem);
-}
-.collection-card-count {
-  display: flex;
-  align-items: center;
-  padding: 0.625rem var(--poster-pad);
-  font-variant-numeric: tabular-nums;
-}
-/* Closes the dialog: a square box at the strip's end, on paper. */
-.collection-card-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  border: 0;
-  border-inline-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .collection-card-close:hover {
-    background: var(--poster-color);
-  }
-}
-.collection-card-close:focus-visible,
 .collection-card-item:focus-visible {
   outline: 3px solid var(--poster-ink);
   outline-offset: -3px;
@@ -1100,191 +871,16 @@ details[open] > summary.side-card-label::after {
 details:not([open]) > summary.side-card-label {
   border-block-end: 0;
 }
-.side-card-body {
-  display: grid;
-  gap: 0.5rem;
-  padding: var(--poster-pad);
-  overflow-wrap: anywhere;
-}
-.side-card-body p {
-  margin: 0;
-}
-/* Shared parts such as the event's date block start at the cell's edge. */
-.side-card-body > div {
-  justify-items: start;
-  text-align: start;
-}
 .side-card-muted {
   color: var(--text-secondary);
-}
-/* Controls that sit centred in their cell, such as share and AI. Text
-   under them, such as the AI steps, stays at the start. */
-.side-card-center {
-  justify-items: center;
-}
-.side-card-center > ol,
-.side-card-center > ul,
-.side-card-center > p {
-  justify-self: stretch;
-  text-align: start;
-}
-/* A row of controls wider than the card, such as the share bar, scrolls in its cell. */
-.side-card-scroll {
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  overflow-x: auto;
-  /* Almost no inset: the share bar's own pill is the frame, and it needs
-     the cell's whole width in a 20rem column. */
-  padding-inline: 0.25rem;
-}
-.side-card-scroll > * {
-  max-width: 100%;
-}
-/* The wrapper of an article's Share or AI row. The row scrolls and clips, so
-   keyboard focus rings are drawn inside; as a grid item it may not widen. */
-.article-action-row {
-  min-width: 0;
-  --focus-outline-offset: -2px;
-}
-/* A button group that is the whole cell, such as share and AI: no inset,
-   no pill of its own. The cell's rules frame it, and its buttons spread
-   across the cell's width. Only in the wide column: on phones a row can
-   have two buttons, which a spread pulls apart, so the group keeps its pill. */
-.side-card-flush.side-card-scroll {
-  padding-inline: var(--poster-pad);
-}
-@media (min-width: 64rem) {
-  .side-card-body.side-card-flush {
-    padding: 0;
-  }
-  /* Two selectors' worth of weight: the group's own module rule has one class,
-     and loads later. A scrolling row reaches its group through its wrapper. */
-  .side-card-body.side-card-flush > *,
-  .side-card-action-row [role='toolbar'] {
-    width: 100%;
-    justify-content: space-between;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    padding: 0;
-  }
-  /* A flush row that scrolls sideways: the group is as wide as its buttons,
-     so every button stays inside it at both ends of the scroll. */
-  .side-card-action-row [role='toolbar'] {
-    width: max-content;
-    min-width: 100%;
-    max-width: none;
-  }
-  /* Square buttons as tall as the section's label band: the open one's
-     tint fills the cell from rule to rule. */
-  .side-card-body.side-card-flush > * > *,
-  .side-card-action-row [role='toolbar'] > * {
-    height: 2.75rem;
-    border-radius: 0;
-  }
 }
 /* The sidebar column belongs to the reader. */
 @utility grid-cols-article-reader {
   grid-template-columns: 17rem minmax(0, 1fr);
 }
-
-/* A card that fits its column's height: this section alone shrinks, and
-   its content scrolls. The others keep their full size. */
-.article-sidebar-viewport {
-  display: flex;
-  flex-direction: column;
-}
-.side-card > :not(.side-card-grow),
-.article-sidebar-viewport > :not(.side-card-grow) {
+.side-card > * {
   flex-shrink: 0;
 }
-.article-sidebar-viewport > * + * {
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-grow,
-.side-card-grow > .side-card-section {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.side-card-grow {
-  min-height: 6.75rem;
-}
-.side-card-grow .side-card-label {
-  flex-shrink: 0;
-}
-/* People: one ruled row each, photo then name and role. */
-.side-card-people {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.side-card-people > li + li {
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-people a {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem var(--poster-pad);
-  color: inherit;
-  text-decoration: none;
-}
-.side-card-people a:hover .side-card-name {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.side-card-name {
-  display: block;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.side-card-role {
-  display: block;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-/* A full-bleed cell, such as a map: no inset, a rule under it. */
-.side-card-media {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border: 0;
-  border-block-end: 1px solid var(--poster-ink);
-}
-/* A row of cell buttons: equal cells, a rule between them. */
-.side-card-buttons {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-}
-.side-card-buttons > * + *,
-.side-card-buttons > .side-card-button + .side-card-button {
-  border-inline-start: 1px solid var(--poster-ink);
-}
-.side-card-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.5rem;
-  border: 0;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .side-card-button:not(:disabled):hover {
-    background: var(--poster-color);
-  }
-}
-.side-card-button:disabled {
-  color: color-mix(in oklab, var(--poster-ink) 30%, var(--poster-paper));
-  cursor: default;
-}
-.side-card-button:focus-visible,
 .side-card-action:focus-visible {
   outline: 3px solid var(--poster-ink);
   outline-offset: -3px;
@@ -1318,34 +914,6 @@ details:not([open]) > summary.side-card-label {
 .side-card-action:dir(rtl):hover svg,
 .side-card-action:dir(rtl):focus-visible svg {
   translate: -3px 0;
-}
-/* A menu row, such as Add to calendar: Arc's dropdown trigger fills the row. */
-.side-card-dropdown {
-  display: grid;
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-dropdown > button {
-  justify-content: space-between;
-  width: 100%;
-  max-width: none;
-  min-height: 2.75rem;
-  padding: 0.625rem var(--poster-pad);
-  border: 0;
-  border-radius: 0;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  font-weight: 600;
-  box-shadow: none;
-}
-.side-card-dropdown > button:hover,
-.side-card-dropdown > button[data-state='open'] {
-  background: var(--poster-color);
-}
-.side-card-buttons .side-card-button {
-  gap: 0.375rem;
-  font-size: var(--text-sm);
-  text-align: center;
-  text-decoration: none;
 }
 /* Registration: the dot and the status in one box, the price in a row of its
    own under a rule. */
@@ -1402,12 +970,6 @@ details:not([open]) > summary.side-card-label {
 .side-card-facts > * + * {
   border-block-start: 1px solid var(--poster-ink);
 }
-/* The icon in its own box, centred, a rule between it and the words. */
-.side-card-icon {
-  display: grid;
-  place-items: center;
-  border-inline-end: 1px solid var(--poster-ink);
-}
 .side-card-facts > * > :last-child {
   align-self: center;
   padding: 0.625rem var(--poster-pad);
@@ -1420,18 +982,7 @@ details:not([open]) > summary.side-card-label {
   margin: 0;
   font-weight: 500;
 }
-.side-card-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  width: fit-content;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 @media (prefers-reduced-motion: reduce) {
-  .side-card-button,
   .side-card-action svg {
     transition: none;
   }
@@ -1471,49 +1022,6 @@ article.article-reader {
 /* The reader's 760px is the measure, so the text stays centered in it. */
 article.article-reader .article-prose {
   max-width: none;
-}
-
-/* ===================================================== home page */
-
-/* The page's links that look like buttons: filled for the one main action,
-   outlined beside it, plain where a link is enough. */
-.home-action {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  border-radius: 999px;
-  padding-inline: 1.25rem;
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-size: var(--text-base);
-  font-weight: 500;
-  transition-property: background-color, color, scale;
-  transition-duration: 150ms;
-}
-.home-action:hover {
-  background: var(--muted);
-}
-.home-action[data-primary] {
-  background: var(--foreground);
-  box-shadow: none;
-  color: var(--background);
-}
-.home-action[data-primary]:hover {
-  background: color-mix(in oklch, var(--foreground) 85%, var(--background));
-}
-.home-action[data-outline] {
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.home-action[data-outline]:hover,
-.home-action[data-plain]:hover {
-  background: var(--muted);
-}
-.home-action[data-plain] {
-  box-shadow: none;
-  padding-inline: 0.75rem;
-  color: var(--text-secondary);
-}
-.home-action:active {
-  scale: 0.96;
 }
 
 /* Titles stay at the serif's regular and medium weights; its heavier ones
@@ -1708,11 +1216,6 @@ h3 {
 }
 .poster-tag {
   border-inline-end: 1px solid var(--poster-ink);
-}
-.poster-tag-icon {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
 }
 .poster-credit-text {
   min-width: 0;
@@ -2043,15 +1546,6 @@ h3 {
   .deadline-message > [data-variant] {
     margin-inline-start: 0.4em;
   }
-}
-
-/* An article's cover shows whole (.cover-image): Arc's reader frame would
-   crop it to 16:9 behind a muted panel. */
-.article-cover.article-cover {
-  overflow: visible;
-  aspect-ratio: auto;
-  border-radius: 0;
-  background: none;
 }
 
 /* The theme toggle's reveal: the new theme grows in a circle from the button

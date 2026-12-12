@@ -174,14 +174,9 @@
             "allow": ["layout", "arc-scope"]
           },
           {
-            // The collection frame keeps its original width and the child supplies the corners.
+            // Portal and admin mounts need the Arc token scope on the dialog surface.
             "pattern": "^DialogContent$",
-            "allow": ["layout", "arc-scope", "collection-dialog"]
-          },
-          {
-            // The article sidebar needs the flex column on the scrolling viewport itself.
-            "pattern": "^ScrollArea$",
-            "allow": ["layout", "article-sidebar-viewport"]
+            "allow": ["layout", "arc-scope"]
           },
           {
             // The home hero controls when the site header brand appears.

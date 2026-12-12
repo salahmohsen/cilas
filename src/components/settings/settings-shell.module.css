@@ -19,35 +19,43 @@
   gap: var(--space-1);
 }
 
+/* Quiet tabs: words, the held one in ink with a 2px ink mark on its start edge (under it on a phone), never a fill. The mark is a border on a pseudo-element, so forced colors keep it. */
 .tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--control-height-md);
   padding-inline: var(--space-3);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-sm);
   text-align: start;
   cursor: pointer;
-  transition:
-    background-color 0.16s,
-    color 0.16s;
+  transition: color 0.16s;
   -webkit-tap-highlight-color: transparent;
 }
 
-.tab:hover {
-  background: var(--surface-muted);
-  color: var(--foreground);
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--foreground);
+  }
 }
 
 .tab[data-selected] {
-  background: var(--surface-muted);
   color: var(--foreground);
   font-weight: 500;
+}
+
+.tab[data-selected]::before {
+  position: absolute;
+  inset-block: var(--space-2);
+  inset-inline-start: 0;
+  border-inline-start: 2px solid var(--foreground);
+  content: '';
 }
 
 .tabIcon {
@@ -62,6 +70,7 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-foreground);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -85,18 +94,18 @@
   pointer-events: none;
 }
 
+/* Flat: the page ground in a hairline, square, with no shadow. */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-6);
-  width: min(100%, 36rem);
+  width: 100%;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-raised);
-  box-shadow: 0 8px 24px oklch(0% 0 0 / 0.12);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-surface);
+  background: var(--background);
   pointer-events: auto;
 }
 
@@ -148,9 +157,15 @@
     display: flex;
     gap: var(--space-1);
     overflow-x: auto;
-    padding-block-end: var(--space-1);
-    border-block-end: 1px solid var(--border);
+    border-block-end: 1px solid var(--border-hairline);
     scrollbar-width: none;
+  }
+
+  .tab[data-selected]::before {
+    inset-block: auto 0;
+    inset-inline: 0;
+    border-inline-start: 0;
+    border-block-end: 2px solid var(--foreground);
   }
 
   /* Three tabs share the row, so none is cut off; the row still scrolls if a language needs more. */

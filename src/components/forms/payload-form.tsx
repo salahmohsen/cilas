@@ -334,7 +334,12 @@ export function PayloadForm({
         </h2>
         {confirmation}
         {back ? (
-          <Link className="bridge-link" href={back.href}>
+          <Link
+            className="pub-button mt-3"
+            data-size="lg"
+            data-variant="secondary"
+            href={back.href}
+          >
             {back.label}
           </Link>
         ) : null}

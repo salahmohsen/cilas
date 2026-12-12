@@ -11,7 +11,7 @@
   gap: var(--space-2) 6px;
 }
 
-/* Compact pills: an icon and a tabular count. The viewer's own reactions take the accent and a filled glyph, so the state never rests on colour alone. */
+/* Compact chips: an icon and a tabular count on a hairline. The viewer's own reactions take an ink edge and a filled glyph, never a tint, so the state never rests on colour alone. */
 .pill,
 .add {
   position: relative;
@@ -21,7 +21,7 @@
   align-items: center;
   margin: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text-secondary);
   font: inherit;
@@ -43,9 +43,8 @@
   font-variant-numeric: tabular-nums;
 }
 .pill[aria-pressed='true'] {
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-  background: var(--accent-subtle);
-  color: var(--accent-strong);
+  border-color: var(--foreground);
+  color: var(--foreground);
 }
 .pill[aria-pressed='true'] .icon svg {
   fill: color-mix(in oklab, currentColor 22%, transparent);
@@ -65,7 +64,7 @@
   background: var(--surface-muted);
 }
 .pill[aria-pressed='true']:active {
-  background: color-mix(in oklab, var(--accent) 18%, var(--surface));
+  background: var(--surface-muted);
 }
 .add:active {
   background: var(--surface-muted);
@@ -79,9 +78,8 @@
     color: var(--foreground);
   }
   .pill[aria-pressed='true']:hover {
-    border-color: color-mix(in oklab, var(--accent) 65%, var(--border));
-    background: color-mix(in oklab, var(--accent) 17%, var(--surface));
-    color: var(--accent-strong);
+    border-color: var(--foreground);
+    color: var(--foreground);
   }
   .pill:hover .tip,
   .add:hover .tip {
@@ -139,7 +137,7 @@
   z-index: 1;
   padding: 5px 9px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface-raised);
   box-shadow: var(--shadow-raised);
   color: var(--foreground);
@@ -191,7 +189,7 @@
   z-index: -1;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
 }
 .option {
@@ -203,7 +201,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -212,11 +210,10 @@
     color var(--duration-fast) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard);
 }
-/* Chosen options carry a ring as well as the tint, so they never read as the hover highlight. */
+/* Chosen options carry an ink ring and a filled glyph, so they never read as the hover highlight. */
 .option[aria-pressed='true'] {
-  background: var(--accent-subtle);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
-  color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+  color: var(--foreground);
 }
 .option[aria-pressed='true'] svg {
   fill: color-mix(in oklab, currentColor 22%, transparent);
@@ -226,7 +223,7 @@
     color: var(--foreground);
   }
   .option[aria-pressed='true']:hover {
-    color: var(--accent-strong);
+    color: var(--foreground);
   }
 }
 .optionIcon {

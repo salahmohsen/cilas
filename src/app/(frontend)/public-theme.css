@@ -3097,8 +3097,9 @@ a:is(:hover, :focus-visible) .hover-underline {
    dashed rules of the rail between parts. The Tower's applicant panel shows
    a saved application in the same wrapper, so it reads as the applicant saw it.
    Arc's fields, select and phone input read these tokens, so their focus and
-   error edges still show; only the text size is set on the controls. */
-.pub-form {
+   error edges still show; only the text size is set on the controls. The
+   sign-in steps' fields (.pub-auth-form) take the same tokens and size. */
+:is(.pub-form, .pub-auth-form) {
   --radius-pill: 2px;
   --border: var(--pub-hairline);
   --field-border: var(--pub-hairline);
@@ -3108,7 +3109,8 @@ a:is(:hover, :focus-visible) .hover-underline {
   --primary-foreground: var(--pub-surface);
   --control-height-md: 2.75rem;
 }
-.pub-form :is(input:not([type='radio'], [type='checkbox']), textarea, [role='combobox']) {
+:is(.pub-form, .pub-auth-form)
+  :is(input:not([type='radio'], [type='checkbox']), textarea, [role='combobox']) {
   font-size: 1rem;
 }
 .pub-form :is(input[type='radio'], input[type='checkbox']) {
@@ -3520,18 +3522,9 @@ a:is(:hover, :focus-visible) .hover-underline {
   line-height: 1.25rem;
 }
 
-/* The form: Arc's Input, PasswordField and Button, flat on the page with
-   2px corners, hairline rest borders and an ink primary button, through
-   their tokens only (as .pub-study-bar does). */
+/* The form: Arc's Input, PasswordField and Button in the public form's field
+   style (its tokens are set with .pub-form's). */
 .pub-auth-form {
-  --border: var(--pub-hairline);
-  --field-border: var(--pub-hairline);
-  --surface: var(--pub-surface);
-  --surface-muted: var(--pub-surface-hover);
-  --foreground: var(--pub-ink);
-  --background: var(--pub-surface);
-  --text-secondary: var(--pub-muted);
-  --text-muted: var(--pub-secondary);
   display: grid;
   max-width: 440px;
   gap: 1rem;

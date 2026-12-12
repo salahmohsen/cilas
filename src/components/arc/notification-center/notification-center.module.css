@@ -97,8 +97,10 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* A utility heading: the text face, never the page's title face. */
 .heading h2 {
   margin: 0;
+  font-family: var(--font-body);
   font-size: var(--text-xl);
   font-weight: 500;
   letter-spacing: var(--tracking-body);
