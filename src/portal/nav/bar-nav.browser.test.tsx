@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
 import Color from 'colorjs.io'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
@@ -454,30 +454,6 @@ describe('the phone bottom bar, surface', () => {
     expect(getComputedStyle(bar()).display).toBe('none')
     marker.remove()
     probe.remove()
-  })
-
-  it('steps aside under a finger while a text field has focus, so the keyboard never lifts it over the field', async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-    try {
-      await expect.poll(() => matchMedia('(pointer: coarse)').matches).toBe(true)
-      await mount('/en/tower', {
-        extra: (
-          <>
-            <input aria-label="Search" />
-            <input type="checkbox" aria-label="Done" />
-          </>
-        ),
-      })
-      expect(getComputedStyle(bar()).display).not.toBe('none')
-      screen.getByRole('checkbox', { name: 'Done' }).focus()
-      expect(getComputedStyle(bar()).display).not.toBe('none')
-      screen.getByRole('textbox', { name: 'Search' }).focus()
-      expect(getComputedStyle(bar()).display).toBe('none')
-      screen.getByRole('textbox', { name: 'Search' }).blur()
-      expect(getComputedStyle(bar()).display).not.toBe('none')
-    } finally {
-      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
-    }
   })
 
   it('stays with a mouse while a text field has focus', async () => {

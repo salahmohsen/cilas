@@ -1525,6 +1525,31 @@ test.describe('portal shell', () => {
           expect(atLeast(found, 24)).toEqual([])
         })
       })
+
+    test('under a finger the phone bar steps aside while a text field has focus', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: PHONE,
+        storageState: states.fellow,
+        hasTouch: true,
+        isMobile: true,
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto('/en/tower/inbox')
+        const nav = portalNavOf(page, 'en')
+        await expect(nav).toBeVisible()
+        const search = page.getByRole('searchbox').first()
+        await search.focus()
+        await expect(nav).toBeHidden()
+        await search.blur()
+        await expect(nav).toBeVisible()
+      } finally {
+        await context.close()
+      }
+    })
   })
 
   test.describe('header, landmarks and sign-out', () => {
