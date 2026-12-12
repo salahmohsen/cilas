@@ -86,36 +86,6 @@
   }
 }
 
-/* Quiet chips (taste T-058): a word on a hairline at rest, an ink edge and the check when on, never a tint.
-   The doubled class outranks Arc's chip classes; the first child of a chip's body is its drawn surface. */
-.types.types [data-chip] {
-  font-weight: 400;
-}
-
-.types.types [data-selected] > :first-child {
-  border-color: var(--border);
-  background: transparent;
-}
-
-.types.types [data-selected='true'] > :first-child {
-  border-color: var(--foreground);
-}
-
-.types.types [data-selected] > :nth-child(2) {
-  color: var(--foreground);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .types.types [data-chip]:hover [data-selected] > :first-child {
-    border-color: var(--border-strong);
-    background: transparent;
-  }
-
-  .types.types [data-chip][aria-pressed='true']:hover [data-selected] > :first-child {
-    border-color: var(--foreground);
-  }
-}
-
 /* Under a finger each chip's button is a 44px target around its 32px face; the row stays 52px. */
 @media (pointer: coarse) {
   .types.types [data-chip] {
