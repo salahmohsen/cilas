@@ -616,6 +616,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (flat overlays, token radii, one tag look), medium (the details: hairline rather than `--border` on modal panels, square close buttons)
 - Status: live
 
+## Public forms
+
+### T-063: Public form fields are Arc's, set by tokens, and every text takes its own direction
+
+- Rule: `.pub-form` sets only tokens (`--field-border` and `--border` to the hairline, the raised surface, `--control-height-md` 44px) and 16px text on text fields and select triggers, never a field's border, background or shadow, so Arc's focus (ink edge) and error (danger edge) still show and a select, a phone input and a text field share one height, edge and radius. A chosen course's card is the rimless 16:9 cover, then the course name under it on the surface, with no scrim. An answer, an error and the form's status line each take the direction of their own words, so an Arabic message in an English form, or an English answer on an Arabic page, reads in its own order. Nothing in a form may scroll the page sideways at 360px, in either direction.
+- Why: Inferred: a field rule that overrides Arc's border hides focus and errors, and words on a picture need a shade the public covers never use (T-061).
+- Evidence: Tower phase 10 brief: "Arc controls inside `.pub-form` (select, combobox, checkbox, date) don't follow the public form field style (height, edge, radius, focus) on a phone", "`.apply-course-cover` still has a scrim over the cover; make it like the other un-scrimmed covers (text not on the image)", "long English answers inside an Arabic page" (2026-12-12, PR #144).
+- Scope: the public forms (`.pub-form`: Apply pages, event registration, form previews) and the applicant panel's answers
+- Confidence: high (no scrim, Arc's field style, no sideways scroll), medium (the details: 16:9 cover, direction by content)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -646,3 +657,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-060 new (Applicants as flat hairline columns with quiet tags; answers in the public form style; flat panel, one primary first). T-030 refine (no status icon in a column header, no tinted chips). T-027 refine (a grouping of words takes the underline tabs) (PR #144).
 - 2026-12-12: T-061 new (a space's head is the cover beside its title with no scrim, the paper tile without a cover, flat hairline posts and pinned columns, quiet tags in words, underline tabs, the dashed rail). T-025 refine (a space's head is the second named exception to the page header) (PR #144).
 - 2026-12-12: T-062 new (flat overlays with a hairline edge and no blur, token radii in every Arc part the tower renders, a flat First steps checklist, QuietTag as the one tag look) (PR #144).
+- 2026-12-12: T-063 new (public form fields are Arc's through tokens, so focus and errors show; the course name under a rimless cover; answers and messages take the direction of their own words; no sideways scroll) (PR #144).

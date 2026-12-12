@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -12,9 +12,12 @@ import { PayloadForm } from '@/components/forms/payload-form'
 import type { Form } from '@/payload-types'
 
 import { renderWithIntl } from '../../../testing/intl.test-utils'
-import { mockNetwork } from '../../../testing/msw-browser.test-utils'
+import { mockNetwork, nextImages } from '../../../testing/msw-browser.test-utils'
 
-mockNetwork(http.get('/api/users/me', () => HttpResponse.json({ user: null })))
+mockNetwork(
+  http.get('/api/users/me', () => HttpResponse.json({ user: null })),
+  nextImages(),
+)
 
 beforeEach(() => page.viewport(1280, 800))
 afterEach(cleanup)
@@ -164,5 +167,183 @@ describe('the public form messages', () => {
     const note = container.querySelector('.payload-form-note')!
     expect(style(note.querySelector('h2')!).fontSize).not.toBe('24px')
     expect(style(note.querySelector('p')!).fontSize).not.toBe('17px')
+  })
+})
+
+const sources = {
+  blockType: 'checkboxGroup',
+  name: 'sources',
+  label: 'How did you hear of us?',
+  required: true,
+  options: [
+    { label: 'A friend', value: 'friend' },
+    { label: 'Instagram', value: 'instagram' },
+  ],
+}
+const phone = { blockType: 'phone', name: 'phone', label: 'Phone' }
+const topic = {
+  blockType: 'select',
+  name: 'topic',
+  label: 'Topic',
+  options: [{ label: 'Applying', value: 'applying' }],
+}
+
+const arabicPage = (form: ReactNode) =>
+  frame(<div style={{ padding: 24 }}>{form}</div>, { lang: 'ar', dir: 'rtl' })
+const edge = (element: Element) => style(element).borderTopColor
+const readsRightToLeft = (element: Element) => {
+  const words = [...element.querySelectorAll('*'), element]
+    .flatMap((node) => [...node.childNodes])
+    .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
+    .filter((node) => node.parentElement!.getBoundingClientRect().width > 1)
+  const box = (node: Node, at: 'first' | 'last') => {
+    const range = document.createRange()
+    const text = node.textContent!.trimEnd()
+    const start = at === 'first' ? text.length - text.trimStart().length : text.length - 1
+    range.setStart(node, start)
+    range.setEnd(node, start + 1)
+    return range.getBoundingClientRect()
+  }
+  return box(words[0]!, 'first').right > box(words.at(-1)!, 'last').right
+}
+
+describe('the public form on a phone', () => {
+  beforeEach(() => page.viewport(390, 844))
+  afterEach(() => {
+    document.documentElement.removeAttribute('dir')
+    document.documentElement.style.scrollBehavior = ''
+  })
+
+  it('keeps an English form inside an Arabic page on its own start edge, with no sideways scroll', async () => {
+    document.documentElement.dir = 'rtl'
+    renderWithIntl(
+      arabicPage(
+        <div className="pub-form">
+          <PayloadForm confirmation={null} form={formOf([name, email, phone, sources])} lang="en" />
+        </div>,
+      ),
+      { locale: 'ar' },
+    )
+    await screen.findByRole('checkbox', { name: 'A friend' })
+
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    const start = (label: RegExp) =>
+      screen.getByText(label, { selector: 'label' }).getBoundingClientRect().left
+    expect(start(/^Phone/)).toBe(start(/^Name/))
+  })
+
+  it('shows focus and a missing answer on the field edge', async () => {
+    draw([name, email, reason])
+    const field = await screen.findByRole('textbox', { name: /Name/ })
+    const rest = edge(field)
+
+    field.focus()
+    await waitFor(() => expect(edge(field)).not.toBe(rest))
+    const focused = edge(field)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
+    screen.getByRole('textbox', { name: /Why/ }).focus()
+    await waitFor(() => expect(edge(field)).not.toBe(rest))
+    expect(edge(field)).not.toBe(focused)
+  })
+
+  it('reads an Arabic error message right to left in an English form', async () => {
+    renderWithIntl(
+      arabicPage(
+        <div className="pub-form">
+          <PayloadForm confirmation={null} form={formOf([name, email])} lang="en" />
+        </div>,
+      ),
+      { locale: 'ar' },
+    )
+    const field = await screen.findByRole('textbox', { name: /Name/ })
+    fireEvent.click(screen.getByRole('button', { name: /إرسال/ }))
+
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
+    await waitFor(() =>
+      expect(readsRightToLeft(document.getElementById(`${field.id}-error`)!)).toBe(true),
+    )
+    expect(readsRightToLeft(field.closest('form')!.querySelector('.payload-form-status')!)).toBe(
+      true,
+    )
+  })
+
+  it('brings the first missing answer into view after a send that falls short', async () => {
+    await page.viewport(390, 500)
+    document.documentElement.style.scrollBehavior = 'smooth'
+    const long = Array.from({ length: 12 }, (_, i) => ({
+      ...reason,
+      name: `reason_${i}`,
+      required: true,
+    }))
+    draw([name, email, ...long])
+    const field = await screen.findByRole('textbox', { name: /Name/ })
+    const send = screen.getByRole('button', { name: 'Send' })
+    send.scrollIntoView({ behavior: 'instant' })
+    expect(field.getBoundingClientRect().bottom).toBeLessThan(0)
+
+    fireEvent.click(send)
+
+    await waitFor(() => expect(field).toHaveFocus())
+    await waitFor(() => {
+      const { top, bottom } = field.getBoundingClientRect()
+      expect(top).toBeGreaterThanOrEqual(0)
+      expect(bottom).toBeLessThanOrEqual(window.innerHeight)
+    })
+  })
+
+  it('gives the select the height and text size of a text field', async () => {
+    const { container } = draw([name, email, topic])
+    const field = await screen.findByRole('textbox', { name: /Name/ })
+    const select = container.querySelector('button[role="combobox"]')!
+
+    expect(select.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height)
+    expect(style(select).fontSize).toBe('16px')
+    expect(style(field).fontSize).toBe('16px')
+  })
+
+  it('lets the browser fill the name and the email', async () => {
+    draw([name, email])
+
+    expect(await screen.findByRole('textbox', { name: /Name/ })).toHaveAttribute(
+      'autocomplete',
+      'name',
+    )
+    expect(screen.getByRole('textbox', { name: /Email/ })).toHaveAttribute('autocomplete', 'email')
+  })
+
+  it('puts a chosen course name under its cover, not on it', async () => {
+    renderWithIntl(
+      frame(
+        <div className="pub-form">
+          <PayloadForm
+            confirmation={null}
+            form={formOf([name, email])}
+            application={
+              {
+                initialCourse: 11,
+                selectable: false,
+                courses: [
+                  {
+                    id: 11,
+                    title: 'Writing',
+                    cover: { src: '/cover.jpg', width: 1200, height: 800 },
+                    questions: [reason],
+                    contribution: null,
+                  },
+                ],
+              } as never
+            }
+          />
+        </div>,
+      ),
+    )
+    const title = await screen.findByRole('heading', { name: 'Writing' })
+    const cover = title.closest('section')!.querySelector('img')!
+
+    expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      cover.getBoundingClientRect().bottom,
+    )
   })
 })

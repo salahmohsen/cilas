@@ -19,6 +19,12 @@ export type Answer = string | string[] | boolean | FileUploadItem[]
 export const wordsIn = (text: string) => text.trim().split(/\s+/).filter(Boolean).length
 export const fieldId = (name: string) => `field-${name}`
 const optionsOf = (q: Question) => ('options' in q && q.options ? q.options : [])
+// The name every form asks first (nameEmailBlocks) and any email question fill from the browser's saved details.
+const autofillOf = (q: Question) =>
+  q.blockType === 'email' ? 'email' : q.name === 'name' ? 'name' : undefined
+// An answer reads in the direction of its own words (an Arabic answer in an English form, say); an empty field keeps the form's.
+const answerDir = (field: { state: { value: Answer | undefined } }) =>
+  field.state.value ? ('auto' as const) : undefined
 
 export function PayloadQuestion({
   q,
@@ -122,6 +128,7 @@ export function PayloadQuestion({
       return (
         <>
           <Textarea
+            dir={answerDir(field)}
             error={error}
             lead={lead}
             id={fieldId(q.name)}
@@ -239,6 +246,8 @@ export function PayloadQuestion({
     default:
       return (
         <Input
+          autoComplete={autofillOf(q)}
+          dir={answerDir(field)}
           disabled={locked}
           error={error}
           lead={description ? <div>{description}</div> : undefined}

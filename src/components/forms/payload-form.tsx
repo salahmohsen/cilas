@@ -257,7 +257,13 @@ export function PayloadForm({
       const first = questionsFor(formApi.state.values).find(
         (q) => formApi.getFieldMeta(q.name)?.errors.length,
       )
-      if (first) document.getElementById(fieldId(first.name))?.focus()
+      const field = first && document.getElementById(fieldId(first.name))
+      if (!field) return
+      // A smooth scroll is cut short when the error messages open, so the page jumps there once they are drawn.
+      requestAnimationFrame(() => {
+        field.focus({ preventScroll: true })
+        field.scrollIntoView({ behavior: 'instant', block: 'center' })
+      })
     },
   })
 
@@ -472,16 +478,18 @@ export function PayloadForm({
                   key={c.id}
                   aria-labelledby={`apply-course-${c.id}`}
                 >
-                  <header className="apply-course-cover" data-image={c.cover ? '' : undefined}>
+                  <header className="apply-course-cover">
                     {c.cover ? (
-                      <Image
-                        fill
-                        sizes="auto, (min-width: 48rem) 42rem, calc(100vw - 2rem)"
-                        src={c.cover.src}
-                        alt=""
-                        loading="lazy"
-                        style={focalPointStyle(c.cover)}
-                      />
+                      <div className="apply-course-image">
+                        <Image
+                          fill
+                          sizes="auto, (min-width: 48rem) 42rem, calc(100vw - 2rem)"
+                          src={c.cover.src}
+                          alt=""
+                          loading="lazy"
+                          style={focalPointStyle(c.cover)}
+                        />
+                      </div>
                     ) : null}
                     <h2 id={`apply-course-${c.id}`}>{c.title}</h2>
                   </header>

@@ -3095,21 +3095,20 @@ a:is(:hover, :focus-visible) .hover-underline {
    page's flat chrome. Fields on the raised surface in a hairline, 2px
    corners, ink for every accent, 16px type so a phone does not zoom, and the
    dashed rules of the rail between parts. The Tower's applicant panel shows
-   a saved application in the same wrapper, so it reads as the applicant saw it. */
+   a saved application in the same wrapper, so it reads as the applicant saw it.
+   Arc's fields, select and phone input read these tokens, so their focus and
+   error edges still show; only the text size is set on the controls. */
 .pub-form {
   --radius-pill: 2px;
   --border: var(--pub-hairline);
+  --field-border: var(--pub-hairline);
   --surface: var(--pub-surface-elevated);
   --surface-muted: var(--pub-surface-elevated);
   --primary: var(--pub-ink);
   --primary-foreground: var(--pub-surface);
+  --control-height-md: 2.75rem;
 }
-.pub-form :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
-  min-height: 2.75rem;
-  border: 1px solid var(--pub-hairline);
-  border-radius: 2px;
-  background: var(--pub-surface-elevated);
-  box-shadow: none;
+.pub-form :is(input:not([type='radio'], [type='checkbox']), textarea, [role='combobox']) {
   font-size: 1rem;
 }
 .pub-form :is(input[type='radio'], input[type='checkbox']) {
@@ -3208,11 +3207,11 @@ a:is(:hover, :focus-visible) .hover-underline {
 .pub-form .payload-form-actions {
   border-top: 1px dashed var(--pub-rule);
 }
-/* A chosen course's card: the rail's rule and square corners; the dark layer
-   over its cover stays, so its name reads on any photo. */
-.pub-form :is(.apply-course-card, .apply-course-cover) {
+/* A chosen course's card: the rail's rule and a surface's square corners;
+   its name sits under the rimless cover, as on the course page. */
+.pub-form :is(.apply-course-card, .apply-course-cover, .apply-course-image) {
   border-color: var(--pub-rule);
-  border-radius: 2px;
+  border-radius: var(--radius-surface);
 }
 .pub-form .course-apply {
   height: 2.75rem;
