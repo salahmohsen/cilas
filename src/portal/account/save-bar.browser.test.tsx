@@ -21,10 +21,10 @@ const bottom = () => {
 }
 
 describe('the settings save bar on a phone', () => {
-  it('sits on the portal bar room as it is, so the home indicator is counted once', async () => {
+  it('floats 16px above the portal bar room, so the home indicator is counted once', async () => {
     await page.viewport(390, 800)
     document.documentElement.style.setProperty('--portal-bottom-inset', '120px')
-    expect(bottom()).toBe('120px')
+    expect(bottom()).toBe('136px')
   })
 
   it('keeps its own 16px edge room outside the portal bar', async () => {
