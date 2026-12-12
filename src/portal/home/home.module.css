@@ -915,7 +915,7 @@
 .dayLabel > span:first-child {
   color: var(--text-muted);
   font-family: var(--font-figures);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -923,7 +923,6 @@
 
 :global([dir='rtl']) .dayLabel > span:first-child,
 .dayLabel:lang(ar) > span:first-child {
-  font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -939,10 +938,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Fits Arabic "خميس" cleanly on 320px phones without negative-margin overflow. */
+/* Labels stay at 11px on 320px phones; only the tracking goes so Arabic "خميس" fits. */
 @container week (width < 320px) {
   .dayLabel > span:first-child {
-    font-size: 10px;
     letter-spacing: 0;
   }
 

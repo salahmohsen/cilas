@@ -989,7 +989,7 @@ test.describe('portal shell', () => {
     test('reduced motion (en)', async ({ browser }) => {
       await inShort(browser, 'fellow', async (page) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.goto('/en/tower')
+        await page.goto('/en/tower/calendar')
         await footerArrived(page, 'en')
         expect(
           await track(page).evaluate((el) => {
