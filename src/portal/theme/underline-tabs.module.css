@@ -1,0 +1,49 @@
+/*
+ * Quiet tabs: a row of words with a 2px ink rule under the held one, not a boxed
+ * segmented control. One look for both of Arc's tab rows: put `.tabs` on a
+ * SegmentedControl (a list's status tabs) or on a Tabs root (a panel's Details
+ * and History). Each keeps its keys and its gliding highlight; only the
+ * highlight is drawn as an underline (a border, so forced colors keep it), and
+ * the row still scrolls sideways when it does not fit. The class is doubled to
+ * outrank Arc's own classes and the toolbar's segmented look.
+ */
+
+/* The box: SegmentedControl's root, or the shell around Arc's tab list. */
+.tabs[role='group'],
+.tabs > [data-overflow] {
+  box-sizing: border-box;
+  align-self: flex-start;
+  max-inline-size: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* The track or the tab list. */
+.tabs[role='group'] > div,
+.tabs.tabs [role='tablist'] {
+  gap: var(--space-4);
+  padding: 0;
+}
+
+.tabs.tabs [data-value] {
+  min-inline-size: 0;
+  padding-inline: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.tabs.tabs [data-value]:is([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--foreground);
+}
+
+.tabs.tabs [data-value] > [aria-hidden='true'] {
+  inset: auto 0 0;
+  block-size: 0;
+  border: 0;
+  border-block-end: 2px solid var(--foreground);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}

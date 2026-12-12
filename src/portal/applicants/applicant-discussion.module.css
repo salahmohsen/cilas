@@ -4,7 +4,7 @@
   gap: var(--space-3);
   min-inline-size: 0;
   padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--border);
+  border-block-start: 1px solid var(--border-hairline);
 }
 
 .discussion h4 {

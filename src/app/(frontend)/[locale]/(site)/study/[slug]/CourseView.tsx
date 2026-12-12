@@ -13,7 +13,7 @@ import { MATERIAL_ORDER, syllabusOf } from '@/components/course/course-syllabus'
 import { CourseRail } from '@/components/course/course-rail'
 import { CourseToc } from '@/components/course/course-toc'
 import { fellowsOf, languageOf } from '@/lib/course-language'
-import { CourseBody, courseSections } from './CourseBody'
+import { CourseBody, courseSections } from '@/components/course/course-body'
 import { EditorFields, labelOf } from '@/components/editor-fields'
 import { photoOf } from '@/components/person/contributors'
 import { PubChevron } from '@/components/pub-chevron'
@@ -387,12 +387,7 @@ export const CourseView: React.FC<{
                 {materialsLine}
               </div>
 
-              <CourseBody
-                course={course}
-                sessions={sessions}
-                editable={editable}
-                variant="public"
-              />
+              <CourseBody course={course} sessions={sessions} editable={editable} />
 
               <section aria-labelledby="course-share" className="pub-course-aside-block lg:hidden">
                 <h2 className="pub-course-rail-heading" id="course-share">

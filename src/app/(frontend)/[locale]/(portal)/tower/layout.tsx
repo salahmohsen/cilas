@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
+import { adminViewOf } from '@/access'
 import { localeOf } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
 import { foldCookie } from '@/portal/nav/fold'
@@ -50,6 +51,7 @@ export default async function SpacesLayout({ children, params }: Props) {
   return (
     <PortalShell
       nav={portalNav(user)}
+      view={adminViewOf(user)}
       spaces={spaceLinks(spaces, t('community'))}
       folded={jar.has(foldCookie(user.id))}
       accountId={user.id}

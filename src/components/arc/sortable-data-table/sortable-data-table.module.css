@@ -200,7 +200,7 @@
   height: 18px;
   flex: none;
   border: 1px solid var(--border-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   background: var(--surface);
   color: var(--control-glyph);
   pointer-events: none;

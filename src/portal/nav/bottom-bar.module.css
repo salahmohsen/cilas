@@ -199,9 +199,7 @@
 
     .glass {
       backdrop-filter: none;
-      box-shadow:
-        0 0 0 1px var(--border-strong),
-        0 8px 24px -12px oklch(0% 0 0 / 0.4);
+      box-shadow: 0 0 0 1px var(--border-strong);
     }
   }
 

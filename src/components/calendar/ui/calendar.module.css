@@ -17,9 +17,9 @@
   max-block-size: calc(100% - 2rem);
   overflow: clip;
   margin: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface-raised);
+  border: 1px solid var(--calendar-popover-line, var(--border));
+  border-radius: var(--calendar-popover-radius, var(--radius-surface));
+  background: var(--calendar-popover-bg, var(--surface-raised));
   color: var(--foreground);
   font-family: var(--font-body);
 }
@@ -202,12 +202,12 @@
   cursor: pointer;
 }
 .panelToggle:hover {
-  background: var(--surface-muted);
+  background: var(--calendar-hover, var(--surface-muted));
   color: var(--foreground);
 }
 .panelToggle[aria-expanded='true'] {
   border-color: var(--border-strong);
-  background: var(--surface-muted);
+  background: var(--calendar-hover, var(--surface-muted));
   color: var(--foreground);
 }
 
@@ -232,7 +232,7 @@
   display: grid;
   gap: 0.125rem;
   padding: var(--space-3);
-  border: 0;
+  border: var(--calendar-next-edge, 0);
   border-radius: var(--radius-control);
   background: var(--tone-fill);
   color: var(--foreground);
@@ -245,7 +245,7 @@
   font-weight: 500;
 }
 .nextWhen {
-  color: var(--foreground);
+  color: var(--calendar-next-when, var(--foreground));
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -266,7 +266,7 @@
 }
 .todayMark {
   padding: 0 var(--space-2);
-  border-radius: 999px;
+  border-radius: var(--calendar-today-radius, 999px);
   background: var(--foreground);
   color: var(--background);
   font-size: var(--text-xs);
@@ -319,7 +319,7 @@
   cursor: pointer;
 }
 .back:hover {
-  background: var(--surface-muted);
+  background: var(--calendar-hover, var(--surface-muted));
   color: var(--foreground);
 }
 
@@ -349,7 +349,7 @@
   transition: color var(--duration-fast) var(--ease-standard);
 }
 .legendKind:hover {
-  background: var(--surface-muted);
+  background: var(--calendar-hover, var(--surface-muted));
 }
 .legendKind .swatch {
   background: var(--tone-solid);
@@ -357,6 +357,8 @@
 }
 .legendKind[aria-pressed='false'] {
   color: var(--text-secondary);
+  text-decoration-line: var(--calendar-off-line, none);
+  text-decoration-color: var(--text-muted);
 }
 .legendKind[aria-pressed='false'] .swatch {
   background: transparent;
@@ -366,7 +368,7 @@
   inline-size: 0.75rem;
   block-size: 0.75rem;
   border: 1px solid var(--tone-line);
-  border-radius: 0.2rem;
+  border-radius: var(--calendar-swatch-radius, 0.2rem);
   background: var(--tone-fill);
 }
 .swatch[data-cancelled] {
@@ -457,7 +459,7 @@
   grid-column: var(--column);
   grid-row: 1 / -1;
   min-block-size: 2rem;
-  border-inline-start: 1px solid var(--border-subtle);
+  border-inline-start: 1px solid var(--calendar-rule, var(--border-subtle));
 }
 .pill {
   z-index: 1;
@@ -470,7 +472,7 @@
   margin: 2px 3px;
   padding: 0.125rem var(--space-2);
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--calendar-event-radius, 0.375rem);
   background: var(--tone-fill);
   background-clip: padding-box;
   color: var(--tone-ink);
@@ -544,14 +546,17 @@
 
 /* Friday, the weekend day, is shaded. */
 [data-weekend]:is(.dayHead, .allDay, .track, .monthWeekday, .monthDay) {
-  background-color: color-mix(in oklab, var(--surface-muted) 55%, transparent);
+  background-color: var(
+    --calendar-weekend,
+    color-mix(in oklab, var(--surface-muted) 55%, transparent)
+  );
 }
 
 .rows {
   position: relative;
 }
 .hours {
-  border-block-start: 1px solid var(--border-subtle);
+  border-block-start: 1px solid var(--calendar-rule, var(--border-subtle));
 }
 .hour {
   display: block;
@@ -570,11 +575,11 @@
   position: relative;
   isolation: isolate;
   block-size: calc(var(--hours) * var(--hour-size));
-  border-block-start: 1px solid var(--border-subtle);
-  border-inline-start: 1px solid var(--border-subtle);
+  border-block-start: 1px solid var(--calendar-rule, var(--border-subtle));
+  border-inline-start: 1px solid var(--calendar-rule, var(--border-subtle));
   background-image: repeating-linear-gradient(
     to bottom,
-    var(--border-subtle) 0 1px,
+    var(--calendar-rule, var(--border-subtle)) 0 1px,
     transparent 1px var(--hour-size)
   );
 }
@@ -589,7 +594,7 @@
   min-inline-size: 0;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--calendar-event-radius, 0.375rem);
   background: var(--tone-fill);
   background-clip: padding-box;
   color: var(--foreground);
@@ -853,7 +858,8 @@
   inset-block-start: calc(var(--now) * 100%);
   z-index: 3;
   block-size: 0;
-  border-block-start: 1px solid color-mix(in oklab, var(--foreground) 35%, transparent);
+  border-block-start: 1px solid
+    var(--calendar-now-line, color-mix(in oklab, var(--foreground) 35%, transparent));
   pointer-events: none;
 }
 .nowPill {
@@ -863,8 +869,8 @@
   translate: 0 -50%;
   padding: 0.0625rem 0.3125rem;
   border-radius: var(--radius-pill);
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--calendar-now, var(--foreground));
+  color: var(--calendar-now-ink, var(--background));
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
@@ -876,7 +882,7 @@
   inset-block-start: calc(var(--now) * 100%);
   z-index: -1;
   block-size: 0;
-  border-block-start: 2px solid var(--foreground);
+  border-block-start: 2px solid var(--calendar-now, var(--foreground));
   pointer-events: none;
 }
 .now::before {
@@ -887,7 +893,7 @@
   inline-size: 0.625rem;
   block-size: 0.625rem;
   border-radius: var(--radius-pill);
-  background: var(--foreground);
+  background: var(--calendar-now, var(--foreground));
 }
 
 .tray {
@@ -914,7 +920,7 @@
 
 .editTray {
   padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--border-subtle);
+  border-block-end: 1px solid var(--calendar-rule, var(--border-subtle));
 }
 
 .add {
@@ -944,7 +950,7 @@
   cursor: crosshair;
 }
 .track[data-over] {
-  background-color: var(--surface-muted);
+  background-color: var(--calendar-hover, var(--surface-muted));
 }
 .block[data-dragging],
 .block[data-resizing],
@@ -1139,9 +1145,9 @@
   max-inline-size: calc(100vw - 24px);
   margin: 0;
   padding: 4px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--calendar-popover-line, var(--border));
   border-radius: var(--radius-panel);
-  background: var(--surface-raised);
+  background: var(--calendar-popover-bg, var(--surface-raised));
   color: var(--foreground);
   box-shadow: var(--shadow-floating);
 }
@@ -1150,7 +1156,7 @@
   align-items: center;
   min-block-size: 36px;
   padding-inline: var(--space-3);
-  border-radius: calc(var(--radius-panel) - 4px);
+  border-radius: var(--calendar-menu-item-radius, calc(var(--radius-panel) - 4px));
   font-size: var(--text-sm);
   cursor: pointer;
   user-select: none;
@@ -1213,7 +1219,7 @@
 }
 .monthWeekday {
   padding: var(--space-2) var(--space-2) var(--space-1);
-  border-inline-start: 1px solid var(--border-subtle);
+  border-inline-start: 1px solid var(--calendar-rule, var(--border-subtle));
   color: var(--text-secondary);
   font-size: var(--text-xs);
 }
@@ -1232,15 +1238,15 @@
   min-inline-size: 0;
   block-size: calc(var(--date-size) + var(--lines) * var(--line) + var(--space-1) + var(--space-2));
   padding: var(--space-1) 0.25rem var(--space-2);
-  border-inline-start: 1px solid var(--border-subtle);
+  border-inline-start: 1px solid var(--calendar-rule, var(--border-subtle));
 }
 .monthDay[data-opens] {
   cursor: pointer;
 }
 /* The day the side panel shows. */
 .monthDay[aria-selected='true'] {
-  background: var(--surface-muted);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--calendar-hover, var(--surface-muted));
+  box-shadow: inset 0 0 0 1px var(--calendar-selected-line, var(--border-strong));
 }
 @media (forced-colors: active) {
   .monthDay[aria-selected='true'] {
@@ -1282,7 +1288,7 @@
   margin-block-end: 2px;
   padding-inline: 0.375rem;
   border: 1px solid transparent;
-  border-radius: 0.375rem;
+  border-radius: var(--calendar-event-radius, 0.375rem);
   background: none;
   color: var(--foreground);
   font: inherit;
@@ -1354,7 +1360,7 @@
 }
 @media (hover: hover) {
   .monthMore:hover {
-    background: var(--surface-muted);
+    background: var(--calendar-hover, var(--surface-muted));
   }
   .chip:hover,
   .monthBar:hover {
@@ -1515,7 +1521,7 @@
   cursor: pointer;
 }
 .agendaRow:hover {
-  background: var(--surface-muted);
+  background: var(--calendar-hover, var(--surface-muted));
 }
 /* An item with a page is a link: blocks, chips and rows keep their own look. */
 :is(.agendaRow, .chip, .monthBar, .block):is(a) {
@@ -1615,9 +1621,9 @@
   inline-size: min(var(--details-width), calc(100vw - 24px));
   margin: 0;
   padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface-raised);
+  border: 1px solid var(--calendar-popover-line, var(--border));
+  border-radius: var(--calendar-popover-radius, var(--radius-surface));
+  background: var(--calendar-popover-bg, var(--surface-raised));
   color: var(--foreground);
   box-shadow: var(--shadow-floating);
   font-size: var(--text-sm);
@@ -1635,7 +1641,8 @@
   inline-size: min(100%, 36rem);
   padding-block-end: calc(var(--space-5) + var(--safe-bottom, 0px));
   border-block-end: 0;
-  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  border-radius: var(--calendar-popover-radius, var(--radius-surface))
+    var(--calendar-popover-radius, var(--radius-surface)) 0 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
   --sheet-backdrop: oklch(16% 0 0 / 0.34);
 }
@@ -1688,7 +1695,7 @@
   block-size: 0.75rem;
   margin-block-start: 0.35rem;
   border: 1px solid var(--tone-line);
-  border-radius: 0.2rem;
+  border-radius: var(--calendar-swatch-radius, 0.2rem);
   background: var(--tone-solid);
 }
 .detailsTitle {
@@ -1708,7 +1715,7 @@
   margin: -0.35rem;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--calendar-close-radius, 999px);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -1848,7 +1855,7 @@
   border: var(--course-bar-stroke) solid var(--course-bar-color);
 }
 
-/* The public site's inks, from public-theme.css: the pure ink for the edge
+/* The calendar's inks, set on :root in public-theme.css: the pure ink for the edge
    bar and swatch, a pale tint for the item, the page's ink for its title. */
 .root
   :is(
@@ -1930,47 +1937,75 @@
   }
 }
 
-/* The public site (SiteFrame): laravel.com's frame. Hairlines edge to edge,
-   2px corners, no shadows, mono figures and labels, a 48px toolbar with
-   underline tabs. The portal and the admin are outside [data-site-frame]. */
-:global([data-site-frame]) .root {
-  --border-subtle: var(--pub-rule);
-  --surface-muted: var(--pub-surface-hover);
-  --radius-control: 2px;
-  --radius-panel: 2px;
-  --shadow-resting: none;
+/* The shared skin (skin.css) sets the --calendar-* tokens and --font-figures on the public site and in the tower. The admin sets none,
+   so each fallback is Arc's look. */
+:is(
+  .monthDate,
+  .dayNumber,
+  .agendaDate,
+  .hour,
+  .chipTime,
+  .time,
+  .agendaTime,
+  .nextWhen,
+  .monthWeekday,
+  .dayName
+) {
+  font-family: var(--font-figures, var(--font-body));
+}
+:is(.monthWeekday, .dayName) {
+  font-size: var(--calendar-label-size, var(--text-xs));
+  letter-spacing: var(--calendar-label-tracking, normal);
+  text-transform: var(--calendar-label-case, none);
+}
+.head {
+  border-block-end: var(--calendar-head-edge, none);
+}
+
+/* Touch: 44px hit areas in the toolbar and the key on the public site and in the tower. */
+@media (pointer: coarse) {
+  :global(:is([data-site-frame], [data-portal-shell]))
+    :is(.controls button, .panelToggle, .legendKind) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+/* The edge-to-edge frame (`data-calendar-frame`, set by the site's and the tower's calendar):
+   laravel.com's frame. Hairlines edge to edge, a 48px toolbar with underline tabs. The skin above
+   is shared; what follows is that frame's layout only. */
+:global([data-calendar-frame]) .root {
   --pub-band-padding: var(--pub-content-padding);
 }
 @media (min-width: 64rem) {
-  :global([data-site-frame]) .root {
+  :global([data-calendar-frame]) .root {
     --pub-band-padding: var(--pub-gutter);
   }
 }
-:global([data-site-frame]) .layout {
+:global([data-calendar-frame]) .layout {
   border: 0;
   border-radius: 0;
   background: var(--pub-surface);
 }
 
-:global([data-site-frame]) .header {
+:global([data-calendar-frame]) .header {
   min-block-size: 3rem;
   gap: 0 var(--space-4);
   padding-block: 0;
   padding-inline: var(--pub-band-padding);
-  border-block-end-color: var(--pub-rule);
 }
-:global([data-site-frame]) .controls {
+:global([data-calendar-frame]) .controls {
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
   gap: var(--space-1) var(--space-3);
   align-self: stretch;
 }
-:global([data-site-frame]) .months {
+:global([data-calendar-frame]) .months {
   font-size: var(--pub-text-base);
 }
 
 /* The month and year jump as text: its own menu opens in place, on a hairline. */
-:global([data-site-frame]) .heading {
+:global([data-calendar-frame]) .heading {
   --surface: transparent;
   --surface-muted: var(--pub-surface-hover);
   --surface-raised: var(--pub-surface-elevated);
@@ -1981,20 +2016,20 @@
 }
 
 /* The view switch: underline tabs as tall as the bar, the chosen one in ink. */
-:global([data-site-frame]) .views {
+:global([data-calendar-frame]) .views {
   align-self: stretch;
 }
-:global([data-site-frame]) .views [role='group'] {
+:global([data-calendar-frame]) .views [role='group'] {
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-:global([data-site-frame]) .views [role='group'] > div {
+:global([data-calendar-frame]) .views [role='group'] > div {
   gap: var(--space-5);
   padding: 0;
   mask-image: none;
 }
-:global([data-site-frame]) .views button {
+:global([data-calendar-frame]) .views button {
   min-block-size: 3rem;
   padding-inline: 0.125rem;
   border-block: 2px solid transparent;
@@ -2002,157 +2037,82 @@
   color: var(--pub-muted);
   font-size: var(--pub-text-sm);
 }
-:global([data-site-frame]) .views button:hover {
+:global([data-calendar-frame]) .views button:hover {
   color: var(--pub-ink);
 }
-:global([data-site-frame]) .views button[aria-pressed='true'] {
+:global([data-calendar-frame]) .views button[aria-pressed='true'] {
   border-block-end-color: var(--pub-ink);
   color: var(--pub-ink);
 }
-:global([data-site-frame]) .views button > [aria-hidden='true'] {
+:global([data-calendar-frame]) .views button > [aria-hidden='true'] {
   display: none;
 }
-:global([data-site-frame]) .views button:focus-visible {
+:global([data-calendar-frame]) .views button:focus-visible {
   outline-offset: -2px;
 }
-:global([data-site-frame]) .panelToggle {
-  border-radius: 2px;
-}
-:global([data-site-frame]) .panelToggle[aria-expanded='true'] {
+:global([data-calendar-frame]) .panelToggle[aria-expanded='true'] {
   border-color: var(--pub-hairline);
   background: var(--pub-surface);
 }
 
-:global([data-site-frame]) .legendBar {
-  border-block-end-color: var(--pub-rule);
-}
-:global([data-site-frame]) .legendBar .legend {
+:global([data-calendar-frame]) .legendBar .legend {
   padding-inline: calc(var(--pub-band-padding) - var(--space-2));
 }
 @media (max-width: 64rem) {
-  :global([data-site-frame]) .legendBar .legend {
+  :global([data-calendar-frame]) .legendBar .legend {
     mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   }
-  :global([data-site-frame]) .legendBar .legend:dir(rtl) {
+  :global([data-calendar-frame]) .legendBar .legend:dir(rtl) {
     mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
   }
 }
-:global([data-site-frame]) .legendBar :is(.legendKind, .legendNote) {
+:global([data-calendar-frame]) .legendBar :is(.legendKind, .legendNote) {
   min-block-size: 2.5rem;
   font-size: var(--pub-text-xs);
 }
-:global([data-site-frame]) .legendKind {
-  border-radius: 2px;
-}
-:global([data-site-frame]) .legendKind[aria-pressed='false'] {
-  color: var(--pub-muted);
-  text-decoration: line-through;
-  text-decoration-color: var(--pub-secondary);
-}
-:global([data-site-frame]) .swatch {
-  border-radius: 0;
-}
 /* A key's swatch is too small for the edge bar: a plain square of the ink, empty when off. */
-:global([data-site-frame]) .legendKind .swatch {
+:global([data-calendar-frame]) .legendKind .swatch {
   inline-size: 10px;
   block-size: 10px;
 }
-:global([data-site-frame]) .legendKind[aria-pressed='true'] .swatch[data-edge] {
+:global([data-calendar-frame]) .legendKind[aria-pressed='true'] .swatch[data-edge] {
   background: var(--tone-solid);
 }
-:global([data-site-frame]) .legendKind .swatch[data-edge]::after {
+:global([data-calendar-frame]) .legendKind .swatch[data-edge]::after {
   display: none;
 }
 
-/* Month: hairline cells, mono weekdays and figures, the chosen day outlined in ink. */
-:global([data-site-frame]) .monthWeekday {
+/* Month: the weekday row carries the rule under it, and a chip is its tint without the dot. */
+:global([data-calendar-frame]) .monthWeekday {
   padding: 0.625rem var(--space-2);
-  border-block-end: 1px solid var(--pub-rule);
-  color: var(--pub-muted);
-  font-family: var(--pub-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  border-block-end: 1px solid var(--border);
 }
-:global([data-site-frame]) .monthRow {
-  border-block-start-color: var(--pub-rule);
-}
-:global([data-site-frame]) .monthHead + .monthRow {
+:global([data-calendar-frame]) .monthHead + .monthRow {
   border-block-start: 0;
 }
-:global([data-site-frame]) :is(.monthDate, .dayNumber, .agendaDate, .hour, .chipTime, .time) {
-  font-family: var(--pub-font-mono);
-}
-:global([data-site-frame]) .monthDay[aria-selected='true'] {
-  background: var(--pub-surface-hover);
-  box-shadow: inset 0 0 0 1px var(--pub-ink);
-}
-:global([data-site-frame]) [data-weekend]:is(.dayHead, .allDay, .track, .monthWeekday, .monthDay) {
-  background-color: color-mix(in oklab, var(--pub-surface-subtle) 70%, var(--pub-surface));
-}
-:global([data-site-frame]) :is(.chip, .monthBar, .monthMore, .pill, .block) {
-  border-radius: 2px;
-}
-:global([data-site-frame]) .chip::before {
+:global([data-calendar-frame]) .chip::before {
   display: none;
 }
-:global([data-site-frame]) .chipTime {
+:global([data-calendar-frame]) .chipTime {
   color: var(--pub-muted);
   font-size: 11px;
-}
-
-/* Week and day: mono heads and hours, flat blocks, the now line in ink. */
-:global([data-site-frame]) .dayName {
-  color: var(--pub-muted);
-  font-family: var(--pub-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-:global([data-site-frame]) .head {
-  border-block-end: 1px solid var(--pub-rule);
-}
-:global([data-site-frame]) .nowLine {
-  border-block-start-color: var(--pub-ink);
-}
-
-/* Arabic has no capitals and no tracking: weekday names in the text face, a step larger. */
-:global([data-site-frame]) :is(.monthWeekday, .dayName):dir(rtl) {
-  font-family: inherit;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 /* The docked panel, behind a dashed rule as the detail pages' rails are. */
-:global([data-site-frame]) .panelBody {
+:global([data-calendar-frame]) .panelBody {
   padding-inline: var(--space-5);
 }
-:global([data-site-frame]) .next {
-  border: 1px solid var(--pub-rule);
-  border-radius: 2px;
-}
-:global([data-site-frame]) .nextWhen {
-  color: var(--pub-muted);
-  font-family: var(--pub-font-mono);
-  font-size: 12px;
-}
-:global([data-site-frame]) .todayMark {
-  border-radius: 2px;
-  background: var(--pub-ink);
-  color: var(--pub-surface);
-}
 @container week (inline-size > 56rem) {
-  :global([data-site-frame]) .panel {
+  :global([data-calendar-frame]) .panel {
     border-inline-start: 1px dashed var(--pub-hairline);
   }
 }
 /* The panel docks only where the month keeps seven columns of 112px or more. */
 @container week (inline-size > 56rem) and (inline-size <= 66rem) {
-  :global([data-site-frame]) .frame {
+  :global([data-calendar-frame]) .frame {
     --docked: 0;
   }
-  :global([data-site-frame]) .layout[data-panel] {
+  :global([data-calendar-frame]) .layout[data-panel] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'toolbar'
@@ -2160,29 +2120,29 @@
       'main'
       'panel';
   }
-  :global([data-site-frame]) .layout[data-panel='auto'] .panel {
+  :global([data-calendar-frame]) .layout[data-panel='auto'] .panel {
     display: none;
   }
-  :global([data-site-frame]) .panel {
+  :global([data-calendar-frame]) .panel {
     border-inline-start: 0;
-    border-block-start: 1px solid var(--pub-rule);
+    border-block-start: 1px solid var(--border);
   }
 }
 
-/* The agenda: laravel.com/cloud/events' days between full-width hairlines, figures in mono.
+/* The agenda: laravel.com/cloud/events' days between full-width hairlines.
    The month name stands beside the weekday; the screen-reader name ("Saturday Nov 14") stays
    in the DOM, so a sighted reader sees the day number once. */
-:global([data-site-frame]) .agenda {
+:global([data-calendar-frame]) .agenda {
   inline-size: 100%;
   max-inline-size: none;
   gap: 0;
   padding: 0;
 }
-:global([data-site-frame]) .agendaDay {
+:global([data-calendar-frame]) .agendaDay {
   gap: 0;
-  border-block-end: 1px solid var(--pub-rule);
+  border-block-end: 1px solid var(--border);
 }
-:global([data-site-frame]) .agendaHead {
+:global([data-calendar-frame]) .agendaHead {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -2191,28 +2151,32 @@
   align-content: center;
   padding: 1rem var(--pub-band-padding) 0.5rem;
 }
-:global([data-site-frame]) .agendaDate {
+:global([data-calendar-frame]) .agendaDate {
   grid-row: 1 / span 2;
   margin: 0;
   font-size: 24px;
 }
-:global([data-site-frame]) :is(.agendaWeekday, .agendaMonth) {
+:global([data-calendar-frame]) :is(.agendaWeekday, .agendaMonth) {
   line-height: 1.3;
 }
-:global([data-site-frame]) .agendaDay[data-today] .agendaDate {
+:global([data-calendar-frame]) .agendaDay[data-today] .agendaDate {
   inline-size: 36px;
   block-size: 36px;
+  border-radius: var(--radius-inner);
   background: var(--pub-ink);
   color: var(--pub-surface);
 }
-:global([data-site-frame]) .agendaWeekday {
+:global([data-calendar-frame]) .agendaWeekday {
   grid-column: 2;
   grid-row: 1;
   color: var(--pub-ink);
   font-size: 14px;
   font-weight: 500;
 }
-:global([data-site-frame]) .agendaMonthDay {
+:global([data-calendar-frame]) .agendaTime {
+  font-size: 12px;
+}
+:global([data-calendar-frame]) .agendaMonthDay {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -2220,91 +2184,51 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-:global([data-site-frame]) .agendaMonth {
+:global([data-calendar-frame]) .agendaMonth {
   display: block;
   grid-column: 2;
   grid-row: 2;
   color: var(--pub-secondary);
-  font-family: var(--pub-font-mono);
+  font-family: var(--font-figures);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--calendar-label-tracking);
+  text-transform: var(--calendar-label-case);
 }
-:global([data-site-frame]) .agendaMonth:dir(rtl) {
-  font-family: inherit;
-  letter-spacing: 0;
-  text-transform: none;
-}
-:global([data-site-frame]) .agendaRows {
+:global([data-calendar-frame]) .agendaRows {
   gap: 0;
 }
-:global([data-site-frame]) .agendaRows > li:not(:last-child) {
-  border-block-end: 1px solid var(--pub-rule);
+:global([data-calendar-frame]) .agendaRows > li:not(:last-child) {
+  border-block-end: 1px solid var(--border);
 }
-:global([data-site-frame]) .agendaRow {
+:global([data-calendar-frame]) .agendaRow {
   padding: var(--space-3) var(--pub-band-padding);
   border-radius: 0;
 }
 @container week (min-width: 48rem) {
-  :global([data-site-frame]) .agendaDay {
+  :global([data-calendar-frame]) .agendaDay {
     grid-template-columns: 13.3125rem minmax(0, 1fr);
   }
-  :global([data-site-frame]) .agendaHead {
+  :global([data-calendar-frame]) .agendaHead {
     align-self: start;
     padding: 1.125rem var(--pub-band-padding);
   }
-  :global([data-site-frame]) .agendaRows {
-    border-inline-start: 1px solid var(--pub-rule);
+  :global([data-calendar-frame]) .agendaRows {
+    border-inline-start: 1px solid var(--border);
   }
-  :global([data-site-frame]) .agendaRow {
+  :global([data-calendar-frame]) .agendaRow {
     grid-template-columns: 5.75rem 3px minmax(0, 1fr);
     padding: 1.125rem 1.5rem;
   }
-  :global([data-site-frame]) .agendaText {
+  :global([data-calendar-frame]) .agendaText {
     grid-template-columns: minmax(0, 1fr) 15rem;
     column-gap: var(--space-4);
     align-items: center;
   }
-  :global([data-site-frame]) .agendaText > * {
+  :global([data-calendar-frame]) .agendaText > * {
     grid-column: 1;
   }
-  :global([data-site-frame]) .agendaText > .agendaPlace {
+  :global([data-calendar-frame]) .agendaText > .agendaPlace {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
-}
-:global([data-site-frame]) .agendaRow:hover {
-  background: var(--pub-surface-hover);
-}
-:global([data-site-frame]) .agendaTime {
-  font-family: var(--pub-font-mono);
-  font-size: 12px;
-}
-:global([data-site-frame]) .agendaDay[data-today] .agendaDate {
-  border-radius: 2px;
-}
-
-/* Touch: 44px hit areas in the toolbar and the key. */
-@media (pointer: coarse) {
-  :global([data-site-frame]) :is(.controls button, .panelToggle, .legendKind) {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-  }
-}
-
-/* Popovers leave the frame for <body>, so they follow the page's frame instead. */
-:global(:root:has([data-site-frame])) :is(.details, .menu) {
-  border-color: var(--pub-hairline);
-  border-radius: 2px;
-  background: var(--pub-surface-elevated);
-  box-shadow: none;
-}
-:global(:root:has([data-site-frame])) .details[data-presentation='sheet'] {
-  border-radius: 2px 2px 0 0;
-}
-:global(:root:has([data-site-frame])) :is(.menuItem, .detailsClose) {
-  border-radius: 2px;
-}
-:global(:root:has([data-site-frame])) .detailsMark {
-  border-radius: 0;
 }

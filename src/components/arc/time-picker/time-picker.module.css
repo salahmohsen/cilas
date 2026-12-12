@@ -144,7 +144,7 @@
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--foreground);
 }
 @media (prefers-reduced-motion: reduce) {

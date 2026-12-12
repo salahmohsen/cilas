@@ -690,7 +690,6 @@ export function OneInbox({
         onType={(type) => dispatch({ type: 'filter', filter: { type } })}
         onKeys={openKeys}
         onKeysIntent={KeysDialog.preload}
-        compact={mode === 'single'}
       />
       <div
         ref={layout}
@@ -710,8 +709,9 @@ export function OneInbox({
             filter={filter}
             counts={counts}
             onFilter={(change) => dispatch({ type: 'filter', filter: change })}
+            // Short of the docked room the header's chips may scroll out of view, so the Sort menu lists the types too.
             types={
-              mode === 'single'
+              mode !== 'docked'
                 ? {
                     counts: typeCounts,
                     onType: (type) => dispatch({ type: 'filter', filter: { type } }),

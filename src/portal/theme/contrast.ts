@@ -1,22 +1,30 @@
 import Color from 'colorjs.io'
 import postcss from 'postcss'
 
+type Page = 'site' | 'spaces' | 'public'
+
 export type Context = {
   theme: 'light' | 'dark'
   contrast: 'normal' | 'more'
-  page: 'site' | 'spaces'
+  page: Page
 }
 
-type Scope = { specificity: number; dark: boolean; spaces: boolean }
+type Scope = { specificity: number; dark: boolean; page?: Exclude<Page, 'site'> }
 
 const SCOPES: Record<string, Scope> = {
-  ':root': { specificity: 1, dark: false, spaces: false },
-  ":root[data-theme='dark']": { specificity: 2, dark: true, spaces: false },
-  ":root:has([data-page='spaces'])": { specificity: 2, dark: false, spaces: true },
+  ':root': { specificity: 1, dark: false },
+  ":root[data-theme='dark']": { specificity: 2, dark: true },
+  ":root:has([data-page='spaces'])": { specificity: 2, dark: false, page: 'spaces' },
   ":root[data-theme='dark']:has([data-page='spaces'])": {
     specificity: 3,
     dark: true,
-    spaces: true,
+    page: 'spaces',
+  },
+  ':root:has([data-site-frame])': { specificity: 2, dark: false, page: 'public' },
+  ":root[data-theme='dark']:has([data-site-frame])": {
+    specificity: 3,
+    dark: true,
+    page: 'public',
   },
 }
 
@@ -27,7 +35,7 @@ type Declaration = { value: string; specificity: number; order: number }
 const MAX_DEPTH = 32
 
 const matches = (scope: Scope, context: Context) =>
-  (!scope.dark || context.theme === 'dark') && (!scope.spaces || context.page === 'spaces')
+  (!scope.dark || context.theme === 'dark') && (!scope.page || context.page === scope.page)
 
 const collect = (sheets: string[], context: Context) => {
   const declarations = new Map<string, Declaration>()

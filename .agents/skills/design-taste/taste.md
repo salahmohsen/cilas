@@ -8,10 +8,11 @@ Sources used below:
 
 - PR #110: https://github.com/salahmohsen/cilas/pull/110
 - PR #113: https://github.com/salahmohsen/cilas/pull/113
+- PR #144: https://github.com/salahmohsen/cilas/pull/144 (the Pigeon Tower redesign; the operator's decisions D1 to D4 of 2026-12-07)
 - "Arc study": a measured study of Arc's kanban, inbox and filter demos against our portal, 2026-12-04, ordered by the operator for PR #113.
 - "Public redesign brief": the operator-ordered redesign of the public site to the Laravel architectural theme, branch `feat/public-redesign-laravel-theme`, milestones M1 to M18 (2026-12, before its PR).
 
-Two looks share the code. The portal (`/tower`) and the admin follow Arc: the entries under "Arc surfaces and shapes" and the portal sections. The public site, everything inside `[data-site-frame]` (`src/components/site-frame.tsx`, tokens in `src/app/(frontend)/public-theme.css`), follows the Laravel architectural theme: the entries under "Public site". Where the two disagree, the entry whose scope names the surface wins.
+Two looks share the code. The admin follows Arc (`src/components/admin/dashboard/arc-scope.css`). Every frontend page, the public site and the portal (`/tower`), shares the Laravel architectural skin in `src/app/(frontend)/skin.css`: warm stone grounds, monochrome ink, square surfaces, 2px controls and no resting shadows (T-028, T-047, T-048). The public site adds its frame layout inside `[data-site-frame]` (`src/components/site-frame.tsx`, `src/app/(frontend)/public-theme.css`), and the portal adds its shell and boards in `src/portal/theme/tokens.css`. The entries under "Arc surfaces and shapes" hold Arc's sizes and behavior for the portal; their colors, radii and shadows yield to the skin entries. Where two entries disagree, the entry whose scope names the surface wins.
 
 ## Sizing and type
 
@@ -35,7 +36,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-003: Control heights
 
-- Rule: Toolbar and header controls are 32px high; a segmented control has a 40px track with 32px items.
+- Rule: Toolbar and header controls are 32px high; a segmented control has a 40px track with 32px items. Home's This week day strip is a day grid, not a segmented control (T-054).
 - Why: One compact size makes a bar read as one row.
 - Evidence: Operator size quote in T-001 and decision on control and segmented track heights (2026-12-04, PR #113).
 - Scope: site-wide
@@ -68,7 +69,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - Rule: A card shows its useful metadata on the card itself, composed with icons and small graphics, so that it can be scanned without opening it.
 - Why: Arc cards feel more informative.
 - Evidence: "check why the arc components feels has better infromativein it's their metadata about the card in the main card, with good compositioning the lelements with their usage of icons and graphics with well short and concice elemnts name" (2026-12-04, PR #113).
-- Scope: portal-wide
+- Scope: portal boards and inboxes (Inbox, Applicants, Calendar). Not the Articles and Courses lists: their cards carry one quiet line (T-055).
 - Confidence: high
 - Status: live
 
@@ -161,7 +162,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-016: Details and History tabs, compact history
 
-- Rule: A details sidebar splits into `Details | History` tabs under the status summary, and History is a compact one-line list (day groups, time at the end).
+- Rule: A details sidebar splits into `Details | History` tabs under the status summary, and History is a compact one-line list (day groups, time at the end). In the Articles and Courses side panel the tabs are the list tabs' quiet row: words with a 2px ink underline on the held one, no box (`src/portal/theme/underline-tabs.module.css`, one module for both rows).
 - Why: Inferred: history must not push the details out of view.
 - Evidence: Approved proposal (2026-12-03, PR #110).
 - Scope: portal details panels
@@ -170,11 +171,11 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-017: Preview and Edit as a plain button group
 
-- Rule: Side-by-side actions are an Arc `ButtonGroup` with no menu; never hide a single action behind an arrow menu.
-- Why: Inferred: a menu with one item costs a click and hides the action.
-- Evidence: Approved proposal, the operator answered "agree" (2026-12-03, PR #110): `Preview` and `Edit`, replacing a split button.
+- Rule: Side-by-side actions are an Arc `ButtonGroup` with no menu; never hide a single action behind an arrow menu. Where one action is the main way on (an item panel's Review or Open), it stands before the group as the one primary button, and the group holds the rest.
+- Why: Inferred: a menu with one item costs a click and hides the action. Inferred: one primary tells the reader where to go next.
+- Evidence: Approved proposal, the operator answered "agree" (2026-12-03, PR #110): `Preview` and `Edit`, replacing a split button. The primary: the Tower phase 2 brief, "with one clear primary" (2026-12-12, PR #144).
 - Scope: portal-wide
-- Confidence: high
+- Confidence: high (the group), medium (the primary before it)
 - Status: live
 
 ### T-018: The Details toggle is last in the bar
@@ -241,29 +242,29 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-024: Arc radii through the tokens
 
-- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) in the portal and the admin; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
+- Rule: The radius tokens hold Arc's values (inner 5px, control 8px, surface 12px, panel 14px; board card 10px) in the admin; chips and badges are rounded rectangles, not pills; only avatars, dots and count badges are round.
 - Why: The operator wants Arc's roundness, not ours.
 - Evidence: "the kanaban roundness variant also we need to copy it [Arc chip] this ours [our chip] extract all roundness tokens from kanaban component" (2026-12-04, PR #113).
-- Scope: portal (`/tower`) and admin. The public site overrides the radius tokens inside `[data-site-frame]` (T-048).
+- Scope: admin only (`arc-scope.css`). The public site and the portal take the skin's radii (T-048).
 - Confidence: high
 - Status: live
 - Supersedes: T-005
 
-### T-028: Arc color system, contrast kept
+### T-028: One color system per look, contrast kept
 
-- Rule: Every color token holds Arc's value in light and dark, names unchanged, the shell behind the sidebar included (Arc's page background); where Arc's value fails WCAG AA, keep ours. One exception: the rest border of a text field (`--field-border`) holds Arc's value in light and dark, although it is under 3:1; `prefers-contrast: more` lifts it. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Separators, handles and calendar lines keep `--border-strong` as it was. Change colors only in the token files.
+- Rule: Every color token keeps its name and is set only in the token files. In the admin it holds Arc's value in light and dark; on the public site and in the portal it holds the skin's warm stone value (`skin.css`), the shell behind the sidebar included. Where a value fails WCAG AA, keep the passing one. One exception: the rest border of a text field (`--field-border`) is the hairline, although it is under 3:1; `prefers-contrast: more` lifts it to `--border-strong`. A focused field, an open combobox or select, and a picker under the pointer keep a strong border (`--border-strong` or darker, 3:1 or more). Under `prefers-contrast: more` every rule and border takes `--border-strong`. Separators, handles and calendar lines keep `--border-strong` as it was.
 - Why: The operator wants the same colors as Arc.
-- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123).
-- Scope: portal (`/tower`) and admin. The public site has its own grounds and ink inside `[data-site-frame]` (T-047).
-- Confidence: high (Arc colors, Arc text field rest border, strong focus), medium (the AA exceptions)
+- Evidence: "change our dark app background, the one that has the portal sidebar, to match the kanban background color, actually match all colors system" (2026-12-04, PR #113). "also make sure all my form inputs border match arc on both light and dark screen" (2026-12-05, PR #123). Operator decision: match Arc at rest only, focus and open stay strong, radius stays 8px (2026-12-06, PR #123). D3-A, warm stone tokens in the portal with the hairline field border at rest and `--border-strong` on focus, open and more contrast: approved, "agree" (2026-12-07, PR #144).
+- Scope: admin (Arc), and the public site and the portal (the skin). The public site's own ink and grounds are T-047.
+- Confidence: high (one token set per look, hairline field border at rest, strong focus), medium (the AA exceptions)
 - Status: live
 
 ### T-029: Quiet borders, one small shadow
 
-- Rule: A surface is parted by a 1px hairline border; a resting card adds only `--shadow-resting`, its border darkens under the pointer, and only a dragged or floating thing takes `--shadow-floating`.
+- Rule: A surface is parted by a 1px hairline border, and its border darkens under the pointer. In the admin a resting card adds only `--shadow-resting` and a dragged or floating thing takes `--shadow-floating`. On the public site and in the portal nothing casts a shadow at rest (T-048): only a board card while it is dragged takes `--shadow-drag`, and the phone bar keeps its own edge (T-046).
 - Why: The operator wants Arc's shadows and border color.
-- Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study.
-- Scope: portal (`/tower`) and admin. The public site has no drop shadows (T-048).
+- Evidence: "check also how the kanaban header is designed [column header screenshot] and the design colors of arc and shadows and border color. i wanna copy that also" (2026-12-04, PR #113). Values: Arc study. D4-B, the portal takes the public site's shapes and shadows: "i want this to match public feel and look" (2026-12-07, PR #144).
+- Scope: hairlines everywhere; Arc's shadows in the admin; the drag shadow only on the public site and in the portal.
 - Confidence: high (copy Arc), medium (values)
 - Status: live
 
@@ -271,7 +272,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, 8px radius, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. A page's filters may sit in row one after the count (the `filters` slot, the Inbox's types, T-058) instead of a toolbar row. No large page title (Home's masthead and a space's head are the exceptions, T-054, T-061). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
 - Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
@@ -289,7 +290,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-027: One toolbar style
 
-- Rule: Every portal filter bar looks the same: search with a leading icon and a `/` keycap (`--border` at rest, `--foreground` under the pointer), filter buttons with an icon and a label, no chevron, weight 400, and the segmented control at the end.
+- Rule: Every portal filter bar looks the same: search with a leading icon and a `/` keycap (`--border` at rest, `--foreground` under the pointer), filter buttons with an icon and a label, no chevron, weight 400, and the segmented control at the end. A segmented control of words (a board's grouping) takes the lists' underline tabs (`underline-tabs.module.css`); one of icons (grid or list) keeps its track.
 - Why: The operator found Arc's toolbar better than ours.
 - Evidence: The toolbar words in T-025 (2026-12-04, PR #113). Values: Arc study.
 - Scope: portal-wide
@@ -298,9 +299,9 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-030: Board column and card composition
 
-- Rule: A column header is a status icon, a name (500) and a muted count, with "+" only where adding makes sense. A card is: a kind icon in its color, a short muted number and time, an avatar at the end; the name as title; tinted chips with a small colored icon. Real data only. Columns never get narrower than 264px; only a phone window (613px or less) shows one column with snap. A status or action in a card footer wraps to a second line and is never cut.
+- Rule: A column header is a name (500) and a muted count in the figure face over one hairline, with "+" only where adding makes sense; no status icon (T-060). A card is: a muted kind icon, a short muted number and time, an avatar at the end; the name as title; its facts as quiet tags and plain figures, no tinted chips (T-060). Real data only. Columns never get narrower than 264px; only a phone window (613px or less) shows one column with snap. A status or action in a card footer wraps to a second line and is never cut.
 - Why: The operator wants Arc's header and card composition.
-- Evidence: The column header words in T-029 and the chip words in T-024 (2026-12-04, PR #113). Composition: Arc study.
+- Evidence: The column header words in T-029 and the chip words in T-024 (2026-12-04, PR #113). Composition: Arc study. Icons and chips quieted by the Tower phase 6 brief (2026-12-12, PR #144).
 - Scope: portal boards
 - Confidence: high (copy Arc), medium (composition details)
 - Status: live
@@ -372,7 +373,7 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-035: The sidebar account trigger is Arc's
 
-- Rule: The account trigger is a row as wide as the nav rows, 44px high: 10px corners like the area menu, a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
+- Rule: The account trigger is a row as wide as the nav rows, 44px high: the area menu's corners (`--radius-control`), a 28px avatar, the name over the email, an up-down chevron at the end. Folded, it is a 40 by 44 button with the avatar alone, in the icon column.
 - Why: The operator wants it the same as the account trigger on Arc's product listing screen.
 - Evidence: "the user menu trigger is not right, check how it's rendered in product arc page and fix it to be the same, icon and filling the sidebar should be fixed" (2026-12-05, sidebar rail fixes). Sizes: measured on https://uiarc.dev/components/screens/product-listing.
 - Scope: portal sidebar
@@ -447,9 +448,9 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ### T-046: The phone bar floats like Arc's glass bar, and the selected item has Arc's moving pill
 
-- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text keeps the closest passing value. The pill has a 1px edge with 3:1 against the glass, and the current label is weight 500 while the others are 400. Inferred: Arc's pill has neither, and its contrast against the glass is 1.2:1 in light and 1.5:1 in dark (WCAG 1.4.1, 1.4.11).
+- Rule: The phone bottom bar floats on the content as a glass pill, 22px above the bottom edge (8px above the home indicator when that is higher) and centred, and matches Arc's glass tab bar 100% in the numbers measured on its rendered demo: size, radius, glass, edge shadows, icon, label, spring and timing. It stays our own code, never copied from Arc Pro (T-023, T-045). The selected item has Arc's moving pill behind it, a slot wide, that springs to the next item, mirrors in Arabic, and jumps under reduced motion. The pill and the bar are not fully round: 16px and 20px, so a label stays inside the pill. A glass value that breaks 4.5:1 for text keeps the closest passing value. The pill has a 1px edge with 3:1 against the glass, and the current label is weight 500 while the others are 400. Inferred: Arc's pill has neither, and its contrast against the glass is 1.2:1 in light and 1.5:1 in dark (WCAG 1.4.1, 1.4.11). The glass is tinted the skin's warm stone and edged by a crisp 1px hairline; its floating shadow (`--portal-bar-edge`) is the one exception to zero resting shadows (T-048).
 - Why: The operator reviewed the docked bar and found it unlike Arc's.
-- Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06).
+- Evidence: "your work doesn't match arc glass bottom bar, it should float on the content like it and it should match arc glass bottom bar 100% you may need to study it more" (2026-12-06, PR #128). Selected item as Arc's moving background shape: operator decision (2026-12-06). "when calendar selected, it's text seems a bit out of the rounded background, we may reduce the whole rounding of the bar so when we choose any element the roundness of the background feel render right with the icon and it's text inside" (2026-12-06). D1-A, warm stone glass with a hairline edge, the shadow kept as the one exception: approved, "agree" (2026-12-07, PR #144).
 - Scope: the portal's phone bottom bar
 - Confidence: high (floats like Arc, moving pill, reduced rounding), medium (the measured numbers: the operator never stated them, they come from the Arc study)
 - Status: live
@@ -457,22 +458,22 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 
 ## Public site
 
-### T-047: The public site is a quiet monochrome ground
+### T-047: Frontend pages are a quiet monochrome ground
 
-- Rule: Inside `[data-site-frame]` the ground is `#fdfdfc` (light) and `#0a0a09` (dark), raised surfaces are `#ffffff` and `#111110`, and the chrome (text, rules, controls, active states) is monochrome `#21201c` / `#eeeeec`. Color comes only from content: covers, the risograph inks of the offerings and the calendar's kinds. Set it once in the `--pub-*` tokens of `public-theme.css`.
+- Rule: The ground is `#fdfdfc` (light) and `#0a0a09` (dark), raised surfaces are `#ffffff` and `#111110`, and the chrome (text, rules, controls, primary actions, the current nav row, the focus ring) is monochrome ink `#21201c` / `#eeeeec`. Vermilion (`--brand`, `--danger`) is only for errors and danger, unread dots and the calendar's "now". Other color comes only from content: covers, the risograph inks of the offerings and the calendar's kinds. Set it once in `skin.css`; the public site's `--pub-*` tokens alias it.
 - Why: Inferred: a quiet, warm-neutral frame lets the covers and the illustrations carry the color, as in the Laravel reference.
-- Evidence: Public redesign brief; no verbatim quote recorded.
-- Scope: public site (`[data-site-frame]`)
-- Confidence: medium
+- Evidence: Public redesign brief; no verbatim quote recorded. D2-A, the same monochrome ink chrome in the portal with vermilion kept for danger, unread dots and the calendar's "now": approved, "agree" (2026-12-07, PR #144).
+- Scope: every frontend page: the public site and the portal (`/tower`). The admin keeps Arc (T-028).
+- Confidence: high (monochrome chrome, vermilion only for danger, unread and "now"), medium (the exact values)
 - Status: live
 
-### T-048: Public shapes are architectural, with no shadows
+### T-048: Frontend shapes are architectural, with no resting shadows
 
-- Rule: Structural surfaces, sections, cards and covers have 0px corners; controls, inputs, popovers, menus and toasts have 2px; only a person's avatar is round (hover cards, search results, people lists). Nothing casts a drop shadow: hairline rules and the raised surface color do the parting.
-- Why: Inferred: square edges and rules read as drawn architecture, not floating app cards.
-- Evidence: Public redesign brief; no verbatim quote recorded.
-- Scope: public site (`[data-site-frame]`); supersedes T-024 and T-029 there only
-- Confidence: medium
+- Rule: Structural surfaces, sections, cards and covers have 0px corners (`--radius-surface`); controls, inputs, popovers, menus, chips and toasts have 2px (`--radius-control`, `--radius-inner`, `--radius-panel`); only avatars, dots and counts are round (`--radius-pill`, 9999px). Nothing casts a shadow at rest: hairline rules and the raised surface color do the parting. Covers stay rimless (PR #139). The exceptions are a board card while it is dragged (`--shadow-drag`, T-029) and the phone bar (T-046).
+- Why: Inferred: square edges and rules read as drawn architecture, not floating app cards. For the portal: the operator wants it to match the public site.
+- Evidence: Public redesign brief; no verbatim quote recorded. D4-B: "i want this to match public feel and look" (2026-12-07, PR #144).
+- Scope: every frontend page: the public site and the portal (`/tower`). The admin keeps Arc's radii and shadows (T-024, T-029).
+- Confidence: high (match the public site in the portal, no resting shadows), medium (the exact values)
 - Status: live
 
 ### T-049: The serif is for reading titles and the brand
@@ -502,6 +503,119 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - Confidence: medium
 - Status: live
 
+## Portal shell and Home
+
+### T-052: The tower's main sheet sits flush against the rail
+
+- Rule: On a desktop (700px and wider) the shell's `.main` has no margin, no corners and no shadow. One `1px var(--border)` hairline on its inline start parts it from the rail, on every Pigeon Tower page. Inner pages keep the `--surface` sheet. A page marked `data-portal-ground` (`.main:has([data-portal-ground])`: Home, and the Articles and Courses lists) has no gutter and no padding and takes the `--background` ground (T-047); it sets its own side inset. On a phone `.main` has no hairline.
+- Why: The public site's drawn frame, not a floating app card.
+- Evidence: Operator shell decision 1A (2026-12-08, branch `feat/tower-redesign-laravel-theme`). The lists on the ground: "Courses and articles lists and grids need to be more aligned with the public grids and lists" (2026-12-12, PR #144).
+- Scope: portal shell
+- Confidence: high, medium (the lists on the ground)
+- Status: live
+
+### T-053: Home shows no sidebar Next card, and Dashboard lives in the workspace switcher
+
+- Rule: `NextSlot` renders nothing when the locale-free path is `PORTAL_PATH`, because Home shows the Next session band itself. It stays on every inner tower page. Dashboard (`ADMIN_PATH`) is not a nav row. It is the third row of `WorkspaceSwitcher` and a row below Public website in the phone `MoreSheet`, both only for an account with an admin view. Each switcher row has a short description for the role: the admin manages the site, courses and people; a fellow proposes courses and articles; a student proposes articles; Pigeon Tower is spaces for everyone, plus proposals to review for the admin.
+- Why: No duplicate chrome on Home, and one place to change areas for every role.
+- Evidence: Operator decisions 2A and the role-based switcher (2026-12-08, branch `feat/tower-redesign-laravel-theme`).
+- Scope: portal shell
+- Confidence: high
+- Status: live
+
+### T-054: Portal Home is hairline bands on the public ground
+
+- Rule: Home's `.canvas` is the `--background` ground from edge to edge. `.frame` stops at 80rem and gets side hairlines when the container is wider than 1280px. Band 0 is the masthead (`.homeBar`): a mono Cairo date line (`mastheadDate`) over a 24px weight-500 greeting (25px in Arabic), closed by a hairline. Below 600px it is T-044's 36px row with no date. This is Home's one exception to T-001's 18px title and T-025's header. Bands are parted by solid 1px hairlines. Above 860px, Next and Needs you, then Latest and This week, share one `7fr / 5fr` spine parted by a 1px dashed rule, and both columns stretch to the same height. Band headings have whole-pixel line heights (20px, 22px in Arabic) so the hairlines and covers stay on the pixel grid. Covers are rimless, with no scrim, no fallback wall and no hover lift (T-048). One Next session puts its words beside a whole 4:3 cover that starts at the band's top edge (a poster's lettering is never cropped); the band is as tall as the taller of the two. Concurrent sessions use the same 4:3 cover. Two or three at the same time are columns, with a `+N more` link. A Your spaces tile is its cover over a hairline and then the info. A tile with no cover prints the public `RisoTile` in the `paper` ink: no fill, a hairline frame and one muted figure for each kind (community, cohort, course). Needs you and Latest rows use bare 16px icons with no box, and quiet `PubChevron` links. The This week day strip is a grid of seven cells parted by hairlines, each 52px high with the weekday over the date. The pressed day is solid ink. It is a day grid, not a segmented control, so T-003's 40px track does not apply.
+- Why: Home takes the public home's quiet craft. A coverless tile in full riso ink turns a list of communities into a row of vermilion blocks beside the red unread counts. The paper ink keeps the shape and drops the color.
+- Evidence: Operator Home redesign plan 1A 2A 3A (2026-12-08). The paper plate was chosen over the riso ink and a separate blueprint plate from compared screenshots (2026-12-12, branch `feat/tower-redesign-laravel-theme`).
+- Scope: portal Home
+- Confidence: medium (the paper plate and the 52px strip wait for the operator's screenshot review)
+- Status: live
+
+## Articles and Courses lists
+
+### T-055: The Articles and Courses lists are the public grids and rows, with one quiet line
+
+- Rule: The grid view is the public card grid (`.pub-study-grid` with `data-fit`: columns of at least 15rem that follow the list's own width, so the side panel never crushes them; cards as tall as their words). A card is the rimless 4:3 cover, or for an item with none the `paper` `RisoTile` with its collection's figure (an open book for a course, folios for an article; full inks outshout the status); then one quiet line in the figure face (a course's type and cycle; an article's tier, or its authors for an admin, and when it last changed) with one status tag, the one that says what changed last (`leadBadge`); then the title. The list view is the public rows (`.pub-reveal-rows` with `data-plain`: no growth, no dimming): the figure on its rail, the title over its words, the one tag, the chevron. No buttons, no badge stacks on a photo, no other icons, no next-step sentence on a card or row. There is no sortable table: the toolbar's Sort orders the list. A status tag is a hairline tag in ink with its tone only on the icon.
+- Why: "Make the noise in the grid and lists less."
+- Evidence: "Courses and articles lists and grids need to be more aligned with the public grids and lists of the public courses and articles. Make the noise in the grid and lists less." (2026-12-12, PR #144).
+- Scope: the Articles and Courses lists (`/tower/articles`, `/tower/courses`)
+- Confidence: high (the direction), medium (the details)
+- Status: live
+
+### T-056: An item's actions live in its side panel
+
+- Rule: A card or row of the Articles and Courses lists is one target, its title link, whose overlay covers it. A plain click or Enter opens the item in the side panel (beside the list from 1080px, the drawer or sheet below), an item under review too; a click with a modifier opens the page (the Inbox thread for an item under review). The panel holds every status tag, the next-step line, the actions (Review for an item under review, else Open, as the one primary; Preview and Edit beside it, T-017), the applicants that wait and the owner's moves, then Details and History (T-016).
+- Why: Inferred: buttons on every card are noise, and one place for the actions is easier to learn.
+- Evidence: "Move action buttons to the sidebar if that is the better layout and UX decision" (2026-12-12, PR #144). The orchestrator judged it the better layout.
+- Scope: the Articles and Courses lists
+- Confidence: medium
+- Status: live
+
+### T-057: The document page reads like the public course page
+
+- Rule: `/tower/courses/[id]` and `/tower/articles/[id]` set the body as the public pages do: the course body is the public `.pub-course-*` body (fellows under hairlines with a 72px portrait, the note under a dashed rule, the syllabus across the body's width) and an article is `.pub-article-prose`, both at the 724px text measure, with no Apply bar and no page frame. Above the body: one flat status band (status tags, the next-step line, the latest note; the owner's moves as small secondary buttons at their own width at its end), then History as a quiet disclosure, each closed by one hairline. No alert box, no tint, no fixed-width buttons, no poster cards. A drawer or sheet whose body shows the item's title shows it once: the header keeps it for screen readers only.
+- Why: Inferred: the tower and the public site are one language (T-055), and a box around the status and a poster card around a fellow are noise.
+- Evidence: Tower phase 3 brief: "a course reads like the public course page", "the banner a flat section (hairline, no tinted Alert box), owner actions quiet and not fixed-width, history a quiet hairline disclosure", "the phone drawer shows the item title twice" (2026-12-12, PR #144).
+- Scope: the portal document page and the list side panel
+- Confidence: medium
+- Status: live
+
+## Inbox
+
+### T-058: The Inbox is one header row and flat hairline columns
+
+- Rule: The Inbox header is one row from the split room up: path, count, the Type chips, then Keys; no toolbar row. The chips scroll sideways in their slot with a fade at the edge that has more (a plain edge where scroll timelines are missing), are 44px targets under a finger, and below the docked room (1000px of Inbox) the Sort menu lists the types too. On one pane the chips and Keys are hidden by the Inbox's container query, never by the window's width. Type chips are quiet: no fill, a hairline at rest, an ink edge and the check when on. All, Unread and Needs you are the lists' underline tabs in the list column, and Details and History in the details column are the same tabs. List, thread and details are parted by 1px dashed `--border-hairline` rails. The changes in a version, a session request's changes, the composer and internal notes are flat sections under hairlines: no box, no fill (a session request's Before and After panes stay filled tiles); an internal note and the note mode of the composer keep an amber start-edge rule and the lock tag. Status, request, reviewer and session tags are the lists' quiet tags (tone on the icon only). Covers are rimless. Avatars, dots and the countdown ring stay round.
+- Why: The header's second row took 48px from the list and the thread, and the Inbox should speak the hairline language of Home and the lists (T-054, T-055).
+- Evidence: Tower phase 4 brief: "the Type filter chips moved up into the header row next to the breadcrumb on desktop to give the list and thread more height", "dashed column rails", "flat sections divided by hairlines (no bordered, filled, rounded boxes)", "Type chips quiet (no tinted fill when selected: ink underline or ink border)" (2026-12-12, PR #144). The fade and the Sort menu fallback in the split room: measured, the four English chips overflow at 775px and 743px of Inbox.
+- Scope: the Inbox (`/tower/inbox`)
+- Confidence: high (one header row, flat hairlines, quiet chips), medium (the details: the fade, the amber rule, the docked threshold for the Sort menu)
+- Status: live
+
+## Calendar
+
+### T-059: One calendar for the site and the tower, in the riso inks
+
+- Rule: The tower's calendar is the public calendar under `PortalPageHeader`, flush on the ground (`data-portal-ground`) at the lists' side room: the month and year jump in its 48px toolbar, underline view tabs, the colour key as one quiet strip of toggles under the toolbar, hairlines edge to edge (`data-calendar-frame`). Every calendar colours a course type and a family of events with the same risograph ink (`siteLook`), and a type's ink never changes between the site, the tower and Home's This week. The bar on an item's start edge tells the tower's kinds apart: solid for the reader's own course, none for another course, double for an event. A legend kind whose items have more than one ink shows a neutral swatch.
+- Why: "unify the Tower calendar with the public calendar, so a course or event looks the same in both". Inferred: a quieter Other course (no bar) keeps the ink legible at the same contrast as the site, where opacity would read as off or cancelled.
+- Evidence: Tower phase 5 brief: "the Tower uses the public riso palette for courses and events, so a type has one colour everywhere. Your courses vs Other courses stays distinguishable by the edge" (2026-12-12, PR #144).
+- Scope: the public calendar, the tower's calendar, and Home's This week marks
+- Confidence: high (one palette, one tree), medium (no bar for another's course)
+- Status: live
+
+## Applicants
+
+### T-060: The Applicants board is flat hairline columns, and the answers are the public form
+
+- Rule: Board columns have no well: a heading row (name and figure-face count, no icon) over one hairline, then square hairline cards on the sheet with no fill behind them and no shadow; swimlanes are parted by hairlines. A card's facts are quiet: the status, programme and email state are the lists' quiet tags (tone on the icon only), the contribution is plain figure-face text (a fee reduction says so in words), and the other courses are a quiet text link; no tinted pill, no coloured kind icon. The side panel shows the applicant's answers inside `.pub-form`, as the public Apply page drew them; its decision area is flat under one hairline with the one primary (Accept) first, and its other choices are rows parted by hairlines with a quiet tag each.
+- Why: The board should speak the hairline language of Home, the lists and the Inbox (T-054, T-055, T-058), and an admin reads an application as the applicant saw it.
+- Evidence: Tower phase 6 brief: "the applicant's answers shown in the public form style", "flat cards with hairlines, no shadows, quiet status via status-tags, no tinted pills, mono figures, quiet lane headings, no coloured icons; keep meaning in words", "siblings section flat; panel decision area flat with one clear primary" (2026-12-12, PR #144).
+- Scope: the Applicants board (`/tower/applicants`) and its side panel
+- Confidence: high (flat, quiet, public form), medium (the details: hairline under the headings, Accept first)
+- Status: live
+
+## Spaces
+
+### T-061: A space's head is the cover beside its title, and its feed is flat hairline rows
+
+- Rule: A space page has no `PortalPageHeader`. Its head is the public course page's: the cover beside the words (a 288px 4:3 box from 720px; 16:9 above the words on a phone), never under them, so there is no scrim, no blur, no rounded corner and no fill; a space with no cover prints the `paper` `RisoTile` with its kind's figure (T-054). The title is the public serif at 36px (28px on a phone), weight 400, shown whole. Under it: open or archived in words beside a small dot, the members' faces with a figure-face `+N`, and the menu as a plain 32px tower control at the head's top end (44px under a finger). One hairline closes the head. The feed's posts are rows under hairlines with no box and no tint, a pinned post included; the pinned row is hairline-parted columns with no fill and no tinted announcement; a post's, a pinned card's and a session's labels are the lists' quiet tags with their words always shown; "New" is a word beside the unread dot. The view switch is the underline tabs. From 1024px the rail sits past a dashed rule that runs the row's height, its parts parted by dashed rules, its Next session and About as underline tabs. A read-only space says so in a plain line with its icon (T-041).
+- Why: Inferred: the tower and the public site are one language (T-054, T-055, T-057), and words on a picture need a shade that the public covers never use.
+- Evidence: Tower phase 7 brief: "Cover: no scrim, no blur, no rounded corners (like the public course/event covers). Put the title and status below or beside the image, not on it", "posts as hairline rows/sections, not boxed cards; pinned items flat with hairlines, no tinted fills", "Labels and chips: quiet tags via status-tags or plain text, meaning in words, not tint", "Rail: dashed split rail as on the public course page" (2026-12-12, PR #144).
+- Scope: the space pages (`/tower/community/[id]`, `/tower/course/[slug]`, `/tower/cohort/[slug]`) and their post pages
+- Confidence: high (no scrim, flat rows, quiet tags, dashed rail), medium (the details: 288px 4:3 beside the words, 16:9 on a phone, the serif title)
+- Status: live
+
+## Overlays and shared parts
+
+### T-062: Overlays are flat, every radius is a token, and a tag has one look
+
+- Rule: On every frontend page a dialog, drawer, bottom sheet, popover, menu, select, combobox, hover card and editor menu is flat: a 1px `--border-hairline` edge, the skin's radius (a drawer's free edge is `--radius-sheet`, the surface's 0px), no shadow and no glass. A modal keeps a plain scrim with no blur (`--scrim-filter: none`). Close buttons are 2px controls; only grabbers, avatars, dots, check circles, spinners and counts stay round. An Arc part the tower renders reads every corner from a radius token, never a px value. The First steps checklist is a flat section between hairlines, its steps parted by hairlines, with no box and no fill on the open or the hovered step. In the tower a status or label tag is the lists' `QuietTag` (word, hairline, tone on the icon only) and a choice chip is Arc's ChipGroup, which is quiet itself (word on a hairline, an ink edge and the check when on); Arc's tinted Badge tones stay for the admin. Not yet covered: Arc blocks (`arc/blocks`, such as the syllabus feed's pill chips and month switch, which the public course page shares) and the bare dialog's round glass close over media, which no page uses. The admin keeps Arc's blur, edges and radii through the same tokens' fallbacks.
+- Why: Inferred: the tower and the public site are one hairline language (T-048, T-054 to T-061), and blur or a rounded floating sheet reads as an app card, not a drawn page.
+- Evidence: Tower phases 8 and 9 brief: "dialog, drawer, sheet, popover/menu surfaces flat in the Tower language: 1px hairline edge, radius from the skin token (no hard-coded px), no glass blur on the panel; a plain scrim stays where it means modal", "Badge / ChipGroup / StatusBadge use quiet tags", "First steps checklist: flat, hairline sections, no boxed card or grey tinted active row" (2026-12-12, PR #144).
+- Scope: every frontend page (the public site's overlays included); the Arc parts the tower renders
+- Confidence: high (flat overlays, token radii, one tag look), medium (the details: hairline rather than `--border` on modal panels, square close buttons)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -523,3 +637,12 @@ Two looks share the code. The portal (`/tower`) and the admin follow Arc: the en
 - 2026-12-07: T-049 reinforce to high (Apply form titles are sans). T-051 refine (sign-in steps center the form beside the full-bleed pigeon tower cover; 404 and error keep the studio drawing). Operator design review of 2026-12-07.
 - 2026-12-07: T-051 refine (404 and error pages use the same centered split and pigeon tower cover as the sign-in steps). Operator follow-up.
 - 2026-12-08: T-049 refine. Public form messages use sans headings (weight 500) and the hero's rich text tag scale: regular body, medium `strong` and links, no bold first paragraph, no dashed rule above an opening message.
+- 2026-12-08: T-046, T-028, T-029 refine; T-047, T-048 refine (scope widened from `[data-site-frame]` to every frontend page); T-024 refine (scope narrowed to the admin). T-025, T-035 refine (radii named by token, not Arc's pixels). The portal takes the shared Laravel skin (`skin.css`): warm stone glass bar with a hairline edge (D1-A), monochrome ink chrome (D2-A), warm stone tokens with the hairline field border at rest (D3-A), the public site's shapes and no resting shadows (D4-B) (PR #144).
+- 2026-12-12: T-052, T-053, T-054 new (flush tower sheet; no sidebar Next card on Home and Dashboard in the workspace switcher; Home as hairline bands with the paper RisoTile for coverless spaces). T-003 and T-025 refine (Home's day strip and masthead are the named exceptions) (`feat/tower-redesign-laravel-theme`).
+- 2026-12-12: T-055, T-056 new (the lists are the public grids and rows with one quiet line and one status tag; the actions move to the side panel). T-006 refine (scope narrowed to boards and inboxes). T-017 refine (one primary before the group). T-052 refine (the lists take the ground, `data-portal-ground`) (PR #144).
+- 2026-12-12: T-057 new (the document page reads like the public course page; flat status band, quiet history, title once in a drawer). T-016 refine (the panel tabs are the list tabs' underline row) (PR #144).
+- 2026-12-12: T-058 new (the Inbox is one header row with quiet Type chips, dashed rails and flat hairline sections). T-025 refine (filters may sit in row one through the `filters` slot) (PR #144).
+- 2026-12-12: T-059 new (one calendar tree for the site and the tower, riso inks everywhere, the bar tells own, other and event apart) (PR #144).
+- 2026-12-12: T-060 new (Applicants as flat hairline columns with quiet tags; answers in the public form style; flat panel, one primary first). T-030 refine (no status icon in a column header, no tinted chips). T-027 refine (a grouping of words takes the underline tabs) (PR #144).
+- 2026-12-12: T-061 new (a space's head is the cover beside its title with no scrim, the paper tile without a cover, flat hairline posts and pinned columns, quiet tags in words, underline tabs, the dashed rail). T-025 refine (a space's head is the second named exception to the page header) (PR #144).
+- 2026-12-12: T-062 new (flat overlays with a hairline edge and no blur, token radii in every Arc part the tower renders, a flat First steps checklist, QuietTag as the one tag look) (PR #144).

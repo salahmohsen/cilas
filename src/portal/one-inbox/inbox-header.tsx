@@ -10,10 +10,11 @@ import { shownTypes, type RowType } from './thread-model'
 import styles from './one-inbox.module.css'
 
 /**
- * The Inbox's page header: the counts, the Keys button, and the types as chips with
- * their counts. A type with no item shows no chip, unless it is the one on.
- * With `compact` (one pane, a phone) the chips and the Keys button are not rendered: the
- * types are in the Sort menu of the list, and the keyboard help is for a wider Inbox.
+ * The Inbox's page header, one row: the path, the counts, the types as chips with
+ * their counts, and the Keys button. A type with no item shows no chip, unless it is
+ * the one on. On one pane the Inbox's container query hides the chips and the Keys
+ * button (one-inbox.module.css): the types are in the Sort menu of the list, and the
+ * keyboard help is for a wider Inbox.
  */
 export function InboxHeader({
   type,
@@ -23,7 +24,6 @@ export function InboxHeader({
   onType,
   onKeys,
   onKeysIntent,
-  compact,
 }: {
   type: RowType | null
   counts: Record<RowType, number>
@@ -32,7 +32,6 @@ export function InboxHeader({
   onType: (type: RowType | null) => void
   onKeys: () => void
   onKeysIntent: () => void
-  compact: boolean
 }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox')
   const shown = shownTypes(counts, type)
@@ -40,37 +39,34 @@ export function InboxHeader({
     <PortalPageHeader
       title={t('title')}
       meta={t('headerMeta', { open, unread })}
-      actions={
-        !compact && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            aria-label={t('keys')}
-            aria-keyshortcuts="?"
-            onClick={onKeys}
-            onPointerEnter={onKeysIntent}
-            onPointerDown={onKeysIntent}
-            onFocus={onKeysIntent}
-          >
-            <Keyboard size={16} strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        )
+      filters={
+        <ChipGroup
+          className={styles.types}
+          label={t('types.label')}
+          options={shown.map((candidate) => ({
+            value: candidate,
+            label: t('typeChip', { type: t(`types.${candidate}`), n: counts[candidate] }),
+          }))}
+          multiple={false}
+          value={type ? [type] : []}
+          onValueChange={([next]) => onType((next as RowType | undefined) ?? null)}
+        />
       }
-      toolbar={
-        !compact && (
-          <ChipGroup
-            className={styles.types}
-            label={t('types.label')}
-            options={shown.map((candidate) => ({
-              value: candidate,
-              label: t('typeChip', { type: t(`types.${candidate}`), n: counts[candidate] }),
-            }))}
-            multiple={false}
-            value={type ? [type] : []}
-            onValueChange={([next]) => onType((next as RowType | undefined) ?? null)}
-          />
-        )
+      actions={
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className={styles.keys}
+          aria-label={t('keys')}
+          aria-keyshortcuts="?"
+          onClick={onKeys}
+          onPointerEnter={onKeysIntent}
+          onPointerDown={onKeysIntent}
+          onFocus={onKeysIntent}
+        >
+          <Keyboard size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Button>
       }
     />
   )

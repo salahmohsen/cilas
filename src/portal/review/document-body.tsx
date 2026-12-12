@@ -10,7 +10,7 @@ import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { textDirection } from '@/lib/text-direction'
 import type { Article, Course, Publication, Session } from '@/payload-types'
 
-import { CourseBody } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseBody'
+import { CourseBody } from '@/components/course/course-body'
 import { BodyClamp } from './body-clamp'
 import { ReviewedRows } from './reviewed-rows'
 import styles from './review.module.css'
@@ -19,8 +19,8 @@ type Doc = { articles: Article; courses: Course; publications: Publication }
 
 /**
  * What a reviewed document says, without the page around it: an article's
- * text, a course's body, and for every collection the reviewed fields no body
- * draws. It has no heading and no card. With `clamp` the body stops at 320 px
+ * text and a course's body as the public pages set them, and for every
+ * collection the reviewed fields no body draws. It has no heading and no card. With `clamp` the body stops at 320 px
  * behind Show more (the review pane); the reviewed rows are never clamped.
  */
 export function DocumentBody<C extends ReviewedCollection>({
@@ -50,7 +50,7 @@ export function DocumentBody<C extends ReviewedCollection>({
       body = (
         <div dir={dir} lang={textLocale}>
           <ResolvedRichTextField
-            className="article-prose"
+            className="article-prose pub-article-prose"
             data={text}
             footnoteLabel={tArticle('footnote')}
             footnoteLocale={textLocale}
@@ -76,9 +76,11 @@ export function DocumentBody<C extends ReviewedCollection>({
   } else if (collection === 'courses') {
     // The public page gives the course the same scope, so a reference in the description reads alike.
     body = (
-      <RichTextScope data={doc} locale={locale} user={user}>
-        <CourseBody course={doc as Course} sessions={sessions} />
-      </RichTextScope>
+      <div>
+        <RichTextScope data={doc} locale={locale} user={user}>
+          <CourseBody course={doc as Course} sessions={sessions} />
+        </RichTextScope>
+      </div>
     )
   }
 

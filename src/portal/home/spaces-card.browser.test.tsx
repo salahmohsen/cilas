@@ -3,26 +3,24 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import type { SpacePanelData, SpacePanelResult } from '@/actions/load-space-panel'
 import { LiveRegion } from '@/portal/feedback/announce'
 
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
-import { contrastOf } from '../../../testing/contrast.test-utils'
 import { IntlProvider, messagesOf, renderWithIntl } from '../../../testing/intl.test-utils'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { mouse } from '../../../testing/pointer.test-utils'
 import { unopenedSpacePanels } from '../../../testing/space-panels.test-utils'
 import { spaceRow } from '@/portal/nav/space-link.test-utils'
 import { HomeCardSkeleton, HomeSlotBox } from './card-boundary'
-import coverStyles from '@/components/cover.module.css'
 import styles from './home.module.css'
 import { SpacePanelsProvider, type SpacePanelActions } from './space-panels'
 import { SpacesCard, type SpaceCardData } from './spaces-card'
 
 const PICTURE = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='
-const THREE_LINES =
-  'Critical theory, contemporary art and the archive of everyday life in Cairo and its markets'
+const TWO_LINES = 'Critical theory and everyday life'
 const LONG = 'Critical theory, contemporary art and the archive of everyday life in Cairo '.repeat(
   4,
 )
@@ -82,30 +80,29 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
   const inset = (side: 'start' | 'end', box: DOMRect, tile: DOMRect) =>
     (side === 'start') !== rtl ? box.left - tile.left : tile.right - box.right
 
-  it('fills the tile with the cover, and puts the kind at the top start and the count at the top end', () => {
-    render([tileData({ unread: 3 })])
-    const tile = rect(tileOf())
-    expect(tile.width).toBe(208)
-    expect(tile.height).toBe(200)
-    expect(rect(artOf(tileOf()))).toEqual(tile)
-    const kind = rect(kindOf(tileOf()))
-    expect(kind.height).toBe(20)
-    expect(kind.top - tile.top).toBeCloseTo(10, 0)
-    expect(inset('start', kind, tile)).toBeCloseTo(10, 0)
-    const count = rect(part(tileOf(), `.${styles.unread}`))
-    expect(count.top - tile.top).toBeCloseTo(10, 0)
-    expect(inset('end', count, tile)).toBeCloseTo(10, 0)
-    const circle = getComputedStyle(part(tileOf(), `.${styles.unread} > span`))
+  it('draws a 2-part architectural tile with an un-scrimmed 108px media plate over the typographic body', () => {
+    render([tileData({ unread: 3 }), tileData({ id: 2, label: 'Second' })])
+    const first = tileOf(/Studio/)
+    const second = tileOf(/Second/)
+    const tile = rect(first)
+    expect(tile.width).toBe(224)
+    expect(tile.height).toBe(locale === 'ar' ? 232 : 226)
+    expect(getComputedStyle(first).borderRadius).toBe('0px')
+    expect(getComputedStyle(first).boxShadow).toBe('none')
+    const media = rect(artOf(first))
+    expect(media.height).toBe(108)
+    expect(media.bottom).toBeLessThanOrEqual(rect(part(first, `.${styles.info}`)).top + 1)
+    expect(first.querySelector('[class*="scrim"]')).toBeNull()
+    const kind = rect(kindOf(first))
+    const count = rect(part(first, `.${styles.unread}`))
+    expect(kind.top).toBeGreaterThanOrEqual(media.bottom - 1)
+    expect(inset('start', kind, tile)).toBeGreaterThan(0)
+    expect(inset('end', count, tile)).toBeGreaterThan(0)
+    const circle = getComputedStyle(part(first, `.${styles.unread} > span`))
     expect(circle.borderTopStyle).toBe('none')
     expect(circle.boxShadow).toBe('none')
-  })
-
-  it('draws the kind as blurred dark glass that reads at 4.5:1 over a white cover', () => {
-    render([tileData()])
-    const badge = kindOf(tileOf())
-    expect(badge).toHaveTextContent(messagesOf[locale].Portal.home.spaceKind.course)
-    expect(getComputedStyle(badge).backdropFilter).toBe('blur(8px)')
-    expect(contrastOf(badge, 'white')).toBeGreaterThanOrEqual(4.5)
+    const overlap = rtl ? rect(second).right - tile.left : tile.right - rect(second).left
+    expect(overlap).toBeCloseTo(1, 0)
   })
 
   it('names an archived space Archived', () => {
@@ -113,31 +110,36 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
     expect(kindOf(tileOf())).toHaveTextContent(messagesOf[locale].Portal.home.spaceKind.archived)
   })
 
-  it('gives a space with no cover a dark patterned ground', () => {
-    render([tileData(), tileData({ label: 'Bare', cover: null })])
-    expect(getComputedStyle(artOf(tileOf(/Bare/))).backgroundImage).toContain(
-      'repeating-linear-gradient',
-    )
-    expect(getComputedStyle(artOf(tileOf())).backgroundImage).toBe('none')
+  it('prints the paper tile with its figure for a space with no cover, and only the picture for one with a cover', () => {
+    render([tileData(), tileData({ id: 2, label: 'Bare', cover: null })])
+    const bare = part(tileOf(/Bare/), `.${styles.art}`)
+    const covered = part(tileOf(/Studio/), `.${styles.art}`)
+    const paper = bare.querySelector<HTMLElement>('.pub-writing-tile[data-ink="paper"]')!
+    expect(paper).toBeVisible()
+    expect(paper.querySelector('path:nth-of-type(2)')).not.toBeNull()
+    expect(bare.querySelector('img')).toBeNull()
+    expect(covered.querySelector('img')).toBeVisible()
+    expect(covered.querySelector('.pub-writing-tile')).toBeNull()
   })
 
-  it('zooms the cover and lifts the tile on hover and on keyboard focus', async () => {
+  it('zooms the cover subtly on hover and focus with zero vertical lift, and underlines the title on hover', async () => {
     render([tileData()])
     const image = () => getComputedStyle(part(tileOf(), 'img'))
     expect(image().scale).toBe('none')
     await userEvent.hover(tileOf())
-    await waitFor(() => expect(image().scale).toBe('1.04'), { timeout: 5000 })
-    await waitFor(() => expect(getComputedStyle(tileOf()).translate).toBe('0px -2px'))
+    await waitFor(() => expect(image().scale).toBe('1.03'), { timeout: 5000 })
+    expect(getComputedStyle(tileOf()).translate).toBe('none')
+    expect(getComputedStyle(nameOf(tileOf())).textDecorationLine).toBe('underline')
     await away()
     await waitFor(() => expect(image().scale).toBe('none'), { timeout: 5000 })
     await userEvent.tab()
     await userEvent.tab()
     expect(tileOf()).toHaveFocus()
-    await waitFor(() => expect(image().scale).toBe('1.04'), { timeout: 5000 })
+    await waitFor(() => expect(image().scale).toBe('1.03'), { timeout: 5000 })
     expect(getComputedStyle(tileOf()).outlineStyle).not.toBe('none')
   })
 
-  it('with reduced motion, neither zooms nor lifts', async () => {
+  it('with reduced motion, does not zoom or lift', async () => {
     await emulateMedia({ 'prefers-reduced-motion': 'reduce' })
     render([tileData()])
     await userEvent.hover(tileOf())
@@ -146,62 +148,26 @@ describe.each(LANGUAGES)('Your spaces tiles ($locale)', ({ locale, dir }) => {
     expect(getComputedStyle(tileOf()).translate).toBe('none')
   })
 
-  it('underlines nothing on hover or focus, even where links are underlined', async () => {
-    const underline = document.createElement('style')
-    underline.textContent = 'a:hover, a:focus-visible { text-decoration: underline }'
-    document.head.prepend(underline)
-    render([tileData()])
-    const lines = () =>
-      [tileOf(), ...tileOf().querySelectorAll('*')].map(
-        (element) => getComputedStyle(element).textDecorationLine,
-      )
-    await userEvent.hover(tileOf())
-    expect(new Set(lines())).toEqual(new Set(['none']))
-    await away()
-    await userEvent.tab()
-    await userEvent.tab()
-    expect(new Set(lines())).toEqual(new Set(['none']))
-    underline.remove()
-  })
-
-  it('with more contrast, draws one flat dark layer instead of the gradient', async () => {
-    render([tileData()])
-    const shade = () => getComputedStyle(part(tileOf(), `.${coverStyles.scrim}`))
-    expect(shade().backgroundImage).toContain('linear-gradient')
-    await emulateMedia({ 'prefers-contrast': 'more' })
-    await waitFor(() => expect(shade().backgroundImage).toBe('none'))
-    expect(shade().backgroundColor).toBe('oklch(0 0 0 / 0.85)')
-  })
-
-  it('sits a short name on the activity line, with no tooltip', async () => {
-    render([tileData()])
-    const activity = tileOf().querySelector(`.${styles.fact}`)!
-    expect(rect(activity).top - rect(nameOf(tileOf())).bottom).toBeCloseTo(8, 0)
-    tileOf().focus()
-    await nextFrame()
-    expect(tooltip()).toBeNull()
-  })
-
-  it('shows a name of three lines whole, with no tooltip', async () => {
-    render([tileData({ label: THREE_LINES })])
+  it('shows a short or 2-line name whole with no tooltip', async () => {
+    render([tileData({ label: TWO_LINES })])
     const tile = tileOf(/Critical theory/)
     const name = nameOf(tile)
-    expect(linesOf(name)).toBe(3)
+    expect(linesOf(name)).toBeLessThanOrEqual(2)
     expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight + 1)
     tile.focus()
     await nextFrame()
     expect(tooltip()).toBeNull()
   })
 
-  it('fills the room the tile has left with a long name, cuts it there and shows it whole in a tooltip for the eyes', async () => {
+  it('clamps a long name to two lines and shows it whole in a tooltip without aria-describedby', async () => {
     render([tileData({ label: LONG })])
     const tile = tileOf(/Critical theory/)
     const name = nameOf(tile)
     const activity = part(tile, `.${styles.fact}`)
-    expect(linesOf(name)).toBeGreaterThan(3)
+    expect(linesOf(name)).toBe(2)
     expect(name.scrollHeight).toBeGreaterThan(name.clientHeight + 1)
-    expect(rect(name).top).toBeGreaterThanOrEqual(rect(kindOf(tile)).bottom)
-    expect(rect(activity).top - rect(name).bottom).toBeCloseTo(8, 0)
+    expect(rect(name).top).toBeGreaterThanOrEqual(rect(kindOf(tile)).bottom - 1)
+    expect(rect(activity).top).toBeGreaterThanOrEqual(rect(name).bottom)
     expect(tile.textContent).toContain(LONG)
     tile.focus()
     await waitFor(() => expect(tooltip()).toHaveTextContent(LONG.trim()))

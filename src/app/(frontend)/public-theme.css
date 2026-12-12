@@ -1,10 +1,14 @@
-/* The public site's theme: warm sand in light, warm charcoal in dark, one
-   monochrome accent (the ink), and laravel.com's type and frame.
+/* The public site's parts and theme: warm sand in light, warm charcoal in
+   dark, one monochrome accent (the ink), and laravel.com's type and frame.
 
-   Every token sits on :root but only while the page has the public frame
-   (SiteFrame's [data-site-frame]), the way Spaces scope theirs with
-   [data-page='spaces']. So dialogs, menus and search portalled to <body>
-   follow, and the portal (/tower) never sees them. */
+   Two kinds of token. The parts' own (--pub-*, the risograph inks, the
+   calendar's inks) sit on plain :root, so a part works on any page: on the
+   public site they read the public theme, in the portal (/tower) its skin.
+   The theme (overrides of the shared tokens: --border, --page-max,
+   --muted-foreground, the softer dark rule) sits on :root only while the page
+   has the public frame (SiteFrame's [data-site-frame]), the way Spaces scope
+   theirs with [data-page='spaces']. So dialogs, menus and search portalled to
+   <body> follow, and the portal keeps its own skin. */
 
 @theme inline {
   --color-pub-surface: var(--pub-surface);
@@ -20,17 +24,17 @@
   --font-editorial: var(--font-title);
 }
 
-:root:has([data-site-frame]) {
-  --pub-surface: #fdfdfc;
-  --pub-surface-elevated: #ffffff;
-  --pub-surface-hover: #f9f9f8;
-  --pub-surface-subtle: #f1f0ef;
-  --pub-rule: #e9e8e6;
-  --pub-hairline: #dad9d6;
-  --pub-ink: #21201c;
-  --pub-muted: #63635e;
-  --pub-subtle: #73736d;
-  --pub-secondary: #6f6f69;
+:root {
+  --pub-surface: var(--background);
+  --pub-surface-elevated: var(--surface);
+  --pub-surface-hover: var(--surface-hover);
+  --pub-surface-subtle: var(--surface-muted);
+  --pub-rule: var(--border);
+  --pub-hairline: var(--border-hairline);
+  --pub-ink: var(--foreground);
+  --pub-muted: var(--text-secondary);
+  --pub-subtle: var(--text-muted);
+  --pub-secondary: var(--text-muted);
   --pub-accent: var(--pub-ink);
   /* The four risograph inks of the offerings: Bridge, Thematic, Labs, Short
      courses and Workshops. The registration figures without a photograph
@@ -59,7 +63,6 @@
   --pub-font-editorial: var(--font-title);
   --pub-font-sans: var(--font-text);
   --pub-font-mono: var(--font-plex-mono), ui-monospace, monospace;
-  --font-mono: var(--pub-font-mono);
   --pub-tracking-tight: -0.025em;
   /* laravel.com's text steps; Arabic reads one pixel larger (taste T-002). */
   --pub-text-xs: 13px;
@@ -70,49 +73,17 @@
   --pub-text-xl: 20px;
   --pub-text-2xl: 24px;
 
-  /* The frame: a 1280px rail; content padding 24 / 48 / 64px, gutter 32px.
-     From 1280px the home page's "On this page" and the footer's brand share
-     one 213px column. */
-  --page-max: 80rem;
+  /* The frame's content padding 24 / 48 / 64px and gutter 32px. From 1280px
+     the home page's "On this page" and the footer's brand share one 213px
+     column. */
   --pub-content-padding: max(1.5rem, var(--safe-inline, 0px));
   --pub-gutter: 2rem;
   --pub-rail: 213px;
-
-  /* Arc and shadcn components on public pages take the same ground, ink and rules. */
-  --background: var(--pub-surface);
-  --foreground: var(--pub-ink);
-  --border: var(--pub-rule);
-  --accent: var(--pub-ink);
-  --accent-strong: var(--pub-ink);
-  --accent-foreground: var(--pub-surface);
-  --surface: var(--pub-surface-elevated);
-  --surface-raised: var(--pub-surface-elevated);
-  --surface-muted: var(--pub-surface-subtle);
-  --border-subtle: var(--pub-surface-subtle);
-  --text-secondary: var(--pub-muted);
-  --card: var(--pub-surface-elevated);
-  --card-foreground: var(--pub-ink);
-  --popover: var(--pub-surface-elevated);
-  --popover-foreground: var(--pub-ink);
-  --muted: var(--pub-surface-subtle);
-  --muted-foreground: var(--pub-muted);
-  --focus-outline: var(--pub-ink);
-  --focus-outline-width: 2px;
 }
 
-:root[data-theme='dark']:has([data-site-frame]),
-:root.dark:has([data-site-frame]) {
-  --pub-surface: #0a0a09;
-  --pub-surface-elevated: #111110;
-  --pub-surface-hover: #191918;
-  --pub-surface-subtle: #222221;
-  --pub-rule: #222221;
-  --pub-hairline: #3b3a37;
-  --pub-ink: #eeeeec;
-  --pub-muted: #b5b3ad;
-  --pub-subtle: #82817a;
-  --pub-secondary: #85847d;
-  /* Inks that read on the dark ground; obsidian turns warm graphite. */
+/* Inks that read on the dark ground; obsidian turns warm graphite. */
+:root[data-theme='dark'],
+:root.dark {
   --calendar-riso-tint: 20%;
   --calendar-cobalt: #5b8cff;
   --calendar-vermilion: #ff6b4a;
@@ -122,27 +93,9 @@
   --calendar-teal: #2dd4bf;
   --calendar-ochre: #f5c062;
   --calendar-plum: #e07bb2;
-
-  --background: var(--pub-surface);
-  --foreground: var(--pub-ink);
-  --border: var(--pub-rule);
-  --accent: var(--pub-ink);
-  --accent-strong: var(--pub-ink);
-  --accent-foreground: var(--pub-surface);
-  --surface: var(--pub-surface-elevated);
-  --surface-raised: var(--pub-surface-hover);
-  --surface-muted: var(--pub-surface-subtle);
-  --border-subtle: var(--pub-surface-subtle);
-  --text-secondary: var(--pub-muted);
-  --card: var(--pub-surface-elevated);
-  --card-foreground: var(--pub-ink);
-  --popover: var(--pub-surface-elevated);
-  --popover-foreground: var(--pub-ink);
-  --muted: var(--pub-surface-subtle);
-  --muted-foreground: var(--pub-muted);
 }
 
-:root:lang(ar):has([data-site-frame]) {
+:root:lang(ar) {
   --pub-text-xs: 14px;
   --pub-text-sm: 15px;
   --pub-text-md: 16px;
@@ -153,13 +106,37 @@
 }
 
 @media (min-width: 48rem) {
-  :root:has([data-site-frame]) {
+  :root {
     --pub-content-padding: max(3rem, var(--safe-inline, 0px));
   }
 }
 @media (min-width: 64rem) {
-  :root:has([data-site-frame]) {
+  :root {
     --pub-content-padding: max(4rem, var(--safe-inline, 0px));
+  }
+}
+
+/* The public theme. The frame is a 1280px rail. */
+:root:has([data-site-frame]) {
+  --page-max: 80rem;
+  /* Muted text on shadcn parts reads as the secondary ink, a step darker than the skin's. */
+  --muted-foreground: var(--pub-muted);
+}
+
+:root[data-theme='dark']:has([data-site-frame]),
+:root.dark:has([data-site-frame]) {
+  /* The rules and the subtle border are softer than the skin's. */
+  --pub-rule: #222221;
+  --border: var(--pub-rule);
+  --border-subtle: var(--pub-surface-subtle);
+}
+/* More contrast: the softer dark rules above outrank skin.css's block, so they step up to the strong border here. */
+@media (prefers-contrast: more) {
+  :root[data-theme='dark']:has([data-site-frame]),
+  :root.dark:has([data-site-frame]) {
+    --pub-rule: var(--border-strong);
+    --border: var(--border-strong);
+    --border-subtle: var(--border-strong);
   }
 }
 
@@ -282,19 +259,13 @@
   }
 }
 
-/* Arc's key caps in the public face: flat hairline squares in the mono, the
-   muted ink on the subtle ground. Scoped to pages with the public frame, so
-   it also reaches the search panel portalled to <body>; the portal keeps
-   Arc's caps. */
+/* Arc's key caps in the public face: the skin's flat hairline squares, in the
+   mono, 22px. Scoped to pages with the public frame, so it also reaches the
+   search panel portalled to <body>; the portal keeps Arc's caps. */
 :root:has([data-site-frame]) kbd[data-size] {
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border: 1px solid var(--pub-hairline);
-  border-bottom-width: 1px;
-  border-radius: 2px;
-  background: var(--pub-surface-subtle);
-  color: var(--pub-muted);
   font-family: var(--pub-font-mono);
   font-size: 12px;
   font-weight: 500;
@@ -312,16 +283,8 @@
   font-size: 11px;
 }
 :root:has([data-site-frame]) .site-search-trigger:is(:hover, :focus-visible) kbd[data-size] {
-  border-color: var(--pub-hairline);
   background: var(--pub-surface);
   color: var(--pub-ink);
-}
-:root:has([data-site-frame]) kbd[data-size][data-pressed] {
-  transform: none;
-  border-color: var(--pub-ink);
-  border-bottom-width: 1px;
-  background: var(--pub-ink);
-  color: var(--pub-surface);
 }
 :root:has([data-site-frame]) bdi:has(> kbd[data-size]) {
   gap: 3px;
@@ -1282,6 +1245,17 @@ a:is(:hover, :focus-visible) .hover-underline {
     color: var(--pub-ink);
   }
 }
+/* Plain rows (`data-plain`), the Tower's lists: a row opens a side panel, not a
+   page, so it keeps its height and its neighbours keep their ink. Only the
+   hover wash and the chevron's nudge stay. */
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .pub-reveal-rows[data-plain] > .pub-reveal-row:is(:hover, :focus-within) {
+    min-height: 0;
+  }
+  .pub-reveal-rows[data-plain]:has(.pub-reveal-row:hover) .pub-reveal-row:not(:hover) {
+    opacity: 1;
+  }
+}
 /* The course archive (study/page.tsx): laravel.com/blog's header band, its
    tabs bar holding the filters and the list or grid switch, then the courses
    edge to edge. The directory title (also /articles and /events) is the sans
@@ -1332,10 +1306,7 @@ a:is(:hover, :focus-visible) .hover-underline {
   --foreground: var(--pub-ink);
   --text-secondary: var(--pub-muted);
   --text-muted: var(--pub-muted);
-  --radius-control: 2px;
   --radius-pill: 2px;
-  --radius-panel: 2px;
-  --shadow-resting: none;
   display: flex;
   min-height: 3rem;
   flex-wrap: wrap;
@@ -1458,22 +1429,12 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 
 /* The calendar (calendar/page.tsx): a compact title band, so the month starts
-   above the fold, then the calendar edge to edge. Its grid, toolbar and key
-   take the frame in calendar.module.css. */
-.pub-calendar > div {
-  gap: 0;
-}
-.pub-calendar > div > :is(p, [role='alert'], [role='status']) {
-  margin: 0;
-  padding: 0.75rem var(--pub-content-padding);
-  border-bottom: 1px solid var(--pub-rule);
-}
+   above the fold, then the calendar edge to edge. Its bands take the frame in
+   public-calendar.module.css and calendar.module.css. */
 .pub-calendar-head {
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
   --surface-muted: var(--pub-surface-hover);
-  --radius-control: 2px;
-  --shadow-resting: none;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1500,16 +1461,9 @@ a:is(:hover, :focus-visible) .hover-underline {
   line-height: 1.5;
   text-wrap: pretty;
 }
-@media (min-width: 64rem) {
-  .pub-calendar > div > :is(p, [role='alert'], [role='status']) {
-    padding-inline: var(--pub-gutter);
-  }
-}
 /* The feed's menu leaves the band for <body>: it takes the same hairline and corners. */
 :root:has(.pub-calendar) [data-radix-popper-content-wrapper] {
   --border: var(--pub-hairline);
-  --radius-panel: 2px;
-  --shadow-floating: none;
 }
 
 /* The pages under the courses: 48px between hairlines, the current page in ink. */
@@ -1519,8 +1473,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   --surface-muted: var(--pub-surface-subtle);
   --foreground: var(--pub-ink);
   --text-secondary: var(--pub-muted);
-  --radius-control: 2px;
-  --shadow-resting: none;
   display: flex;
   min-height: 3rem;
   align-items: center;
@@ -1656,6 +1608,15 @@ a:is(:hover, :focus-visible) .hover-underline {
     max-height: 400px;
   }
 }
+/* A grid that fits its container (`data-fit`), the Tower's lists beside their
+   side panel: the viewport does not tell its width, so the columns follow the
+   room, and a card with no excerpt is as tall as its words. */
+.pub-study-grid[data-fit] {
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+.pub-study-grid[data-fit] > .pub-study-card {
+  height: auto;
+}
 
 /* A card without a cover: its ink, the line figure, the cards' grain and the
    shared inset frame; the publication at the top, the year at the foot, in
@@ -1680,6 +1641,18 @@ a:is(:hover, :focus-visible) .hover-underline {
 :root[data-theme='dark'] .pub-writing-tile[data-ink='obsidian'],
 :root.dark .pub-writing-tile[data-ink='obsidian'] {
   --tile-ink: #1e1e1b;
+}
+/* The bare paper, with no ink: the figure, the grid and the frame in the
+   page's quiet line colour. A portal space without a cover prints on it. */
+.pub-writing-tile[data-ink='paper'] {
+  --tile-ink: var(--surface-muted);
+  color: var(--text-muted);
+}
+.pub-writing-tile[data-ink='paper'] .pub-writing-art {
+  stroke: currentColor;
+}
+.pub-writing-tile[data-ink='paper']::after {
+  border-color: var(--border);
 }
 .pub-writing-art {
   position: absolute;
@@ -1742,8 +1715,9 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* The course page (study/[slug]/CourseView.tsx): laravel.com's event and post
    anatomy. A header band (breadcrumb, editorial title, lead, Apply beside the
    key facts), then the text in two thirds beside a dashed rail, then the other
-   courses of the cycle edge to edge. Its own classes, so Bridge, the apply
-   pages and the portal keep .course-*, .side-card* and .fellow-card*. */
+   courses of the cycle edge to edge. Its own classes, so Bridge and the apply
+   pages keep .course-* and .side-card*. The portal's document page draws the
+   same course body. */
 .pub-course-pad {
   padding-inline: var(--pub-content-padding);
 }
@@ -1886,8 +1860,9 @@ a:is(:hover, :focus-visible) .hover-underline {
 .pub-course-measure [id] {
   scroll-margin-block-start: 5rem;
 }
-/* Centered in the two-thirds column; a portrait narrows around its center. */
-[data-site-frame] .cover-image.pub-course-cover {
+/* Centered in the two-thirds column; a portrait narrows around its center.
+   :root outranks styles.css's later `.dark .cover-image` outline. */
+:root .cover-image.pub-course-cover {
   --cover-max-height: min(65svh, 36rem);
   border-radius: 0;
   outline: 1px solid var(--pub-rule);
@@ -2053,10 +2028,7 @@ a:is(:hover, :focus-visible) .hover-underline {
 
 /* Sharing and AI: the Arc button groups, square and flat. */
 :is(.pub-course-share, .pub-course-ai) {
-  --radius-control: 2px;
   --radius-pill: 2px;
-  --radius-panel: 2px;
-  --shadow-resting: none;
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
   --surface-muted: var(--pub-surface-hover);
@@ -2195,8 +2167,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   --font-body: var(--pub-font-sans);
   --radius-panel: 0px;
   --radius-pill: 2px;
-  --radius-control: 2px;
-  --shadow-resting: none;
   --feed-pad-inline: var(--pub-content-padding);
   /* The whole two-thirds column, outer rail to dashed rail, past the measure. */
   width: calc(100cqi + 2 * var(--pub-content-padding));
@@ -2478,8 +2448,6 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* A card stack in the text: flat hairline cards, square, no shadow, ink
    controls; on phones its ruled rows lose the poster colour. */
 .pub-article-stack {
-  --radius-panel: 2px;
-  --shadow-floating: none;
   --border: var(--pub-hairline);
   --card: var(--pub-surface-elevated);
   --primary: var(--pub-ink);
@@ -3104,8 +3072,6 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 /* Add to calendar: a full-width hairline button, square, no shadow. */
 .pub-event-calendar {
-  --radius-control: 2px;
-  --shadow-resting: none;
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
   --surface-muted: var(--pub-surface-hover);
@@ -3128,15 +3094,10 @@ a:is(:hover, :focus-visible) .hover-underline {
 /* The public forms (events, course and Bridge applications): the contact
    page's flat chrome. Fields on the raised surface in a hairline, 2px
    corners, ink for every accent, 16px type so a phone does not zoom, and the
-   dashed rules of the rail between parts. The portal's applicant panel draws
-   the same form without this wrapper, so it keeps its own look. */
+   dashed rules of the rail between parts. The Tower's applicant panel shows
+   a saved application in the same wrapper, so it reads as the applicant saw it. */
 .pub-form {
-  --radius: 2px;
-  --radius-control: 2px;
   --radius-pill: 2px;
-  --radius-panel: 2px;
-  --shadow-resting: none;
-  --shadow-floating: none;
   --border: var(--pub-hairline);
   --surface: var(--pub-surface-elevated);
   --surface-muted: var(--pub-surface-elevated);
@@ -3316,6 +3277,7 @@ a:is(:hover, :focus-visible) .hover-underline {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -3571,8 +3533,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   --background: var(--pub-surface);
   --text-secondary: var(--pub-muted);
   --text-muted: var(--pub-secondary);
-  --radius-control: 2px;
-  --shadow-resting: none;
   display: grid;
   max-width: 440px;
   gap: 1rem;
@@ -3673,72 +3633,12 @@ a:is(:hover, :focus-visible) .hover-underline {
   }
 }
 
-/* Toasts (Arc ToastStack, src/components/arc/toast-stack/). The region sits
-   beside [data-site-frame], not in it, so the scope is on :root; the Portal
-   has no site frame and keeps the Arc toast. Square corners, one hairline, no
-   shadow; ink by default, a status colour only on the icon and a 2px rail. */
-:root:has([data-site-frame]) [data-toast-region] {
-  --border: var(--pub-hairline);
-  --border-strong: var(--pub-ink);
-  --radius-panel: 2px;
-  --radius-pill: 2px;
-  --shadow-raised: none;
-  --shadow-floating: none;
-  --surface: var(--pub-surface-elevated);
-  --surface-raised: var(--pub-surface-elevated);
-  --surface-muted: var(--pub-surface-subtle);
-  --text-secondary: var(--pub-muted);
-  --text-muted: var(--pub-muted);
-  --accent: var(--pub-ink);
-  --success: var(--calendar-olive);
-  --warning: var(--calendar-ochre);
-  --danger: var(--calendar-vermilion);
-}
-/* Dark: the front toast (#111110) stands ahead of the tucked ones, which take
-   the page ground (#0a0a09), not a lighter grey behind it. */
-:root[data-theme='dark']:has([data-site-frame]) [data-toast-region],
-:root.dark:has([data-site-frame]) [data-toast-region] {
-  --surface-muted: var(--pub-surface);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']):not(.light):has([data-site-frame]) [data-toast-region] {
-    --surface-muted: var(--pub-surface);
-  }
-}
-/* A finger's room above --toast-stack-offset: the home indicator, or the
-   fixed bar RegisterBar lifts it to. */
+/* Toasts (Arc ToastStack, src/components/arc/toast-stack/): the skin's square
+   hairline card is its base look. The region sits beside [data-site-frame], not
+   in it, so the scope is on :root. A finger's room above --toast-stack-offset:
+   the home indicator, or the fixed bar RegisterBar lifts it to. */
 :root:has([data-site-frame]) [data-toast-region]:not([class*='contained']) {
   bottom: calc(var(--toast-stack-offset, 0px) + 1rem);
-}
-/* 1px exactly: ToastStack measures the card as its content plus 2px. */
-:root:has([data-site-frame]) [data-toast-region] [data-slot='card'] {
-  border-width: 1px;
-}
-:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='success'] {
-  border-inline-start: 2px solid var(--success);
-}
-:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='warning'] {
-  border-inline-start: 2px solid var(--warning);
-}
-:root:has([data-site-frame]) [data-toast-region] [data-slot='card'][data-tone='error'] {
-  border-inline-start: 2px solid var(--danger);
-}
-:root:has([data-site-frame]) [data-toast-region] [data-slot='spinner'] {
-  border-radius: 50%;
-}
-:root:has([data-site-frame]) [data-toast-region] [data-slot='action'] {
-  background: transparent;
-  color: var(--pub-ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:has([data-site-frame]) [data-toast-region] [data-slot='action']:hover {
-    border-color: var(--pub-ink);
-    background: var(--pub-surface-hover);
-  }
-  :root:has([data-site-frame]) [data-toast-region] [data-slot='close']:hover {
-    background: var(--pub-surface-hover);
-    color: var(--pub-ink);
-  }
 }
 @media (pointer: coarse) {
   :root:has([data-site-frame]) [data-toast-region] :is([data-slot='action'], [data-slot='close']) {

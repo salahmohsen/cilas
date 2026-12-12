@@ -397,6 +397,9 @@ export interface Form {
             blockType: 'email';
           }
         | {
+            /**
+             * Text between questions: an introduction, a section title, a note.
+             */
             message?: {
               root: {
                 type: string;

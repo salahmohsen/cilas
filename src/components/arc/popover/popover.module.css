@@ -8,7 +8,7 @@
   min-width: 12rem;
   max-width: min(22rem, calc(100vw - 20px));
   padding: 1rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-panel);
   background: var(--surface-raised);
   color: var(--foreground);

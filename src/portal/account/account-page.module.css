@@ -16,6 +16,13 @@
   }
 }
 
+.intro {
+  margin: 0;
+  padding-block: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .signIn {
   display: grid;
   gap: var(--space-4);

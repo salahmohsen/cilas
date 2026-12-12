@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { publicItems } from '@/components/calendar/public-items'
+import { publicItems, siteLook } from '@/components/calendar/public-items'
 
 import { meeting, words } from '../../../testing/public-calendar.fixture'
 import {
-  KIND_LOOK,
   MINE,
   OTHER,
   mergeMeetings,
@@ -81,15 +80,12 @@ describe('portalItems', () => {
     expect(result.map((item) => item.kind)).toEqual([MINE, OTHER, 'event:screening'])
   })
 
-  it('gives each portal kind one tone and one edge, and no event an edge', () => {
-    for (const item of result) {
-      if (item.kind === MINE || item.kind === OTHER) {
-        expect(item).toMatchObject(KIND_LOOK[item.kind])
-      } else {
-        expect(item.edge).toBeUndefined()
-      }
-    }
-    expect(new Set(Object.values(KIND_LOOK).map((look) => look.edge)).size).toBe(2)
+  it("keeps each item's ink, and tells the kinds apart by the bar: solid, none, double", () => {
+    const [mine, other, screening] = result
+    expect(mine).toMatchObject({ tone: siteLook(own).tone, edge: 'solid' })
+    expect(other).toMatchObject({ tone: siteLook(elsewhere).tone })
+    expect(other).not.toHaveProperty('edge')
+    expect(screening).toMatchObject({ tone: 'ochre', edge: 'double' })
   })
 
   it('lists Your courses, Other courses, then events, each in input order', () => {
@@ -118,14 +114,15 @@ describe('presetHidden', () => {
 describe('a draft course with no type', () => {
   const draft = meeting({ courseId: 31, sessionId: '601', type: 'course', href: undefined })
 
-  it('is Your courses with the portal look, and never keeps the course:course kind', () => {
+  it('is Your courses with the fallback ink and a solid bar, and never keeps the course:course kind', () => {
     const [item] = portalItems(items([draft]), new Set(['31']))
-    expect(item).toMatchObject({ kind: MINE, ...KIND_LOOK[MINE] })
+    expect(item).toMatchObject({ kind: MINE, tone: 'obsidian', edge: 'solid' })
     expect(item?.href).toBeUndefined()
   })
 
-  it("is Other courses with the portal look when it is not the reader's", () => {
+  it("is Other courses with the fallback ink and no bar when it is not the reader's", () => {
     const [item] = portalItems(items([draft]), new Set())
-    expect(item).toMatchObject({ kind: OTHER, ...KIND_LOOK[OTHER] })
+    expect(item).toMatchObject({ kind: OTHER, tone: 'obsidian' })
+    expect(item).not.toHaveProperty('edge')
   })
 })

@@ -1,80 +1,51 @@
-/* Tokens only space pages use. The scope is the one styles.css uses for the spaces accents, so sheets portalled to <body> get it too.
-   Radii and colours are the site's own (foundation.css); the portal adds the layers of its shell and boards. */
+/* Tokens only space pages use, on :root while the page has [data-page='spaces'], so sheets portalled to <body> get them too.
+   Colours and radii are the shared skin's (skin.css); the portal names the layers of its shell and boards after them. */
 :root:has([data-page='spaces']) {
-  /* The shell behind the sidebar, then the content panel (--surface) on it, then a board's well and card. */
-  --portal-shell: #fafafa;
-  --portal-well: #f5f5f5;
+  /* The shell behind the sidebar, then the content panel (--surface) on it, then a board's card. */
+  --portal-shell: var(--background);
   --portal-card: var(--surface);
-  /* The tinted ground of a card's chips. */
-  --portal-chip: #f1f1f1;
-  /* A card's border under the pointer. Not --border-strong, which controls keep for 3:1. */
-  --portal-border-hover: #c4c4c4;
-  --portal-radius-shell: 12px;
-  --portal-radius-well: 12px;
-  --portal-radius-card: 10px;
-  /* Arc's account menu panel (10px) and its rows (4 to 7px) are off the spec scale. */
-  --user-menu-radius: var(--radius-control);
-  --user-menu-inner-radius: var(--radius-inner);
-  --portal-unread: oklch(55% 0.2 27);
-  --portal-unread-foreground: oklch(100% 0 0);
+  --portal-border-hover: var(--border-strong);
+  /* Square surfaces and cards (D4-B); controls and menus keep the skin's 2px. */
+  --portal-radius-card: 0px;
+  --portal-unread: var(--brand);
+  --portal-unread-foreground: var(--brand-foreground);
   /* The bar that marks the current nav row, beside its weight (WCAG 1.4.1, 1.4.11). */
   --portal-current-mark: var(--foreground);
   /* Arc's row ground: the pointer's, and the current row's, which also takes weight 500 (WCAG 1.4.1). */
-  --portal-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-  /* The phone bar floats like Arc's glass tab bar, whose rendered values these are (measured 2026-12-06). Its labels keep 4.5:1 over any page, also over a white or black one (contrast.unit.test.ts). */
-  --portal-bar-glass: oklch(99% 0 0 / 0.56);
+  --portal-row-hover: var(--surface-hover);
+  /* The phone bar floats like Arc's glass tab bar, tinted the skin's warm stone with a crisp hairline (D1-A). Its fill is 62%, above Arc's 56%, because the warm ink is lighter than Arc's. Its labels keep 4.5:1 over any page, also over a white or black one (contrast.unit.test.ts). */
+  --portal-bar-glass: rgb(253 253 252 / 0.62);
   --portal-bar-backdrop: blur(18px) saturate(1.8) brightness(1.04);
+  /* The floating bar's shadow is the one exception to zero resting shadows (D1-A, taste T-046). */
   --portal-bar-edge:
-    0 0 0 0.5px oklch(0% 0 0 / 0.07), inset 0 1px 0.5px -0.5px oklch(100% 0 0 / 0.95),
-    inset 0 -1px 0.5px -0.5px oklch(100% 0 0 / 0.5), inset 0 0 16px oklch(100% 0 0 / 0.32),
-    0 10px 30px -10px oklch(0% 0 0 / 0.3), 0 2px 8px -2px oklch(0% 0 0 / 0.1);
+    0 0 0 1px var(--border-hairline), 0 10px 30px -10px rgb(33 32 28 / 0.3),
+    0 2px 8px -2px rgb(33 32 28 / 0.1);
   /* The bar's corner. The pill and the items inside take it less the bar's padding, so a label such as "Calendar" stays inside the pill's corners (a full pill cut its ends; operator, 2026-12-06). */
   --portal-bar-radius: 20px;
   /* The shape behind the current item. */
-  --portal-bar-pill: oklch(0% 0 0 / 0.07);
+  --portal-bar-pill: rgb(33 32 28 / 0.07);
   /* Arc's pill has no edge. Ours has a 1px ring that keeps 3:1 against the glass over any page (WCAG 1.4.11; contrast.unit.test.ts). */
-  --portal-bar-pill-edge: oklch(25% 0 0);
-  --portal-bar-ink: oklch(15% 0 0);
-  --portal-bar-muted: oklch(20% 0 0 / 0.88);
-  --portal-bar-badge: oklch(25% 0 0);
-  --portal-bar-badge-ink: oklch(99% 0 0);
-  --portal-row-current: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --portal-bar-pill-edge: var(--foreground);
+  --portal-bar-ink: var(--foreground);
+  --portal-bar-muted: rgb(33 32 28 / 0.88);
+  --portal-bar-badge: var(--foreground);
+  --portal-bar-badge-ink: var(--background);
+  --portal-row-current: var(--surface-muted);
   --portal-duration: var(--duration-fast);
 }
 
 :root[data-theme='dark']:has([data-page='spaces']) {
-  --portal-shell: var(--background);
-  --portal-well: oklch(23.4% 0 0);
-  --portal-card: oklch(25.6% 0 0);
-  --portal-chip: #2b2b2b;
-  --portal-border-hover: #484848;
-  --portal-row-current: color-mix(in oklab, var(--foreground) 8%, transparent);
   /* Arc's fill is 58%; 67% keeps the labels at 4.5:1 over a white page too (the one gap to Arc). */
-  --portal-bar-glass: oklch(21% 0 0 / 0.67);
+  --portal-bar-glass: rgb(17 17 16 / 0.67);
   --portal-bar-backdrop: blur(18px) saturate(1.6) brightness(0.86);
   --portal-bar-edge:
-    0 0 0 0.5px oklch(100% 0 0 / 0.07), inset 0 1px 0.5px -0.5px oklch(100% 0 0 / 0.36),
-    inset 0 -1px 0.5px -0.5px oklch(100% 0 0 / 0.14), inset 0 0 16px oklch(100% 0 0 / 0.05),
-    0 12px 32px -10px oklch(0% 0 0 / 0.65), 0 2px 8px -2px oklch(0% 0 0 / 0.4);
-  --portal-bar-pill: oklch(100% 0 0 / 0.13);
-  --portal-bar-pill-edge: oklch(85% 0 0);
-  --portal-bar-ink: oklch(96% 0 0);
-  --portal-bar-muted: oklch(97% 0 0 / 0.86);
-  --portal-bar-badge: oklch(80% 0 0);
-  --portal-bar-badge-ink: oklch(19% 0 0);
-}
-
-/* On the dark rail the red is lighter, so the folded dot keeps 3:1, and the count's digits turn dark. */
-:root[data-theme='dark']:has([data-page='spaces']) {
-  --portal-unread: oklch(66% 0.19 27);
-  --portal-unread-foreground: oklch(19% 0 0);
+    0 0 0 1px var(--border-hairline), 0 12px 32px -10px rgb(10 10 9 / 0.65),
+    0 2px 8px -2px rgb(10 10 9 / 0.4);
+  --portal-bar-pill: rgb(238 238 236 / 0.13);
+  --portal-bar-muted: rgb(238 238 236 / 0.86);
 }
 
 @media (prefers-contrast: more) {
-  :root[data-theme='dark']:has([data-page='spaces']) {
-    --portal-unread: oklch(70% 0.19 27);
-  }
-
   /* No glass: a solid bar, a stronger pill, and the full ink for every label. */
   :root:has([data-page='spaces']),
   :root[data-theme='dark']:has([data-page='spaces']) {
@@ -86,12 +57,6 @@
     --portal-bar-muted: var(--foreground);
     --portal-bar-badge: var(--foreground);
     --portal-bar-badge-ink: var(--background);
-  }
-
-  /* Row hairlines, the cover slot and the badge outlines read --border: they take the strong border. */
-  :root:has([data-page='spaces']),
-  :root[data-theme='dark']:has([data-page='spaces']) {
-    --border: var(--border-strong);
   }
 }
 

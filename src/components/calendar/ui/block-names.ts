@@ -48,7 +48,7 @@ export function blockNamer({ items, labels, locale, unsaved, marked }: Context) 
       title,
       day,
       time,
-      kind: item?.edge ? labels.kind(item.kind) : '',
+      kind: item?.sayKind ? labels.kind(item.kind) : '',
       status: states.format(status.filter((state): state is string => Boolean(state))),
     })
   }

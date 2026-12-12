@@ -3,7 +3,7 @@ import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { CSSProperties, ReactNode } from 'react'
 import { CalendarDays, MapPin, Video } from 'lucide-react'
 
-import { Badge } from '@/components/arc/badge/badge'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { CAIRO, cairoDay } from '@/lib/cairo-day'
 import { meetingService, placeHost } from '@/lib/event-place'
 import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
@@ -89,11 +89,7 @@ export async function EventWhen({
           </time>
         )}
         <span className={styles.eventZone}>{t('cairoTime')}</span>
-        {over && (
-          <Badge size="sm" tone="neutral">
-            {t('eventEnded')}
-          </Badge>
-        )}
+        {over && <QuietTag>{t('eventEnded')}</QuietTag>}
       </span>
     </div>
   )

@@ -4,7 +4,7 @@
   width: 18.5rem;
   max-width: min(18.5rem, var(--radix-popover-content-available-width, calc(100vw - 24px)));
   padding: var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-panel);
   background: var(--surface-raised);
   color: var(--foreground);

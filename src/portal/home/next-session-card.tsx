@@ -1,21 +1,24 @@
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { PORTAL_PATH } from '@/lib/portal-path'
 
 import type { AdminView } from '@/access'
-import buttonStyles from '@/components/arc/button/button.module.css'
-import type { Locale } from '@/i18n/routing'
 import { calendarQuery } from '@/components/calendar/calendar-url'
-import coverStyles from '@/components/cover.module.css'
+import { PubChevron } from '@/components/pub-chevron'
+import type { Locale } from '@/i18n/routing'
 import { cairoInstant, cairoNoon } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
 import { focalPointStyle } from '@/lib/media-image'
 import { BRIDGE_COVER } from '@/lib/paths'
+import { PORTAL_PATH } from '@/lib/portal-path'
 import { SpaceCover } from '@/portal/nav/space-parts'
+
+import quiet from '@/portal/theme/quiet-link.module.css'
+
+import styles from './home.module.css'
 import { cairoFormat, meetingHeading } from './meeting-words'
 import type { NextGroup, NextSession } from './next-session'
 import type { HomeReach } from './reach'
-import styles from './home.module.css'
+import type { SessionLink } from './session-link'
 
 const TITLE = { own: 'nextSession', cilas: 'nextInCilas' } as const satisfies Record<
   HomeReach,
@@ -67,31 +70,89 @@ function useHeading() {
     meetingHeading(session, (number) => t('sessionNumber', { number }))
 }
 
-/** One session: the whole part opens it. */
-function SessionHero({ session, locale }: { session: NextSession; locale: Locale }) {
+/** The words of a session's link, by where it opens. */
+const CUE = {
+  room: 'openSpace',
+  course: 'viewCourse',
+  event: 'viewEvent',
+} as const satisfies Record<SessionLink['opens'], string>
+
+/** One session: its time and title beside its cover; the whole part opens it. */
+function SingleSession({ session, locale }: { session: NextSession; locale: Locale }) {
+  const t = useTranslations('Portal.home')
   const title = useHeading()(session)
   const content = (
     <>
-      <Clock session={session} locale={locale} className={styles.clock!} />{' '}
-      <span className={styles.sessionTitle}>
-        <bdi>{title}</bdi>
-      </span>{' '}
-      <span className={styles.sessionMeta}>
-        {session.title !== title && (
-          <span>
-            <bdi>{session.title}</bdi>
+      <span className={styles.nextBody}>
+        <Clock session={session} locale={locale} className={styles.clock!} />{' '}
+        <span className={styles.sessionTitle}>
+          <bdi>{title}</bdi>
+        </span>{' '}
+        <span className={styles.sessionMeta}>
+          {session.title !== title && (
+            <span>
+              <bdi>{session.title}</bdi>
+            </span>
+          )}{' '}
+          <Day session={session} locale={locale} />
+        </span>
+        {session.link && (
+          <span className={styles.nextCue}>
+            <span>{t(CUE[session.link.opens])}</span>
+            <PubChevron />
           </span>
-        )}{' '}
-        <Day session={session} locale={locale} />
+        )}
       </span>
+      <SpaceCover
+        src={session.cover?.url ?? BRIDGE_COVER}
+        sizes="(min-width: 1240px) 260px, 100vw"
+        className={styles.nextMedia!}
+        imageStyle={session.cover && focalPointStyle(session.cover)}
+      />
     </>
   )
-  return session.href ? (
-    <Link href={session.href} className={styles.hero}>
+  return session.link ? (
+    <Link href={session.link.href} className={`${styles.nextSingle} ${styles.nextSingleLink}`}>
       {content}
     </Link>
   ) : (
-    <div className={styles.hero}>{content}</div>
+    <div className={styles.nextSingle}>{content}</div>
+  )
+}
+
+/** One of two or three sessions at once: its cover above its time and title. */
+function SessionPart({ session, locale }: { session: NextSession; locale: Locale }) {
+  const title = useHeading()(session)
+  const content = (
+    <>
+      <SpaceCover
+        src={session.cover?.url ?? BRIDGE_COVER}
+        sizes="(min-width: 1240px) 260px, 100vw"
+        className={styles.nextPartMedia!}
+        imageStyle={session.cover && focalPointStyle(session.cover)}
+      />
+      <span className={styles.nextPartBody}>
+        <Clock session={session} locale={locale} className={styles.partClock!} />{' '}
+        <span className={styles.partTitle}>
+          <bdi>{title}</bdi>
+        </span>{' '}
+        <span className={styles.sessionMeta}>
+          {session.title !== title && (
+            <span>
+              <bdi>{session.title}</bdi>
+            </span>
+          )}{' '}
+          <Day session={session} locale={locale} />
+        </span>
+      </span>
+    </>
+  )
+  return session.link ? (
+    <Link href={session.link.href} className={`${styles.nextPart} ${styles.nextPartLink}`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={styles.nextPart}>{content}</div>
   )
 }
 
@@ -109,7 +170,7 @@ export function NextSessionCard({
   locale,
 }: {
   group: NextGroup | null
-  /** Names the tile: the reader's own next session, or the next one in CILAS. */
+  /** Names the band: the reader's own next session, or the next one in CILAS. */
   reach: HomeReach
   view: AdminView | null
   /** The student can open a community: "Browse spaces" has a page to go to. */
@@ -124,49 +185,52 @@ export function NextSessionCard({
   ]
   const more = (group?.length ?? 0) - (group ? parts.length : 0)
   return (
-    <section aria-labelledby="home-next-session" className={styles.nextTiles}>
+    <section
+      aria-labelledby="home-next-session"
+      className={`${styles.section} ${styles.nextTiles}`}
+    >
+      <div className={styles.headRow}>
+        <h2 id="home-next-session" className={styles.heading}>
+          {t(TITLE[reach])}
+        </h2>
+        {group && more > 0 && (
+          <Link
+            href={`/${locale}${PORTAL_PATH}/calendar${calendarQuery('day', group[0].date)}`}
+            className={quiet.link}
+          >
+            <span>{t('moreAtOnce', { count: more, shown: localDigits(more, locale) })}</span>
+            <PubChevron />
+          </Link>
+        )}
+      </div>
       <div className={styles.nextParts} data-parts={parts.length}>
-        {parts.map((session, index) => (
-          <div key={session?.key ?? 'none'} className={`${styles.next} ${coverStyles.edge}`}>
-            <SpaceCover
-              src={session?.cover?.url ?? BRIDGE_COVER}
-              sizes="(min-width: 1240px) 640px, 100vw"
-              className={`${styles.nextCover} ${coverStyles.picture}`}
-              imageStyle={session?.cover && focalPointStyle(session.cover)}
-            >
-              <span className={styles.scrim} />
-            </SpaceCover>
-            {index === 0 && (
-              <h2 id="home-next-session" className={styles.chip}>
-                {t(TITLE[reach])}
-              </h2>
-            )}
-            {session ? (
-              <SessionHero session={session} locale={locale} />
-            ) : (
-              <div className={styles.hero}>
-                <p className={styles.sessionTitle}>{t('noSession')}</p>
+        {parts.length === 1 ? (
+          parts[0] ? (
+            <SingleSession session={parts[0]} locale={locale} />
+          ) : (
+            <div className={styles.nextEmpty}>
+              <SpaceCover
+                src={BRIDGE_COVER}
+                sizes="(min-width: 1240px) 200px, 100vw"
+                className={styles.nextEmptyMedia!}
+              />
+              <div className={styles.nextEmptyBody}>
+                <p className={styles.emptyTitle}>{t('noSession')}</p>
                 {action && (
-                  <Link
-                    href={`/${locale}${action.href}`}
-                    className={`${buttonStyles.button} ${buttonStyles.md} ${styles.onDark}`}
-                  >
-                    {t(action.label)}
+                  <Link href={`/${locale}${action.href}`} className={styles.primaryAction}>
+                    <span>{t(action.label)}</span>
+                    <PubChevron />
                   </Link>
                 )}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          )
+        ) : (
+          parts.map((session) =>
+            session ? <SessionPart key={session.key} session={session} locale={locale} /> : null,
+          )
+        )}
       </div>
-      {group && more > 0 && (
-        <Link
-          href={`/${locale}${PORTAL_PATH}/calendar${calendarQuery('day', group[0].date)}`}
-          className={styles.moreAtOnce}
-        >
-          {t('moreAtOnce', { count: more, shown: localDigits(more, locale) })}
-        </Link>
-      )}
     </section>
   )
 }

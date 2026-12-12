@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import type { Article, Course, Session } from '@/payload-types'
 
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { BodyClamp } from './body-clamp'
 import { ReviewedRows } from './reviewed-rows'
-import { CourseBody } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseBody'
+import { CourseBody } from '@/components/course/course-body'
 import { ReviewHistory } from './review-history'
 
 afterEach(cleanup)

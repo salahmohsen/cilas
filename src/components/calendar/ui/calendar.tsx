@@ -7,7 +7,7 @@ import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
-import { useNarrow as usePhone } from '@/lib/use-narrow'
+import { useNarrow } from '@/lib/use-narrow'
 import type { CalendarChange, CalendarItem } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
 
@@ -50,7 +50,7 @@ import { MonthGrid } from './month-grid'
 import { SaveBar } from './save-bar'
 import { UnscheduledTray } from './unscheduled-tray'
 import { useEditSession } from './use-edit-session'
-import { useDocked, useNarrow } from './use-narrow'
+import { useFrameDocked, useFrameNarrow } from './frame-width'
 import { useNow } from './use-now'
 import { WeekGrid } from './week-grid'
 import { WeekSpans } from './week-spans'
@@ -183,11 +183,11 @@ export function Calendar({
 }: CalendarProps) {
   const editable = mode === 'edit'
   const frame = useRef<HTMLDivElement>(null)
-  const narrow = useNarrow(frame)
+  const narrow = useFrameNarrow(frame)
   // The details are a sheet on a phone screen, as the site's dialogs are, whatever the calendar's width.
-  const phone = usePhone()
+  const phone = useNarrow()
   const now = useNow()
-  const docked = useDocked(frame)
+  const docked = useFrameDocked(frame)
   // Null until the person opens or closes the panel: the host's default decides.
   const [panelChoice, setPanelChoice] = useState<boolean | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)

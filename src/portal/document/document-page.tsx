@@ -8,7 +8,6 @@ import { cache } from 'react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
 import { isAdminUser } from '@/access'
-import buttonStyles from '@/components/arc/button/button.module.css'
 import type { Locale } from '@/i18n/routing'
 import { documentHref, localizedLink } from '@/lib/document-href'
 import { inboxPath } from '@/lib/reviewed-collections'
@@ -17,6 +16,7 @@ import { currentReader } from '@/lib/reader'
 import { recordIdOf } from '@/lib/record-id'
 import { PortalPageHeader } from '@/portal/lists/page-header'
 import { BackToInbox } from '@/portal/document/back-to-inbox'
+import { headerAction } from '@/portal/lists/header-action'
 import headerStyles from '@/portal/lists/page-header.module.css'
 import { DocumentBody } from '@/portal/review/document-body'
 import { type ReviewedRead } from '@/portal/review/read-document'
@@ -30,8 +30,6 @@ import { ownerMayEdit } from './owner-buttons'
 import { readOwnedDocument, type DocumentCollection } from './read-owned'
 
 export type { DocumentCollection } from './read-owned'
-
-const linkButton = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`
 
 /**
  * The copy a read-only page draws: the latest one. It holds the newest text of
@@ -64,8 +62,8 @@ export const documentMetadata = async (
 }
 
 /**
- * The read-only page of an article or a course: its status banner, the review
- * history, the owner's moves (owners only), and the document. A reader who may
+ * The read-only page of an article or a course: its status band with the
+ * owner's moves (owners only), the review history, and the document. A reader who may
  * not open it, and an id that is no document, get not found.
  */
 export async function DocumentPage({
@@ -112,10 +110,7 @@ export async function DocumentPage({
               />
             )}
             {live && slug && (
-              <a
-                href={detailPath(collection, slug, locale)}
-                className={`${linkButton} ${headerStyles.action}`}
-              >
+              <a href={detailPath(collection, slug, locale)} className={headerAction.secondary}>
                 <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span className={headerStyles.actionLabel}>{t('viewOnSite')}</span>
               </a>
@@ -132,15 +127,21 @@ export async function DocumentPage({
             : undefined
         }
       />
-      <ReviewBanner statusKey={read.key} viewer={viewer} latestNote={rows.at(-1)?.note ?? null} />
-      {viewer === 'owner' && (
-        <OwnerActionsBar
-          collection={collection}
-          id={id}
-          statusKey={read.key}
-          act={ownerMoveAction}
-        />
-      )}
+      <ReviewBanner
+        statusKey={read.key}
+        viewer={viewer}
+        latestNote={rows.at(-1)?.note ?? null}
+        actions={
+          viewer === 'owner' && (
+            <OwnerActionsBar
+              collection={collection}
+              id={id}
+              statusKey={read.key}
+              act={ownerMoveAction}
+            />
+          )
+        }
+      />
       <ReviewHistory rows={rows} open={viewer === 'admin'} locale={locale} />
       <DocumentBody collection={collection} doc={doc} sessions={read.sessions} user={user} />
     </>

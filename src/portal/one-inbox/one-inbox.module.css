@@ -21,13 +21,76 @@
   margin-block-end: 0;
 }
 
-/* The chips stay on one line and scroll sideways when the room is short. */
+@property --types-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --types-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The type chips sit in the header's row: on one line, scrolling sideways when the room is short. The Sort menu
+   lists the types too, so a chip past the edge is never the only way to it. */
 .types {
-  flex: 1;
   flex-wrap: nowrap;
   min-inline-size: 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* An edge with more chips past it fades, driven by the row's own scroll; with no overflow there is no fade, and a
+   browser with no scroll timeline keeps the plain edge. A time duration would make each fade a step: `auto` spreads it. */
+@supports (animation-timeline: scroll()) {
+  .types {
+    --fade-size: 2rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 /
+        var(--types-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 /
+        var(--types-fade-end) 100% no-repeat no-clip;
+    animation:
+      types-fade-start linear both,
+      types-fade-end linear both;
+    animation-duration: auto;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+
+  .types:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+}
+
+@keyframes types-fade-start {
+  to {
+    --types-fade-start: var(--fade-size);
+  }
+}
+
+@keyframes types-fade-end {
+  from {
+    --types-fade-end: var(--fade-size);
+  }
+}
+
+/* Under a finger each chip's button is a 44px target around its 32px face; the row stays 52px. */
+@media (pointer: coarse) {
+  .types.types [data-chip] {
+    padding-block: calc((var(--touch-target) - var(--control-height-sm)) / 2);
+  }
 }
 
 /* One pane: the list, or the item. */
@@ -63,6 +126,12 @@
 }
 
 @container one-inbox (width < 720px) {
+  /* One pane: the types are in the list's Sort menu, and the keyboard help is for a wider Inbox. */
+  .types.types,
+  .keys.keys {
+    display: none;
+  }
+
   .layout[data-pane='list'] > .itemColumn,
   .layout[data-pane='item']:not([data-empty]) > .listColumn {
     display: none;
@@ -94,8 +163,9 @@
     grid-template-columns: clamp(340px, 40%, 360px) minmax(0, 1fr);
   }
 
+  /* The columns are parted by dashed rails, as Home's spine and the lists' side panel. */
   .listColumn {
-    border-inline-end: 1px solid var(--border);
+    border-inline-end: 1px dashed var(--border-hairline);
   }
 }
 
@@ -117,7 +187,7 @@
     inline-size: var(--details-w);
     block-size: 100%;
     overflow: hidden;
-    border-inline-start: 1px solid var(--border);
+    border-inline-start: 1px dashed var(--border-hairline);
   }
 
   .detailsColumn[data-collapsed] {

@@ -46,10 +46,10 @@ describe('parseListParams', () => {
 
   it.each([
     ['grid', 'grid'],
-    ['table', 'table'],
-    ['list', 'grid'],
+    ['list', 'list'],
+    ['table', 'grid'],
     [undefined, 'grid'],
-  ])('view is grid or table, grid by default (%j)', (view, expected) => {
+  ])('view is grid or list, grid by default (%j)', (view, expected) => {
     expect(articles({ view }).view).toBe(expected)
   })
 
@@ -131,7 +131,7 @@ describe('hrefOf', () => {
             focus: true,
             page: 3,
             sort: { key: 'title', direction: 'asc' },
-            view: 'table',
+            view: 'list',
             filters: { tier: [], type: ['CORE'], cycle: [4, 5] },
             show: 'teachingNow',
             q: 'a b',
@@ -139,7 +139,7 @@ describe('hrefOf', () => {
           locale,
         ),
       ).toBe(
-        `/${locale}/tower/courses?q=a+b&show=teachingNow&type=CORE&cycle=4%2C5&view=table&sort=title&page=3&focus=more&open=7`,
+        `/${locale}/tower/courses?q=a+b&show=teachingNow&type=CORE&cycle=4%2C5&view=list&sort=title&page=3&focus=more&open=7`,
       )
     },
   )
@@ -149,7 +149,7 @@ describe('hrefOf', () => {
       q: 'café & co',
       show: 'needsYou',
       filters: { tier: [], type: ['LAB'], cycle: [2] },
-      view: 'table',
+      view: 'list',
       sort: { key: 'updated', direction: 'asc' },
       page: 4,
       focus: true,
@@ -168,7 +168,7 @@ describe('searchKeeps', () => {
         params({
           show: 'needsYou',
           filters: { tier: ['public'], type: [], cycle: [] },
-          view: 'table',
+          view: 'list',
           sort: { key: 'title', direction: 'desc' },
           page: 3,
           open: 9,
@@ -179,7 +179,7 @@ describe('searchKeeps', () => {
       tier: 'public',
       type: null,
       cycle: null,
-      view: 'table',
+      view: 'list',
       sort: '-title',
     })
   })

@@ -8,11 +8,15 @@ import { type Context, over, ratio, tokenResolver, tokenText } from './contrast'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
+const foundationCss = read('../../components/arc/foundation.css')
+const skinCss = read('../../app/(frontend)/skin.css')
 const tokensCss = read('./tokens.css')
 const badgeCss = read('../../components/arc/badge/badge.module.css')
 const sheets = [
-  read('../../components/arc/foundation.css'),
+  foundationCss,
+  skinCss,
   tokensCss,
+  read('../../app/(frontend)/public-theme.css'),
   read('../../app/(frontend)/styles.css'),
 ]
 
@@ -34,22 +38,30 @@ const SURFACES = ['--background', '--surface', '--surface-raised', '--surface-mu
 const PAPER_SURFACES = ['oklch(100% 0 0)', 'oklch(97.8% 0 0)']
 const TONES = ['neutral', 'success', 'info', 'warning', 'danger']
 
-const contexts: Context[] = (['site', 'spaces'] as const).flatMap((page) =>
+const contexts: Context[] = (['site', 'spaces', 'public'] as const).flatMap((page) =>
   (['light', 'dark'] as const).flatMap((theme) =>
     (['normal', 'more'] as const).map((contrast) => ({ theme, contrast, page })),
   ),
 )
 
 const pairs = (context: Context) => [
-  ...['--foreground', '--text-secondary', '--text-muted'].flatMap((fg) =>
-    SURFACES.map((bg) => ({ context, fg, bg, min: 4.5 })),
-  ),
   ...[
-    ...(context.contrast === 'more' ? ['--field-border'] : []),
+    '--foreground',
+    '--text-secondary',
+    '--text-muted',
+    '--text-placeholder',
+    '--danger',
+    '--warning',
+    '--success',
+    '--mention',
+  ].flatMap((fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 4.5 }))),
+  ...[
+    ...(context.contrast === 'more' ? ['--field-border', '--border'] : []),
     '--border-strong',
     'ring',
-    '--danger',
   ].flatMap((fg) => SURFACES.map((bg) => ({ context, fg, bg, min: 3 }))),
+  { context, fg: '--brand-foreground', bg: '--brand', min: 4.5 },
+  { context, fg: '--accent-foreground', bg: '--accent', min: 4.5 },
   ...PAPER_SURFACES.flatMap((bg) => [
     { context, fg: '--paper-text-muted', bg, min: 4.5 },
     { context, fg: '--paper-border-strong', bg, min: 3 },
@@ -163,40 +175,63 @@ describe('portal contrast table', () => {
     expect(defined.toSorted()).toEqual(TONES.toSorted())
   })
 
-  it('takes the Arc kanban radii from the site, with no portal override (taste T-024)', () => {
-    const radii = new Map<string, string>()
-    postcss.parse(sheets[0] ?? '').walkRules(':root', (rule) => {
-      rule.walkDecls(/^--radius-/, (decl) => {
-        radii.set(decl.prop, decl.value)
+  it('keeps the Arc radii for the admin and squares the site and portal (taste T-024, D4-B)', () => {
+    const radii = (css: string) => {
+      const found = new Map<string, string>()
+      postcss.parse(css).walkRules(':root', (rule) => {
+        rule.walkDecls(/^--radius-/, (decl) => {
+          found.set(decl.prop, decl.value)
+        })
       })
-    })
-    expect(Object.fromEntries(radii)).toMatchObject({
+      return Object.fromEntries(found)
+    }
+    expect(radii(foundationCss)).toMatchObject({
       '--radius-inner': '5px',
       '--radius-control': '8px',
       '--radius-panel': '14px',
       '--radius-surface': '12px',
+      '--radius-sheet': '22px',
     })
-    expect(tokensCss).not.toMatch(/--radius-(inner|control|panel|surface):/)
+    expect(radii(skinCss)).toEqual({
+      '--radius-surface': '0px',
+      '--radius-inner': '2px',
+      '--radius-control': '2px',
+      '--radius-panel': '2px',
+      '--radius-pill': '9999px',
+      '--radius-sheet': 'var(--radius-surface)',
+    })
+    expect(tokensCss).not.toMatch(/--radius-(inner|control|panel|surface|pill):/)
   })
 
-  it.each([
-    { theme: 'light' as const, arc: 'oklch(82% 0 0)' },
-    { theme: 'dark' as const, arc: 'oklch(40% 0 0)' },
-  ])("takes Arc's text field border in the $theme theme", ({ theme, arc }) => {
-    const resolve = tokenResolver(sheets, { theme, contrast: 'normal', page: 'site' })
-    expect(resolve('--field-border').to('oklch').coords[0]).toBeCloseTo(
-      new Color(arc).coords[0] ?? 0,
-      5,
-    )
-  })
+  describe.each(contexts.filter((context) => context.page !== 'spaces'))(
+    'text field borders, $page $theme $contrast (taste T-028)',
+    (context) => {
+      const resolve = tokenResolver(sheets, context)
+
+      it(
+        context.contrast === 'more' ? 'rests on the strong border' : 'rests on the hairline',
+        () => {
+          expect(resolve('--field-border').toString()).toBe(
+            resolve(
+              context.contrast === 'more' ? '--border-strong' : '--border-hairline',
+            ).toString(),
+          )
+        },
+      )
+
+      it.each(SURFACES)('opens on a strong border at 3.25:1 on %s', (bg) => {
+        expect(ratio(resolve('--border-strong'), resolve(bg))).toBeGreaterThanOrEqual(3.25)
+      })
+    },
+  )
 
   it('parses unitless and percent oklch with alpha', () => {
     expect(new Color('oklch(1 0 0)').coords[0]).toBeCloseTo(1, 5)
     expect(new Color('oklch(100% 0 0 / 10%)').alpha).toBeCloseTo(0.1, 5)
   })
 
-  it('matches Chrome: dark normal --danger on --surface is 6.3:1 within 0.1', () => {
+  it('matches Chrome: dark normal --danger on --surface is 5.6:1 within 0.1', () => {
     const resolve = tokenResolver(sheets, { theme: 'dark', contrast: 'normal', page: 'site' })
-    expect(Math.abs(ratio(resolve('--danger'), resolve('--surface')) - 6.3)).toBeLessThan(0.1)
+    expect(Math.abs(ratio(resolve('--danger'), resolve('--surface')) - 5.6)).toBeLessThan(0.1)
   })
 })

@@ -39,13 +39,29 @@
 
 @media (hover: hover) {
   .option:hover {
-    background: color-mix(in oklab, var(--surface-muted) 55%, transparent);
+    background: var(--surface-hover);
   }
 }
 
-/* A soft fill, with no edge. */
+/* A muted fill with no edge, and a 3px ink bar on the inline start (4px under more contrast). */
 .option[data-selected] {
   background: var(--surface-muted);
+}
+
+.option[data-selected]::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--radius-panel);
+  inset-inline-start: calc(var(--option-edge) * -1);
+  inline-size: 3px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+@media (prefers-contrast: more) {
+  .option[data-selected]::before {
+    inline-size: 4px;
+  }
 }
 
 /* Arc draws no ring on a listbox option: an edge on the fill marks the keyboard position. */
@@ -58,6 +74,10 @@
 @media (forced-colors: active) {
   .option[data-selected] {
     --option-edge: 3px;
+  }
+
+  .option[data-selected]::before {
+    background: Highlight;
   }
 }
 

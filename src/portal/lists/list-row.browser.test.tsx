@@ -5,12 +5,15 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
+import '../../app/(frontend)/public-theme.css'
 import '../theme/tokens.css'
 import { formatsOf } from '@/i18n/formats'
 import { CAIRO } from '@/lib/cairo-day'
 import { messagesOf } from '../../../testing/intl.test-utils'
 import { mockNetwork } from '../../../testing/msw-browser.test-utils'
-import { ListRowBody, type RowIntl } from './list-row'
+import { ListCard, ListLine, type RowIntl } from './list-row'
+import styles from './lists.module.css'
 import type { ListRow } from './rows'
 
 mockNetwork(http.get('/_next/image', () => new HttpResponse(null, { status: 404 })))
@@ -52,26 +55,35 @@ const intlOf = (locale: 'en' | 'ar') =>
     now: new Date('2026-11-22T12:00:00Z'),
   }) as unknown as RowIntl
 
-const renderRow = (locale: 'en' | 'ar', row: ListRow = ROW) => {
+const renderRow = (locale: 'en' | 'ar', row: ListRow = ROW, view: 'grid' | 'list' = 'grid') => {
   document.documentElement.setAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
-  const view = render(
-    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-      <ListRowBody row={row} viewer="admin" {...intlOf(locale)} />
-    </ol>,
+  const Row = view === 'grid' ? ListCard : ListLine
+  const view_ = render(
+    <div className={`${styles.page} ${styles.view}`}>
+      <ol
+        className={view === 'grid' ? 'pub-study-grid' : 'pub-reveal-rows'}
+        data-fit={view === 'grid' || undefined}
+        data-plain={view === 'list' || undefined}
+      >
+        <Row row={row} viewer="admin" {...intlOf(locale)} />
+      </ol>
+    </div>,
   )
-  return view.container.querySelector('li')!
+  return view_.container.querySelector('li')!
 }
+
+const center = (box: DOMRect) => [box.left + box.width / 2, box.top + box.height / 2] as const
 
 afterEach(() => {
   cleanup()
   document.documentElement.removeAttribute('dir')
 })
 
-describe('ListRowBody layout', () => {
+describe('ListCard layout', () => {
   for (const width of [390, 1440])
     for (const locale of ['ar', 'en'] as const)
       it(`a 120-character Arabic title with no space takes at most two lines at ${width} (${locale})`, async () => {
-        await page.viewport(width, 800)
+        await page.viewport(width, 900)
         const row = renderRow(locale)
         const title = row.querySelector<HTMLElement>('a[data-row-title] > span')!
         expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
@@ -79,72 +91,75 @@ describe('ListRowBody layout', () => {
         expect(style.webkitLineClamp).toBe('2')
         const line = parseFloat(style.lineHeight)
         expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(line * 2 + 0.5)
-        if (width === 390) {
-          expect(title.scrollHeight).toBeGreaterThan(title.clientHeight)
-          expect(title.getBoundingClientRect().height).toBeGreaterThan(line * 1.5)
-        }
+        expect(title.scrollHeight).toBeGreaterThan(title.clientHeight)
       })
 
-  for (const locale of ['ar', 'en'] as const)
-    it(`a long title of many words is cut at two lines, with no title attribute (${locale})`, async () => {
-      await page.viewport(390, 800)
-      const words = 'عنوان طويل جدا يمتد على عدة أسطر '.repeat(12).trim()
-      const row = renderRow(locale, { ...ROW, title: words })
-      const link = row.querySelector('a[data-row-title]')!
-      expect(link.hasAttribute('title')).toBe(false)
-      const text = link.querySelector<HTMLElement>('span')!
-      const line = parseFloat(getComputedStyle(text).lineHeight)
-      expect(text.getBoundingClientRect().height).toBeCloseTo(line * 2, 0)
-    })
-
-  it('an Arabic row puts a Latin title at the inline start, on the right', async () => {
-    await page.viewport(390, 800)
+  it('an Arabic card puts a Latin title at the inline start, on the right', async () => {
+    await page.viewport(390, 900)
     const link = renderRow('ar', { ...ROW, title: 'Notes on method' }).querySelector(
       'a[data-row-title]',
     )!
     const box = link.querySelector('bdi')!.getBoundingClientRect()
-    const edge = link.getBoundingClientRect()
-    expect(edge.right - box.right).toBeLessThan(2)
-    expect(box.left - edge.left).toBeGreaterThan(edge.width / 2 - box.width)
-  })
-
-  it('an English row puts an Arabic title at the inline start, on the left', async () => {
-    await page.viewport(390, 800)
-    const link = renderRow('en', { ...ROW, title: 'ملاحظات عن المنهج' }).querySelector(
-      'a[data-row-title]',
-    )!
-    const box = link.querySelector('bdi')!.getBoundingClientRect()
-    expect(box.left - link.getBoundingClientRect().left).toBeLessThan(2)
+    expect(link.getBoundingClientRect().right - box.right).toBeLessThan(2)
   })
 
   for (const locale of ['ar', 'en'] as const)
-    it(`two badges and the meta line fit at 320 (${locale})`, async () => {
-      await page.viewport(320, 800)
+    it(`the line and its one tag fit at 320 (${locale})`, async () => {
+      await page.viewport(320, 900)
       const row = renderRow(locale)
-      expect(row.querySelectorAll('[data-status-badge]')).toHaveLength(2)
-      expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+      expect(row.querySelectorAll('[data-status-badge]')).toHaveLength(1)
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
-      for (const part of row.querySelectorAll(
-        '[data-meta], [data-status-badge], [data-next-action]',
-      ))
+      for (const part of row.querySelectorAll('[data-meta], [data-status-badge]'))
         expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(320 + 0.5)
     })
 
-  it('the row link is at least 24x24', async () => {
-    await page.viewport(1440, 800)
-    const box = renderRow('en', { ...ROW, title: 'A' }).getBoundingClientRect()
-    expect(box.width).toBeGreaterThanOrEqual(24)
-    expect(box.height).toBeGreaterThanOrEqual(24)
-  })
-
-  it('the cover is 4:3 at the card width, and the buttons are as wide as the cover', async () => {
-    await page.viewport(390, 800)
+  it('the cover slot is 4:3 at the card width, rule to rule', async () => {
+    await page.viewport(390, 900)
     const row = renderRow('en')
     const slot = row.querySelector('[data-slot]')!.getBoundingClientRect()
     expect(slot.width / slot.height).toBeCloseTo(4 / 3, 1)
-    const buttons = row.querySelector('[data-slot] + *')!.getBoundingClientRect()
-    expect(buttons.width).toBeCloseTo(slot.width, 0)
-    expect(buttons.top - slot.bottom).toBeGreaterThan(0)
-    expect(buttons.top - slot.bottom).toBeLessThanOrEqual(8.5)
+    expect(slot.width).toBeCloseTo(row.getBoundingClientRect().width - 1, 0)
+  })
+
+  it('the whole card is one target: a press on the cover or the line lands on the title link', async () => {
+    await page.viewport(1440, 900)
+    const row = renderRow('en', { ...ROW, title: 'A' })
+    const link = row.querySelector('a[data-row-title]')!
+    for (const part of [row.querySelector('[data-slot]')!, row.querySelector('[data-meta]')!])
+      expect(document.elementFromPoint(...center(part.getBoundingClientRect()))).toBe(link)
+  })
+})
+
+describe('ListLine layout', () => {
+  for (const locale of ['ar', 'en'] as const)
+    it(`a wide list puts the figure, the title, the tag and the chevron on one line, in reading order (${locale})`, async () => {
+      await page.viewport(1440, 900)
+      const row = renderRow(locale, { ...ROW, title: 'Notes on method' }, 'list')
+      const figure = row.querySelector('[data-meta]')!.getBoundingClientRect()
+      const title = row.querySelector('a[data-row-title]')!.getBoundingClientRect()
+      const tag = row.querySelector('[data-status-badge]')!.getBoundingClientRect()
+      expect(Math.abs(center(figure)[1] - center(tag)[1])).toBeLessThan(16)
+      if (locale === 'en') expect(figure.right).toBeLessThan(title.left)
+      else expect(figure.left).toBeGreaterThan(title.right)
+    })
+
+  for (const locale of ['ar', 'en'] as const)
+    it(`a narrow list stacks the figure, the title and the tag, and nothing spills at 320 (${locale})`, async () => {
+      await page.viewport(320, 900)
+      const row = renderRow(locale, ROW, 'list')
+      const figure = row.querySelector('[data-meta]')!.getBoundingClientRect()
+      const title = row.querySelector('a[data-row-title]')!.getBoundingClientRect()
+      const tag = row.querySelector('[data-status-badge]')!.getBoundingClientRect()
+      expect(figure.bottom).toBeLessThanOrEqual(title.top + 0.5)
+      expect(title.bottom).toBeLessThanOrEqual(tag.top + 0.5)
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
+    })
+
+  it('the whole row is one target, at least 44px tall', async () => {
+    await page.viewport(1440, 900)
+    const row = renderRow('en', { ...ROW, title: 'A' }, 'list')
+    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    const tag = row.querySelector('[data-status-badge]')!.getBoundingClientRect()
+    expect(document.elementFromPoint(...center(tag))).toBe(row.querySelector('a[data-row-title]'))
   })
 })

@@ -163,7 +163,7 @@
   padding-block: 0;
   padding-inline: var(--space-2) 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -175,6 +175,7 @@
 .workspace:hover,
 .workspace[data-state='open'] {
   background: var(--portal-row-hover);
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
 }
 
 .workspaceMark {
@@ -274,7 +275,7 @@
   --next-card-padding: var(--space-3);
   /* Its open width, also while the rail moves, so its words never reflow. */
   inline-size: calc(var(--rail-open) - 2 * var(--rail-pad));
-  --cover-radius: var(--radius-inner);
+  --cover-radius: var(--portal-radius-card);
   /* A closing slot is shorter than the card, which keeps its height. */
   flex: none;
   position: relative;
@@ -298,8 +299,21 @@
   }
 }
 
+/* More contrast asked: the card takes a strong edge, drawn as its outline so the picture is not inset. */
+@media (prefers-contrast: more) {
+  .nextCard[data-sidebar-next] {
+    outline: 1px solid var(--border-strong);
+    outline-offset: -1px;
+  }
+}
+
 .nextCard small {
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.nextCard time {
+  font-family: var(--font-figures);
 }
 
 .nextCover {
@@ -389,20 +403,34 @@
   min-inline-size: 0;
 }
 
+/* The account row is a control: the skin's 2px corner, and a hairline edge where Arc only shades it. The portrait stays round. */
+.account button[aria-haspopup='menu'] {
+  border-radius: var(--radius-control);
+}
+
+.account button[aria-haspopup='menu']:is(:hover, :focus-visible, [data-state='open']) {
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
+}
+
 .main {
   /* A page that runs a part to the screen edges reads this. */
   --portal-gutter: var(--space-6);
 
   min-inline-size: 0;
-  margin: var(--space-2);
-  /* No margin toward the rail: its own padding is the gap, so its items sit in the middle of that room. */
-  margin-inline-start: 0;
   padding: var(--portal-gutter);
   padding-block-end: calc(var(--portal-gutter) + var(--pending-bar-block-size, 0px));
-  border: 1px solid var(--border);
-  border-radius: var(--portal-radius-shell);
+  /* Flush against the rail: one hairline parts them, with no margin, box or corner. */
+  border-inline-start: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow-resting);
+}
+
+/* A page marked `data-portal-ground` (Home, the Articles and Courses lists) runs edge to edge on the page's ground, with no gutter; it sets its own inset. The page still scrolls natively. */
+.main:has([data-portal-ground]) {
+  --portal-gutter: 0px;
+
+  padding: 0;
+  padding-block-end: var(--pending-bar-block-size, 0px);
+  background: var(--background);
 }
 
 /* The skip link moves focus into the page. */
@@ -490,7 +518,7 @@
   inset-inline: var(--rail-pad) auto;
   inline-size: 40px;
   block-size: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 
 .shell:has(.sidebar[data-folded]) :is(.foldIcon, .workspaceMark) {
@@ -588,9 +616,7 @@
 .sidebar .cover {
   --cover-size: calc(20px + 16px * var(--cover-fold));
   margin-inline: calc(10px - 8px * var(--cover-fold)) calc(8px - 6px * var(--cover-fold));
-  border-radius: calc(
-    var(--radius-inner) + (var(--cover-size) / 2 - var(--radius-inner)) * var(--cover-fold)
-  );
+  border-radius: calc(var(--cover-size) / 2 * var(--cover-fold));
 }
 
 .sidebar .cover img {
@@ -678,8 +704,19 @@
   margin: var(--space-2) 0 var(--space-1);
   padding-inline: 12px;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-family: var(--font-figures);
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
   line-height: 22px;
+  text-transform: uppercase;
+}
+
+/* Arabic has no capitals and no tracking. */
+:global([dir='rtl']) .heading,
+.heading:lang(ar) {
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .row {
@@ -757,7 +794,7 @@
   inline-size: var(--cover-size);
   block-size: var(--cover-size);
   overflow: hidden;
-  border-radius: var(--radius-inner);
+  border-radius: var(--portal-radius-card);
   background: var(--surface-muted);
   box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -810,6 +847,10 @@
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+}
+
+.label + .count {
+  margin-inline-start: var(--space-2);
 }
 
 @media (forced-colors: active) {
@@ -882,6 +923,14 @@
   }
 }
 
+/* The More sheet: the page's flat surface under one hairline, with the skin's 2px control corner at the top. */
+.moreSheet[data-fit] {
+  border-color: var(--border-hairline);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
 .more {
   display: flex;
   flex-direction: column;
@@ -890,10 +939,20 @@
   padding-block-end: var(--space-4);
 }
 
+/* Each group of the sheet starts under a quiet hairline. */
+.more > * + * {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
 .utilities {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.utilities :global(.site-sheet-button) {
+  border-radius: var(--radius-control);
 }
 
 .accountGroup {
@@ -918,6 +977,17 @@
 }
 
 .identityEmail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.accountGroup > a.row {
+  padding-block: var(--space-1);
+}
+
+.rowHint {
+  display: block;
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -1008,12 +1078,14 @@
   .main {
     --portal-gutter: var(--space-4);
 
-    margin: 0;
     padding: var(--portal-gutter);
     /* Room to scroll the last row clear of the bar and of a showing toast. */
     padding-block-end: var(--portal-clearance);
-    border-block-start: 0;
-    border-radius: 0;
+    border-inline-start: 0;
+  }
+
+  .main:has([data-portal-ground]) {
+    padding-block-end: var(--portal-clearance);
   }
 }
 

@@ -155,7 +155,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--surface);
-  box-shadow: var(--shadow-resting);
   font-size: var(--text-sm);
   text-align: center;
 }
@@ -176,10 +175,6 @@
   }
 }
 
-.boardArea :global([data-board-item]:not([data-lifted], [data-held])) {
-  box-shadow: var(--shadow-resting);
-}
-
 .boardArea :global([data-board-item]):has(> [data-sibling-highlight]) {
   border-color: var(--accent);
   background: var(--surface-muted);
@@ -193,43 +188,17 @@
   text-align: center;
 }
 
-.tone {
+.kind {
   display: inline-flex;
   flex: none;
-}
-
-.tone[data-lane='pending'],
-.tone[data-tone='amber'],
-.chip[data-tone='amber'] > svg {
-  color: var(--tone-amber);
-}
-
-.tone[data-lane='accepted'] {
-  color: var(--tone-green);
-}
-
-.tone[data-lane='rejected'] {
   color: var(--text-muted);
-}
-
-.tone[data-tone='sky'],
-.chip[data-tone='sky'] > svg {
-  color: var(--tone-sky);
-}
-
-.tone[data-tone='violet'],
-.chip[data-tone='violet'] > svg {
-  color: var(--tone-violet);
-}
-
-.retry > svg {
-  color: var(--tone-rose);
 }
 
 .number {
   overflow: hidden;
   min-inline-size: 0;
   color: var(--text-muted);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -269,7 +238,7 @@
   min-inline-size: 0;
 }
 
-/* In a narrow column the courses chip goes to a second line, so no status is cut. */
+/* In a narrow column the courses link goes to a second line, so no status is cut. */
 .foot {
   flex-wrap: wrap;
 }
@@ -282,7 +251,7 @@
   min-block-size: 20px;
 }
 
-.foot > .money {
+.foot > .amount {
   white-space: nowrap;
 }
 
@@ -300,7 +269,9 @@
 .time {
   flex: none;
   color: var(--text-muted);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -315,38 +286,8 @@
   -webkit-line-clamp: 2;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-inline-size: 0;
-  min-block-size: 20px;
-  padding-inline: 6px var(--space-2);
-  border-radius: var(--radius-inner);
-  background: var(--portal-chip, var(--surface-muted));
-  color: var(--text-secondary);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.chip > svg,
 .retry > svg {
   flex: none;
-}
-
-.chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The chip is the pill, so the money inside it draws none of its own. */
-.chip > .money,
-.chip > .reduced {
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-size: inherit;
 }
 
 .own {
@@ -365,7 +306,7 @@
 
 .more,
 .undo,
-.pill {
+.coursesLink {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -413,22 +354,21 @@
   cursor: default;
 }
 
-.pill {
+/* A word that opens the other courses: no fill, as a quiet link. */
+.coursesLink {
   gap: var(--space-1);
   min-block-size: 24px;
   margin-block: -2px;
-  padding-inline: 6px var(--space-2);
+  padding-inline: var(--space-1);
   border-radius: var(--radius-inner);
-  background: var(--portal-chip, var(--surface-muted));
   color: var(--text-secondary);
-  font-size: var(--text-2xs);
-  font-weight: 500;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
 .line,
-.money,
-.reduced,
+.meta,
+.amount,
 .failed {
   min-inline-size: 0;
   margin: 0;
@@ -439,19 +379,23 @@
   color: var(--text-secondary);
 }
 
-.money {
+.meta {
   color: var(--text-muted);
   font-weight: 400;
 }
 
-.reduced {
+/* What the applicant will contribute, in the figures' face. A fee reduction says so in words and reads a step stronger. */
+.amount {
   overflow: hidden;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-inner);
-  background: var(--portal-chip, var(--surface-muted));
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.amount[data-reduced] {
+  color: var(--text-secondary);
 }
 
 .failed {
@@ -514,18 +458,21 @@
 }
 
 .actions {
-  justify-content: flex-end;
   margin-block-start: var(--space-2);
 }
 
 .actions > [data-pending-line] {
-  margin-inline-end: auto;
+  flex-basis: 100%;
 }
 
 .siblings {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.siblings > ul {
+  gap: 0;
 }
 
 .siblings > h4 {
@@ -539,9 +486,10 @@
   gap: var(--space-3);
   inline-size: 100%;
   min-block-size: var(--control-height-md);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  padding-inline: 0;
+  border: 0;
+  border-block-end: 1px solid var(--border-hairline);
+  border-radius: 0;
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -563,14 +511,16 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .more:hover,
-  .pill:hover {
+  .more:hover {
     background: var(--surface-muted);
     color: var(--foreground);
   }
 
-  .siblings button:hover {
-    border-color: var(--border-strong);
+  .coursesLink:hover,
+  .siblings button:hover > bdi {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 
@@ -589,11 +539,11 @@
     margin-block: -12px;
   }
 
-  .pill {
+  .coursesLink {
     position: relative;
   }
 
-  .pill::after {
+  .coursesLink::after {
     position: absolute;
     inset: -11px 0;
     content: '';
@@ -602,7 +552,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .more,
-  .pill,
+  .coursesLink,
   .siblings button {
     transition:
       background-color var(--duration-fast) var(--ease-standard),
@@ -645,23 +595,21 @@
 .skeletonHeading {
   align-self: center;
   inline-size: 7rem;
-  padding-inline: 10px;
+  margin-inline: 4px;
 }
 
 .skeletonWell {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 6px;
-  border-radius: var(--portal-radius-well, var(--radius-surface));
-  background: var(--portal-well, var(--surface-muted));
+  padding: var(--space-2) 4px;
 }
 
 .skeletonCard {
   padding: 10px var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--portal-radius-card, var(--radius-control));
-  background: var(--portal-card, var(--surface-raised));
+  border-radius: var(--portal-radius-card, var(--radius-surface));
+  background: var(--portal-card, var(--surface));
 }
 
 /* On a phone the search and the grouping share the first row, and the filters wrap below, as on the page. */

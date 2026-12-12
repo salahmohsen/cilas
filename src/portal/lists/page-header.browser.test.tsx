@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { FoldProvider } from '../nav/fold-state'
@@ -52,8 +53,38 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     expect(box(container.querySelector('header')!).height).toBe(53)
     for (const action of container.querySelectorAll('button, a[href^="/admin"]')) {
       expect(box(action).height).toBe(32)
-      expect(getComputedStyle(action).borderRadius).toBe('8px')
+      expect(getComputedStyle(action).borderRadius).toBe('2px')
     }
+  })
+
+  it('puts its filters in row one after the count: they take the room left and scroll, never the title', async () => {
+    await page.viewport(900, 800)
+    const chips = Array.from({ length: 12 }, (_, index) => (
+      <button key={index} type="button" style={{ flex: 'none', inlineSize: 96 }}>
+        Filter {index}
+      </button>
+    ))
+    const { container } = header({
+      meta: '24 articles',
+      primary: PRIMARY,
+      filters: (
+        <div role="group" aria-label="Filters" style={{ display: 'flex', overflowX: 'auto' }}>
+          {chips}
+        </div>
+      ),
+    })
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    const [row, title, count, action] = [
+      container.querySelector('header')!,
+      container.querySelector('h1')!,
+      container.querySelector('p')!,
+      container.querySelector('a[href^="/admin"]')!,
+    ].map(box)
+    expect(row!.height).toBe(53)
+    expect(box(group).left).toBeGreaterThanOrEqual(count!.right)
+    expect(box(group).right).toBeLessThanOrEqual(action!.left)
+    expect(group.scrollWidth).toBeGreaterThan(group.clientWidth)
+    expect(title!.width).toBeGreaterThanOrEqual(container.querySelector('h1')!.scrollWidth - 1)
   })
 
   it('below 600px drops the count and names its icon actions', async () => {
@@ -153,12 +184,42 @@ describe('PortalHomeHeader', () => {
       </IntlProvider>,
     )
 
-  it("has the heading as the page's one h1, with no path and no hairline", async () => {
+  it("has the heading as the page's one h1, with no path and a crisp bottom hairline", async () => {
     await page.viewport(1440, 800)
     const { container } = home()
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     expect(container.querySelector('nav')).toBeNull()
-    expect(getComputedStyle(container.querySelector('header')!).borderBlockEndWidth).toBe('0px')
+    expect(getComputedStyle(container.querySelector('header')!).borderBlockEndWidth).toBe('1px')
+  })
+
+  it('shows the eyebrow on desktop and hides it in the thin 36px phone row', async () => {
+    await page.viewport(1440, 800)
+    const desktop = render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          <PortalHomeHeader
+            eyebrow="Tue · 08 Dec · Cairo"
+            heading={<GreetingHeading greeting="Good evening, Sara" />}
+          />
+        </FoldProvider>
+      </IntlProvider>,
+    )
+    expect(desktop.getByText('Tue · 08 Dec · Cairo')).toBeVisible()
+    desktop.unmount()
+
+    await page.viewport(390, 800)
+    const phone = render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          <PortalHomeHeader
+            eyebrow="Tue · 08 Dec · Cairo"
+            heading={<GreetingHeading greeting="Good evening, Sara" />}
+          />
+        </FoldProvider>
+      </IntlProvider>,
+    )
+    expect(getComputedStyle(phone.getByText('Tue · 08 Dec · Cairo')).display).toBe('none')
+    expect(phone.container.querySelector('header')!.getBoundingClientRect().height).toBe(36)
   })
 
   it('shows the sidebar toggle from 700 to 899px only, and it opens the rail', async () => {
@@ -186,18 +247,25 @@ describe('PortalHomeHeader', () => {
 
   it('sits where every other page’s header row does on a phone, in the shell’s gutter', async () => {
     await page.viewport(390, 800)
-    const pad = (child: React.ReactNode) => (
-      <div style={{ '--portal-gutter': '16px', padding: 16 } as React.CSSProperties}>{child}</div>
+    const inShellGutter = (child: React.ReactNode, gutter: number) => (
+      <div style={{ '--portal-gutter': `${gutter}px`, padding: gutter } as React.CSSProperties}>
+        {child}
+      </div>
     )
     const other = render(
-      <IntlProvider locale="en">{pad(<PortalPageHeader title="Courses" />)}</IntlProvider>,
+      <IntlProvider locale="en">
+        {inShellGutter(<PortalPageHeader title="Courses" />, 16)}
+      </IntlProvider>,
     )
     const otherTop = box(other.container.querySelector('header')!).top
     other.unmount()
     const { container } = render(
       <IntlProvider locale="en">
         <FoldProvider folded accountId={1}>
-          {pad(<PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />)}
+          {inShellGutter(
+            <PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />,
+            0,
+          )}
         </FoldProvider>
       </IntlProvider>,
     )

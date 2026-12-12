@@ -1941,7 +1941,6 @@
       "label": "التنقل الرئيسي",
       "home": "الرئيسية",
       "calendar": "التقويم",
-      "openDashboard": "فتح لوحة التحكم",
       "spaces": "برج الحمام",
       "unread": "{count, plural, zero {، لا منشورات غير مقروءة} one {، منشور واحد غير مقروء} two {، منشوران غير مقروءين} few {، {shown} منشورات غير مقروءة} many {، {shown} منشورًا غير مقروء} other {، {shown} منشور غير مقروء}}",
       "unreadMany": "، أكثر من {cap} منشورات غير مقروءة",
@@ -1999,9 +1998,23 @@
     "workspace": {
       "label": "تبديل المنطقة",
       "portal": "برج الحمام",
-      "portalHint": "مساقاتك ومقالاتك ومراجعاتك",
+      "portalHint": {
+        "admin": "المساحات، والمقترحات للمراجعة",
+        "fellow": "المساحات، ومقرراتك والمتقدّمون",
+        "student": "المساحات وجلساتك"
+      },
       "site": "الموقع العام",
-      "siteHint": "موقع سيلاس"
+      "siteHint": {
+        "admin": "الموقع كما يراه الزوار",
+        "fellow": "حيث تظهر مقرراتك ومقالاتك",
+        "student": "المقررات المفتوحة والمقالات والفعاليات"
+      },
+      "dashboard": "لوحة التحكم",
+      "dashboardHint": {
+        "admin": "إدارة الموقع والمقررات والأشخاص",
+        "fellow": "اقتراح المقررات والمقالات",
+        "student": "اقتراح المقالات"
+      }
     },
     "status": {
       "draft": "مسودة",
@@ -2062,7 +2075,6 @@
         "proposals": "المقترحات",
         "waitingOnAuthor": "بانتظار المؤلف"
       },
-      "groupCount": "{name}، {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {{count, number, digits} عناصر} many {{count, number, digits} عنصرًا} other {{count, number, digits} عنصر}}",
       "tabs": {
         "label": "الحالة",
         "all": "الكل"
@@ -2070,20 +2082,7 @@
       "view": {
         "label": "العرض",
         "grid": "شبكة",
-        "table": "جدول"
-      },
-      "table": {
-        "caption": "{collection, select, articles {المقالات} other {المقررات}}",
-        "title": "العنوان",
-        "status": "الحالة",
-        "updated": "آخر تحديث",
-        "waiting": "الانتظار",
-        "cycle": "الدورة",
-        "sessions": "الجلسات",
-        "applicants": "المتقدّمون",
-        "sortBy": "رتّب حسب {column}",
-        "sortByCurrent": "رتّب حسب {column}، الترتيب الآن {direction, select, asc {تصاعدي} other {تنازلي}}",
-        "sorted": "رُتّب حسب {column}، {direction, select, asc {تصاعديًا} other {تنازليًا}}"
+        "list": "قائمة"
       },
       "panel": {
         "previous": "العنصر السابق",
@@ -2107,10 +2106,8 @@
       "search": "بحث",
       "noResults": "لا نتائج لـ \"<bdi>{query}</bdi>\".",
       "clearSearch": "مسح البحث",
-      "noneInFilter": "لا شيء هنا الآن.",
       "showAll": "عرض الكل",
       "showMore": "عرض المزيد",
-      "showMoreIn": "عرض المزيد في {group}",
       "pageCap": "تظهر أول {count, number, digits} صف فقط. البحث يجد البقية.",
       "pageCapSearch": "تظهر أول {count, number, digits} صف فقط. يمكن تضييق البحث.",
       "moreRows": "{count, plural, zero {لا صفوف إضافية.} one {صف واحد إضافي.} two {صفّان إضافيان.} few {{count, number, digits} صفوف إضافية.} many {{count, number, digits} صفًا إضافيًا.} other {{count, number, digits} صف إضافي.}}",
@@ -2157,7 +2154,6 @@
         "courses": "جارٍ تحميل المقررات"
       },
       "actions": {
-        "label": "إجراءات {title}",
         "review": "راجِع"
       },
       "sort": {
@@ -2207,9 +2203,13 @@
       "metaTitle": "الرئيسية",
       "greeting": "مرحبًا.",
       "greetingName": "مرحبًا، <person>{name}</person>.",
+      "cairo": "القاهرة",
       "loading": "جارٍ تحميل الصفحة الرئيسية",
       "nextSession": "الجلسة القادمة",
       "nextInCilas": "القادم في سيلاس",
+      "openSpace": "افتح المساحة",
+      "viewCourse": "عرض المقرر",
+      "viewEvent": "عرض الفعالية",
       "moreAtOnce": "{count, plural, zero {لا جلسات أخرى} one {جلسة أخرى} two {جلستان أخريان} few {{shown} جلسات أخرى} many {{shown} جلسة أخرى} other {{shown} جلسة أخرى}}",
       "latestEmpty": "لا جديد بعد",
       "sessionNumber": "الجلسة {number, number, digits}",

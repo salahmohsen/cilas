@@ -4,11 +4,11 @@ import type { CalendarItem } from '@/lib/calendar-items'
 export const MINE = 'course:mine'
 export const OTHER = 'course:other'
 
-/** One tone and one edge per portal course kind: no event type has an edge, so the shape tells a course from an event. */
-export const KIND_LOOK = {
-  [MINE]: { tone: 'pink', edge: 'solid' },
-  [OTHER]: { tone: 'neutral', edge: 'double' },
-} as const satisfies Record<string, Pick<CalendarItem, 'tone' | 'edge'>>
+/** A course's look in the tower: its type's ink, and its bar only when it is the reader's own. */
+export const courseLookOf = (
+  kind: typeof MINE | typeof OTHER,
+  { tone, edge }: Pick<CalendarItem, 'tone' | 'edge'>,
+): Pick<CalendarItem, 'tone' | 'edge'> => (kind === MINE ? { tone, edge } : { tone })
 
 /**
  * One copy of each session: the reader's own meetings, then the public ones
@@ -35,9 +35,10 @@ const rankOf = (item: CalendarItem, ownCourseIds: ReadonlySet<string>) =>
 
 /**
  * The portal's kinds: a course item is Your courses or Other courses, with
- * that kind's tone and edge, and an event keeps its own kind and tone and gets
- * no edge. The order is Your courses, Other courses, then events, each in its
- * input order, so the legend lists them so.
+ * `courseLookOf`'s look, and an event keeps its own kind and look. So the bar
+ * tells them apart: solid for your course, none for another, double for an
+ * event. The order is Your courses, Other courses, then
+ * events, each in its input order, so the legend lists them so.
  */
 export const portalItems = (
   items: readonly CalendarItem[],
@@ -47,7 +48,8 @@ export const portalItems = (
     .map((item): CalendarItem => {
       if (item.parentId === undefined) return item
       const kind = courseKindOf(item.parentId, ownCourseIds)
-      return { ...item, kind, ...KIND_LOOK[kind] }
+      const { tone: _tone, edge: _edge, ...rest } = item
+      return { ...rest, kind, ...courseLookOf(kind, item) }
     })
     .toSorted((a, b) => rankOf(a, ownCourseIds) - rankOf(b, ownCourseIds))
 

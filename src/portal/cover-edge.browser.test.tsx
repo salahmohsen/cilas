@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
+import '../app/(frontend)/skin.css'
 
 import spaceStyles from '@/components/space/space.module.css'
 import { SpaceHeader } from '@/components/space/space-header'
@@ -32,7 +33,6 @@ const meeting = {
   title: 'Studio',
   date: '2034-10-05',
   cover: { url: WHITE_COVER_WHERE_A_RIM_SHOWS_MOST, alt: '' },
-  href: null,
 }
 
 const outlineStray = async (
@@ -82,11 +82,12 @@ const outlineStray = async (
 
 const SURFACES: [string, string, ReactNode][] = [
   [
-    'the space page’s cover header',
-    `.${spaceStyles.spaceHead}`,
+    'the space page’s cover',
+    `.${spaceStyles.headCover}`,
     <SpaceHeader
       key="header"
       title="Studio"
+      kind="course"
       cover={WHITE_COVER_WHERE_A_RIM_SHOWS_MOST}
       archived={false}
       members={null}
@@ -94,8 +95,8 @@ const SURFACES: [string, string, ReactNode][] = [
     />,
   ],
   [
-    'a Your spaces tile',
-    `.${homeStyles.spaceCard}`,
+    'a Your spaces tile’s cover',
+    `.${homeStyles.art}`,
     <SpacePanelsProvider key="tile" actions={unopenedSpacePanels}>
       <SpacesCard
         spaces={[
@@ -116,18 +117,18 @@ const SURFACES: [string, string, ReactNode][] = [
     `.${shellStyles.nextCard}`,
     <SidebarNextCard
       key="card"
-      group={[{ ...meeting, item: 's1', kind: 'course', type: 'thematic' }]}
+      group={[{ ...meeting, href: null, item: 's1', kind: 'course', type: 'thematic' }]}
       href="#calendar"
       empty="Open"
       locale="en"
     />,
   ],
   [
-    'Home’s Next session tile',
-    `.${homeStyles.next}`,
+    'Home’s Next session cover',
+    `.${homeStyles.nextMedia}`,
     <NextSessionCard
       key="next"
-      group={[meeting]}
+      group={[{ ...meeting, link: null }]}
       reach="own"
       view="student"
       browse={false}

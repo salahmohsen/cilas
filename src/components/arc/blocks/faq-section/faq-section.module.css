@@ -48,7 +48,7 @@
 /* laravel.com's questions: hairline rows, no corners or shadows, and no rule under the last one. */
 .item {
   overflow: hidden;
-  border-bottom: 1px solid var(--pub-rule, var(--border));
+  border-bottom: 1px solid var(--pub-rule);
 }
 .item:last-child {
   border-bottom: 0;
@@ -66,9 +66,9 @@
   border: 0;
   padding: var(--space-4) 0;
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   font: inherit;
-  font-size: var(--pub-text-base, var(--text-base));
+  font-size: var(--pub-text-base);
   font-weight: 500;
   line-height: 1.5;
   text-align: start;
@@ -78,7 +78,7 @@
 }
 /* The row clips its overflow, so the ring sits inside the button. */
 .trigger:focus-visible {
-  outline: 2px solid var(--pub-ink, var(--foreground));
+  outline: 2px solid var(--pub-ink);
   outline-offset: -2px;
 }
 .question {
@@ -89,24 +89,24 @@
 .icon {
   flex: none;
   margin-top: 3px;
-  color: var(--pub-secondary, var(--text-muted));
+  color: var(--pub-secondary);
   transition:
     transform var(--duration-spring) var(--ease-spring),
     color var(--duration-fast) var(--ease-standard);
 }
 .item[data-open] .icon {
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   transform: rotate(45deg);
 }
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover .icon {
-    color: var(--pub-ink, var(--foreground));
+    color: var(--pub-ink);
   }
 }
 /* With a desktop pointer over a closed question, the other closed questions go quiet. */
 @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
   .list:has(> .item:hover:not([data-open])) > .item:not(:hover, [data-open]) .trigger {
-    color: var(--pub-secondary, var(--text-muted));
+    color: var(--pub-secondary);
   }
 }
 .panel {
@@ -117,8 +117,8 @@
   max-width: 66ch;
   margin: 0;
   padding: 0 0 var(--space-6);
-  color: var(--pub-muted, var(--text-secondary));
-  font-size: var(--pub-text-md, 0.9375rem);
+  color: var(--pub-muted);
+  font-size: var(--pub-text-md);
   line-height: 1.5;
   white-space: pre-line;
   text-wrap: pretty;

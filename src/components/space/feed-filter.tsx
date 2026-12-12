@@ -11,6 +11,7 @@ import {
   type FilterField,
 } from '@/components/arc/filter-toolbar/filter-toolbar'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
+import underline from '@/portal/theme/underline-tabs.module.css'
 import { leave } from '@/lib/leave-guard'
 
 /** All posts or announcements only: two views of one feed, kept in the URL. */
@@ -29,6 +30,8 @@ export function FeedFilter({
   return (
     <SegmentedControl
       label={label}
+      touchTargets
+      className={underline.tabs}
       value={value}
       options={options}
       onValueChange={(next) =>

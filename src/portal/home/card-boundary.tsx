@@ -28,13 +28,34 @@ export function HomeCardSkeleton({ slot }: { slot: HomeSlot }) {
 }
 
 /**
- * The board: one column, and twelve columns when the page frame is wider than
- * 900px. `view` sizes the Needs you placeholder: an admin's card is the tall one.
+ * The architectural canvas: full-bleed horizontal bands up to 1280px (framed cleanly on ultrawide
+ * monitors) with a shared 7fr / 5fr vertical dashed spine above 860px. `view` sizes the Needs you
+ * placeholder: an admin's band is the tall one.
  */
-export function HomeBoard({ view, children }: { view?: AdminView | null; children: ReactNode }) {
+export function HomeBoard({
+  view,
+  header,
+  bodyHidden,
+  children,
+}: {
+  view?: AdminView | null
+  header?: ReactNode
+  bodyHidden?: boolean
+  children: ReactNode
+}) {
   return (
-    <div className={styles.board} data-view={view ?? undefined}>
-      <div className={styles.bento}>{children}</div>
+    <div
+      className={styles.canvas}
+      data-portal-home
+      data-portal-ground
+      data-view={view ?? undefined}
+    >
+      <div className={styles.frame}>
+        {header}
+        <div className={styles.board} aria-hidden={bodyHidden || undefined}>
+          <div className={styles.bento}>{children}</div>
+        </div>
+      </div>
     </div>
   )
 }

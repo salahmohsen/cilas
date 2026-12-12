@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation'
 import { Check, Paperclip, Send } from 'lucide-react'
 
 import { ActionSwap } from '@/components/arc/action-swap/action-swap'
-import { Alert } from '@/components/arc/alert/alert'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
@@ -21,6 +20,7 @@ import { FILE_LIMITS, SPACE_FILE_ACCEPT, UPLOAD_TOTAL_MAX } from '@/lib/space-fi
 import { EVENT_TITLE_MAX, saveErrorKey, type ComposerKind } from '@/lib/space-rules'
 
 import { readDraft, useDraft } from '@/components/use-draft'
+import { ReviewNote } from '@/components/review-note'
 import { AttachmentTray } from './attachment-tray'
 import { EventFields, NO_COVER, endsEarly, eventFormData, type EventValue } from './event-fields'
 import { useAttachments } from './use-attachments'
@@ -95,9 +95,9 @@ export function Composer({
   if (kinds.length === 0) return null
   if (archived)
     return (
-      <Alert tone="info" title={t('readOnlyNotice')}>
-        {ts('archivedWhy')}
-      </Alert>
+      <ReviewNote tone="info">
+        <strong className="font-medium">{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
+      </ReviewNote>
     )
 
   const form = (

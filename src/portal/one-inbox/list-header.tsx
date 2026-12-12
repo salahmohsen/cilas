@@ -11,13 +11,15 @@ import { isRtl, localeOf } from '@/i18n/routing'
 import { SORTS, shownTypes, type InboxView, type ListFilter, type RowType } from './thread-model'
 import styles from './inbox-list.module.css'
 import toolbarStyles from '../lists/toolbar.module.css'
+import underline from '../theme/underline-tabs.module.css'
 import { useSlashFocus } from '@/lib/use-slash-focus'
 
 const VIEWS: readonly InboxView[] = ['all', 'unread', 'needs']
 
 /**
- * Search and sort on one row, the tabs with their counts on the next. With `types` (one pane, where the
- * header has no chips) the Sort menu also lists the types with an item, and choosing the one that is on clears it.
+ * Search and sort on one row, the tabs with their counts on the next. With `types` (short of the docked room,
+ * where the header's chips are hidden or may scroll) the Sort menu also lists the types with an item, and
+ * choosing the one that is on clears it.
  */
 export function ListHeader({
   filter,
@@ -93,7 +95,7 @@ export function ListHeader({
         />
       </div>
       <SegmentedControl
-        className={styles.tabs}
+        className={`${underline.tabs} ${styles.tabs}`}
         label={t('views.label')}
         value={filter.view}
         onValueChange={(view) => onFilter({ view: view as InboxView })}

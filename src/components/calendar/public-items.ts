@@ -1,4 +1,4 @@
-import { TYPE_ORDER, toneOf, type CalendarMeeting } from '@/lib/calendar'
+import { TYPE_ORDER, type CalendarMeeting } from '@/lib/calendar'
 import type { CalendarItem, CalendarTone } from '@/lib/calendar-items'
 import { focalPointStyle } from '@/lib/media-image'
 import { sessionAnchor, sessionCaption } from '@/lib/session-label'
@@ -26,10 +26,7 @@ export const publicKinds = (
     ]),
   )
 
-/** How an item looks: its colour, and the bar on its start edge. */
-export type ItemLook = (meeting: CalendarMeeting) => Pick<CalendarItem, 'tone' | 'edge'>
-
-/** Each kind's colour on the public site: one ink per course type and per family of events. */
+/** Each kind's colour, on the public site and in the tower: one ink per course type and per family of events. */
 const SITE_TONES: Record<string, CalendarTone> = {
   'course:core': 'indigo',
   'course:thematic': 'vermilion',
@@ -50,13 +47,13 @@ const SITE_TONES: Record<string, CalendarTone> = {
   'event:visit': 'plum',
 }
 
-/** The public site's look: the kind's ink, and a solid bar for a course and a double one for an event. */
-export const siteLook: ItemLook = (meeting) => ({
+/** How a meeting looks in every calendar: its kind's ink, and a solid bar for a course and a double one for an event. */
+export const siteLook = (
+  meeting: Pick<CalendarMeeting, 'kind' | 'type'>,
+): Pick<CalendarItem, 'tone' | 'edge'> => ({
   tone: SITE_TONES[kindOf(meeting)] ?? 'obsidian',
   edge: meeting.kind === 'course' ? 'solid' : 'double',
 })
-
-const toneLook: ItemLook = (meeting) => ({ tone: toneOf(meeting) })
 
 /** Courses, then events; each by `TYPE_ORDER`, an unknown type last. */
 const rank = ({ kind, type }: Pick<CalendarMeeting, 'kind' | 'type'>) => {
@@ -71,7 +68,7 @@ const rank = ({ kind, type }: Pick<CalendarMeeting, 'kind' | 'type'>) => {
  * meeting keeps its own id. Paths gain the
  * locale. Items come in legend order, courses first, so the legend keeps one
  * order from month to month. A session's links go to its row in the course's
- * syllabus. View only.
+ * syllabus. Each item has its kind's look (`siteLook`). View only.
  */
 export const publicItems = (
   meetings: readonly CalendarMeeting[],
@@ -86,7 +83,6 @@ export const publicItems = (
     materials: (count: number) => string
     activities: (count: number) => string
   },
-  look: ItemLook = toneLook,
 ): CalendarItem[] => {
   const items = new Map<string, CalendarItem>()
   const order = new Map<string, number>()
@@ -120,7 +116,8 @@ export const publicItems = (
       ...(meeting.courseId ? { parentId: String(meeting.courseId) } : {}),
       kind: kindOf(meeting),
       title: meeting.title,
-      ...look(meeting),
+      ...siteLook(meeting),
+      sayKind: true,
       cancelled: Boolean(meeting.cancelled),
       readOnly: true,
       version: '',

@@ -1,7 +1,8 @@
 /* The header of a Pigeon Tower page, measured from the Arc kanban screen: a 52px path row and a toolbar row
-   on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter. */
+   on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter.
+   A page whose first rows meet the hairline sets `--page-header-gap: 0px`. */
 .bar {
-  margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--space-4);
+  margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--page-header-gap, var(--space-4));
   margin-inline: calc(-1 * var(--portal-gutter, 0px));
   border-block-end: 1px solid var(--border-subtle);
   --header-inset: 20px;
@@ -32,7 +33,7 @@
 .path li > :is(a, h1, span) {
   min-inline-size: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 4px 6px;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
@@ -91,6 +92,18 @@
   white-space: nowrap;
 }
 
+/* Row one's filters take only the room the path, the count and the actions leave, so they never push the title. */
+.filters {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-start: var(--space-2);
+}
+
+.filters > * {
+  min-inline-size: 0;
+}
+
 .end {
   display: flex;
   flex: none;
@@ -103,7 +116,7 @@
   display: none;
 }
 
-/* Arc's header actions: 32px, 8px radius, regular weight. A finger gets the 44px control height. */
+/* The header's actions: 32px, the skin's 2px control corner, regular weight; the primary one is the monochrome ink. A finger gets the 44px control height. */
 .end .action,
 .end > a,
 .end > button {
@@ -238,19 +251,50 @@
   }
 }
 
-/* The portal home: the greeting is the title, with no path row and no hairline. The shell's gutter is
-   the only space above it. Below 600px it keeps the 36px row of every other page's thin path header. */
+/* The portal home's masthead: the Cairo date over the greeting, closed by a hairline. Home has no
+   gutter, so it pads itself. Below 600px it is the 36px row of every other page (T-044). */
 .homeBar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-block-end: var(--space-4);
+  padding: 20px var(--home-pad, 28px);
+  border-block-end: 1px solid var(--border);
+}
+
+.homeTitle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.homeEyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-figures);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+:global([dir='rtl']) .homeEyebrow,
+.homeEyebrow:lang(ar) {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 @media (width < 600px) {
   .homeBar {
-    /* Like `.bar`, it rises into the shell's phone gutter, so it sits where every other page's header row does. */
-    margin-block-start: calc(-1 * var(--portal-gutter, 0px));
     min-block-size: 36px;
+    padding: 0 var(--space-4);
+  }
+
+  .homeEyebrow {
+    display: none;
   }
 }

@@ -1,7 +1,7 @@
 import buttonStyles from '@/components/arc/button/button.module.css'
 
 import type { ListViewMode } from './list-params'
-import { ListRowBody, type RowIntl } from './list-row'
+import { ListCard, ListLine, type RowIntl } from './list-row'
 import styles from './lists.module.css'
 import type { ListResult } from './rows'
 
@@ -21,8 +21,8 @@ function Notice({ text, link }: { text: React.ReactNode; link: { label: string; 
 
 /**
  * The body of a list: the error line with Retry, the empty slot, the no
- * result and no-match lines, or the rows as one grid of cards or one table,
- * then `more` (Show more). The empty state reads only `total` (the reader's
+ * result and no-match lines, or the rows as the public site's hairline grid
+ * of cards or its list of rows, then `more` (Show more). The empty state reads only `total` (the reader's
  * rows with no search, filter or tab), so a narrowing never hides its way back.
  */
 export function ListViewBody({
@@ -33,7 +33,6 @@ export function ListViewBody({
   hrefs,
   empty,
   more,
-  table,
   ...intl
 }: {
   result: ListResult | 'failed'
@@ -43,8 +42,6 @@ export function ListViewBody({
   hrefs: { retry: string; clearSearch: string; showAll: string }
   empty: React.ReactNode
   more: React.ReactNode
-  /** The rows as a table, for the table view. */
-  table: React.ReactNode
 } & RowIntl): React.JSX.Element {
   const { t } = intl
   if (result === 'failed')
@@ -74,13 +71,17 @@ export function ListViewBody({
   }
   return (
     // Keyed by the view: the views crossfade, their rows do not travel between them.
-    <div key={view} className={styles.groups} data-view={view} data-list-rows>
-      {view === 'table' ? (
-        table
-      ) : (
-        <ol className={styles.rows}>
+    <div key={view} className={styles.view} data-view={view} data-list-rows>
+      {view === 'list' ? (
+        <ol className="pub-reveal-rows" role="list" data-plain>
           {result.rows.map((row) => (
-            <ListRowBody key={row.id} row={row} viewer={viewer} {...intl} />
+            <ListLine key={row.id} row={row} viewer={viewer} {...intl} />
+          ))}
+        </ol>
+      ) : (
+        <ol className="pub-study-grid" role="list" data-fit>
+          {result.rows.map((row) => (
+            <ListCard key={row.id} row={row} viewer={viewer} {...intl} />
           ))}
         </ol>
       )}

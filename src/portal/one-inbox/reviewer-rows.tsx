@@ -4,8 +4,8 @@ import { UserMinus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
-import { Badge, type BadgeTone } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
+import { QuietTag } from '@/portal/lists/status-tags'
 
 import { PersonRow } from './person-row'
 import { approvesNewest } from './thread-model'
@@ -21,22 +21,11 @@ const stateOf = (reviewer: ItemReviewer, thread: ItemThread) =>
       ? 'approved'
       : 'approvedOlder'
 
-/** The tone of each review status. */
-const TONES = {
-  approved: 'success',
-  approvedOlder: 'warning',
-  waiting: 'neutral',
-} as const satisfies Record<ReturnType<typeof stateOf>, BadgeTone>
-
 /** Where the reviewer's review stands, beside their role. */
 export function ReviewStatus({ reviewer, thread }: { reviewer: ItemReviewer; thread: ItemThread }) {
   const t = useTranslations('Portal.oneInbox.reviewers')
   const state = stateOf(reviewer, thread)
-  return (
-    <Badge tone={TONES[state]} size="sm">
-      {t(state, { version: reviewer.approvedVersion ?? 0 })}
-    </Badge>
-  )
+  return <QuietTag>{t(state, { version: reviewer.approvedVersion ?? 0 })}</QuietTag>
 }
 
 /** The account whose row takes focus when `account` leaves: the next one, else the one before. */

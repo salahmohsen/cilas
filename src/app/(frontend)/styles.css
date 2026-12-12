@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import './skin.css';
 @import '../../portal/theme/tokens.css';
 @import '../../portal/nav/shell-root.css';
 @import './public-theme.css';
@@ -12,7 +13,6 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-mono: 'Roboto Mono', monospace;
   /* Two roles in two scripts (src/lib/fonts.ts): Latin first, Arabic after. */
   --font-text: var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif;
   --font-title: var(--font-playfair-display), var(--font-amiri), Georgia, serif;
@@ -27,39 +27,6 @@
   --page-gutter: max(1rem, var(--safe-inline, 0px));
   /* Toasts rise above this: the home indicator, or the fixed bar a page lifts it to. */
   --toast-stack-offset: var(--safe-bottom, 0px);
-
-  --background: #ffffff;
-  --foreground: #0b0b0b;
-  --card: #ffffff;
-  --card-foreground: #0b0b0b;
-  --popover: #ffffff;
-  --popover-foreground: #0b0b0b;
-  --primary: #0b0b0b;
-  --primary-foreground: #ffffff;
-  --secondary: #f8f8f8;
-  --secondary-foreground: #0b0b0b;
-  --muted: #f8f8f8;
-  --muted-foreground: oklch(52% 0 0);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: #bb2c54;
-  --border: #e9e9e9;
-  --input: oklch(62% 0 0);
-  --ring: #1f1f1f;
-  --chart-1: #1f7dcf;
-  --chart-2: #7128a5;
-  --chart-3: #e58f00;
-  --chart-4: #009e84;
-  --chart-5: oklch(52% 0 0);
-  --radius: 0.5rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #0b0b0b;
-  --sidebar-primary: #1d1d1d;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f8f8f8;
-  --sidebar-accent-foreground: #0b0b0b;
-  --sidebar-border: #e9e9e9;
-  --sidebar-ring: #1f1f1f;
 }
 
 @media (min-width: 40rem) {
@@ -79,40 +46,6 @@
   max-width: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--page-gutter);
-}
-
-.dark {
-  --background: #141414;
-  --foreground: #f2f2f2;
-  --card: #1f1f1f;
-  --card-foreground: #f2f2f2;
-  --popover: #1f1f1f;
-  --popover-foreground: #f2f2f2;
-  --primary: #f2f2f2;
-  --primary-foreground: #141414;
-  --secondary: #242424;
-  --secondary-foreground: #f2f2f2;
-  --muted: #242424;
-  --muted-foreground: #8c8c8c;
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: #f0738f;
-  --border: #2b2b2b;
-  --input: #747474;
-  --ring: #e1e1e1;
-  --chart-1: #55adff;
-  --chart-2: #9c37be;
-  --chart-3: #e66e00;
-  --chart-4: #00a861;
-  --chart-5: #8c8c8c;
-  --sidebar: #141414;
-  --sidebar-foreground: #f2f2f2;
-  --sidebar-primary: #e8e8e8;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #242424;
-  --sidebar-accent-foreground: #f2f2f2;
-  --sidebar-border: #2b2b2b;
-  --sidebar-ring: #e1e1e1;
 }
 
 @theme inline {
@@ -225,19 +158,6 @@
   --font-title: var(--font-text);
   --font-heading: var(--font-text);
   --font-display: var(--font-text);
-  /* shadcn's --accent is a near-white hover tint; Arc's components draw their primary actions,
-     own reactions and charts with --accent, so spaces get Arc's values back. */
-  --accent: oklch(33% 0 0);
-  --accent-strong: oklch(24% 0 0);
-  --accent-subtle: oklch(33% 0 0 / 0.1);
-  --accent-foreground: oklch(100% 0 0);
-}
-
-:root[data-theme='dark']:has([data-page='spaces']) {
-  --accent: oklch(80% 0 0);
-  --accent-strong: oklch(91% 0 0);
-  --accent-subtle: oklch(80% 0 0 / 0.13);
-  --accent-foreground: oklch(19% 0 0);
 }
 
 /* Mono labels have no Arabic: in RTL pages they fall back to the sans,
@@ -542,15 +462,6 @@ h1.article-title {
   line-height: 1.3;
 }
 
-.course-heading {
-  font-size: 1.35rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-[dir='rtl'] .course-heading {
-  letter-spacing: 0;
-}
-
 /* The page's own prose: the reading face, a touch smaller than an essay's. */
 .course-page {
   /* One text voice for the page: the description and the fellow bios share it. */
@@ -629,26 +540,6 @@ h1.article-title {
   border-radius: 999px;
   background: var(--text-muted);
 }
-/* Who teaches it: the photo, name and role as one row; the bio below it,
-   on the section's own edge like the rest of the course text. */
-/* Who teaches it (docs/content-driven-card-layouts.md). The fellows' note
-   opens the section as a quote; then one card per fellow. Policy: content
-   sizes all. Cards stand alone in a list, so no region takes spare height. */
-.fellow-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.fellow-card-frame {
-  container: fellow-card / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-}
 /* Printed panels stay light in the dark theme, so they carry their own muted text and strong border. The contrast table checks both on white and on
    --surface-muted. A panel points at these tokens and sets its ring to --poster-ink; contrast.unit.test.ts and token-overrides.unit.test.ts enforce it. */
 :root {
@@ -661,299 +552,6 @@ h1.article-title {
     --paper-border-strong: oklch(40% 0 0);
   }
 }
-/* The poster look (docs/content-driven-card-layouts.md, section 7): ink rules,
-   paper cells, one flat palette colour, printed, so it stays light in the dark
-   theme. Policy: content sizes all; on wide cards the photo stretches to the
-   text beside it. */
-.fellow-card {
-  --poster-ink: #121212;
-  --poster-paper: #ffffff;
-  --focus-outline: var(--poster-ink);
-  --poster-color: #ffb71b;
-  --poster-pad: clamp(0.875rem, 2.2cqi, 1.5rem);
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: clip;
-  border: 1px solid var(--poster-ink);
-  border-radius: 1rem;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-}
-.fellow-card-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.fellow-card-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* The photo cell: a 4:3 floor from its sizer, the image covering it. */
-.fellow-card-photo {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-block-end: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-}
-.fellow-card-photo::before {
-  content: '';
-  display: block;
-  padding-block-end: 75%;
-}
-.fellow-card-photo > img,
-.fellow-card-photo > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* The whole avatar, never cropped to the card's height. */
-  object-fit: contain;
-  transition: transform var(--duration-considered) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .fellow-card:hover .fellow-card-photo > img {
-    transform: scale(1.03);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fellow-card-photo > img {
-    transition: none;
-    transform: none;
-  }
-}
-/* The name on the card's colour: the strongest text, the poster title's face. */
-.fellow-card-panel {
-  flex: 1 1 auto;
-  background: var(--poster-color);
-}
-/* The name reads as a section heading, like Course flow: the display face
-   at regular weight and the same size. The page's title above is the bold
-   one. */
-.fellow-card-name {
-  margin: 0;
-  padding: var(--poster-pad);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: 400;
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-.fellow-card-name h3 {
-  margin: 0;
-  font: inherit;
-}
-.fellow-card-name[dir='rtl'] {
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-/* The card's foot: one ruled row. The note's label (an icon box and the
-   words, on paper) sits under the photo; View profile, in the card's colour,
-   runs across the text column, its words on the bio's edge. The note's text
-   follows on paper and matches the bio. */
-.fellow-card-note {
-  flex: 0 0 auto;
-  margin: 0;
-  border-block-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-}
-.fellow-card-note {
-  /* The icon box's width: the label and the note text both start after it. */
-  --notice-icon: 2.75rem;
-}
-.fellow-card-hazard {
-  display: flex;
-  min-height: 2.75rem;
-}
-/* The row owns the rule under it only when the note's words follow. */
-.fellow-card-hazard:not(:last-child) {
-  border-block-end: 1px solid var(--poster-ink);
-}
-/* The heading: a square icon box and the label box, on paper. On wide cards
-   it is exactly as wide as the photo column, so the stripes start on the
-   text column's rule. */
-.fellow-card-hazard-head {
-  display: flex;
-  flex: 0 0 auto;
-  border-inline-end: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-}
-.fellow-card-hazard-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  inline-size: var(--notice-icon);
-  border-inline-end: 1px solid var(--poster-ink);
-}
-.fellow-card-hazard-label {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: 0;
-  padding: 0.5rem var(--poster-pad);
-  font-family: var(--font-text);
-  font-size: var(--text-base);
-  font-weight: 700;
-  line-height: 1.3;
-}
-/* A card without a fellow's note has no label: on narrow cards the action
-   takes the whole row; on wide ones an empty box keeps the photo column. */
-.fellow-card-hazard-head:empty {
-  display: none;
-}
-/* The label row ends in a cell with nothing in it: the same 45-degree lines as under a short photo. */
-.fellow-card-hazard::after {
-  content: '';
-  flex: 1 1 auto;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0 0.5rem,
-      color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-    ),
-    var(--poster-paper);
-}
-.fellow-card-quote {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: var(--poster-pad);
-  /* The note's text starts on the label's edge, after the icon box. */
-  padding-inline-start: calc(var(--notice-icon) + var(--poster-pad));
-  color: color-mix(in oklab, var(--poster-ink) 82%, var(--poster-paper));
-  font-family: var(--font-text);
-  font-size: var(--course-text-size, 1.1rem);
-  line-height: 1.7;
-  text-wrap: pretty;
-}
-/* The measure sits on the paragraphs, so the box fills the row and the text
-   starts on its own side: an English note on an Arabic page runs from the
-   left. That side has no icon box, so the text keeps the plain inset. */
-.fellow-card-quote > * {
-  max-width: 68ch;
-}
-[dir='rtl'] .fellow-card-quote[dir='ltr'],
-[dir='ltr'] .fellow-card-quote[dir='rtl'] {
-  padding-inline-start: var(--poster-pad);
-}
-/* The bio on paper; the bio owns the rule above it. */
-.fellow-card-bio {
-  flex: 0 0 auto;
-  padding: var(--poster-pad);
-  border-block-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: color-mix(in oklab, var(--poster-ink) 82%, var(--poster-paper));
-  font-size: var(--course-text-size, 1.1rem);
-  line-height: 1.7;
-  text-wrap: pretty;
-}
-.fellow-card-bio > * {
-  max-width: 68ch;
-}
-.fellow-card-bio a {
-  color: var(--poster-ink);
-}
-/* The name box is one link. Its arrow sits at the end of the box and shows on
-   hover and keyboard focus, sliding in from the start side; it flips in RTL. */
-.fellow-card-panel {
-  display: flex;
-}
-.fellow-card-name-link {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-  padding-inline-end: var(--poster-pad);
-  color: inherit;
-  text-decoration: none;
-}
-.fellow-card-name-link > .fellow-card-name {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.fellow-card-arrow {
-  flex: none;
-  opacity: 0;
-  translate: -0.5rem 0;
-  transition:
-    opacity var(--duration-fast, 150ms) var(--ease-standard, ease-out),
-    translate var(--duration-fast, 150ms) var(--ease-standard, ease-out);
-}
-.fellow-card-name-link:dir(rtl) .fellow-card-arrow {
-  scale: -1 1;
-  translate: 0.5rem 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .fellow-card-name-link:hover .fellow-card-arrow {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-.fellow-card-name-link:focus-visible .fellow-card-arrow {
-  opacity: 1;
-  translate: 0 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fellow-card-arrow {
-    transition: none;
-    translate: 0 0;
-  }
-}
-.fellow-card-name-link:focus-visible {
-  outline: 3px solid var(--poster-ink);
-  outline-offset: -3px;
-}
-/* Wide: the photo fills its own column from top to bottom, at least
-   square, so its end always meets the end of the text beside it. The
-   image covers the cell from its focal point. The text column owns the
-   rule between the columns. The side layout waits for a 44rem card: below
-   that, a long bio would turn the photo into a thin strip. */
-@container fellow-card (width > 44rem) {
-  .fellow-card-body {
-    grid-template-columns: min(36%, 18rem) minmax(0, 1fr);
-  }
-  .fellow-card-photo {
-    align-self: stretch;
-    border-block-end: 0;
-    /* Where the photo is shorter than the cell, thin 45-degree lines in the card's ink fill the rest. */
-    background:
-      repeating-linear-gradient(
-        45deg,
-        transparent 0 0.5rem,
-        color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-      ),
-      var(--poster-paper);
-  }
-  .fellow-card-photo::before {
-    padding-block-end: 100%;
-  }
-  /* The photo hangs from the top of its cell, whole, with a rule under it. */
-  .fellow-card-photo > img,
-  .fellow-card-photo > svg {
-    inset: 0 0 auto;
-    height: auto;
-    max-height: 100%;
-    object-position: top;
-    border-block-end: 1px solid var(--poster-ink);
-  }
-  .fellow-card-main {
-    border-inline-start: 1px solid var(--poster-ink);
-  }
-  /* The photo column's width plus the 1px rule the text column owns, so the
-     heading's end rule sits on that rule. */
-  .fellow-card-hazard-head {
-    flex-basis: calc(min(36%, 18rem) + 1px);
-  }
-  .fellow-card-hazard-head:empty {
-    display: flex;
-  }
-}
-
 /* A photo's edge: pure black or white at a tenth, never a tinted grey. */
 .course-fellow-photo {
   display: inline-flex;
@@ -1260,7 +858,6 @@ h1.article-title {
 /* The dialog: the card is its only surface. */
 .collection-dialog[role='dialog'] {
   width: min(calc(100vw - var(--space-8)), 40rem);
-  border-radius: 0;
 }
 .collection-card {
   --poster-ink: #121212;
@@ -2434,7 +2031,7 @@ h3 {
   font-size: inherit;
 }
 .deadline-message:lang(en) [data-variant='compact'] [class*='number'] {
-  font-family: var(--pub-font-mono, var(--font-mono));
+  font-family: var(--pub-font-mono);
   font-weight: 500;
 }
 /* Narrow bars read as one run of text from the start edge (the bar's own

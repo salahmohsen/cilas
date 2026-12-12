@@ -87,7 +87,7 @@ export function CalendarPanel({
                   {next.item.place}
                 </span>
               ) : null}
-              {next.item.edge ? (
+              {next.item.sayKind ? (
                 <span className={styles.srOnly}>{labels.kind(next.item.kind)}</span>
               ) : null}
             </button>
@@ -136,7 +136,7 @@ function DaySection({
               {item.place}
             </span>
           ) : null}
-          {item.edge ? <span className={styles.srOnly}>{labels.kind(item.kind)}</span> : null}
+          {item.sayKind ? <span className={styles.srOnly}>{labels.kind(item.kind)}</span> : null}
         </button>
       </li>
     ) : null

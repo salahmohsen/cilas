@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
+import '@/app/(frontend)/skin.css'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import type { Locale } from '@/i18n/routing'
 

@@ -12,7 +12,7 @@ import {
   type ListKind,
 } from './groups'
 
-export const LIST_VIEWS = ['grid', 'table'] as const
+export const LIST_VIEWS = ['grid', 'list'] as const
 export type ListViewMode = (typeof LIST_VIEWS)[number]
 
 /**

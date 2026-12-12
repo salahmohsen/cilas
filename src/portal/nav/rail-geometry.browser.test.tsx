@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { UserMenu, type UserMenuUser } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
@@ -26,7 +27,6 @@ const nav = (key: 'home' | 'inbox' | 'calendar', icon: PortalNavItem['icon']) =>
     group: 'top',
     href: `/tower/${key}`,
     icon,
-    external: false,
   }) satisfies PortalNavItem
 
 const ITEMS = [nav('home', 'home'), nav('inbox', 'inbox'), nav('calendar', 'calendar')]
@@ -282,7 +282,7 @@ describe.each(LANGUAGES)('the open sidebar ($locale)', (language) => {
     const button = account()
     const box = button.getBoundingClientRect()
     expect([box.width, box.height]).toEqual([232, 44])
-    expect(getComputedStyle(button).borderTopLeftRadius).toBe('10px')
+    expect(getComputedStyle(button).borderTopLeftRadius).toBe('2px')
     expect(button.getAttribute('aria-label')).toContain(`Nour Hassan, ${EMAIL}`)
     expect(face().getBoundingClientRect().width).toBe(28)
     const [name, email] = [...button.children[1]!.children].map((line) =>

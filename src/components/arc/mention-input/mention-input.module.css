@@ -84,7 +84,7 @@
 .token {
   margin: 0 -3px;
   padding: 1px 3px;
-  border-radius: 6px;
+  border-radius: var(--radius-inner);
   background: var(--accent-subtle);
   color: var(--accent-strong);
   box-decoration-break: clone;
@@ -101,8 +101,8 @@
   width: 272px;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 18px;
+  border: 1px solid var(--border-hairline, var(--border));
+  border-radius: var(--radius-panel);
   background: var(--surface-raised);
   box-shadow: var(--shadow-floating);
 }
@@ -125,7 +125,7 @@
   top: 0;
   right: 0;
   left: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--foreground) 6.5%, transparent);
   pointer-events: none;
 }
@@ -137,7 +137,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 10px 7px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   font-size: var(--text-sm);
   -webkit-tap-highlight-color: transparent;

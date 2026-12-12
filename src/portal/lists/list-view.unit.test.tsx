@@ -3,14 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { Locale } from '@/i18n/routing'
-import { STATUS_KEYS, nextAction, statusBadge } from '@/lib/review-status'
+import { WRITING_FIGURES } from '@/components/riso-tile'
+import { STATUS_KEYS, leadBadge, nextAction } from '@/lib/review-status'
 
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
 import { serverFormatter, serverTranslator } from '../../../testing/server-intl.test-utils'
 import { emptyStateOf, titleKeyOf } from './empty-states'
 import type { ListCollection, ListKind } from './groups'
 import type { ListViewMode } from './list-params'
-import { ListRowBody } from './list-row'
+import { ListCard, ListLine, panelFactsOf } from './list-row'
 import { failureOf, ListViewBody, resultOrFailed } from './list-view'
 import { PortalPageHeader } from './page-header'
 import type { ListResult, ListRow } from './rows'
@@ -66,17 +67,21 @@ const intl = (locale: Locale) => ({
   now: NOW,
 })
 
+type RowOptions = { viewer?: 'owner' | 'admin'; locale?: Locale; view?: ListViewMode }
+
 const renderRow = (
   row: ListRow,
-  { viewer = 'owner', locale = 'en' }: { viewer?: 'owner' | 'admin'; locale?: Locale } = {},
-) =>
-  doc(
+  { viewer = 'owner', locale = 'en', view = 'grid' }: RowOptions = {},
+) => {
+  const Row = view === 'grid' ? ListCard : ListLine
+  return doc(
     renderToStaticMarkup(
       <ul>
-        <ListRowBody row={row} viewer={viewer} {...intl(locale)} />
+        <Row row={row} viewer={viewer} {...intl(locale)} />
       </ul>,
     ),
   )
+}
 
 const HREFS = { retry: '/en/x?retry', clearSearch: '/en/x?clear', showAll: '/en/x?all' }
 
@@ -109,7 +114,6 @@ const renderView = (
         hrefs={HREFS}
         empty={<p data-empty-slot>empty</p>}
         more={<span data-more />}
-        table={<table data-table />}
         {...intl(locale)}
       />,
     ),
@@ -191,189 +195,172 @@ describe('emptyStateOf', () => {
   })
 })
 
-describe('ListRowBody', () => {
+const VIEWS = ['grid', 'list'] as const
+
+describe('ListCard and ListLine', () => {
   const badges = (page: Document) => [...page.querySelectorAll('[data-status-badge]')]
-  const buttons = (page: Document) =>
-    [...page.querySelectorAll('[data-key]')].map((button) => [
-      button.getAttribute('data-key'),
-      button.getAttribute('href'),
-    ])
+  const meta = (row: ListRow, options?: RowOptions) =>
+    renderRow(row, options).querySelector('[data-meta]')?.textContent ?? null
 
-  it.each(STATUS_KEYS)(
-    'a card puts its tags on the cover and has no next-step sentence (%s)',
-    (key) => {
-      const page = renderRow(listRow({ key }))
-      expect(page.querySelector('[data-slot] [data-status-badge]')).not.toBeNull()
-      expect(page.querySelector('[data-next-action]')).toBeNull()
-      expect(page.body.textContent).not.toContain(lookup('en', nextAction(key, 'owner')!.labelKey))
-    },
-  )
-
-  it('a card that is not under review opens its page and, when the owner may change it, edits', () => {
-    expect(buttons(renderRow(listRow({ id: 42, key: 'draft' })))).toEqual([
-      ['open', '/en/tower/articles/42'],
-      ['edit', '/admin/collections/articles/42'],
-    ])
-  })
-
-  it.each(['owner', 'admin'] as const)(
-    'a card under review says Review and opens the Inbox, for the %s alike',
-    (viewer) => {
-      const page = renderRow(listRow({ id: 42, key: 'submitted' }), { viewer })
-      expect(buttons(page)[0]).toEqual(['review', '/en/tower/inbox?item=articles:42'])
-      const title = page.querySelector('a[data-row-title]')!
-      expect(title.getAttribute('href')).toBe('/en/tower/inbox?item=articles:42')
-      expect(title.hasAttribute('data-open-id')).toBe(false)
-    },
-  )
-
-  it.each(STATUS_KEYS)('every badge shows its icon (%s)', (key) => {
-    const page = renderRow(listRow({ key }))
-    expect(badges(page)).toHaveLength(statusBadge(key).length)
-    for (const badge of badges(page)) expect(badge.querySelectorAll('svg')).toHaveLength(1)
-  })
-
-  it('a row with no cover shows an empty frame with only its tags on it', () => {
-    const slot = renderRow(listRow()).querySelector('[data-slot]')!
-    expect(slot.querySelector('img')).toBeNull()
-    expect(slot.textContent).toBe(
-      [...slot.querySelectorAll('[data-status-badge]')].map((badge) => badge.textContent).join(''),
+  describe.each(VIEWS)('the %s view', (view) => {
+    it.each(STATUS_KEYS)(
+      'a row is one target: its title link, with no other link or button, one status tag and no next-step sentence (%s)',
+      (key) => {
+        const page = renderRow(listRow({ key }), { view })
+        expect(page.querySelectorAll('a, button')).toHaveLength(1)
+        expect(page.querySelector('a[data-row-title]')).not.toBeNull()
+        expect(badges(page)).toHaveLength(1)
+        expect(badges(page)[0]!.textContent).toBe(lookup('en', leadBadge(key).labelKey))
+        expect(badges(page)[0]!.querySelectorAll('svg')).toHaveLength(1)
+        expect(page.querySelector('[data-next-action]')).toBeNull()
+        expect(page.body.textContent).not.toContain(
+          lookup('en', nextAction(key, 'owner')!.labelKey),
+        )
+      },
     )
+
+    it.each(['owner', 'admin'] as const)(
+      'every row opens the side panel, an item under review too; a new tab goes to the Inbox for it (%s)',
+      (viewer) => {
+        const review = renderRow(listRow({ id: 42, key: 'submitted' }), { viewer, view })
+        const title = review.querySelector('a[data-row-title]')!
+        expect(title.getAttribute('data-open-id')).toBe('42')
+        expect(title.getAttribute('href')).toBe('/en/tower/inbox?item=articles:42')
+        const draft = renderRow(listRow({ id: 43, key: 'draft' }), { view })
+        expect(draft.querySelector('a[data-row-title]')!.getAttribute('href')).toBe(
+          '/en/tower/articles/43',
+        )
+      },
+    )
+
+    it('the title link names its line as its description, so a screen reader hears the status', () => {
+      const page = renderRow(listRow({ key: 'changes_requested' }), { view })
+      const id = page.querySelector('a[data-row-title]')!.getAttribute('aria-describedby')!
+      expect(page.getElementById(id)!.textContent).toContain(
+        lookup('en', leadBadge('changes_requested').labelKey),
+      )
+    })
+
+    it('the title is isolated and sets no direction of its own; an untitled row names itself', () => {
+      const link = renderRow(listRow({ title: 'Latin title' }), {
+        locale: 'ar',
+        view,
+      }).querySelector('a[data-row-title]')!
+      expect(link.closest('[dir]')).toBeNull()
+      expect(link.querySelector('bdi')!.textContent).toBe('Latin title')
+      expect(
+        renderRow(listRow({ title: null }), { view }).querySelector('a[data-row-title]')!
+          .textContent,
+      ).toBe('Untitled article')
+      expect(
+        renderRow({ ...COURSE, title: null }, { view }).querySelector('a[data-row-title]')!
+          .textContent,
+      ).toBe('Untitled course')
+    })
+
+    it('an Arabic row writes its numbers in Arabic digits', () => {
+      const text = renderRow(COURSE, { locale: 'ar', view }).body.textContent!
+      expect(text).toMatch(ARABIC_DIGIT)
+      expect(text).not.toMatch(LATIN_DIGIT)
+    })
+
+    it('a course with applicants that wait shows no link to them: the panel has it', () => {
+      const row = { ...COURSE, course: { ...COURSE.course, waitingApplicants: 3 } }
+      expect(renderRow(row, { view }).querySelectorAll('a')).toHaveLength(1)
+    })
   })
 
-  it('a row with a cover shows it with no alt text', () => {
-    const img = renderRow(listRow({ cover: '/media/cover.jpg' })).querySelector('[data-slot] img')!
+  it('a card line holds the words, then the figure: a course its type and cycle, an article its tier and last change', () => {
+    expect(meta(COURSE)).toBe('Core course · Spring 2026')
+    expect(meta(listRow())).toBe('Public · 2 days ago')
+  })
+
+  it('an admin card names the authors in place of the tier, and not how long it waits', () => {
+    const owners = ['Ann Writer', 'Bo Author']
+    const line = meta(listRow({ key: 'submitted', owners, waitingSince: '2026-11-19T12:00:00Z' }), {
+      viewer: 'admin',
+    })!
+    expect(line).toBe(`${serverFormatter('en').list(owners)} · 2 days ago`)
+  })
+
+  it('a list row puts the figure on its rail: a course its cycle, an article its last change', () => {
+    expect(meta(COURSE, { view: 'list' })).toBe('Spring 2026')
+    expect(meta(listRow(), { view: 'list' })).toBe('2 days ago')
+  })
+
+  it('a course with no cycle and no type has an empty line', () => {
+    const bare = { ...COURSE, course: { ...COURSE.course, type: null, season: null, year: null } }
+    expect(meta(bare)).toBe('')
+  })
+
+  it('a card with no cover prints the bare paper tile, a book for a course and folios for an article', () => {
+    const figure = (row: ListRow) => {
+      const slot = renderRow(row).querySelector('[data-slot]')!
+      expect(slot.querySelector('img')).toBeNull()
+      expect(slot.querySelector('[data-ink]')!.getAttribute('data-ink')).toBe('paper')
+      return slot.querySelectorAll('path')[1]!.getAttribute('d')
+    }
+    expect(figure(COURSE)).toBe(WRITING_FIGURES.olive)
+    expect(figure(listRow())).toBe(WRITING_FIGURES.cobalt)
+  })
+
+  it('a card with a cover shows it with no alt text and no tile', () => {
+    const page = renderRow(listRow({ cover: '/media/cover.jpg' }))
+    const img = page.querySelector('[data-slot] img')!
     expect(img.getAttribute('src')).toContain(encodeURIComponent('/media/cover.jpg'))
     expect(img.getAttribute('alt')).toBe('')
+    expect(page.querySelector('[data-slot] [data-ink]')).toBeNull()
   })
+})
 
-  it('the title link opens the portal page, and the side panel on a plain click', () => {
-    const title = renderRow(listRow({ id: 42, key: 'draft' })).querySelector('a[data-row-title]')!
-    expect(title.getAttribute('href')).toBe('/en/tower/articles/42')
-    expect(title.getAttribute('data-open-id')).toBe('42')
-    expect(title.textContent).toBe('A title')
-    expect(title.querySelector('bdi')).not.toBeNull()
-  })
-
-  it('the title link sets no direction of its own: the title is isolated, the row keeps the page direction', () => {
-    const link = renderRow(listRow({ title: 'Latin title' }), { locale: 'ar' }).querySelector(
-      'a[data-row-title]',
-    )!
-    expect(link.closest('[dir]')).toBeNull()
-    expect(link.querySelector('bdi')!.textContent).toBe('Latin title')
-  })
-
-  it('an untitled row names itself', () => {
-    expect(
-      renderRow(listRow({ title: null })).querySelector('a[data-row-title]')!.textContent,
-    ).toBe('Untitled article')
-    expect(
-      renderRow({ ...COURSE, title: null }).querySelector('a[data-row-title]')!.textContent,
-    ).toBe('Untitled course')
-  })
-
-  it('a course row has no applicant link and no Participants link', () => {
-    const page = renderRow({ ...COURSE, key: 'published', group: 'teachingNow' })
-    expect(page.querySelector('[data-applicants]')).toBeNull()
-    expect(page.querySelector('a[data-row-title]')!.getAttribute('href')).toBe(
-      '/en/tower/courses/1',
-    )
-  })
-
-  it('a course card names its type, season and year; its sessions are in the table and the panel', () => {
-    const meta = renderRow(COURSE).querySelector('[data-meta]')!.textContent
-    expect(meta).toBe('Core course · Spring 2026')
-  })
-
-  it('a course row names its type and season in Arabic', () => {
-    const meta = renderRow(COURSE, { locale: 'ar' }).querySelector('[data-meta]')!.textContent!
-    expect(meta).toContain(messagesOf.ar.Study.filters.types.core)
-    expect(meta).toContain(messagesOf.ar.Study.filters.seasons.spring)
-    expect(meta).toContain('٢٠٢٦')
-    expect(meta).not.toMatch(LATIN_DIGIT)
-  })
-
-  it('a course with no cycle and no type has no meta line', () => {
-    const page = renderRow({
-      ...COURSE,
-      course: { type: null, season: null, year: null, held: 0, total: 3, waitingApplicants: 0 },
-    })
-    expect(page.querySelector('[data-meta]')).toBeNull()
-  })
-
-  it.each([
-    ['en', 'owner', 1, '1 applicant waits. View list'],
-    ['en', 'admin', 3, '3 applicants wait. View list'],
-    ['ar', 'owner', 3, '٣ متقدمين ينتظرون. عرض القائمة'],
-  ] as const)(
-    'a course with applicants that wait links to them (%s, %s, %i)',
-    (locale, viewer, waitingApplicants, text) => {
-      const row = { ...COURSE, id: 8, course: { ...COURSE.course, waitingApplicants } }
-      const link = renderRow(row, { viewer, locale }).querySelector('[data-applicants] a')!
-      expect(link.textContent).toBe(text)
-      expect(link.getAttribute('href')).toBe(`/${locale}/tower/applicants?course=8`)
-    },
-  )
-
-  it('a course with no applicants that wait has no applicants link', () => {
-    expect(renderRow(COURSE).querySelector('[data-applicants]')).toBeNull()
-  })
-
-  it('an Arabic row writes its numbers in Arabic digits', () => {
-    const meta = renderRow(listRow({ key: 'submitted', waitingSince: '2026-11-19T12:00:00Z' }), {
-      viewer: 'admin',
-      locale: 'ar',
-    }).querySelector('[data-meta]')!.textContent!
-    expect(meta).toMatch(ARABIC_DIGIT)
-    expect(meta).not.toMatch(LATIN_DIGIT)
-  })
-
-  it('a live course with edits waiting shows two badges', () => {
-    expect(
-      badges(renderRow({ ...COURSE, key: 'published_edits', group: 'teachingNow' })),
-    ).toHaveLength(2)
+describe('panelFactsOf', () => {
+  it('a course lists its type, cycle, sessions held and last change', () => {
+    expect(panelFactsOf(COURSE, 'owner', intl('en'))).toEqual([
+      'Core course',
+      'Spring 2026',
+      '5 of 12 sessions done',
+      'Updated 2 days ago',
+    ])
   })
 
   it.each(['en', 'ar'] as const)(
-    'the admin row names the owners and how long it waits (%s)',
+    'an admin sees the authors and how long an item waits (%s)',
     (locale) => {
       const owners = ['Ann Writer', 'Bo Author']
-      const meta = renderRow(
+      const facts = panelFactsOf(
         listRow({ key: 'submitted', owners, waitingSince: '2026-11-19T12:00:00Z' }),
-        { viewer: 'admin', locale },
-      ).querySelector('[data-meta]')!.textContent!
-      expect(meta).toContain(serverFormatter(locale).list(owners))
-      expect(meta).toContain(serverTranslator('Portal', locale)('lists.meta.waiting', { days: 3 }))
+        'admin',
+        intl(locale),
+      )
+      expect(facts).toContain(serverFormatter(locale).list(owners))
+      expect(facts).toContain(serverTranslator('Portal', locale)('lists.meta.waiting', { days: 3 }))
     },
   )
 
   it.each([
-    ['en', 'Waiting since today'],
-    ['ar', 'ينتظر منذ اليوم'],
-  ] as const)('an admin row that waits since today says so, not "0 days" (%s)', (locale, line) => {
-    for (const waitingSince of ['2026-11-22T11:00:00Z', '2026-11-22T12:00:00Z']) {
-      const meta = renderRow(listRow({ key: 'submitted', owners: [], waitingSince }), {
-        viewer: 'admin',
-        locale,
-      }).querySelector('[data-meta]')!.textContent!
-      expect(meta).toContain(line)
-      expect(meta).not.toMatch(/\b0\b|٠/)
-    }
-  })
+    ['en', '2026-11-22T11:00:00Z', 'Waiting since today'],
+    ['ar', '2026-11-22T12:00:00Z', 'ينتظر منذ اليوم'],
+    ['en', '2026-11-21T12:00:00Z', 'Waiting 1 day'],
+  ] as const)(
+    'a wait of less than two days reads in words, not "0 days" (%s, %s)',
+    (locale, since, line) => {
+      const facts = panelFactsOf(
+        listRow({ key: 'submitted', waitingSince: since }),
+        'admin',
+        intl(locale),
+      )
+      expect(facts).toContain(line)
+    },
+  )
 
-  it('an admin row that waits one day says one day', () => {
-    const meta = renderRow(
-      listRow({ key: 'submitted', owners: [], waitingSince: '2026-11-21T12:00:00Z' }),
-      { viewer: 'admin' },
-    ).querySelector('[data-meta]')!.textContent!
-    expect(meta).toContain('Waiting 1 day')
-  })
-
-  it('an owner row names no owner and no wait', () => {
-    const meta = renderRow(
-      listRow({ key: 'submitted', owners: ['Ann Writer'], waitingSince: '2026-11-19T12:00:00Z' }),
-    ).querySelector('[data-meta]')!.textContent!
-    expect(meta).toBe('Updated 2 days ago · Public')
+  it('an owner sees no authors and no wait', () => {
+    expect(
+      panelFactsOf(
+        listRow({ key: 'submitted', owners: ['Ann Writer'], waitingSince: '2026-11-19T12:00:00Z' }),
+        'owner',
+        intl('en'),
+      ),
+    ).toEqual(['Public', 'Updated 2 days ago'])
   })
 })
 
@@ -397,11 +384,15 @@ describe('ListViewBody', () => {
     },
   )
 
-  it('the table view shows the table in place of the cards, and keeps Show more', () => {
-    const page = renderView(result([listRow({ id: 1 })]), { view: 'table' })
-    expect(page.querySelector('[data-list-rows]')?.getAttribute('data-view')).toBe('table')
-    expect(page.querySelector('ol')).toBeNull()
-    expect(page.querySelector('[data-table]')).not.toBeNull()
+  it('the list view shows the rows in place of the cards, in the same order, and keeps Show more', () => {
+    const page = renderView(result([listRow({ id: 1 }), listRow({ id: 2 })]), { view: 'list' })
+    expect(page.querySelector('[data-list-rows]')?.getAttribute('data-view')).toBe('list')
+    expect(page.querySelector('.pub-study-grid')).toBeNull()
+    expect(
+      [...page.querySelectorAll('ol.pub-reveal-rows > li a[data-row-title]')].map((a) =>
+        a.getAttribute('data-open-id'),
+      ),
+    ).toEqual(['1', '2'])
     expect(page.querySelector('[data-more]')).not.toBeNull()
   })
 

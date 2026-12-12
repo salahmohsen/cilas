@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import type { Locale } from '@/i18n/routing'
 import { glideSnapshot } from '@/lib/glide'
@@ -84,10 +85,10 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
                 <div className={styles.toolsEnd}>
                   <ViewSwitch
                     label={t.view.label}
-                    value={url.searchParams.get('view') === 'table' ? 'table' : 'grid'}
+                    value={url.searchParams.get('view') === 'list' ? 'list' : 'grid'}
                     options={[
                       { value: 'grid', label: t.view.grid, href: PATH },
-                      { value: 'table', label: t.view.table, href: `${PATH}?view=table` },
+                      { value: 'list', label: t.view.list, href: `${PATH}?view=list` },
                     ]}
                   />
                 </div>
@@ -104,7 +105,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
               <ListPanel
                 open={opened}
                 collection="articles"
-                rows={ROWS.map((row) => ({ ...row, facts: [] }))}
+                rows={ROWS.map((row) => ({ ...row, facts: [], applicants: 0 }))}
                 body={opened ? <p>Body of {opened.title}</p> : null}
                 loadBody={async ({ id }) => {
                   bodyLoads.push(id)

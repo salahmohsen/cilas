@@ -2,7 +2,9 @@ import type { DateTimeFormatOptions } from 'next-intl'
 import { getFormatter, getNow, getTranslations } from 'next-intl/server'
 import { CalendarDays, Megaphone, MessageSquare, UsersRound, Vote } from 'lucide-react'
 
-import { Badge } from '@/components/arc/badge/badge'
+import { PubChevron } from '@/components/pub-chevron'
+import { QuietTag } from '@/portal/lists/status-tags'
+import quiet from '@/portal/theme/quiet-link.module.css'
 import type { FeedRow as FeedRowData } from '@/lib/spaces-data'
 import { CAIRO } from '@/lib/cairo-day'
 import { outsideLinks, previewsWithin, type LinkPreview } from '@/lib/link-preview'
@@ -124,8 +126,9 @@ export async function PinnedCards({
               {t('pinnedTitle')}
             </h2>
             {seeAll && (
-              <a href={seeAll} className={styles.pinnedSeeAll}>
-                {t('pinnedSeeAll')}
+              <a href={seeAll} className={quiet.link}>
+                <span>{t('pinnedSeeAll')}</span>
+                <PubChevron />
               </a>
             )}
           </>
@@ -227,17 +230,14 @@ export async function PinnedCards({
                   )}
                   <span className={styles.pinnedText}>
                     <span className={styles.pinnedBadges}>
-                      <Badge
-                        size="sm"
+                      <QuietTag
                         tone={post.kind === 'announcement' ? 'info' : 'neutral'}
-                        icon={<kind.icon size={12} />}
+                        icon={<kind.icon size={12} strokeWidth={1.75} aria-hidden="true" />}
                       >
                         {tp(kind.label)}
-                      </Badge>
+                      </QuietTag>
                       {isFresh(row, lastVisit, me) && (
-                        <Badge size="sm" tone="success">
-                          {t('pinnedNew')}
-                        </Badge>
+                        <span className={styles.pinnedFresh}>{t('pinnedNew')}</span>
                       )}
                     </span>
                     <span className={styles.pinnedTitle} dir="auto">

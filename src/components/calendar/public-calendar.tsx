@@ -24,6 +24,8 @@ import { PublicCalendarEditor } from './public-calendar-editor'
 import { CalendarFeed, CalendarJump } from './calendar-tools'
 import { calendarQuery, holds, readCalendarUrl, viewDays, type DayRange } from './calendar-url'
 
+import styles from './public-calendar.module.css'
+
 type Props = {
   access?:
     | { mode: 'view'; canEdit: boolean }
@@ -43,11 +45,17 @@ type Props = {
   readOnly?: boolean
   /** Legend kinds that start off; read once. */
   defaultHiddenKinds?: readonly string[]
-  /** Where the month and year jump sits: in the title row, or in the calendar's toolbar in place of the month's name. */
-  jumpPlacement?: 'header' | 'toolbar'
-  /** Where the colour key sits: in the side panel, or in a strip under the toolbar. */
-  legendPlacement?: 'panel' | 'bar'
+  /** Draws the title row in place of the page's own, for a page with its own header. */
+  header?: (parts: { title: string; feed: ReactNode }) => ReactNode
 }
+
+type Labels = ReturnType<typeof useCalendarLabels>
+
+/** Cancels a session, or restores it; true once it changed. `returnTo` takes focus back after the offer. */
+type Cancel = (
+  session: { id: string; courseId: string; cancelled: boolean },
+  returnTo: () => HTMLElement | null,
+) => Promise<boolean>
 
 const monthOfDay = (day: string) => day.slice(0, 7)
 
@@ -64,11 +72,71 @@ const onHistory = (change: () => void) => {
 }
 
 /**
- * The public calendar for visitors and admins. Its view and day live in
- * the URL. A move within the days loaded only writes the URL; a move past them
- * asks the server for the days around the new place.
+ * The calendar of the site and of the tower: its view and day live in the
+ * URL, the month and year jump sits in its toolbar and the colour key in a
+ * strip under it, edge to edge (`data-calendar-frame`). A move within the
+ * days loaded only writes the URL; a move past them asks the server for the
+ * days around the new place. A read-only calendar never mounts the hooks
+ * that change a session.
  */
-export function PublicCalendar({
+export function PublicCalendar(props: Props) {
+  const labels = usePublicLabels(props.kinds, props.access?.mode === 'edit')
+  return props.readOnly ? (
+    <CalendarBody {...props} labels={labels} />
+  ) : (
+    <EditableCalendar {...props} labels={labels} />
+  )
+}
+
+function usePublicLabels(kinds: Props['kinds'], editing: boolean) {
+  const ta = useTranslations('CalendarAdmin')
+  const kind = useCallback((value: string) => kinds[value]?.name ?? value, [kinds])
+  const menu = useMemo(
+    () =>
+      editing
+        ? {
+            addNextDay: ta('addMeeting'),
+            copyNextWeek: ta('newSessionNextWeek'),
+            deleteBlock: ta('deleteMeeting'),
+            addedNextDay: (day: string) => ta('addedMeeting', { day }),
+            copiedNextWeek: (day: string) => ta('madeSessionNextWeek', { day }),
+          }
+        : undefined,
+    [editing, ta],
+  )
+  return useCalendarLabels({ kind, newItem: '', menu })
+}
+
+/** The calendar with Cancel session and its announcement offer. */
+function EditableCalendar(props: Props & { labels: Labels }) {
+  const messages = useMessages()
+  const locale = useLocale()
+  const text = useMemo(
+    () => scheduleSaveText(locale, messages as ScheduleSaveMessages, props.labels),
+    [locale, messages, props.labels],
+  )
+  const offering = useScheduleOffer({
+    locale,
+    language: locale === 'ar' ? 'ar' : 'en',
+    text,
+  })
+  const cancellation = useSessionCancellation({ locale, text, offer: offering.offer })
+  return (
+    <CalendarBody
+      {...props}
+      cancel={cancellation.run}
+      notices={
+        <>
+          {cancellation.error ? <Alert tone="danger" title={cancellation.error} /> : null}
+          {offering.failed ? <Alert tone="danger" title={text.offerFailed} /> : null}
+        </>
+      }
+      dialog={offering.dialog}
+    />
+  )
+}
+
+function CalendarBody({
   items,
   range,
   today,
@@ -79,16 +147,13 @@ export function PublicCalendar({
   defaultHiddenKinds,
   access,
   header,
-  jumpPlacement = 'header',
-  legendPlacement,
-}: Props & {
-  /** Draws the title row in place of the page's own, for a page with its own header. `jump` is null when it sits in the toolbar. */
-  header?: (parts: { title: string; jump: ReactNode; feed: ReactNode }) => ReactNode
-}) {
+  labels,
+  cancel,
+  notices,
+  dialog,
+}: Props & { labels: Labels; cancel?: Cancel; notices?: ReactNode; dialog?: ReactNode }) {
   const t = useTranslations('Calendar')
-  const ta = useTranslations('CalendarAdmin')
   const te = useTranslations('SessionEdit')
-  const messages = useMessages()
   const editing = access?.mode === 'edit'
   const locale = useLocale()
   const viewer = usePublicCalendarAccess(
@@ -114,32 +179,6 @@ export function PublicCalendar({
   useEffect(() => onHistory(() => setMoved(window.location.search)), [])
   const query = new URLSearchParams(moved ?? committed)
   const { view, day } = readCalendarUrl({ view: query.get('view'), date: query.get('date') }, today)
-
-  const kind = useCallback((value: string) => kinds[value]?.name ?? value, [kinds])
-  const menu = useMemo(
-    () =>
-      editing
-        ? {
-            addNextDay: ta('addMeeting'),
-            copyNextWeek: ta('newSessionNextWeek'),
-            deleteBlock: ta('deleteMeeting'),
-            addedNextDay: (day: string) => ta('addedMeeting', { day }),
-            copiedNextWeek: (day: string) => ta('madeSessionNextWeek', { day }),
-          }
-        : undefined,
-    [editing, ta],
-  )
-  const labels = useCalendarLabels({ kind, newItem: '', menu })
-  const text = useMemo(
-    () => scheduleSaveText(locale, messages as ScheduleSaveMessages, labels),
-    [locale, messages, labels],
-  )
-  const offering = useScheduleOffer({
-    locale,
-    language: locale === 'ar' ? 'ar' : 'en',
-    text,
-  })
-  const cancellation = useSessionCancellation({ locale, text, offer: offering.offer })
 
   const load = useCallback(
     (to: CalendarView, at: string, replace = false) =>
@@ -195,8 +234,6 @@ export function PublicCalendar({
       onJump={(at) => leave(() => load(view, at))}
     />
   )
-  const toolbarJump = jumpPlacement === 'toolbar' ? jump : undefined
-  const headerJump = jumpPlacement === 'header' ? jump : null
   const feed = (
     <>
       <div className="sm:hidden">
@@ -209,22 +246,18 @@ export function PublicCalendar({
   )
 
   return (
-    <div className="grid gap-4">
-      {/* On a phone the feed is an icon beside the title, and the month and year take a row. */}
+    <div className={styles.frame} data-calendar-frame="">
+      {/* On a phone the feed is an icon beside the title. */}
       {header ? (
-        header({ title: t('title'), jump: headerJump, feed })
+        header({ title: t('title'), feed })
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="me-auto text-2xl font-medium">{t('title')}</h1>
-          {headerJump ? (
-            <div className="order-last w-full sm:order-none sm:w-auto">{headerJump}</div>
-          ) : null}
           {feed}
         </div>
       )}
 
-      {cancellation.error ? <Alert tone="danger" title={cancellation.error} /> : null}
-      {offering.failed ? <Alert tone="danger" title={text.offerFailed} /> : null}
+      {notices}
 
       {nearest && !editing ? (
         <p className="text-sm text-(--text-secondary)">
@@ -248,7 +281,7 @@ export function PublicCalendar({
           day={day}
           view={view}
           onNavigate={navigate}
-          heading={toolbarJump}
+          heading={jump}
           spaces={viewer.spaces}
           onDone={() =>
             router.push(`/${locale}${path}${calendarQuery(view, day)}`, { scroll: false })
@@ -282,8 +315,8 @@ export function PublicCalendar({
           today={today}
           panelOpenInMonth
           defaultHiddenKinds={defaultHiddenKinds}
-          heading={toolbarJump}
-          legendPlacement={legendPlacement}
+          heading={jump}
+          legendPlacement="bar"
           onNavigate={navigate}
           onOpen={(id) => {
             const href = items.find((item) => item.id === id)?.href
@@ -292,8 +325,9 @@ export function PublicCalendar({
           actionsOf={({ href, kind, parentId, sessionId, cancelled }) => {
             const open = kinds[kind]?.open
             if (!href || !open) return []
-            const mayCancel =
-              !readOnly && Boolean(sessionId && parentId && viewer.editable.includes(parentId))
+            const mayCancel = Boolean(
+              cancel && sessionId && parentId && viewer.editable.includes(parentId),
+            )
             return [
               { id: 'open', label: open, href },
               ...(parentId && viewer.spaces[parentId]
@@ -312,11 +346,10 @@ export function PublicCalendar({
                             confirm: { title: te('cancelSessionTitle'), keep: te('keepSession') },
                           }),
                       run: () =>
-                        void cancellation
-                          .run({ id: sessionId!, courseId: parentId!, cancelled: !cancelled }, () =>
-                            document.querySelector<HTMLElement>('[data-panel-heading]'),
-                          )
-                          .then((done) => done && router.refresh()),
+                        void cancel!(
+                          { id: sessionId!, courseId: parentId!, cancelled: !cancelled },
+                          () => document.querySelector<HTMLElement>('[data-panel-heading]'),
+                        ).then((done) => done && router.refresh()),
                     },
                   ]
                 : []),
@@ -324,7 +357,7 @@ export function PublicCalendar({
           }}
         />
       )}
-      {offering.dialog}
+      {dialog}
     </div>
   )
 }

@@ -93,8 +93,8 @@
 .formBody label,
 .fieldLabel {
   margin-bottom: var(--space-2);
-  color: var(--pub-muted, var(--text-secondary));
-  font-size: var(--pub-text-sm, var(--text-sm));
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
   line-height: 1.25rem;
 }
@@ -102,10 +102,10 @@
 /* Fields: 2px corners on a hairline, a monochrome ring on focus. 16px type on a phone or touch screen, so iOS never zooms
    (taste T-004). Prefixed by .contact to outrank Arc's own field rules. */
 .contact :is(.row input, .formBody textarea) {
-  border: 1px solid var(--pub-hairline, var(--field-border));
+  border: 1px solid var(--pub-hairline);
   border-radius: 2px;
-  background: var(--pub-surface-elevated, var(--surface));
-  color: var(--pub-ink, var(--foreground));
+  background: var(--pub-surface-elevated);
+  color: var(--pub-ink);
   font-size: 1rem;
 }
 .contact .row input {
@@ -118,19 +118,15 @@
   padding: 10px 14px;
 }
 .contact :is(.row input, .formBody textarea)::placeholder {
-  color: var(--pub-secondary, var(--text-muted));
+  color: var(--pub-secondary);
 }
 @media (hover: hover) and (pointer: fine) {
   .contact :is(.row input, .formBody textarea):hover:not(:disabled, [aria-invalid='true']) {
-    border-color: color-mix(
-      in oklab,
-      var(--pub-ink, var(--foreground)) 30%,
-      var(--pub-hairline, var(--field-border))
-    );
+    border-color: color-mix(in oklab, var(--pub-ink) 30%, var(--pub-hairline));
   }
 }
 .contact :is(.row input, .formBody textarea):focus-visible {
-  outline: 2px solid var(--pub-ink, var(--foreground));
+  outline: 2px solid var(--pub-ink);
   outline-offset: 0;
 }
 .contact :is(.row input, .formBody textarea)[aria-invalid='true'] {
@@ -138,7 +134,7 @@
 }
 @media (min-width: 40rem) {
   .contact :is(.row input, .formBody textarea) {
-    font-size: var(--pub-text-sm, var(--text-sm));
+    font-size: var(--pub-text-sm);
   }
 }
 @media (pointer: coarse) {
@@ -157,13 +153,13 @@
   position: relative;
   isolation: isolate;
   height: 36px;
-  border: 1px solid var(--pub-hairline, var(--border));
+  border: 1px solid var(--pub-hairline);
   border-radius: 2px;
   padding: 0 12px;
   background: none;
-  color: var(--pub-muted, var(--text-secondary));
+  color: var(--pub-muted);
   font: inherit;
-  font-size: var(--pub-text-sm, var(--text-sm));
+  font-size: var(--pub-text-sm);
   font-weight: 500;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -173,13 +169,13 @@
     border-color var(--duration-fast) var(--ease-standard);
 }
 .topic[aria-checked='true'] {
-  border-color: var(--pub-ink, var(--control-on));
-  color: var(--pub-surface, var(--control-glyph));
+  border-color: var(--pub-ink);
+  color: var(--pub-surface);
 }
 @media (hover: hover) and (pointer: fine) {
   .topic:not([aria-checked='true']):hover {
-    background: var(--pub-surface-hover, var(--surface-muted));
-    color: var(--pub-ink, var(--foreground));
+    background: var(--pub-surface-hover);
+    color: var(--pub-ink);
   }
 }
 @media (pointer: coarse) {
@@ -192,7 +188,7 @@
   z-index: -1;
   inset: -1px;
   border-radius: inherit;
-  background: var(--pub-ink, var(--control-on));
+  background: var(--pub-ink);
 }
 .failure {
   overflow: hidden;
@@ -209,26 +205,26 @@
 }
 .fine {
   margin: 0;
-  color: var(--pub-muted, var(--text-secondary));
-  font-size: var(--pub-text-sm, var(--text-sm));
+  color: var(--pub-muted);
+  font-size: var(--pub-text-sm);
 }
 /* Send: content-sized, 40px with 2px corners (laravel.com/blog's newsletter); the full width and 48px on a phone. */
 .submitRow > button[type='submit'] {
   height: 2.5rem;
   min-height: 2.5rem;
-  border-color: var(--pub-ink, var(--foreground));
+  border-color: var(--pub-ink);
   border-radius: 2px;
   padding-inline: 1.25rem;
-  background: var(--pub-ink, var(--foreground));
+  background: var(--pub-ink);
   box-shadow: none;
-  color: var(--pub-surface, var(--background));
-  font-size: var(--pub-text-sm, var(--text-sm));
+  color: var(--pub-surface);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
 }
 @media (hover: hover) and (pointer: fine) {
   .submitRow > button[type='submit']:hover:not(:disabled) {
-    border-color: var(--pub-muted, var(--text-secondary));
-    background: var(--pub-muted, var(--text-secondary));
+    border-color: var(--pub-muted);
+    background: var(--pub-muted);
     box-shadow: none;
     opacity: 1;
   }

@@ -4,9 +4,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
-import '../../app/(frontend)/styles.css'
 import '../../components/arc/foundation.css'
-import '../theme/tokens.css'
+import '../../app/(frontend)/styles.css'
 import bar from '../nav/bottom-bar.module.css'
 import '../nav/shell-root.css'
 import shell from '../nav/shell.module.css'
@@ -88,7 +87,9 @@ describe('the layout follows the room of the Inbox', () => {
     expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
     expect(box(column('Inbox items')).right).toBeLessThanOrEqual(box(column('Open item')).left + 1)
     const drawer = await openOverlay()
-    expect(within(drawer).getByRole('button', { name: 'Approve and publish' })).toBeVisible()
+    await waitFor(() =>
+      expect(within(drawer).getByRole('button', { name: 'Approve and publish' })).toBeVisible(),
+    )
     await waitFor(() => expect(box(drawer).right).toBeGreaterThanOrEqual(1023))
     expect(box(drawer).width).toBeLessThan(400)
   })
@@ -298,16 +299,19 @@ describe('the list header', () => {
     expect(await screen.findByRole('button', { name: /^Oldest/ })).toBeInTheDocument()
   })
 
-  it('filters a type from the chips of the header, which sit under the path row with its Keys button (taste T-025)', async () => {
+  it("filters a type from the chips in the header's one row, between the path and its Keys button (taste T-058)", async () => {
     await show('docked')
     const header = document.querySelector<HTMLElement>('[data-portal-page-header]')!
     const row = box(header)
     const title = box(screen.getByRole('heading', { level: 1, name: 'Inbox' }))
     const types = box(screen.getByRole('group', { name: 'Type' }))
     const keys = box(screen.getByRole('button', { name: 'Keys' }))
-    expect(title.top).toBeLessThan(row.top + 52)
-    expect(Math.abs(title.top + title.height / 2 - (keys.top + keys.height / 2))).toBeLessThan(2)
-    expect(types.top).toBeGreaterThanOrEqual(row.top + 52)
+    const middle = (part: DOMRect) => part.top + part.height / 2
+    expect(row.height).toBeLessThanOrEqual(53)
+    expect(Math.abs(middle(title) - middle(keys))).toBeLessThan(2)
+    expect(Math.abs(middle(title) - middle(types))).toBeLessThan(2)
+    expect(types.left).toBeGreaterThan(title.right)
+    expect(types.right).toBeLessThanOrEqual(keys.left)
     expect(title.height).toBeLessThan(30)
     expect(row.right - keys.right).toBeCloseTo(20, 0)
     await userEvent.click(screen.getByRole('button', { name: /^Publication/ }))
@@ -320,7 +324,7 @@ describe('the list header', () => {
     await waitFor(() => expect(titles().length).toBeGreaterThan(2))
   })
 
-  it('lays search and sort on one row, equal in height, corner and border, and the tabs full width on the next', async () => {
+  it('lays search and sort on one row, equal in height, corner and border, and the views on the next', async () => {
     await show('docked')
     const field = screen.getByRole('searchbox').parentElement!
     const sortButton = screen.getByRole('button', { name: /^Newest/ })
@@ -336,32 +340,33 @@ describe('the list header', () => {
       b!.borderTopColor,
       b!.borderTopLeftRadius,
     ])
-    expect(b!.borderTopLeftRadius).toBe('8px')
+    expect(b!.borderTopLeftRadius).toBe('2px')
     expect(b!.fontWeight).toBe('400')
     expect(tabs.top).toBeGreaterThan(search!.bottom)
     expect(Math.abs(tabs.left - listBox.left - 16)).toBeLessThanOrEqual(1)
-    expect(Math.abs(listBox.right - tabs.right - 16)).toBeLessThanOrEqual(1)
-    expect(tabs.height).toBe(40)
+    expect(tabs.right).toBeLessThanOrEqual(listBox.right - 16)
   })
 
-  it('spreads the tab buttons over the whole tab bar, the words centred and not bold', async () => {
+  it('writes the views as quiet words, the held one over a 2 px ink rule (taste T-058)', async () => {
     await show('docked')
     const bar = screen.getByRole('group', { name: 'Views' })
-    const track = bar.firstElementChild!
-    const buttons = [...bar.querySelectorAll('button')].map(box)
-    const inside = box(track)
-    expect(buttons[0]!.left - inside.left).toBeCloseTo(3, 0)
-    expect(inside.right - buttons.at(-1)!.right).toBeCloseTo(3, 0)
-    for (const [i, one] of buttons.entries()) {
-      expect(one.height).toBe(32)
-      if (i > 0) expect(one.left - buttons[i - 1]!.right).toBeCloseTo(2, 0)
-    }
-    const widths = buttons.map((one) => one.width)
-    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(widths[0]! * 0.4)
+    expect(getComputedStyle(bar).borderTopWidth).toBe('0px')
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    const ink = getComputedStyle(document.body).color
+    const rule = (button: HTMLElement) =>
+      [...button.querySelectorAll<HTMLElement>('[aria-hidden="true"]')]
+        .map((part) => getComputedStyle(part))
+        .find((style) => style.borderBottomWidth === '2px')
+    const held = screen.getByRole('button', { name: /^All/ })
+    await waitFor(() => expect(rule(held)?.borderBottomColor).toBe(ink))
     for (const one of bar.querySelectorAll('button')) {
+      expect(box(one).height).toBe(32)
       expect(getComputedStyle(one).fontWeight).toBe('400')
-      expect(getComputedStyle(one).textAlign).toBe('center')
     }
+    await userEvent.click(screen.getByRole('button', { name: /^Unread/ }))
+    await waitFor(() =>
+      expect(rule(screen.getByRole('button', { name: /^Unread/ }))?.borderBottomColor).toBe(ink),
+    )
   })
 
   it('searches the rows, keeps the tab totals, and Esc clears the field', async () => {
@@ -397,7 +402,7 @@ describe('the thread', () => {
     )
   })
 
-  it('has one composer card: no heading, Send inside, Send off until words, and it grows to six lines', async () => {
+  it('has one flat composer under a hairline: no heading, Send inside, Send off until words, and it grows to six lines', async () => {
     await show('docked')
     await userEvent.click(option(/Materialities of Empire/))
     await waitFor(() => expect(heading()).toHaveTextContent('Materialities'))
@@ -408,9 +413,8 @@ describe('the thread', () => {
     expect(screen.queryByText(/^Message to /)).toBeNull()
     expect(send).toBeDisabled()
     expect(getComputedStyle(card).borderTopWidth).toBe('1px')
-    const column_ = box(column('Open item'))
-    expect(box(card).left - column_.left).toBeCloseTo(12, 0)
-    expect(column_.right - box(card).right).toBeCloseTo(12, 0)
+    expect(getComputedStyle(card).borderLeftColor).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(card).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     const empty = box(field).height
     await userEvent.type(field, 'one')
     expect(send).toBeEnabled()
@@ -499,8 +503,8 @@ describe('inside the real portal surface', () => {
     )
     expect(box(surface()).bottom).toBeGreaterThanOrEqual(699)
     expect(card.bottom).toBeLessThanOrEqual(700)
-    expect(card.left).toBeGreaterThanOrEqual(8)
-    expect(card.right).toBeLessThanOrEqual(382)
+    expect(card.left).toBe(0)
+    expect(card.right).toBe(390)
     expect(field.width).toBeGreaterThan(card.width - 40)
     expect(box(screen.getByRole('button', { name: 'Send' })).bottom).toBeLessThanOrEqual(700)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(700)
@@ -776,14 +780,12 @@ describe('live updates', () => {
 })
 
 describe('axe', () => {
+  const isTimedMotion = (animation: Animation) =>
+    animation.playState === 'running' && animation.timeline instanceof DocumentTimeline
   const violations = async () => {
-    await waitFor(
-      () =>
-        expect(
-          document.getAnimations().filter((animation) => animation.playState === 'running'),
-        ).toHaveLength(0),
-      { timeout: 10_000 },
-    )
+    await waitFor(() => expect(document.getAnimations().filter(isTimedMotion)).toHaveLength(0), {
+      timeout: 10_000,
+    })
     const result = await axe.run(document.body, {
       runOnly: {
         type: 'tag',
@@ -890,15 +892,14 @@ describe('on a phone', () => {
     expect(screen.queryByRole('button', { name: 'Back to the list' })).toBeNull()
   })
 
-  it('lets the composer card fill the pane at 1440, inset by 12 px at each side', async () => {
+  it("runs the composer's hairline across the pane at 1440, with no box at its sides", async () => {
     await show('docked')
     await userEvent.click(option(WALKING))
     await waitFor(() => expect(heading()).toHaveTextContent('Walking through History'))
     const pane = box(column('Open item'))
     const card = box(composer().closest('form')!.firstElementChild!)
-    expect(card.left - pane.left).toBeCloseTo(12, 0)
-    expect(pane.right - card.right).toBeCloseTo(12, 0)
-    expect(card.width).toBeCloseTo(pane.width - 24, 0)
+    expect(card.left).toBeCloseTo(pane.left, 0)
+    expect(card.right).toBeCloseTo(pane.right, 0)
   })
 
   it('makes every button of the thread a 44 px touch target, with a hit area that takes no room in the header row', async () => {
@@ -1041,7 +1042,7 @@ describe.each(['en', 'ar'] as const)('the Inbox header on a phone (%s)', (locale
       await renderInbox({ locale, width })
       await waitFor(() => expect(layoutOf()).toBe('single'))
       expect(screen.queryByRole('group', { name: /Type|النوع/ })).toBeNull()
-      expect(document.querySelector('[aria-keyshortcuts="?"]')).toBeNull()
+      expect(document.querySelector('[aria-keyshortcuts="?"]')).not.toBeVisible()
       const controls = [
         screen.getByRole('heading', { level: 1 }),
         screen.getByRole('searchbox').parentElement!,
@@ -1073,4 +1074,54 @@ it('shows the type chips and the Keys button at 1440 px', async () => {
   await show('docked')
   expect(screen.getByRole('group', { name: 'Type' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Keys' })).toBeVisible()
+})
+
+describe('the header follows the room of the Inbox, not the window', () => {
+  const sortTypes = async () => {
+    await userEvent.click(screen.getByRole('button', { name: /^Newest/ }))
+    const menu = await screen.findByRole('menu', {}, { timeout: 15_000 })
+    const types = within(menu)
+      .getAllByRole('menuitemradio')
+      .filter((item) =>
+        /^(Article|Course|Publication|Applicants|Update) /.test(item.textContent ?? ''),
+      )
+    await userEvent.keyboard('{Escape}')
+    return types
+  }
+
+  it('in a 700 px Inbox on a 1440 px window hides the chips and Keys, and the Sort menu has the types', async () => {
+    await page.viewport(1440, 800)
+    await renderInbox({ width: 700 })
+    await waitFor(() => expect(layoutOf()).toBe('single'))
+    expect(screen.queryByRole('group', { name: 'Type' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Keys' })).toBeNull()
+    expect(await sortTypes()).not.toHaveLength(0)
+  })
+
+  it('in the split room keeps the chips in the header row, and the Sort menu has the types too', async () => {
+    await show('split')
+    const header = box(document.querySelector('[data-portal-page-header]')!)
+    expect(header.height).toBeLessThanOrEqual(53)
+    expect(screen.getByRole('group', { name: 'Type' })).toBeVisible()
+    expect(await sortTypes()).not.toHaveLength(0)
+  })
+
+  it('in the docked room leaves the types out of the Sort menu', async () => {
+    await show('docked')
+    expect(await sortTypes()).toHaveLength(0)
+  })
+
+  it('draws the chips quiet: no fill, an ink edge on the one that is on (taste T-058)', async () => {
+    await show('docked')
+    const surfaceOf = (chip: HTMLElement) =>
+      getComputedStyle(chip.firstElementChild!.firstElementChild!)
+    const chip = () => screen.getByRole('button', { name: /^Publication/ })
+    expect(surfaceOf(chip()).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await userEvent.click(chip())
+    await waitFor(() => expect(chip()).toHaveAttribute('aria-pressed', 'true'))
+    await waitFor(() =>
+      expect(surfaceOf(chip()).borderTopColor).toBe(getComputedStyle(document.body).color),
+    )
+    expect(surfaceOf(chip()).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  })
 })

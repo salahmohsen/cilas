@@ -89,9 +89,6 @@ export type SpaceSummary = {
   courseSlug: string | null
 }
 
-/** The cover of a community space, which has no course or programme to lend one. */
-export const COMMUNITY_COVER = '/assets/images/pigeons-tower.jpg'
-
 export const coverOf = (label: { cover_image?: unknown; cover?: unknown } | null | undefined) => {
   const media = label?.cover_image ?? label?.cover
   return media && typeof media === 'object'

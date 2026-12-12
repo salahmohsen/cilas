@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
+import '../../app/(frontend)/styles.css'
 
 import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import type { Locale } from '@/i18n/routing'
@@ -225,6 +227,7 @@ describe('applicants: board layout', () => {
     for (const [index, title] of [lanes.pending, lanes.accepted, lanes.rejected].entries()) {
       expect(headings()[index]).toHaveTextContent(title)
       expect(headings()[index]!.textContent).not.toContain('/')
+      expect(headings()[index]!.querySelector('svg')).toBeNull()
     }
     expect(cards()).toHaveLength(20)
     expect(screen.queryByRole('table')).toBeNull()
@@ -699,7 +702,7 @@ describe('applicants: decisions', () => {
 })
 
 describe('applicants: one applicant, several courses', () => {
-  it('previews the other choices from the pill', async () => {
+  it('previews the other choices from the courses link', async () => {
     await setup()
     await userEvent.click(within(card(salmaMasr)).getByRole('button', { name: '3 courses' }))
     const preview = await screen.findByRole('tooltip', undefined, WAIT)
@@ -765,6 +768,19 @@ describe('applicants: panel', () => {
     await noDialog(ABDO)
     await expect.poll(focused, WAIT).toBe(abdoUnseen)
     expect(new URL(window.location.href).searchParams.has('application')).toBe(false)
+  })
+
+  it('shows the answers as the public Apply page does, under quiet status tags', async () => {
+    await setup()
+    await openCard(salmaMasr)
+    const panel = await dialog(SALMA)
+    const email = within(panel).getByDisplayValue('salma.shazly@example.com')
+    expect(email.closest('.pub-form')).not.toBeNull()
+    expect(getComputedStyle(email).fontSize).toBe('16px')
+    expect(getComputedStyle(email).borderTopLeftRadius).toBe('2px')
+    const tags = panel.querySelectorAll('[data-status-badge]')
+    expect(tags.length).toBeGreaterThan(0)
+    for (const tag of tags) expect(getComputedStyle(tag).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   })
 
   it('keeps the choice the panel switched to in the address, and opens it again', async () => {
@@ -887,6 +903,34 @@ describe('applicants: panel', () => {
       .poll(() => face(abdoUnseen).textContent, WAIT)
       .toMatch(/Accepting\. Email in \d+ s/)
   })
+})
+
+describe('applicants: axe', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme
+    document.body.removeAttribute('style')
+  })
+
+  const violations = async () =>
+    (
+      await axe.run(document.body, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      })
+    ).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target.join(' ')) }))
+
+  it.each(['light', 'dark'] as const)(
+    'finds nothing on the board or in the open panel, %s',
+    async (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.body.style.background = 'var(--background)'
+      document.body.style.color = 'var(--foreground)'
+      await setup()
+      expect(await violations()).toEqual([])
+      await openCard(salmaMasr)
+      await dialog(SALMA)
+      expect(await violations()).toEqual([])
+    },
+  )
 })
 
 describe('applicants: Fellow', () => {

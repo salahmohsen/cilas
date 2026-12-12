@@ -1,0 +1,169 @@
+/* The shared skin of the site and the portal (/tower): laravel.com's warm stone ground, one monochrome ink for primary actions, the current
+   nav row and the focus ring, and a vermilion kept for errors, unread dots and the calendar's "now" line. Square surfaces, 2px controls.
+   It loads after foundation.css (Arc) and before the portal and public layers. The admin keeps Arc through arc-scope.css and never sees it.
+   shadcn's names are aliases of the same tokens, so Arc and shadcn parts paint alike. Every text and border pair is checked in
+   src/portal/theme/contrast.unit.test.ts. */
+:root {
+  --background: #fdfdfc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-hover: #f9f9f8;
+  --surface-muted: #f1f0ef;
+  --border-subtle: #f1f0ef;
+  --border: #e9e8e6;
+  --border-hairline: #dad9d6;
+  /* A text field's rest border is the hairline, under 3:1 by choice (taste T-028). Focus and open take --border-strong. */
+  --field-border: #dad9d6;
+  --border-strong: #86857f;
+  --foreground: #21201c;
+  --text-secondary: #63635e;
+  --text-muted: #6e6e68;
+  --text-placeholder: #6e6e68;
+  --text-disabled: #a1a09a;
+  --accent: #21201c;
+  --accent-strong: #21201c;
+  --accent-subtle: color-mix(in oklab, #21201c 8%, transparent);
+  --accent-foreground: #fdfdfc;
+  --control-on: #21201c;
+  --brand: #c12603;
+  --brand-foreground: #ffffff;
+  --danger: #c12603;
+  --warning: #90570c;
+  --success: #63683b;
+  --mention: #0054f5;
+  --focus-outline: var(--accent-strong);
+  --focus-outline-width: 2px;
+  --band: #111110;
+  --band-foreground: #eeeeec;
+  --radius-surface: 0px;
+  --radius-inner: 2px;
+  --radius-control: 2px;
+  --radius-panel: 2px;
+  --radius-pill: 9999px;
+  --radius-sheet: var(--radius-surface);
+  /* A modal sits over a plain scrim, with no blur behind it. */
+  --scrim-filter: none;
+  --shadow-resting: none;
+  --shadow-raised: none;
+  --shadow-floating: none;
+  /* Only a board card while it is dragged lifts off the page. */
+  --shadow-drag: 0 10px 30px -10px rgb(33 32 28 / 0.16), 0 2px 6px rgb(33 32 28 / 0.08);
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  /* Figures, dates and small labels: mono in Latin, the text face in Arabic. */
+  --font-figures: var(--font-mono);
+
+  /* The calendar's look (calendar.module.css). The admin's course calendar sets none of these and keeps Arc's. */
+  --calendar-rule: var(--border);
+  --calendar-hover: var(--surface-hover);
+  --calendar-weekend: color-mix(in oklab, var(--surface-muted) 70%, var(--background));
+  --calendar-selected-line: var(--foreground);
+  --calendar-head-edge: 1px solid var(--border);
+  --calendar-next-edge: 1px solid var(--border);
+  --calendar-next-when: var(--text-secondary);
+  --calendar-off-line: line-through;
+  --calendar-now: var(--brand);
+  --calendar-now-line: var(--brand);
+  --calendar-now-ink: var(--brand-foreground);
+  --calendar-today-radius: var(--radius-inner);
+  --calendar-event-radius: var(--radius-inner);
+  --calendar-swatch-radius: var(--radius-surface);
+  --calendar-close-radius: var(--radius-control);
+  --calendar-menu-item-radius: var(--radius-inner);
+  --calendar-popover-line: var(--border-hairline);
+  --calendar-popover-bg: var(--surface);
+  --calendar-popover-radius: var(--radius-panel);
+  --calendar-label-size: 11px;
+  --calendar-label-tracking: 0.06em;
+  --calendar-label-case: uppercase;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--brand-foreground);
+  --input: var(--border-strong);
+  --ring: var(--accent-strong);
+  --radius: var(--radius-control);
+  --chart-1: #1f7dcf;
+  --chart-2: #7128a5;
+  --chart-3: #e58f00;
+  --chart-4: #009e84;
+  --chart-5: var(--text-muted);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-foreground);
+  --sidebar-accent: var(--surface-muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent-strong);
+}
+
+/* Arabic has no capitals and no tracking, and its figures read in the text face: labels a step larger. */
+:root:is(:lang(ar), [dir='rtl']) {
+  --font-figures: var(--font-text);
+  --calendar-label-size: 12px;
+  --calendar-label-tracking: 0;
+  --calendar-label-case: none;
+}
+
+:root[data-theme='dark'] {
+  --background: #0a0a09;
+  --surface: #111110;
+  --surface-raised: #191918;
+  --surface-hover: #191918;
+  --surface-muted: #222221;
+  --border-subtle: #1a1a19;
+  --border: #2e2d2b;
+  --border-hairline: #3b3a37;
+  --field-border: #3b3a37;
+  --border-strong: #75746e;
+  --foreground: #eeeeec;
+  --text-secondary: #b5b3ad;
+  --text-muted: #8a8982;
+  --text-placeholder: #8a8982;
+  --text-disabled: #62605b;
+  --accent: #eeeeec;
+  --accent-strong: #eeeeec;
+  --accent-subtle: color-mix(in oklab, #eeeeec 10%, transparent);
+  --accent-foreground: #0a0a09;
+  --control-on: #eeeeec;
+  --brand: #ff4433;
+  --brand-foreground: #0a0a09;
+  --danger: #ff4433;
+  --warning: #f5c062;
+  --success: #9ca668;
+  --mention: #5b8cff;
+  --band: #111110;
+  --band-foreground: #eeeeec;
+  --shadow-resting: none;
+  --shadow-raised: none;
+  --shadow-floating: none;
+  --shadow-drag: 0 14px 36px -10px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.45);
+  --chart-1: #55adff;
+  --chart-2: #9c37be;
+  --chart-3: #e66e00;
+  --chart-4: #00a861;
+}
+
+/* More contrast: every rule and field border takes the strong border, and muted text and the strong border step up to the secondary text,
+   as foundation.css does (this file's plain values come after its block, so they restate it). */
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'] {
+    --text-muted: var(--text-secondary);
+    --text-placeholder: var(--text-secondary);
+    --border-strong: var(--text-secondary);
+    --border: var(--border-strong);
+    --border-subtle: var(--border-strong);
+    --border-hairline: var(--border-strong);
+    --field-border: var(--border-strong);
+  }
+}

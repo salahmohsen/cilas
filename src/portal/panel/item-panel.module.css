@@ -2,6 +2,24 @@
   --drawer-size: min(26.25rem, calc(100vw - var(--space-3)));
 }
 
+/* The panel is the skin's surface, with one hairline only on the seam toward the page. */
+.drawer[data-side][data-state] {
+  border-width: 0;
+  background: var(--surface);
+}
+
+.drawer[data-side='right'][data-state] {
+  border-left: 1px solid var(--border-hairline);
+}
+
+.drawer[data-side='left'][data-state] {
+  border-right: 1px solid var(--border-hairline);
+}
+
+.sheet[data-state] {
+  background: var(--surface);
+}
+
 /* 613px: the width where a board is one column. The panel is a sheet there, as wide as the window. */
 @media (width <= 613px) {
   :global([role='dialog']):has(.body) {
@@ -12,6 +30,16 @@
 
 .body {
   min-inline-size: 0;
+}
+
+/* The header's title (the dialog's name) stays for screen readers only when the body shows it. */
+.titleInBody h2:not(.body h2) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Previous, next and Copy link in the panel's header, beside its close button. */

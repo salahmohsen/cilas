@@ -547,6 +547,8 @@ test.describe('portal shell', () => {
       }) => {
         await inContext(browser, { viewport: DESKTOP, role }, async (page) => {
           await page.goto(localePath('/en/tower', locale))
+          await expect(page.locator('[data-portal-rail] [data-sidebar-next]')).toHaveCount(0)
+          await page.goto(localePath('/en/tower/calendar', locale))
           const footer = page.locator('[data-portal-rail] > footer')
           const card = page.locator('[data-portal-rail] [data-sidebar-next]')
           const messages = MESSAGES[locale]
@@ -603,7 +605,7 @@ test.describe('portal shell', () => {
   ] as const) {
     test(`the empty next session links to ${destination} for a ${role}`, async ({ browser }) => {
       await inContextAt(browser, { baseURL, viewport: DESKTOP }, async (page) => {
-        await login({ page, user: world.loners[role], next: `/${locale}/tower` })
+        await login({ page, user: world.loners[role], next: `/${locale}/tower/calendar` })
         const copy = MESSAGES[locale].Portal.nextSession
         const card = page.locator('[data-sidebar-next]')
         await expect(card).toHaveAccessibleName(`${copy.empty} ${copy[role]}`)
@@ -809,7 +811,7 @@ test.describe('portal shell', () => {
     for (const locale of LOCALES) {
       test(`the spaces scroll inside the rail (${locale})`, async ({ browser }) => {
         await inShort(browser, 'fellow', async (page) => {
-          await page.goto(localePath('/en/tower', locale))
+          await page.goto(localePath('/en/tower/calendar', locale))
           await footerArrived(page, locale)
           for (const folded of [false, true]) {
             if (folded) {
@@ -987,7 +989,7 @@ test.describe('portal shell', () => {
     test('reduced motion (en)', async ({ browser }) => {
       await inShort(browser, 'fellow', async (page) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
-        await page.goto('/en/tower')
+        await page.goto('/en/tower/calendar')
         await footerArrived(page, 'en')
         expect(
           await track(page).evaluate((el) => {

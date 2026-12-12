@@ -1,14 +1,17 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
-import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
+import { PubChevron } from '@/components/pub-chevron'
 import type { Locale } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
 import type { SpaceMenuFacts } from '@/lib/space-menu'
 import type { SpaceKind } from '@/lib/spaces'
 import type { SpaceLink } from '@/portal/nav/space-links'
 import needsStyles from '@/portal/needs/needs.module.css'
+
+import quiet from '@/portal/theme/quiet-link.module.css'
+
 import styles from './home.module.css'
 import { SpaceList } from './space-list'
 import { SpaceTile } from './space-tile'
@@ -20,7 +23,7 @@ export type SpaceCardData = SpaceLink & {
   menu: SpaceMenuFacts
 }
 
-/** "Your spaces": one row of cards that scrolls sideways, from the reading start. */
+/** "Your spaces": one horizontal row of hairline-collapsed architectural tiles, from the reading start. */
 export function SpacesCard({
   spaces,
   student,
@@ -71,11 +74,9 @@ export function SpacesCard({
         <div className={styles.noSpaces}>
           <p className={styles.empty}>{t('noSpaces')}</p>
           {student && (
-            <Link
-              href={`/${locale}/study`}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm} ${styles.action}`}
-            >
-              {t('seeCourses')}
+            <Link href={`/${locale}/study`} className={`${quiet.link} ${styles.action}`}>
+              <span>{t('seeCourses')}</span>
+              <PubChevron />
             </Link>
           )}
         </div>

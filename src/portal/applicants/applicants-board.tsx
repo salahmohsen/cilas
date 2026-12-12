@@ -1,6 +1,5 @@
 'use client'
 
-import { CircleCheck, CircleMinus, Clock3 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -42,8 +41,6 @@ import { announceLast, useDecisions } from './use-decisions'
 import { useReturnFocus } from './use-return-focus'
 
 const ApplicantPanel = preloadable(() => import('./applicant-panel').then((m) => m.ApplicantPanel))
-
-const LANE_ICONS = { pending: Clock3, accepted: CircleCheck, rejected: CircleMinus }
 
 const noSubscription = () => () => {}
 const yes = () => true
@@ -188,26 +185,7 @@ export function ApplicantsBoard({
       ),
     [lanes, shown, wide, nameOf],
   )
-  const columns = useMemo(
-    () =>
-      LANES.map((lane) => {
-        const Icon = LANE_ICONS[lane]
-        return {
-          id: lane,
-          title: t(`lane.${lane}`),
-          icon: (
-            <Icon
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden
-              className={styles.tone}
-              data-lane={lane}
-            />
-          ),
-        }
-      }),
-    [t],
-  )
+  const columns = useMemo(() => LANES.map((lane) => ({ id: lane, title: t(`lane.${lane}`) })), [t])
 
   const open = (key: string) => {
     const card = byKey.get(key)

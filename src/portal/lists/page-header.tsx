@@ -5,11 +5,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { Breadcrumb } from '@/components/arc/breadcrumb/breadcrumb'
-import buttonStyles from '@/components/arc/button/button.module.css'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { PORTAL_NAV_ID } from '@/portal/nav/fold'
 import { useFoldIfAny } from '@/portal/nav/fold-state'
 
+import { headerAction } from './header-action'
 import styles from './page-header.module.css'
 import toolbarStyles from './toolbar.module.css'
 
@@ -37,8 +37,8 @@ function SidebarToggle() {
 
 /**
  * The one header of every Pigeon Tower page. Row one: the sidebar toggle, the path
- * (whose last crumb is the page's one `<h1>`), a muted count, then the page's actions
- * and at most one primary action. Row two is the page's toolbar. A hairline closes the header.
+ * (whose last crumb is the page's one `<h1>`), a muted count, the page's filters, then its
+ * actions and at most one primary action. Row two is the page's toolbar. A hairline closes the header.
  */
 export function PortalPageHeader({
   title,
@@ -47,6 +47,7 @@ export function PortalPageHeader({
   primary,
   actions,
   trailing,
+  filters,
   toolbar,
 }: {
   /** The current crumb, and the page's heading. */
@@ -60,6 +61,8 @@ export function PortalPageHeader({
   actions?: ReactNode
   /** A control after the primary action, at the row's end, such as the list's side panel toggle. */
   trailing?: ReactNode
+  /** Filters in row one after the count. They take the room left and scroll sideways when it is short. */
+  filters?: ReactNode
   toolbar?: ReactNode
 }): React.JSX.Element {
   const t = useTranslations('Portal.header')
@@ -74,13 +77,11 @@ export function PortalPageHeader({
           <Breadcrumb ariaLabel={t('breadcrumb')} items={items} currentIsHeading />
         </div>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
+        {filters ? <div className={styles.filters}>{filters}</div> : null}
         <div className={styles.end}>
           {actions}
           {primary && (
-            <a
-              href={primary.href}
-              className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.sm} ${styles.action}`}
-            >
+            <a href={primary.href} className={headerAction.primary}>
               {primary.icon}
               <span className={primary.icon ? styles.actionLabel : undefined}>{primary.label}</span>
             </a>
@@ -96,15 +97,24 @@ export function PortalPageHeader({
 }
 
 /**
- * The portal home's header: the sidebar toggle beside the page's one `<h1>`, with no path and
- * no hairline. The heading is the greeting, so the page takes the `<h1>` node itself (loaded or
- * loading) and the toggle and the phone row cannot be left out.
+ * The portal home's masthead: full-bleed top band closed by a crisp hairline, with an optional
+ * Cairo date eyebrow over the page's one `<h1>` and the narrow-desktop sidebar toggle inline.
+ * Below 600px it collapses to the thin 36px phone row (eyebrow hidden).
  */
-export function PortalHomeHeader({ heading }: { heading: ReactNode }): React.JSX.Element {
+export function PortalHomeHeader({
+  eyebrow,
+  heading,
+}: {
+  eyebrow?: ReactNode
+  heading: ReactNode
+}): React.JSX.Element {
   return (
     <header className={styles.homeBar} data-portal-page-header>
       <SidebarToggle />
-      {heading}
+      <div className={styles.homeTitle}>
+        {eyebrow ? <p className={styles.homeEyebrow}>{eyebrow}</p> : null}
+        {heading}
+      </div>
     </header>
   )
 }

@@ -33,6 +33,8 @@ export type ItemPanelNav = {
 export type ItemPanelProps = {
   open: boolean
   title: string
+  /** The body shows the title itself: the header keeps it for screen readers only, so it shows once. */
+  titleInBody?: boolean
   description?: string
   nav: ItemPanelNav
   onClose: () => void
@@ -54,6 +56,7 @@ const typesText = (target: EventTarget | null) =>
 export function ItemPanel({
   open,
   title,
+  titleInBody = false,
   description,
   nav,
   onClose,
@@ -86,6 +89,7 @@ export function ItemPanel({
     if (!next) onClose()
   }
   const actions = <PanelNav nav={nav} first={first} last={last} rtl={rtl} />
+  const quietTitle = titleInBody ? ` ${styles.titleInBody}` : ''
   const body = (
     <div className={styles.body} dir={rtl ? 'rtl' : 'ltr'}>
       {children}
@@ -95,7 +99,7 @@ export function ItemPanel({
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
-          className={`arc-scope ${styles.drawer}`}
+          className={`arc-scope ${styles.drawer}${quietTitle}`}
           side={rtl ? 'left' : 'right'}
           dir={rtl ? 'rtl' : 'ltr'}
           title={title}
@@ -110,7 +114,7 @@ export function ItemPanel({
     )
   return (
     <BottomSheet
-      className="arc-scope"
+      className={`arc-scope ${styles.sheet}${quietTitle}`}
       open={open}
       onOpenChange={onOpenChange}
       title={title}
