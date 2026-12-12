@@ -595,13 +595,14 @@
 .skeletonHeading {
   align-self: center;
   inline-size: 7rem;
+  margin-inline: 4px;
 }
 
 .skeletonWell {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-block: var(--space-2);
+  padding: var(--space-2) 4px;
 }
 
 .skeletonCard {

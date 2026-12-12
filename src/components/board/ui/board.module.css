@@ -8,6 +8,8 @@
 
 .scroller {
   --board-gap: var(--space-3);
+  /* The room inside a column, beside its cards and before its heading: a drop target's outline fits in it. */
+  --board-edge: 4px;
   /* Columns of 264 to 320px that scroll sideways when they do not fit. They never stack. */
   --board-column-size: minmax(16.5rem, 20rem);
 
@@ -42,7 +44,7 @@
   box-sizing: border-box;
   block-size: 32px;
   margin: 0;
-  padding-inline: 0;
+  padding-inline: var(--board-edge);
   border-block-end: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
@@ -84,7 +86,8 @@
 
 .laneTitle {
   position: sticky;
-  inset-inline-start: 14px;
+  /* In line with the column headings, also while the lanes scroll sideways. */
+  inset-inline-start: calc(var(--board-inset, 0px) + var(--board-edge));
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -99,8 +102,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-block-size: var(--space-16);
-  padding-block: var(--space-2);
-  border: 1px solid transparent;
+  padding: var(--space-2) var(--board-edge);
 }
 
 .column {
@@ -116,13 +118,15 @@
   flex: 1 0 auto;
 }
 
+/* On the column's own edge, clear of the cards, so the drop target never doubles a card's edge. */
 .list[data-target='true'] {
-  border-style: dashed;
-  border-color: var(--accent);
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
 }
 
 .list[data-invalid-target='true'] {
-  border-color: var(--border-strong);
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
   background: var(--surface-muted);
 }
 
@@ -227,7 +231,7 @@
   .list {
     transition:
       background-color var(--duration-fast) var(--ease-standard),
-      border-color var(--duration-fast) var(--ease-standard);
+      outline-color var(--duration-fast) var(--ease-standard);
   }
 
   .card {

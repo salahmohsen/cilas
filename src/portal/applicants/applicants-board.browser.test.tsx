@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '@/components/arc/foundation.css'
-import '../../app/(frontend)/public-theme.css'
+import '../../app/(frontend)/styles.css'
 
 import { ToastStackProvider } from '@/components/arc/toast-stack/toast-stack'
 import type { Locale } from '@/i18n/routing'
@@ -906,6 +906,11 @@ describe('applicants: panel', () => {
 })
 
 describe('applicants: axe', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme
+    document.body.removeAttribute('style')
+  })
+
   const violations = async () =>
     (
       await axe.run(document.body, {
@@ -913,13 +918,19 @@ describe('applicants: axe', () => {
       })
     ).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target.join(' ')) }))
 
-  it('finds nothing on the board or in the open panel', async () => {
-    await setup()
-    expect(await violations()).toEqual([])
-    await openCard(salmaMasr)
-    await dialog(SALMA)
-    expect(await violations()).toEqual([])
-  })
+  it.each(['light', 'dark'] as const)(
+    'finds nothing on the board or in the open panel, %s',
+    async (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.body.style.background = 'var(--background)'
+      document.body.style.color = 'var(--foreground)'
+      await setup()
+      expect(await violations()).toEqual([])
+      await openCard(salmaMasr)
+      await dialog(SALMA)
+      expect(await violations()).toEqual([])
+    },
+  )
 })
 
 describe('applicants: Fellow', () => {
