@@ -12,8 +12,8 @@
 }
 
 /*
- * Two rows as in Arc: search and sort, then the tabs. All three are 32px with a 14px
- * corner and the quiet border. The Arc parts take their sizes from these tokens.
+ * Two rows: search and sort, 32px with the control corner and the quiet border, then the
+ * views as the lists' quiet underline tabs. The Arc parts take their sizes from these tokens.
  */
 .listHeader {
   --control-height-md: var(--control-height-sm);
@@ -40,19 +40,8 @@
   min-inline-size: 0;
 }
 
-/* The tabs fill the row in equal shares, the words centred. */
 .tabs {
-  inline-size: auto;
   margin-inline: var(--space-4);
-}
-
-.tabs > * {
-  flex: 1 1 auto;
-}
-
-.tabs button {
-  flex: 1 1 0;
-  text-align: center;
 }
 
 .count {
@@ -94,7 +83,7 @@
     'tile foot foot';
 }
 
-/* One round tile leads every row: the owner's initials, or the glyph of a row with no owner. */
+/* A tile leads every row: the owner's round initials, or the bare glyph of a row with no owner. */
 .row > time {
   grid-area: age;
 }
@@ -110,9 +99,7 @@
 }
 
 .row:not([data-nature='thread']) .tile {
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
+  color: var(--text-secondary);
 }
 
 .who,

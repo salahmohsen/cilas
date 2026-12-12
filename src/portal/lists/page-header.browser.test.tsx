@@ -57,6 +57,36 @@ describe('PortalPageHeader layout (taste T-025)', () => {
     }
   })
 
+  it('puts its filters in row one after the count: they take the room left and scroll, never the title', async () => {
+    await page.viewport(900, 800)
+    const chips = Array.from({ length: 12 }, (_, index) => (
+      <button key={index} type="button" style={{ flex: 'none', inlineSize: 96 }}>
+        Filter {index}
+      </button>
+    ))
+    const { container } = header({
+      meta: '24 articles',
+      primary: PRIMARY,
+      filters: (
+        <div role="group" aria-label="Filters" style={{ display: 'flex', overflowX: 'auto' }}>
+          {chips}
+        </div>
+      ),
+    })
+    const group = container.querySelector<HTMLElement>('[role="group"]')!
+    const [row, title, count, action] = [
+      container.querySelector('header')!,
+      container.querySelector('h1')!,
+      container.querySelector('p')!,
+      container.querySelector('a[href^="/admin"]')!,
+    ].map(box)
+    expect(row!.height).toBe(53)
+    expect(box(group).left).toBeGreaterThanOrEqual(count!.right)
+    expect(box(group).right).toBeLessThanOrEqual(action!.left)
+    expect(group.scrollWidth).toBeGreaterThan(group.clientWidth)
+    expect(title!.width).toBeGreaterThanOrEqual(container.querySelector('h1')!.scrollWidth - 1)
+  })
+
   it('below 600px drops the count and names its icon actions', async () => {
     await page.viewport(390, 800)
     const view = header({

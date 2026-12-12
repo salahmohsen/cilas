@@ -92,6 +92,18 @@
   white-space: nowrap;
 }
 
+/* Row one's filters take only the room the path, the count and the actions leave, so they never push the title. */
+.filters {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-start: var(--space-2);
+}
+
+.filters > * {
+  min-inline-size: 0;
+}
+
 .end {
   display: flex;
   flex: none;

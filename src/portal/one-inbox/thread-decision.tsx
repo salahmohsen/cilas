@@ -2,7 +2,6 @@ import { Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { Badge, type BadgeTone } from '@/components/arc/badge/badge'
 import { Button, type ButtonVariant } from '@/components/arc/button/button'
 import { Kbd } from '@/components/arc/kbd/kbd'
 import { Select } from '@/components/arc/select/select'
@@ -13,31 +12,11 @@ import type { AdminMove, PendingDecision, Refusal } from './pending-decisions'
 import { useMissingText, type OwnerProblem } from '@/portal/document/owner-problem'
 
 import { usePendingLabel } from './pending-line'
+import { StatusChip } from './status-chip'
 import { approvesNewest, isNoteMove, liveOf, movesFor, OUTCOME_OF, type Move } from './thread-model'
 import type { Actor, ItemStatus, ItemThread, PublishTier, StatusEvent } from './types'
 import type { EventText } from './use-event-text'
 import styles from './details.module.css'
-
-/** Status colour only for a status that needs it; every status has its words. */
-const STATUS_TONES: Record<ItemStatus, BadgeTone> = {
-  sent: 'neutral',
-  edits: 'neutral',
-  discussion: 'neutral',
-  removal: 'warning',
-  published: 'success',
-  declined: 'neutral',
-  removed: 'neutral',
-  withdrawn: 'neutral',
-}
-
-export function StatusBadge({ status }: { status: ItemStatus }): React.JSX.Element {
-  const t = useTranslations('Portal.oneInbox.status')
-  return (
-    <Badge tone={STATUS_TONES[status]} size="sm">
-      {t(status)}
-    </Badge>
-  )
-}
 
 /** A decider's first move is the one primary button. Each other move has its look here. */
 const SECOND_MOVE_VARIANTS: Partial<Record<Move, ButtonVariant>> = {
@@ -289,7 +268,7 @@ export function ThreadDecision({
     >
       {!pending && !decided && (
         <div>
-          <StatusBadge status={status} />
+          <StatusChip status={status} />
         </div>
       )}
       {/* Mounted with no text, so a screen reader hears the words that arrive in it. */}

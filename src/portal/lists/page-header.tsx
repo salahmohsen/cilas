@@ -37,8 +37,8 @@ function SidebarToggle() {
 
 /**
  * The one header of every Pigeon Tower page. Row one: the sidebar toggle, the path
- * (whose last crumb is the page's one `<h1>`), a muted count, then the page's actions
- * and at most one primary action. Row two is the page's toolbar. A hairline closes the header.
+ * (whose last crumb is the page's one `<h1>`), a muted count, the page's filters, then its
+ * actions and at most one primary action. Row two is the page's toolbar. A hairline closes the header.
  */
 export function PortalPageHeader({
   title,
@@ -47,6 +47,7 @@ export function PortalPageHeader({
   primary,
   actions,
   trailing,
+  filters,
   toolbar,
 }: {
   /** The current crumb, and the page's heading. */
@@ -60,6 +61,8 @@ export function PortalPageHeader({
   actions?: ReactNode
   /** A control after the primary action, at the row's end, such as the list's side panel toggle. */
   trailing?: ReactNode
+  /** Filters in row one after the count. They take the room left and scroll sideways when it is short. */
+  filters?: ReactNode
   toolbar?: ReactNode
 }): React.JSX.Element {
   const t = useTranslations('Portal.header')
@@ -74,6 +77,7 @@ export function PortalPageHeader({
           <Breadcrumb ariaLabel={t('breadcrumb')} items={items} currentIsHeading />
         </div>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
+        {filters ? <div className={styles.filters}>{filters}</div> : null}
         <div className={styles.end}>
           {actions}
           {primary && (

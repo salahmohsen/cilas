@@ -272,7 +272,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title (Home's masthead is the one exception, T-054). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. A page's filters may sit in row one after the count (the `filters` slot, the Inbox's types, T-058) instead of a toolbar row. No large page title (Home's masthead is the one exception, T-054). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
 - Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
@@ -561,6 +561,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: medium
 - Status: live
 
+## Inbox
+
+### T-058: The Inbox is one header row and flat hairline columns
+
+- Rule: The Inbox header is one row from the split room up: path, count, the Type chips, then Keys; no toolbar row. The chips scroll sideways in their slot with a fade at the edge that has more, and below the docked room (1000px of Inbox) the Sort menu lists the types too. On one pane the chips and Keys are hidden by the Inbox's container query, never by the window's width. Type chips are quiet: no fill, a hairline at rest, an ink edge and the check when on. All, Unread and Needs you are the lists' underline tabs in the list column, and Details and History in the details column are the same tabs. List, thread and details are parted by 1px dashed `--border-hairline` rails. The changes in a version, the composer and internal notes are flat sections under hairlines: no box, no fill; an internal note and the note mode of the composer keep an amber start-edge rule and the lock tag. Status, request, reviewer and session tags are the lists' quiet tags (tone on the icon only). Covers are rimless. Avatars, dots and the countdown ring stay round.
+- Why: The header's second row took 48px from the list and the thread, and the Inbox should speak the hairline language of Home and the lists (T-054, T-055).
+- Evidence: Tower phase 4 brief: "the Type filter chips moved up into the header row next to the breadcrumb on desktop to give the list and thread more height", "dashed column rails", "flat sections divided by hairlines (no bordered, filled, rounded boxes)", "Type chips quiet (no tinted fill when selected: ink underline or ink border)" (2026-12-12, PR #144). The fade and the Sort menu fallback in the split room: measured, the four English chips overflow at 775px and 743px of Inbox.
+- Scope: the Inbox (`/tower/inbox`)
+- Confidence: high (one header row, flat hairlines, quiet chips), medium (the details: the fade, the amber rule, the docked threshold for the Sort menu)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -586,3 +597,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-052, T-053, T-054 new (flush tower sheet; no sidebar Next card on Home and Dashboard in the workspace switcher; Home as hairline bands with the paper RisoTile for coverless spaces). T-003 and T-025 refine (Home's day strip and masthead are the named exceptions) (`feat/tower-redesign-laravel-theme`).
 - 2026-12-12: T-055, T-056 new (the lists are the public grids and rows with one quiet line and one status tag; the actions move to the side panel). T-006 refine (scope narrowed to boards and inboxes). T-017 refine (one primary before the group). T-052 refine (the lists take the ground, `data-portal-ground`) (PR #144).
 - 2026-12-12: T-057 new (the document page reads like the public course page; flat status band, quiet history, title once in a drawer). T-016 refine (the panel tabs are the list tabs' underline row) (PR #144).
+- 2026-12-12: T-058 new (the Inbox is one header row with quiet Type chips, dashed rails and flat hairline sections). T-025 refine (filters may sit in row one through the `filters` slot) (PR #144).
