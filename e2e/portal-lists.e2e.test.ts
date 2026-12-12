@@ -497,12 +497,53 @@ test.describe('portal lists', () => {
         .filter({ visible: true })
         .evaluateAll((els) =>
           els.map((el) => {
-            const box = el.getBoundingClientRect()
-            return { w: box.width, h: box.height, text: el.textContent }
+            const text = el.textContent
+            const own = el.getBoundingClientRect()
+            if (!el.matches('[data-list-rows] li a'))
+              return { w: own.width, h: own.height, text, unreached: [] as string[] }
+            const overlay = getComputedStyle(el, '::after')
+            let box = { x: own.x, y: own.y, w: own.width, h: own.height }
+            if (overlay.position === 'absolute' && overlay.content !== 'none') {
+              let holder = el.parentElement
+              while (holder && getComputedStyle(holder).position === 'static')
+                holder = holder.parentElement
+              if (holder) {
+                const style = getComputedStyle(holder)
+                const rect = holder.getBoundingClientRect()
+                box = {
+                  x: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(overlay.left),
+                  y: rect.top + parseFloat(style.borderTopWidth) + parseFloat(overlay.top),
+                  w: parseFloat(overlay.width),
+                  h: parseFloat(overlay.height),
+                }
+              }
+            }
+            el.scrollIntoView({ block: 'center' })
+            const moved = el.getBoundingClientRect()
+            const dx = moved.x - own.x
+            const dy = moved.y - own.y
+            const inset = 3
+            const unreached = (
+              [
+                ['top-left', 0, 0],
+                ['top-right', 1, 0],
+                ['bottom-left', 0, 1],
+                ['bottom-right', 1, 1],
+                ['centre', 0.5, 0.5],
+              ] as const
+            )
+              .filter(([, fx, fy]) => {
+                const x = box.x + dx + inset + (box.w - 2 * inset) * fx
+                const y = box.y + dy + inset + (box.h - 2 * inset) * fy
+                const hit = document.elementFromPoint(x, y)
+                return !hit || (hit !== el && !el.contains(hit))
+              })
+              .map(([name]) => name)
+            return { w: box.w, h: box.h, text, unreached }
           }),
         )
-    const small = (list: { w: number; h: number }[], min: number) =>
-      list.filter((box) => box.w < min || box.h < min)
+    const small = (list: { w: number; h: number; unreached: string[] }[], min: number) =>
+      list.filter((box) => box.w < min || box.h < min || box.unreached.length > 0)
 
     test('the row link, each tab and Show more are at least 24x24 (en 1440)', async ({
       browser,
@@ -516,26 +557,27 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('the row link, each tab and Show more are 44x44 under a coarse pointer (en)', async ({
-      browser,
-    }) => {
-      const context = await browser.newContext({
-        baseURL,
-        viewport: WIDTHS.phone,
-        storageState: states.student,
-        hasTouch: true,
-        isMobile: true,
+    for (const view of ['grid', 'list'])
+      test(`the row link, each tab and Show more are 44x44 under a coarse pointer (en, ${view})`, async ({
+        browser,
+      }) => {
+        const context = await browser.newContext({
+          baseURL,
+          viewport: WIDTHS.phone,
+          storageState: states.student,
+          hasTouch: true,
+          isMobile: true,
+        })
+        try {
+          const page = await context.newPage()
+          await gotoSettled(page, listPath(ARTICLES, 'en', `?view=${view}`))
+          expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+          await expect(showMore(page, 'en')).toHaveCount(1)
+          expect(small(await targets(page), 44)).toEqual([])
+        } finally {
+          await context.close()
+        }
       })
-      try {
-        const page = await context.newPage()
-        await gotoSettled(page, listPath(ARTICLES, 'en'))
-        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
-        await expect(showMore(page, 'en')).toHaveCount(1)
-        expect(small(await targets(page), 44)).toEqual([])
-      } finally {
-        await context.close()
-      }
-    })
 
     test('the parent crumb is 44x44 under a coarse pointer (en 768)', async ({ browser }) => {
       const context = await browser.newContext({
