@@ -49,7 +49,7 @@ export async function SpaceLoading() {
           ))}
         </div>
         <div className={styles.railColumn}>
-          <div className={styles.rail}>
+          <div className={`${styles.rail} ${styles.parts}`}>
             <div className={styles.group}>
               <div className={styles.groupHead}>
                 <Skeleton lines={1} className={styles.loadingBack} />

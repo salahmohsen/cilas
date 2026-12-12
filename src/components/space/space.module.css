@@ -29,6 +29,11 @@
   border-block-start: 1px solid var(--border);
 }
 
+/* Under the pinned row, its own bottom rule is the feed's top one. */
+.pinnedSection + .posts[role='feed'] {
+  border-block-start: 0;
+}
+
 .loadingBack.loadingBack {
   width: 8rem;
   min-height: var(--space-6);
@@ -228,7 +233,6 @@
   grid-auto-flow: column;
   grid-auto-columns: min(256px, 78%);
   gap: 0;
-  border-block: 1px solid var(--border);
   /* Room for the 2px focus ring at its 2px offset, which the scroll box would clip. */
   margin: -4px;
   padding: 4px;
@@ -251,6 +255,10 @@
   display: grid;
   min-width: 0;
   scroll-snap-align: start;
+}
+
+.pinnedItem {
+  border-block: 1px solid var(--border);
 }
 
 .pinnedItem + .pinnedItem {
@@ -710,29 +718,32 @@
   }
 }
 
-/* The rail's parts: flat, parted by dashed rules like the public rail's. */
-.rail > *,
-.rail .railPanel > * {
+/* The rail's parts, in the rail and in the About sheet: flat, parted by dashed rules like the
+   public rail's. */
+.parts {
+  display: grid;
+}
+
+.parts > * {
   padding-block: var(--space-5);
   border-block-start: 1px dashed var(--border);
 }
 
-.rail > :first-child,
-.rail .railPanel > :first-child {
+.parts > :first-child {
   padding-block-start: 0;
   border-block-start: 0;
 }
 
-.rail .group {
-  border-block-end: 0;
+.parts .group {
+  border-block: 0;
 }
 
-.rail .groupHead {
+.parts .groupHead {
   padding-block: 0 var(--space-3);
   border-bottom: 0;
 }
 
-.rail .groupBody {
+.parts .groupBody {
   padding-block: 0;
 }
 
@@ -763,26 +774,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-}
-
-/* An archived space says so in a plain line with its icon: no box (T-041). */
-.readOnly {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-}
-
-.readOnly > svg {
-  flex: none;
-  margin-block-start: 2px;
-}
-
-.readOnly strong {
-  color: var(--foreground);
-  font-weight: 500;
 }
 
 /* The line where posts newer than the previous visit end. */
@@ -1222,10 +1213,9 @@
   padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-inner);
-  background: var(--surface-muted);
   color: var(--foreground);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
   text-decoration: none;
   vertical-align: bottom;
@@ -2073,16 +2063,6 @@
   font-size: var(--text-sm);
 }
 
-.placeLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  width: fit-content;
-}
-
 /* A bare address shown as a page title: one line with an ellipsis, so a long title never widens the column. */
 .titledLink {
   display: inline-block;
@@ -2098,7 +2078,6 @@
 
 /* Arc's tab panel sets secondary small text; the rail's cards keep their own. */
 .rail .railPanel {
-  display: grid;
   padding-block-start: var(--space-4);
   color: inherit;
   font-size: inherit;

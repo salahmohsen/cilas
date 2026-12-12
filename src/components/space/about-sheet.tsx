@@ -31,7 +31,7 @@ export function AboutSheet({
       onOpenChange={onOpenChange}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      <div className={styles.column}>{children}</div>
+      <div className={styles.parts}>{children}</div>
     </BottomSheet>
   )
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Check, Info, Paperclip, Send } from 'lucide-react'
+import { Check, Paperclip, Send } from 'lucide-react'
 
 import { ActionSwap } from '@/components/arc/action-swap/action-swap'
 import { Avatar } from '@/components/arc/avatar/avatar'
@@ -20,6 +20,7 @@ import { FILE_LIMITS, SPACE_FILE_ACCEPT, UPLOAD_TOTAL_MAX } from '@/lib/space-fi
 import { EVENT_TITLE_MAX, saveErrorKey, type ComposerKind } from '@/lib/space-rules'
 
 import { readDraft, useDraft } from '@/components/use-draft'
+import { ReviewNote } from '@/components/review-note'
 import { AttachmentTray } from './attachment-tray'
 import { EventFields, NO_COVER, endsEarly, eventFormData, type EventValue } from './event-fields'
 import { useAttachments } from './use-attachments'
@@ -94,12 +95,9 @@ export function Composer({
   if (kinds.length === 0) return null
   if (archived)
     return (
-      <p className={styles.readOnly}>
-        <Info size={16} strokeWidth={1.75} aria-hidden="true" />
-        <span>
-          <strong>{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
-        </span>
-      </p>
+      <ReviewNote tone="info">
+        <strong className="font-medium">{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
+      </ReviewNote>
     )
 
   const form = (

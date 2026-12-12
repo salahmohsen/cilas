@@ -606,7 +606,7 @@ export async function SpacePage({
           )}
         </div>
         <div className={styles.railColumn}>
-          <StickyRail className={styles.rail} label={t('aboutSpace')}>
+          <StickyRail className={`${styles.rail} ${styles.parts}`} label={t('aboutSpace')}>
             {/* Two tabs keep the rail short enough to stay in view; without a next session there is only the space. */}
             {course && nextId ? (
               <Tabs defaultValue="session" className={underline.tabs}>
@@ -614,10 +614,10 @@ export async function SpacePage({
                   <TabsTrigger value="session">{t('nextSession')}</TabsTrigger>
                   <TabsTrigger value="space">{t('about')}</TabsTrigger>
                 </TabsList>
-                <TabsContent value="session" className={styles.railPanel}>
+                <TabsContent value="session" className={`${styles.railPanel} ${styles.parts}`}>
                   {nextCard(false)}
                 </TabsContent>
-                <TabsContent value="space" className={styles.railPanel}>
+                <TabsContent value="space" className={`${styles.railPanel} ${styles.parts}`}>
                   {rail}
                 </TabsContent>
               </Tabs>

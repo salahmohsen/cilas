@@ -331,6 +331,18 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await closeMenu()
   })
 
+  it('rings the faces and the menu in a visible 2px outline under the keyboard', async () => {
+    mount()
+    const faces = screen.getByRole('button', { name: /5|٥/ })
+    for (const target of [faces, menuButton()]) {
+      await userEvent.tab()
+      expect(target).toHaveFocus()
+      const style = getComputedStyle(target)
+      expect([style.outlineStyle, style.outlineWidth]).toEqual(['solid', '2px'])
+      expect(style.outlineColor).not.toBe('rgba(0, 0, 0, 0)')
+    }
+  })
+
   it('draws the menu as a plain control at the head’s top end, with no blur', () => {
     const { container } = mount()
     const header = container.querySelector('header')!.getBoundingClientRect()

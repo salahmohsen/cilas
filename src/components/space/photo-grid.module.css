@@ -68,6 +68,7 @@
   display: grid;
   place-items: center;
   color: #fff;
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
