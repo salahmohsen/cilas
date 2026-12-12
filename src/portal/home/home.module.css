@@ -959,19 +959,11 @@
   overflow-wrap: anywhere;
 }
 
-/* The portal calendar's course bar: solid for the reader's own course, double for another, in the kind's calendar tone. */
+/* The portal calendar's course bar: only the reader's own course has one, in its type's ink (`--course-ink`, set on the row). */
 .weekCopy[data-edge] {
-  --course-bar: var(--calendar-neutral-line);
+  --course-bar: var(--course-ink);
   padding-inline-start: var(--space-2);
   border-inline-start: 4px solid var(--course-bar);
-}
-
-.weekCopy[data-tone='pink'] {
-  --course-bar: var(--calendar-pink-line);
-}
-
-.weekCopy[data-edge='double'] {
-  border-inline-start-style: double;
 }
 
 @media (forced-colors: active) {

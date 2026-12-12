@@ -397,6 +397,7 @@ describe('This week', () => {
 
   const own = [
     meeting('course', 'Studio', '2034-10-11', {
+      type: 'thematic',
       courseId: 7,
       session: 3,
       sessionTitle: 'Listening',
@@ -405,6 +406,7 @@ describe('This week', () => {
       href: '/study/courses/studio',
     }),
     meeting('course', 'Archive', '2034-10-11', {
+      type: 'short',
       courseId: 8,
       session: 2,
       start: '20:00',
@@ -535,8 +537,11 @@ describe('This week', () => {
         },
       )
       const copies = [...document.querySelectorAll('[data-week] li a > span')]
-      expect(copies.map((copy) => copy.getAttribute('data-edge'))).toEqual(['solid', 'double'])
-      expect(copies.map((copy) => copy.getAttribute('data-tone'))).toEqual(['pink', 'neutral'])
+      expect(copies.map((copy) => copy.getAttribute('data-edge'))).toEqual(['solid', null])
+      expect(copies.map((copy) => copy.getAttribute('data-tone'))).toEqual(['vermilion', 'cobalt'])
+      expect((copies[0] as HTMLElement).style.getPropertyValue('--course-ink')).toBe(
+        'var(--calendar-vermilion)',
+      )
       expect(copies[0]).toHaveTextContent(yours)
       expect(copies[1]).toHaveTextContent(others)
     },

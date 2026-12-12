@@ -22,7 +22,7 @@ function useFlag(frame: RefObject<HTMLElement | null>, name: string) {
 }
 
 /** Whether the calendar is as narrow as a phone's. */
-export const useNarrow = (frame: RefObject<HTMLElement | null>) => useFlag(frame, '--narrow')
+export const useFrameNarrow = (frame: RefObject<HTMLElement | null>) => useFlag(frame, '--narrow')
 
 /** Whether the calendar is wide enough for its side panel to sit beside the grid. */
-export const useDocked = (frame: RefObject<HTMLElement | null>) => useFlag(frame, '--docked')
+export const useFrameDocked = (frame: RefObject<HTMLElement | null>) => useFlag(frame, '--docked')

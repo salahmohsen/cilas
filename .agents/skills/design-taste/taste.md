@@ -572,6 +572,17 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: high (one header row, flat hairlines, quiet chips), medium (the details: the fade, the amber rule, the docked threshold for the Sort menu)
 - Status: live
 
+## Calendar
+
+### T-059: One calendar for the site and the tower, in the riso inks
+
+- Rule: The tower's calendar is the public calendar under `PortalPageHeader`, flush on the ground (`data-portal-ground`) at the lists' side room: the month and year jump in its 48px toolbar, underline view tabs, the colour key as one quiet strip of toggles under the toolbar, hairlines edge to edge (`data-calendar-frame`). Every calendar colours a course type and a family of events with the same risograph ink (`siteLook`), and a type's ink never changes between the site, the tower and Home's This week. The bar on an item's start edge tells the tower's kinds apart: solid for the reader's own course, none for another course, double for an event. A legend kind whose items have more than one ink shows a neutral swatch.
+- Why: "unify the Tower calendar with the public calendar, so a course or event looks the same in both". Inferred: a quieter Other course (no bar) keeps the ink legible at the same contrast as the site, where opacity would read as off or cancelled.
+- Evidence: Tower phase 5 brief: "the Tower uses the public riso palette for courses and events, so a type has one colour everywhere. Your courses vs Other courses stays distinguishable by the edge" (2026-12-12, PR #144).
+- Scope: the public calendar, the tower's calendar, and Home's This week marks
+- Confidence: high (one palette, one tree), medium (no bar for another's course)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -598,3 +609,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-12: T-055, T-056 new (the lists are the public grids and rows with one quiet line and one status tag; the actions move to the side panel). T-006 refine (scope narrowed to boards and inboxes). T-017 refine (one primary before the group). T-052 refine (the lists take the ground, `data-portal-ground`) (PR #144).
 - 2026-12-12: T-057 new (the document page reads like the public course page; flat status band, quiet history, title once in a drawer). T-016 refine (the panel tabs are the list tabs' underline row) (PR #144).
 - 2026-12-12: T-058 new (the Inbox is one header row with quiet Type chips, dashed rails and flat hairline sections). T-025 refine (filters may sit in row one through the `filters` slot) (PR #144).
+- 2026-12-12: T-059 new (one calendar tree for the site and the tower, riso inks everywhere, the bar tells own, other and event apart) (PR #144).

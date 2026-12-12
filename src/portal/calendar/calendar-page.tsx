@@ -3,11 +3,9 @@ import { getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
-import { loadedRange, readCalendarUrl } from '@/components/calendar/calendar-url'
-import { publicItems, publicKinds } from '@/components/calendar/public-items'
+import { calendarPageData, calendarPlace } from '@/components/calendar/calendar-page-data'
 import { ConnectedScheduleActions } from '@/components/space/connected-schedule-actions'
 import { localeOf } from '@/i18n/routing'
-import { cairoDay } from '@/lib/cairo-day'
 import type { User } from '@/payload-types'
 
 import { calendarMeetings } from './calendar-meetings'
@@ -29,51 +27,32 @@ type Props = {
  */
 export async function PortalCalendarPage({ user, locale, query }: Props) {
   const lang = localeOf(locale)
-  const today = cairoDay(new Date())!
-  const { day } = readCalendarUrl(query, today)
-  const range = loadedRange(day)
+  const { today, range } = calendarPlace(query)
   const payload = await getPayload({ config })
   const [t, tp, { all, ownIds, hidden }] = await Promise.all([
     getTranslations('Calendar'),
     getTranslations('Portal.calendar'),
     calendarMeetings(payload, user, lang),
   ])
-  const meetings = all.filter((m) => m.date >= range.from && m.date <= range.to)
-  const items = portalItems(
-    publicItems(meetings, {
-      locale: lang,
-      session: (n) => t('session', { n }),
-      materials: (count) => t('sessionMaterials', { count }),
-      activities: (count) => t('sessionActivities', { count }),
-    }),
-    ownIds,
-  )
+  const { meetings, months, itemsOf, kindsOf } = await calendarPageData(all, range, lang)
   const kinds = {
-    ...publicKinds(
-      meetings.filter((m) => m.kind === 'event'),
-      {
-        course: (type) => type,
-        event: (type) => t(`eventTypes.${type}`),
-        viewCourse: t('viewCourse'),
-        viewEvent: t('viewEvent'),
-      },
-    ),
+    ...kindsOf(meetings.filter((m) => m.kind === 'event')),
     [MINE]: { name: tp('yourCourses'), open: t('viewCourse') },
     [OTHER]: { name: tp('otherCourses'), open: t('viewCourse') },
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-portal-ground>
       <ConnectedScheduleActions>
         <PortalCalendar
           path={`${PORTAL_PATH}/calendar`}
           readOnly
           access={{ mode: 'view', canEdit: false }}
-          items={items}
+          items={portalItems(itemsOf(meetings), ownIds)}
           range={range}
           today={today}
           kinds={kinds}
-          months={[...new Set(all.map((m) => m.date.slice(0, 7)))]}
+          months={months}
           defaultHiddenKinds={hidden}
         />
       </ConnectedScheduleActions>

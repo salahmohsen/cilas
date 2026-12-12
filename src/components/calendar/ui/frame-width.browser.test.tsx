@@ -3,12 +3,12 @@ import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import styles from './calendar.module.css'
-import { useDocked, useNarrow } from './use-narrow'
+import { useFrameDocked, useFrameNarrow } from './frame-width'
 
 function Frame({ width }: { width: string }) {
   const frame = useRef<HTMLDivElement>(null)
-  const narrow = useNarrow(frame)
-  const docked = useDocked(frame)
+  const narrow = useFrameNarrow(frame)
+  const docked = useFrameDocked(frame)
   return (
     <div className={styles.root} style={{ inlineSize: width }}>
       <div ref={frame} className={styles.frame}>

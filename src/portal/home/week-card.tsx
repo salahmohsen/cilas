@@ -8,7 +8,8 @@ import type { Locale } from '@/i18n/routing'
 import { cairoInstant, cairoNoon, weekdayOf } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
 
-import { KIND_LOOK, MINE } from '@/portal/calendar/portal-items'
+import { siteLook } from '@/components/calendar/public-items'
+import { courseLookOf, MINE } from '@/portal/calendar/portal-items'
 
 import quiet from '@/portal/theme/quiet-link.module.css'
 
@@ -56,7 +57,10 @@ export function WeekCard({
       context: meeting.title === title ? null : meeting.title,
       place: meeting.place ?? null,
       mark: kind
-        ? { ...KIND_LOOK[kind], name: kinds(kind === MINE ? 'yourCourses' : 'otherCourses') }
+        ? {
+            ...courseLookOf(kind, siteLook(meeting)),
+            name: kinds(kind === MINE ? 'yourCourses' : 'otherCourses'),
+          }
         : null,
     }
   }

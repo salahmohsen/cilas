@@ -1429,16 +1429,8 @@ a:is(:hover, :focus-visible) .hover-underline {
 }
 
 /* The calendar (calendar/page.tsx): a compact title band, so the month starts
-   above the fold, then the calendar edge to edge. Its grid, toolbar and key
-   take the frame in calendar.module.css. */
-.pub-calendar > div {
-  gap: 0;
-}
-.pub-calendar > div > :is(p, [role='alert'], [role='status']) {
-  margin: 0;
-  padding: 0.75rem var(--pub-content-padding);
-  border-bottom: 1px solid var(--pub-rule);
-}
+   above the fold, then the calendar edge to edge. Its bands take the frame in
+   public-calendar.module.css and calendar.module.css. */
 .pub-calendar-head {
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
@@ -1468,11 +1460,6 @@ a:is(:hover, :focus-visible) .hover-underline {
   font-size: var(--pub-text-md);
   line-height: 1.5;
   text-wrap: pretty;
-}
-@media (min-width: 64rem) {
-  .pub-calendar > div > :is(p, [role='alert'], [role='status']) {
-    padding-inline: var(--pub-gutter);
-  }
 }
 /* The feed's menu leaves the band for <body>: it takes the same hairline and corners. */
 :root:has(.pub-calendar) [data-radix-popper-content-wrapper] {

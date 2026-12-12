@@ -165,4 +165,19 @@ describe('legendOf', () => {
       { kind: 'event:talk', tone: 'blue', edge: undefined },
     ])
   })
+
+  it('makes a kind of many inks neutral, and keeps a kind of one ink', () => {
+    expect(
+      legendOf([
+        entry('a', 'course:mine', { tone: 'vermilion', edge: 'solid' }),
+        entry('b', 'course:mine', { tone: 'cobalt', edge: 'solid' }),
+        entry('c', 'course:mine', { tone: 'vermilion', edge: 'solid' }),
+        entry('d', 'event:talk', { tone: 'teal', edge: 'double' }),
+        entry('e', 'event:talk', { tone: 'teal', edge: 'double' }),
+      ]),
+    ).toEqual([
+      { kind: 'course:mine', tone: 'neutral', edge: 'solid' },
+      { kind: 'event:talk', tone: 'teal', edge: 'double' },
+    ])
+  })
 })

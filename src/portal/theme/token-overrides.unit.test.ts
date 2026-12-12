@@ -28,7 +28,7 @@ const QUIET_BORDER = new Map([['--field-border', 'var(--border)']])
 
 const PUBLIC_THEME = 'src/app/(frontend)/public-theme.css'
 const PUBLIC_SCOPE =
-  /^(:global\(\[data-site-frame\]\)|:global\(:root:has\(\[data-site-frame\]\)\)|:root:has\(\[data-site-frame\]\))\s/
+  /^(:global\(\[data-(site|calendar)-frame\]\)|:global\(:root:has\(\[data-site-frame\]\)\)|:root:has\(\[data-site-frame\]\))\s/
 const PUBLIC_RADIUS = new Set(['0px', '2px'])
 const PUBLIC_INK = /^var\(--pub-[a-z-]+\)$/
 

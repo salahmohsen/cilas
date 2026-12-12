@@ -104,12 +104,19 @@ export const scrollTargetOf = (blocks: Span[], days: string[]) => {
   return starts.length ? Math.min(...starts) : DEFAULT_START_MINUTES
 }
 
-/** One legend entry per kind, in the tone and edge of the last item of that kind. */
-export const legendOf = (items: CalendarItem[]) => [
-  ...new Map(
-    items.map((item) => [item.kind, { kind: item.kind, tone: item.tone, edge: item.edge }]),
-  ).values(),
-]
+/**
+ * One legend entry per kind, in the edge of the last item of that kind and in
+ * its items' tone. A kind whose items have more than one tone is neutral: no
+ * one ink speaks for it.
+ */
+export const legendOf = (items: CalendarItem[]) => {
+  const legend = new Map<string, Pick<CalendarItem, 'kind' | 'tone' | 'edge'>>()
+  for (const { kind, tone, edge } of items) {
+    const seen = legend.get(kind)
+    legend.set(kind, { kind, tone: !seen || seen.tone === tone ? tone : 'neutral', edge })
+  }
+  return [...legend.values()]
+}
 
 /** The first start, in half hours from `min`, where a block of `size` minutes overlaps nothing on `track`; `min` when the day is full. */
 export const firstFreeStart = (
