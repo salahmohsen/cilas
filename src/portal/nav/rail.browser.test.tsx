@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser'
 import '../../components/arc/foundation.css'
 import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
+import type { AdminView } from '@/access'
 import { UserMenu } from '@/components/arc/user-menu/user-menu'
 import { renderWithBrowserNavigation } from '../../../testing/browser-navigation.test-utils'
 import { IntlProvider, messagesOf } from '../../../testing/intl.test-utils'
@@ -28,7 +29,6 @@ const HOME: PortalNavItem = {
   group: 'top',
   href: '/tower',
   icon: 'home',
-  external: false,
 }
 
 const OPEN = 248
@@ -74,14 +74,19 @@ function Account({ card = NEXT_CARD }: { card?: ReactNode }) {
   )
 }
 
-const renderShell = ({ locale, dir }: Language, folded = false, card?: ReactNode) => {
+const renderShell = (
+  { locale, dir }: Language,
+  folded = false,
+  card?: ReactNode,
+  view: AdminView | null = null,
+) => {
   document.documentElement.dir = dir
   return renderWithBrowserNavigation(
     <IntlProvider locale={locale}>
       <LiveRegion />
       <FoldProvider folded={folded} accountId={7}>
         <FoldShell>
-          <Rail>
+          <Rail view={view}>
             <Sidebar items={[HOME]} spaces={[spaceRow({ label: 'Studio' })]} />
             <Account card={card} />
           </Rail>
@@ -149,6 +154,7 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   clearCookies()
+  window.history.replaceState(null, '', '/')
   document.documentElement.removeAttribute('dir')
   await resetPlatform()
 })
@@ -210,7 +216,10 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     portalLabel: workspace.portal,
     portalName: workspace.portal,
     siteName: workspace.site,
+    dashboardName: workspace.dashboard,
     portalHint: workspace.portalHint,
+    siteHint: workspace.siteHint,
+    dashboardHint: workspace.dashboardHint,
   }
 
   const mark = () => document.querySelector<HTMLElement>('[data-portal-workspace] svg')!
@@ -261,14 +270,36 @@ describe.each(LANGUAGES)('the fold tab ($locale)', (language) => {
     expect(document.querySelector('[data-portal-workspace]')!.closest('[inert]')).not.toBeNull()
   })
 
-  it('names the area and offers the public website', async () => {
+  it.each([null, 'student', 'fellow', 'admin'] as const)(
+    'names the area with role-tailored descriptions and offers Dashboard when view is %s',
+    async (view) => {
+      renderShell(language, false, NEXT_CARD, view)
+      await userEvent.click(screen.getByRole('button', { name: words.portalLabel }))
+      const role = view ?? 'student'
+      const portal = await screen.findByRole('menuitem', { name: new RegExp(words.portalName) })
+      const site = screen.getByRole('menuitem', { name: new RegExp(words.siteName) })
+      expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
+      expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
+      expect(portal.textContent).toContain(words.portalHint[role])
+      expect(site.textContent).toContain(words.siteHint[role])
+      const dashboard = screen.queryByRole('menuitem', { name: new RegExp(words.dashboardName) })
+      if (view === null) {
+        expect(dashboard).toBeNull()
+      } else {
+        expect(dashboard).toHaveAttribute('href', '/admin')
+        expect(dashboard!.textContent).toContain(words.dashboardHint[view])
+      }
+    },
+  )
+
+  it('hides the sidebar Next card on Portal Home and shows it on inner Tower pages', () => {
+    window.history.replaceState(null, '', `/${locale}/tower`)
     renderShell(language)
-    await userEvent.click(screen.getByRole('button', { name: words.portalLabel }))
-    const portal = await screen.findByRole('menuitem', { name: new RegExp(words.portalName) })
-    const site = screen.getByRole('menuitem', { name: new RegExp(words.siteName) })
-    expect(portal).toHaveAttribute('href', expect.stringMatching(/\/tower$/))
-    expect(site).toHaveAttribute('href', expect.stringMatching(/\/(en|ar)?$/))
-    expect(portal.textContent).toContain(words.portalHint)
+    expect(document.querySelector('[data-sidebar-next]')).toBeNull()
+    cleanup()
+    window.history.replaceState(null, '', `/${locale}/tower/inbox`)
+    renderShell(language)
+    expect(document.querySelector('[data-sidebar-next]')).toBeVisible()
   })
 
   it('a click toggles, writes the cookie, announces, and moves the toggle over the mark', async () => {

@@ -96,15 +96,24 @@ export function PortalPageHeader({
 }
 
 /**
- * The portal home's header: the sidebar toggle beside the page's one `<h1>`, with no path and
- * no hairline. The heading is the greeting, so the page takes the `<h1>` node itself (loaded or
- * loading) and the toggle and the phone row cannot be left out.
+ * The portal home's masthead: full-bleed top band closed by a crisp hairline, with an optional
+ * Cairo date eyebrow over the page's one `<h1>` and the narrow-desktop sidebar toggle inline.
+ * Below 600px it collapses to the thin 36px phone row (eyebrow hidden).
  */
-export function PortalHomeHeader({ heading }: { heading: ReactNode }): React.JSX.Element {
+export function PortalHomeHeader({
+  eyebrow,
+  heading,
+}: {
+  eyebrow?: ReactNode
+  heading: ReactNode
+}): React.JSX.Element {
   return (
     <header className={styles.homeBar} data-portal-page-header>
       <SidebarToggle />
-      {heading}
+      <div className={styles.homeTitle}>
+        {eyebrow ? <p className={styles.homeEyebrow}>{eyebrow}</p> : null}
+        {heading}
+      </div>
     </header>
   )
 }

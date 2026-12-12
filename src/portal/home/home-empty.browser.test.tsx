@@ -87,13 +87,16 @@ describe.each(LANGUAGES)('an empty Home card ($locale)', ({ locale, dir }) => {
     expectOneLine(words.home.week.emptyWeek)
   })
 
-  it('keeps the whole day strip at 40px, with a pressed day that has no thick border', () => {
+  it('draws a flat 7-day hairline strip whose pressed day has solid ink fill and no thick border', () => {
     mount([TODAY], 560)
     const pressed = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('aria-pressed') === 'true')!
-    expect(pressed.parentElement!.getBoundingClientRect().height).toBe(40)
-    expect(getComputedStyle(pressed).borderTopWidth).toBe('1px')
+    const strip = pressed.parentElement!
+    expect(getComputedStyle(strip).borderTopWidth).toBe('1px')
+    expect(getComputedStyle(strip).borderRadius).toBe('0px')
+    expect(getComputedStyle(pressed).borderTopWidth).toBe('0px')
+    expect(pressed.getBoundingClientRect().height).toBeGreaterThanOrEqual(50)
   })
 
   it('keeps every day name inside its button at 320px', async () => {

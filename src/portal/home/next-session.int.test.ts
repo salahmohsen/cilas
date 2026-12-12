@@ -80,7 +80,7 @@ describe('nextSession', () => {
   it('links a reader who has the room to the room', async () => {
     const user = await userOf(world.accounts.student.id)
     const group = await nextSession(payload, user, 'en')
-    expect(group?.map(({ href }) => href).toSorted()).toEqual(
+    expect(group?.map(({ link }) => link?.href).toSorted()).toEqual(
       [world.course.path, world.otherCourse.path].toSorted(),
     )
   })

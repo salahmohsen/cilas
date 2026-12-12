@@ -1,16 +1,9 @@
-import {
-  ArchiveX,
-  ChevronRight,
-  FileClock,
-  FileSearch,
-  PenLine,
-  UserPlus,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArchiveX, FileClock, FileSearch, PenLine, UserPlus, type LucideIcon } from 'lucide-react'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, type ReactNode } from 'react'
 
+import { PubChevron } from '@/components/pub-chevron'
 import { localeOf, type Locale } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
 import { localizedLink } from '@/lib/document-href'
@@ -181,7 +174,7 @@ export function NeedList({
               <li key={`${row.kind}:${row.href}`}>
                 <a href={row.href} className={styles.need} data-need-kind={row.kind}>
                   <span className={styles.tile} data-tone={tone} aria-hidden="true">
-                    <Icon size={18} strokeWidth={1.75} />
+                    <Icon size={16} strokeWidth={1.75} />
                   </span>
                   <span className={styles.text}>
                     <span className={styles.verb}>
@@ -189,12 +182,7 @@ export function NeedList({
                     </span>{' '}
                     <Details row={row} />
                   </span>
-                  <ChevronRight
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className={styles.go}
-                  />
+                  <PubChevron className={styles.go} />
                 </a>
               </li>
             )

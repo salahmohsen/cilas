@@ -9,7 +9,6 @@
   --portal-chip: var(--surface-muted);
   --portal-border-hover: var(--border-strong);
   /* Square surfaces, cards and board columns (D4-B); controls and menus keep the skin's 2px. */
-  --portal-radius-shell: 0px;
   --portal-radius-well: 0px;
   --portal-radius-card: 0px;
   --portal-unread: var(--brand);

@@ -27,7 +27,6 @@ const nav = (key: 'home' | 'inbox' | 'calendar', icon: PortalNavItem['icon']) =>
     group: 'top',
     href: `/tower/${key}`,
     icon,
-    external: false,
   }) satisfies PortalNavItem
 
 const ITEMS = [nav('home', 'home'), nav('inbox', 'inbox'), nav('calendar', 'calendar')]

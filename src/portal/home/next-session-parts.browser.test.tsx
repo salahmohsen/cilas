@@ -17,7 +17,7 @@ const at = (key: string) => ({
   sessionTitle: `Session title of ${key}, long enough to wrap`,
   date: '2034-10-05',
   start: '17:30',
-  href: `/en/tower/course/${key}`,
+  link: { href: `/en/tower/course/${key}`, opens: 'room' as const },
 })
 
 const mount = async (width: number, keys: string[]) => {
@@ -51,12 +51,21 @@ describe('the Next tile in parts', () => {
     expect(columnsOf(await mount(width, keys))).toBe(columns)
   })
 
-  it('keeps today’s height side by side and is shorter stacked', async () => {
+  it('draws balanced architectural columns side by side with un-scrimmed cover plates', async () => {
     const wide = await mount(640, ['a', 'b', 'c'])
-    expect(wide[0]!.getBoundingClientRect().height).toBeGreaterThanOrEqual(320)
+    expect(new Set(wide.map((part) => Math.round(part.getBoundingClientRect().height))).size).toBe(
+      1,
+    )
+    expect(wide[0]!.getBoundingClientRect().height).toBeGreaterThanOrEqual(180)
+    for (const part of wide) {
+      expect(part.querySelector('img')).not.toBeNull()
+      expect(part.querySelector('[class*="scrim"]')).toBeNull()
+    }
     cleanup()
     const narrow = await mount(390, ['a', 'b'])
-    expect(narrow[1]!.getBoundingClientRect().height).toBeLessThan(220)
+    expect(narrow[0]!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      narrow[1]!.getBoundingClientRect().top + 1,
+    )
   })
 
   it.each([

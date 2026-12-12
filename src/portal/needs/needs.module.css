@@ -1,12 +1,7 @@
-.sections {
-  display: grid;
-  gap: var(--space-8);
-}
-
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .heading {
@@ -15,9 +10,15 @@
   gap: var(--space-2);
   margin: 0;
   color: var(--foreground);
-  font-size: var(--text-sm);
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 20px;
+}
+
+:global([dir='rtl']) .heading,
+.heading:lang(ar) {
+  font-size: 15px;
+  line-height: 22px;
 }
 
 .total {
@@ -25,36 +26,34 @@
   font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .rows {
   display: flex;
   flex-direction: column;
-  /* The rows' hover fill and their hairlines reach the card's padding; the text stays on the card's edge. */
+  /* The rows' hover wash and hairlines extend slightly into the band gutter while text stays flush. */
   margin: 0 calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
 }
 
 .rows > li {
-  border-block-end: 1px solid var(--border);
-}
-
-.rows > li:last-child {
-  border-block-end: 0;
+  border-block-start: 1px solid var(--border);
 }
 
 .need,
 .note {
+  --focus-outline-offset: -2px;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-block-size: 36px;
+  gap: 10px;
+  min-block-size: 40px;
   min-inline-size: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: 9px var(--space-2);
   color: var(--foreground);
   text-decoration: none;
+  transition: background-color var(--portal-duration, 120ms) var(--ease-standard, ease);
 }
 
 @media (hover: hover) {
@@ -67,11 +66,12 @@
 .need:hover .verb,
 .note:is(a):hover .noteTitle {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
 .note {
-  padding-block: var(--space-2);
+  padding-block: 10px;
 }
 
 /* A need's verb and details share a line when they fit, and the details drop under the verb when they do not. */
@@ -79,35 +79,33 @@
   flex-flow: row wrap;
   align-items: baseline;
   column-gap: var(--space-2);
-  row-gap: 0;
+  row-gap: 1px;
 }
 
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 1px;
   min-inline-size: 0;
 }
 
+/* Crisp 16px Lucide icon without a boxed pastel container. */
 .tile {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: var(--radius-control);
-  background: var(--surface-muted);
+  inline-size: 16px;
+  block-size: 16px;
   color: var(--text-secondary);
 }
 
 .tile[data-tone='warning'] {
-  background: color-mix(in oklab, var(--warning) 14%, transparent);
-  color: color-mix(in oklab, var(--warning) 70%, var(--foreground));
+  color: var(--warning);
 }
 
 .tile[data-tone='success'] {
-  background: color-mix(in oklab, var(--success) 13%, transparent);
-  color: color-mix(in oklab, var(--success) 70%, var(--foreground));
+  color: var(--success);
 }
 
 .details {
@@ -156,21 +154,44 @@
 
 .go {
   flex: none;
+  inline-size: 16px;
+  block-size: 16px;
   color: var(--text-muted);
+  transition:
+    translate 120ms cubic-bezier(0, 0, 0.2, 1),
+    color 120ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 :global([dir='rtl']) .go {
   scale: -1 1;
 }
 
+@media (hover: hover) {
+  .need:hover .go {
+    color: var(--foreground);
+    translate: 2px 0;
+  }
+
+  :global([dir='rtl']) .need:hover .go {
+    translate: -2px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .need,
+  .note,
+  .go {
+    transition: none;
+  }
+}
+
+/* Crisp 16px notification glyph without a boxed background. */
 .glyph {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: var(--radius-control);
-  background: var(--surface-muted);
+  inline-size: 16px;
+  block-size: 16px;
   color: var(--text-secondary);
 }
 
@@ -181,34 +202,27 @@
 
 .dot {
   flex: none;
-  inline-size: 8px;
-  block-size: 8px;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: var(--radius-pill);
   background: var(--brand);
 }
 
 .notice,
-.empty,
-.cap {
+.empty {
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.5;
   text-wrap: pretty;
 }
 
-.empty,
-.cap {
+.empty {
   color: var(--text-secondary);
 }
 
 .notice {
   padding-block: var(--space-2);
   color: var(--warning);
-}
-
-.more {
-  align-self: flex-start;
-  margin-block-start: var(--space-3);
 }
 
 .failed {
@@ -229,10 +243,6 @@
 @media (pointer: coarse), (width < 600px) {
   .need,
   .note {
-    min-block-size: 44px;
-  }
-
-  .more {
     min-block-size: 44px;
   }
 }

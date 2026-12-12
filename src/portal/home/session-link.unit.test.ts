@@ -1,29 +1,38 @@
 import { describe, expect, it } from 'vitest'
 
-import { sessionHref } from './session-link'
+import { sessionLink } from './session-link'
 
 const rooms = { courses: [{ space: { course: 7 }, href: '/en/tower/course/studio' }] }
-const room = (value: unknown) => value as Parameters<typeof sessionHref>[1]
+const room = (value: unknown) => value as Parameters<typeof sessionLink>[1]
 
-describe('sessionHref', () => {
+describe('sessionLink', () => {
   it('opens the room when the reader has one', () => {
-    expect(sessionHref({ courseId: 7, href: '/study/studio' }, room(rooms), 'en')).toBe(
-      '/en/tower/course/studio',
-    )
+    expect(
+      sessionLink({ courseId: 7, kind: 'course', href: '/study/studio' }, room(rooms), 'en'),
+    ).toEqual({ href: '/en/tower/course/studio', opens: 'room' })
   })
 
   it('falls back to the course page on the site when the rooms could not be read', () => {
-    expect(sessionHref({ courseId: 7, href: '/study/studio' }, null, 'en')).toBe('/en/study/studio')
-  })
-
-  it('falls back to the course page when the reader has no room for that course', () => {
-    expect(sessionHref({ courseId: 8, href: '/study/other' }, room(rooms), 'ar')).toBe(
-      '/ar/study/other',
+    expect(sessionLink({ courseId: 7, kind: 'course', href: '/study/studio' }, null, 'en')).toEqual(
+      { href: '/en/study/studio', opens: 'course' },
     )
   })
 
+  it('falls back to the course page when the reader has no room for that course', () => {
+    expect(
+      sessionLink({ courseId: 8, kind: 'course', href: '/study/other' }, room(rooms), 'ar'),
+    ).toEqual({ href: '/ar/study/other', opens: 'course' })
+  })
+
+  it('opens an event on its page', () => {
+    expect(sessionLink({ kind: 'event', href: '/events/talk' }, room(rooms), 'en')).toEqual({
+      href: '/en/events/talk',
+      opens: 'event',
+    })
+  })
+
   it('gives nothing to open when there is no room and no public page', () => {
-    expect(sessionHref({ courseId: 8, href: null }, room(rooms), 'en')).toBeNull()
-    expect(sessionHref({ courseId: 8, href: null }, null, 'en')).toBeNull()
+    expect(sessionLink({ courseId: 8, kind: 'course', href: null }, room(rooms), 'en')).toBeNull()
+    expect(sessionLink({ courseId: 8, kind: 'course', href: null }, null, 'en')).toBeNull()
   })
 })

@@ -7,7 +7,7 @@ import { useRef } from 'react'
 
 import { ContextMenu } from '@/components/arc/context-menu/context-menu'
 import { Tooltip } from '@/components/arc/tooltip/tooltip'
-import cover from '@/components/cover.module.css'
+import { RisoTile, WRITING_FIGURES } from '@/components/riso-tile'
 import { useSpaceMenuEntries } from '@/components/space/space-menu-entries'
 import { isRtl } from '@/i18n/routing'
 import type { SpaceMenuFacts, SpacePanel } from '@/lib/space-menu'
@@ -21,10 +21,17 @@ import { useSpacePanels } from './space-panels'
 
 const KIND_ICON = { community: MessagesSquare, cohort: Users, course: BookOpen } as const
 
+/** A tile without a cover prints the public site's tile on bare paper, with one figure per kind. */
+const KIND_FIGURE: Record<SpaceKind, string> = {
+  community: WRITING_FIGURES.vermilion,
+  cohort: WRITING_FIGURES.cobalt,
+  course: WRITING_FIGURES.olive,
+}
+
 /**
- * A space as a tile: its cover fills it, with its kind on top and its name and
- * last activity at the bottom. Its context menu is the space page's menu; a
- * panel opens in place, once the menu is gone.
+ * A space as a tile in two parts: its cover (or the paper tile without one) over its kind, unread
+ * count, name and last activity. Its context menu is the space page's menu; a panel opens in place
+ * once the menu is gone.
  */
 export function SpaceTile({
   space,
@@ -64,39 +71,36 @@ export function SpaceTile({
       }}
     >
       <Tooltip content={<bdi>{space.label}</bdi>} clippedOnly>
-        <Link href={space.href} className={`${styles.spaceCard} ${cover.ink} ${cover.edge}`}>
+        <Link href={space.href} className={styles.spaceCard}>
           <SpaceCover
             src={space.cover}
-            sizes="208px"
-            className={`${styles.art} ${cover.ground} ${cover.picture}`}
-          >
-            <span className={cover.scrim} />
-          </SpaceCover>
+            sizes="224px"
+            className={styles.art!}
+            fallback={<RisoTile ink="paper" figure={KIND_FIGURE[space.kind]} />}
+          />
           <span className={styles.info}>
-            <span className={cover.titleSlot}>
-              <span className={cover.titleBlock}>
-                <span className={`${styles.spaceName} ${cover.title}`} data-clip>
-                  <bdi>{space.label}</bdi>
-                  {count && <span className="sr-only">{count.spoken}</span>}
-                </span>
-              </span>
+            <span className={styles.spaceName} data-clip>
+              <bdi>{space.label}</bdi>
+              {count && <span className="sr-only">{count.spoken}</span>}
             </span>{' '}
             <span className={styles.fact}>
               <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {status ? th(status === 'opening' ? 'panelOpening' : 'panelFailed') : activity}
               </span>
+            </span>{' '}
+            <span className={styles.spaceMeta}>
+              <span className={styles.kind} data-space-kind>
+                <Kind size={12} strokeWidth={1.75} aria-hidden="true" />
+                <span>{kindName}</span>
+              </span>
+              {count && (
+                <span className={styles.unread}>
+                  <UnreadCircle shown={count.shown} />
+                </span>
+              )}
             </span>
-          </span>{' '}
-          <span className={`${styles.kind} ${cover.glass}`} data-space-kind>
-            <Kind size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>{kindName}</span>
           </span>
-          {count && (
-            <span className={styles.unread}>
-              <UnreadCircle shown={count.shown} />
-            </span>
-          )}
         </Link>
       </Tooltip>
     </ContextMenu>

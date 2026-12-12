@@ -1941,7 +1941,6 @@
       "label": "Main",
       "home": "Home",
       "calendar": "Calendar",
-      "openDashboard": "Open dashboard",
       "spaces": "Pigeon Tower",
       "unread": "{count, plural, one {, {shown} unread post} other {, {shown} unread posts}}",
       "unreadMany": ", more than {cap} unread posts",
@@ -1999,9 +1998,23 @@
     "workspace": {
       "label": "Switch area",
       "portal": "Pigeon Tower",
-      "portalHint": "Your courses, articles and reviews",
+      "portalHint": {
+        "admin": "Spaces, plus proposals to review",
+        "fellow": "Spaces, your courses and applicants",
+        "student": "Spaces and your sessions"
+      },
       "site": "Public website",
-      "siteHint": "The CILAS site"
+      "siteHint": {
+        "admin": "The site as visitors see it",
+        "fellow": "Where your courses and articles appear",
+        "student": "Open courses, articles and events"
+      },
+      "dashboard": "Dashboard",
+      "dashboardHint": {
+        "admin": "Manage the site, courses and people",
+        "fellow": "Propose courses and articles",
+        "student": "Propose articles"
+      }
     },
     "status": {
       "draft": "Draft",
@@ -2207,9 +2220,13 @@
       "metaTitle": "Home",
       "greeting": "Hello.",
       "greetingName": "Hello, <person>{name}</person>.",
+      "cairo": "Cairo",
       "loading": "Loading Home",
       "nextSession": "Next session",
       "nextInCilas": "Next in CILAS",
+      "openSpace": "Open space",
+      "viewCourse": "View course",
+      "viewEvent": "View event",
       "moreAtOnce": "{count, plural, one {+{shown} more} other {+{shown} more}}",
       "latestEmpty": "Nothing new yet",
       "sessionNumber": "Session {number, number, digits}",

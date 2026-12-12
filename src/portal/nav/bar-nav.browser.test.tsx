@@ -23,7 +23,7 @@ const item = (
   icon: PortalNavItem['icon'],
   href: string,
   group: PortalNavItem['group'],
-) => ({ key, labelKey: `nav.${key}`, group, href, icon, external: false }) satisfies PortalNavItem
+) => ({ key, labelKey: `nav.${key}`, group, href, icon }) satisfies PortalNavItem
 
 const ITEMS = [
   item('home', 'home', '/tower', 'top'),

@@ -1,6 +1,26 @@
+/* Portal Home: the public home's ground from edge to edge, parted by 1px band hairlines and a shared
+   7fr / 5fr dashed spine above 860px. */
+
+.canvas {
+  --home-pad: 28px;
+  container-type: inline-size;
+  inline-size: 100%;
+  background: var(--background);
+}
+
+.frame {
+  max-inline-size: 80rem;
+  margin-inline: auto;
+}
+
+@container (width > 1280px) {
+  .frame {
+    border-inline: 1px solid var(--border);
+  }
+}
+
 .board {
   container-type: inline-size;
-  padding-block-end: var(--space-6);
 }
 
 /* One column in reading order: Needs you, Next session, Your spaces, Latest, This week. */
@@ -8,87 +28,214 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-3);
+  gap: 0;
 }
 
 .slot {
   min-inline-size: 0;
+  padding: 20px var(--home-pad, 28px);
+  border-block-end: 1px solid var(--border);
 }
 
-/* The spaces card returns no element when spaces are off. */
+/* The spaces band returns no element when spaces are off. */
 .slot:empty {
   display: none;
+}
+
+.slot:last-child {
+  border-block-end: 0;
 }
 
 .slot[data-slot='week'] {
   container: week / inline-size;
 }
 
-.slot[data-slot='needs'],
-.slot[data-slot='latest'],
-.slot[data-slot='week'],
-.slot:has(> [role='alert']) {
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
-}
-
-/* Wide: Next session takes the first seven columns and Needs you the other five. Needs you stays first in the page, so it is first for the keyboard. */
-@container (width > 900px) {
+/* Wide: shared 7fr / 5fr architectural spine parted by a 1px dashed hairline; both columns stretch to equal height.
+   Needs you stays first in the DOM for keyboard reading order, placed in the 5fr column visually. */
+@container (width > 860px) {
   .bento {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
   }
 
   .slot {
-    grid-column: 1 / -1;
+    padding: 24px var(--home-pad, 28px);
   }
 
   .slot[data-slot='next'] {
     grid-row: 1;
-    grid-column: 1 / span 7;
+    grid-column: 1;
   }
 
   .slot[data-slot='needs'] {
     grid-row: 1;
-    grid-column: 8 / span 5;
+    grid-column: 2;
+    border-inline-start: 1px dashed var(--border-hairline);
+  }
+
+  .slot[data-slot='spaces'] {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   .slot[data-slot='latest'] {
-    grid-column: 1 / span 7;
+    grid-row: 3;
+    grid-column: 1;
+    border-block-end: 0;
   }
 
   .slot[data-slot='week'] {
-    grid-column: 8 / span 5;
+    grid-row: 3;
+    grid-column: 2;
+    border-inline-start: 1px dashed var(--border-hairline);
+    border-block-end: 0;
+  }
+}
+
+@media (width < 600px) {
+  .canvas {
+    --home-pad: var(--space-4);
+  }
+
+  .slot {
+    padding: 16px var(--home-pad, var(--space-4));
   }
 }
 
 .section {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   min-inline-size: 0;
 }
 
+/* Whole-pixel line heights keep every band's hairlines and covers on the pixel grid, so they stay crisp. */
 .heading {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  font-size: var(--text-sm);
+  color: var(--foreground);
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 20px;
 }
 
-/* A heading with an action at its end. */
+:global([dir='rtl']) .heading,
+.heading:lang(ar) {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* A band heading with a quiet inline directional link at its end. */
 .headRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
 }
 
-/* A tile with nothing in it says so in one line. */
+/* Quiet inline directional link matching the public site's `.pub-action` + `PubChevron`. */
+.bandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.bandLink > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--text-muted);
+  transition:
+    translate 120ms cubic-bezier(0, 0, 0.2, 1),
+    color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:global([dir='rtl']) .bandLink > svg {
+  scale: -1 1;
+}
+
+@media (hover: hover) {
+  .bandLink:hover {
+    color: var(--foreground);
+  }
+
+  .bandLink:hover > span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .bandLink:hover > svg {
+    color: var(--foreground);
+    translate: 2px 0;
+  }
+
+  :global([dir='rtl']) .bandLink:hover > svg {
+    translate: -2px 0;
+  }
+}
+
+/* Sharp monochrome architectural CTA for the Next empty state. */
+.primaryAction {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding-inline: 14px 10px;
+  border-radius: var(--radius-control);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.primaryAction > svg {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+  transition: translate 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:global([dir='rtl']) .primaryAction > svg {
+  scale: -1 1;
+}
+
+@media (hover: hover) {
+  .primaryAction:hover {
+    background: var(--text-secondary);
+  }
+
+  .primaryAction:hover > svg {
+    translate: 2px 0;
+  }
+
+  :global([dir='rtl']) .primaryAction:hover > svg {
+    translate: -2px 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .primaryAction,
+  .bandLink {
+    min-block-size: 44px;
+  }
+}
+
+/* A band with nothing in it says so in one quiet line. */
 .emptyRow {
   display: flex;
   align-items: center;
@@ -99,6 +246,7 @@
 
 .emptyRow > svg {
   flex: none;
+  color: var(--text-muted);
 }
 
 .emptyRow > p {
@@ -112,28 +260,30 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .action {
-  justify-self: start;
+  align-self: flex-start;
 }
 
+/* Streaming skeletons sized to match each flush architectural band with minimal layout shift. */
 .skeleton {
   box-sizing: border-box;
 }
 
 .slot[data-slot='next'] > .skeleton {
-  block-size: 100%;
-  min-block-size: 20rem;
-  padding: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
+  min-block-size: 13.5rem;
 }
 
-/* The heading, the gap, a tile of the row and the row's padding. */
+/* Heading (20px) + gap (12px) + ScrollArea viewport padding (18px) + SpaceTile (226px). */
 .slot[data-slot='spaces'] > .skeleton {
-  min-block-size: calc(1.35 * 13px + var(--space-3) + 200px + 18px);
+  min-block-size: calc(20px + var(--space-3) + 226px + 18px);
+}
+
+:global([dir='rtl']) .slot[data-slot='spaces'] > .skeleton,
+.slot[data-slot='spaces']:lang(ar) > .skeleton {
+  min-block-size: calc(22px + var(--space-3) + 232px + 18px);
 }
 
 .slot[data-slot='latest'] > .skeleton {
@@ -144,143 +294,100 @@
   min-block-size: 13.5rem;
 }
 
-/* Needs you is first in the column, so its placeholder decides how far the rest moves: two rows for most readers, an admin's four grouped rows. */
+/* Needs you is first in the DOM, so its placeholder sizes the band before streaming finishes. */
 .slot[data-slot='needs'] > .skeleton {
   min-block-size: 8.5rem;
 }
 
-.board[data-view='admin'] .slot[data-slot='needs'] > .skeleton {
-  min-block-size: 16rem;
+.canvas[data-view='admin'] .slot[data-slot='needs'] > .skeleton {
+  min-block-size: 13.5rem;
 }
 
-/* Next session: a dark tile in both themes, over the course cover when the session has one. */
-.next {
-  --poster-ink: oklch(100% 0 0);
-  --poster-paper: oklch(20% 0 0);
-  --focus-outline: var(--poster-ink);
-  --cover-radius: var(--radius-surface);
+/* -------------------------------------------------------------------------- */
+/* Band 1A: Next session — editorial architectural split (zero dark scrims)   */
+/* -------------------------------------------------------------------------- */
 
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  box-sizing: border-box;
+.nextTiles {
+  container-type: inline-size;
   block-size: 100%;
-  min-block-size: 20rem;
+}
+
+.nextParts {
+  display: grid;
   min-inline-size: 0;
-  overflow: hidden;
-  padding: var(--space-6);
-  border-radius: var(--cover-radius);
-  --cover-ground: oklch(27% 0 0);
-  color: oklch(100% 0 0);
 }
 
-.nextCover {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
+.nextParts[data-parts='1'] {
+  flex: 1;
 }
 
-.nextCover img {
-  object-fit: cover;
+/* One session: stacked when narrow; from 480px its words sit beside a whole 4:3 cover, and the band is as tall as the taller of the two. */
+.nextSingle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-inline-size: 0;
+  color: var(--foreground);
+  text-decoration: none;
 }
 
-/* The prototype's two gradients: darkest at the reading start and along the bottom, where the text sits. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to right, oklch(0% 0 0 / 0.82), oklch(0% 0 0 / 0.5) 55%, oklch(0% 0 0 / 0.2)),
-    linear-gradient(to top, oklch(0% 0 0 / 0.5), transparent 55%);
+.nextSingleLink {
+  --focus-outline-offset: 4px;
 }
 
-:global([dir='rtl']) .scrim {
-  background:
-    linear-gradient(to left, oklch(0% 0 0 / 0.82), oklch(0% 0 0 / 0.5) 55%, oklch(0% 0 0 / 0.2)),
-    linear-gradient(to top, oklch(0% 0 0 / 0.5), transparent 55%);
-}
-
-@media (prefers-contrast: more) {
-  .scrim,
-  :global([dir='rtl']) .scrim {
-    background: oklch(0% 0 0 / 0.8);
-  }
-}
-
-.chip {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  min-block-size: 1.625rem;
-  margin: 0;
-  padding-inline: 0.625rem;
-  border: 1px solid oklch(100% 0 0 / 0.18);
-  border-radius: var(--radius-control);
-  background: oklch(0% 0 0 / 0.24);
-  backdrop-filter: blur(12px);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.hero {
+.nextBody {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin: auto calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  padding: var(--space-8) var(--space-6) var(--space-6);
-  color: inherit;
-  text-decoration: none;
+  gap: 8px;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-a.hero {
-  --focus-outline-offset: -4px;
-}
-
-/* The ring's top edge can cross the light end of the scrim: dark behind it keeps the white ring at 3:1 or more over any cover. */
-a.hero:focus-visible {
-  box-shadow: inset 0 0 0 8px oklch(0% 0 0 / 0.55);
-}
-
-/* Over a cover, one more layer of shade that is only as tall as the text: on a narrow tile or with a long title the text reaches the light end of the scrim. */
-.nextCover ~ .hero {
-  background: linear-gradient(
-    to top,
-    oklch(0% 0 0 / 0.35) calc(100% - var(--space-8)),
-    transparent
-  );
-}
-
-/* The whole tile opens the session; the link's name stays its text. */
-a.hero::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
 .clock {
+  color: var(--foreground);
   font-family: var(--font-figures);
   font-size: 34px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
+:global([dir='rtl']) .clock,
+.clock:lang(ar) {
+  letter-spacing: 0;
+}
+
 .sessionTitle {
-  margin: 0;
-  font-size: var(--text-lg);
+  color: var(--foreground);
+  font-size: 18px;
   font-weight: 500;
-  line-height: 1.25;
-  text-wrap: balance;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+:global([dir='rtl']) .sessionTitle,
+.sessionTitle:lang(ar) {
+  font-size: 19px;
+  letter-spacing: 0;
+  line-height: 1.4;
 }
 
 .sessionMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  color: oklch(100% 0 0 / 0.82);
+  align-items: baseline;
+  gap: 2px 6px;
+  color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.sessionMeta > span + time::before {
+  content: '· ' / '';
+  color: var(--text-muted);
 }
 
 .sessionMeta time {
@@ -288,37 +395,145 @@ a.hero::after {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * The tile is one part, or 2 or 3 sessions that start together, each its own cover. The parts sit side by side when the
- * tile is wide enough for their text, else one under the other, shorter. One hairline frames them and splits them: the
- * grid's 1px gap shows the frame's colour between the covers.
- */
-.nextTiles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  block-size: 100%;
-  min-inline-size: 0;
-  container-type: inline-size;
+.nextCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-block-start: 4px;
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.nextParts {
-  display: grid;
-  flex: 1;
-  gap: 1px;
+.nextCue > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--text-secondary);
+  transition:
+    translate 120ms cubic-bezier(0, 0, 0.2, 1),
+    color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:global([dir='rtl']) .nextCue > svg {
+  scale: -1 1;
+}
+
+/* A cover shows no edge of its own; forced colours draw the clear outline. */
+.nextMedia,
+.nextEmptyMedia,
+.art {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+.nextMedia {
+  order: -1;
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.nextMedia img,
+.nextPartMedia img,
+.nextEmptyMedia img {
+  object-fit: cover;
+}
+
+@container (min-inline-size: 480px) {
+  .nextSingle {
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 42%, 320px);
+    gap: 24px;
+    align-items: start;
+    block-size: 100%;
+  }
+
+  .nextMedia {
+    order: 0;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* 2–3 concurrent sessions: hairline-collapsed architectural columns, matching HomeWriting. */
+.nextParts:not([data-parts='1']) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
 }
 
-.nextParts:not([data-parts='1']) {
-  background: var(--border-hairline);
+.nextPart {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  background: var(--surface);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color var(--portal-duration, 120ms) var(--ease-standard, ease);
 }
 
-.nextParts:not([data-parts='1']) > .next {
-  min-block-size: 10rem;
+.nextPart + .nextPart {
+  border-block-start: 1px solid var(--border);
 }
 
-.nextParts:not([data-parts='1']) .hero {
-  padding-block-start: var(--space-4);
+.nextPartLink {
+  --focus-outline-offset: -2px;
+}
+
+.nextPartMedia {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-block-end: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.nextPartBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+
+.partClock {
+  color: var(--foreground);
+  font-family: var(--font-figures);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.partTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+:global([dir='rtl']) .partTitle,
+.partTitle:lang(ar) {
+  font-size: 15px;
+}
+
+.nextPartBody .sessionMeta {
+  margin-block-start: auto;
+  font-size: var(--text-xs);
 }
 
 @container (min-inline-size: 448px) {
@@ -326,12 +541,9 @@ a.hero::after {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .nextParts[data-parts='2'] > .next {
-    min-block-size: 20rem;
-  }
-
-  .nextParts[data-parts='2'] .hero {
-    padding-block-start: var(--space-8);
+  .nextParts[data-parts='2'] > .nextPart + .nextPart {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
   }
 }
 
@@ -340,52 +552,102 @@ a.hero::after {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .nextParts[data-parts='3'] > .next {
-    min-block-size: 20rem;
-  }
-
-  .nextParts[data-parts='3'] .hero {
-    padding-block-start: var(--space-8);
+  .nextParts[data-parts='3'] > .nextPart + .nextPart {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
   }
 }
 
-.moreAtOnce {
-  align-self: flex-start;
-  padding-block: var(--space-1);
-  color: inherit;
-  font-size: var(--text-sm);
-  text-underline-offset: 4px;
+/* No session: the Bridge drawing beside the words, filling the band's height from 420px. */
+.nextEmpty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
-.onDark {
-  align-self: flex-start;
-  border-color: transparent;
-  border-radius: var(--radius-control);
-  background: oklch(98% 0 0);
-  color: oklch(18% 0 0);
+.nextEmptyMedia {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.nextEmptyBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.emptyTitle {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+:global([dir='rtl']) .emptyTitle,
+.emptyTitle:lang(ar) {
+  font-size: 17px;
+}
+
+@container (min-inline-size: 420px) {
+  .nextEmpty {
+    grid-template-columns: clamp(160px, 38%, 260px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: stretch;
+    block-size: 100%;
+  }
+
+  .nextEmptyMedia {
+    aspect-ratio: auto;
+    min-block-size: 150px;
+  }
 }
 
 @media (hover: hover) {
-  a.hero:hover .sessionTitle {
+  .nextSingleLink:hover .sessionTitle,
+  .nextPartLink:hover .partTitle {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
-  .onDark:hover {
-    background: oklch(90% 0 0);
+  .nextSingleLink:hover .nextCue > svg {
+    color: var(--foreground);
+    translate: 2px 0;
+  }
+
+  :global([dir='rtl']) .nextSingleLink:hover .nextCue > svg {
+    translate: -2px 0;
+  }
+
+  .nextPartLink:hover {
+    background: var(--surface-hover);
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .nextCover img {
-    transition: scale 600ms var(--ease-enter);
+  .nextMedia img,
+  .nextPartMedia img {
+    transition: scale 500ms var(--ease-enter);
   }
 
-  .next:has(a.hero:hover) .nextCover img {
+  .nextSingleLink:hover .nextMedia img,
+  .nextPartLink:hover .nextPartMedia img {
     scale: 1.03;
   }
 }
 
-/* The padding keeps a focused card's ring inside the clipped scroller; the margin takes it back from the layout. */
+/* -------------------------------------------------------------------------- */
+/* Band 2: Your spaces — hairline-collapsed 2-part architectural gallery      */
+/* -------------------------------------------------------------------------- */
+
+/* The padding keeps a focused tile's ring inside the clipped scroller; the margin takes it back from the layout. */
 .scroller {
   margin-inline: -4px;
 }
@@ -399,7 +661,7 @@ a.hero::after {
 
 .spaces {
   display: flex;
-  gap: var(--space-3);
+  gap: 0;
   inline-size: max-content;
   margin: 0;
   padding: 0;
@@ -409,68 +671,104 @@ a.hero::after {
 .spaces > li {
   display: flex;
   flex: none;
-  inline-size: 208px;
+  inline-size: 224px;
   scroll-snap-align: start;
 }
 
-.spaces .spaceCard {
-  --focus-outline-offset: 2px;
+/* Collapse adjacent tile borders into a single 1px hairline. */
+.spaces > li + li {
+  margin-inline-start: -1px;
 }
 
-/* The cover fills the tile; cover.module.css draws the scrim, the ink and the badge's glass. */
+.spaces .spaceCard {
+  --focus-outline-offset: -2px;
+}
+
 .spaceCard {
   position: relative;
-  isolation: isolate;
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-inline-size: 0;
-  --cover-radius: var(--radius-surface);
   box-sizing: border-box;
-  block-size: 200px;
-  /* Clear of the kind badge, which sits on top. */
-  padding-block-start: 38px;
+  block-size: 226px;
+  min-inline-size: 0;
   overflow: hidden;
-  border-radius: var(--cover-radius);
-  --cover-ground: oklch(24% 0 0);
-}
-
-/* The zoom is the hover cue: no part of the tile is underlined. */
-.spaceCard,
-.spaceCard:hover,
-.spaceCard:focus-visible {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  color: var(--foreground);
   text-decoration: none;
 }
 
-.art {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  display: block;
+:global([dir='rtl']) .spaceCard,
+.spaceCard:lang(ar) {
+  block-size: 232px;
 }
 
-.art img {
+.spaceCard:focus-visible {
+  z-index: 1;
+}
+
+/* The cover, or the paper tile without one. */
+.art {
+  position: relative;
+  box-sizing: border-box;
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  block-size: 108px;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.art > img {
   object-fit: cover;
 }
 
+/* The words under the cover, on the surface, below one hairline. */
+.info {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-block-size: 0;
+  padding: 12px 14px;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+  transition: background-color var(--portal-duration, 120ms) var(--ease-standard, ease);
+}
+
+/* The kind row leads the plate; in the DOM it follows the name, so the link's name starts with the space's. */
+.spaceMeta {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 20px;
+  min-inline-size: 0;
+}
+
 .kind {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-start: 10px;
   display: inline-flex;
-  box-sizing: border-box;
   align-items: center;
   gap: 4px;
-  block-size: 20px;
-  max-inline-size: calc(100% - 64px);
-  padding-block: 0;
-  padding-inline: 6px 8px;
-  border-radius: var(--radius-inner);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  line-height: 1;
-  text-shadow: none;
+  min-inline-size: 0;
+  color: var(--text-muted);
+  font-family: var(--font-figures);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+:global([dir='rtl']) .kind,
+.kind:lang(ar) {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .kind > svg {
@@ -483,37 +781,42 @@ a.hero::after {
 }
 
 .unread {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  display: flex;
-  text-shadow: none;
+  display: inline-flex;
+  flex: none;
 }
 
-.info {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-block-size: 0;
-  padding: 0 14px 14px;
-  --cover-title-size: var(--text-sm);
-  --cover-title-leading: 1.35;
+.unread > span {
+  margin: 0;
 }
 
-/* The name sits on the activity line and takes the height the tile has left (cover.module.css). */
 .spaceName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:global([dir='rtl']) .spaceName,
+.spaceName:lang(ar) {
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .fact {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  margin-block-start: auto;
   min-inline-size: 0;
-  color: oklch(100% 0 0 / 0.82);
+  color: var(--text-muted);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .fact > svg {
@@ -526,110 +829,133 @@ a.hero::after {
   white-space: nowrap;
 }
 
-/* More contrast asked: the cover takes a strong edge, drawn as its outline so the picture is not inset. */
-@media (prefers-contrast: more) {
-  .spaceCard {
-    outline-color: var(--border-strong);
+@media (hover: hover) {
+  .spaceCard:hover .info {
+    background: var(--surface-hover);
+  }
+
+  .spaceCard:hover .spaceName {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 }
 
-/* The cover zooms in slowly and out faster, and the tile lifts. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .spaceCard {
-    transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  .art > img {
+    transition: scale 500ms var(--ease-enter);
   }
 
-  .art img {
-    transition: scale 480ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .spaceCard:is(:hover, :focus-visible) {
-    translate: 0 -2px;
-  }
-
-  .spaceCard:is(:hover, :focus-visible) .art img {
-    scale: 1.04;
-    transition-duration: 960ms;
+  .spaceCard:is(:hover, :focus-visible) .art > img {
+    scale: 1.03;
   }
 }
 
 .noSpaces {
-  display: grid;
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-/* The day strip is the toggle strip's segmented look, laid out as seven equal days. */
+/* -------------------------------------------------------------------------- */
+/* Band 3B: This week — architectural 7-day hairline strip & agenda rows      */
+/* -------------------------------------------------------------------------- */
+
 .weekDays[data-look='segmented'] {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
 }
 
 .weekDays[data-look='segmented'] > button {
+  --focus-outline-offset: -2px;
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 4px;
   min-inline-size: 0;
-  min-block-size: var(--control-height-sm);
-  padding: 0 2px;
-  border-radius: var(--radius-control);
+  min-block-size: 52px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
 }
 
-/* The chosen day is solid ink, as the shell's current row is. */
+.weekDays[data-look='segmented'] > button + button {
+  border-inline-start: 1px solid var(--border);
+}
+
+@media (hover: hover) {
+  .weekDays[data-look='segmented'] > button[aria-pressed='false']:hover {
+    background: var(--surface-hover);
+    color: var(--foreground);
+  }
+}
+
+/* The chosen day uses solid monochrome ink fill. */
 .weekDays[data-look='segmented'] > button[aria-pressed='true'] {
-  border-color: var(--foreground);
   background: var(--foreground);
   color: var(--background);
 }
 
-/* "Sat 5" on one line; a narrow tile stacks the name over the number. */
 .dayLabel {
   display: flex;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  line-height: 1.2;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
+.dayLabel > span:first-child {
+  color: var(--text-muted);
+  font-family: var(--font-figures);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:global([dir='rtl']) .dayLabel > span:first-child,
+.dayLabel:lang(ar) > span:first-child {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.weekDays [aria-pressed='true'] .dayLabel > span:first-child {
+  color: var(--background);
+}
+
 .dayNumber {
+  font-family: var(--font-figures);
+  font-size: 13px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-@container week (width < 400px) {
-  /* A name like "خميس" is 33px wide: the days take the gaps and the side padding so it stays inside its button. */
-  .weekDays[data-look='segmented'] {
-    gap: 0;
+/* Fits Arabic "خميس" cleanly on 320px phones without negative-margin overflow. */
+@container week (width < 320px) {
+  .dayLabel > span:first-child {
+    font-size: 10px;
+    letter-spacing: 0;
   }
 
-  .weekDays[data-look='segmented'] > button {
-    padding-inline: 0;
-  }
-
-  .dayLabel {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
+  .dayNumber {
+    font-size: 12px;
   }
 }
 
-/* On a 320px phone a day is about 36px wide, less than "خميس" at the body size: the names take the chip size, and the strip
-   takes part of the card's padding. */
-@container week (width < 300px) {
-  .weekDays[data-look='segmented'] {
-    margin-inline: calc(-1 * var(--space-3));
-  }
-
-  .dayLabel {
-    font-size: var(--text-2xs);
-  }
-}
-
-/* Today has a line under its number, so the cue is not a colour. */
+/* Today keeps a crisp 2px underline under its number in both pressed and unpressed states. */
 .weekDays [aria-current='date'] .dayNumber {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.22em;
 }
 
 /* A dot is made of its border, so forced colours keep it. */
@@ -637,21 +963,21 @@ a.hero::after {
   display: flex;
   justify-content: center;
   gap: 2px;
-  block-size: 4px;
+  block-size: 3px;
 }
 
 .dayDots > span {
-  border: 2px solid currentColor;
+  border: 1.5px solid currentColor;
   border-radius: var(--radius-pill);
 }
 
 .weekRows {
-  margin: 0;
+  margin: 0 calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
 }
 
-.weekRows > li + li {
+.weekRows > li {
   border-block-start: 1px solid var(--border);
 }
 
@@ -659,21 +985,22 @@ a.hero::after {
   --focus-outline-offset: -2px;
 
   display: grid;
-  grid-template-columns: 3.75rem minmax(0, 1fr);
+  grid-template-columns: 4.25rem minmax(0, 1fr);
   gap: var(--space-3);
   align-items: baseline;
-  min-block-size: 36px;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
+  min-block-size: 40px;
+  padding: 9px var(--space-2);
   color: var(--foreground);
   text-decoration: none;
+  transition: background-color var(--portal-duration, 120ms) var(--ease-standard, ease);
 }
 
 .weekTime {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .weekCopy {
@@ -712,9 +1039,9 @@ a.hero::after {
 
 /* Course and place share a line. */
 .weekMeta {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .weekMeta > span + span::before {
@@ -723,8 +1050,7 @@ a.hero::after {
 
 /* A finger gets 44px: on a coarse pointer, and at phone width. */
 @media (pointer: coarse), (width < 600px) {
-  .weekRow,
-  .weekDays[data-look='segmented'] > button {
+  .weekRow {
     min-block-size: 44px;
   }
 }
@@ -736,13 +1062,56 @@ a.hero::after {
 
   .weekRow:hover .weekTitle {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .bandLink,
+  .bandLink > svg,
+  .primaryAction,
+  .primaryAction > svg,
+  .nextCue > svg,
+  .nextPart,
+  .info,
+  .weekRow {
+    transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Band 0: Workspace masthead greeting                                        */
+/* -------------------------------------------------------------------------- */
+
 .greeting {
   margin: 0;
-  font-size: var(--text-lg);
+  color: var(--foreground);
+  font-family: var(--font-text);
+  font-size: 24px;
   font-weight: 500;
-  line-height: 1.3;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   text-wrap: balance;
+}
+
+:global([dir='rtl']) .greeting,
+.greeting:lang(ar) {
+  font-size: 25px;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+@media (width < 600px) {
+  .greeting {
+    font-size: var(--text-sm);
+    letter-spacing: normal;
+    line-height: 1.35;
+  }
+
+  :global([dir='rtl']) .greeting,
+  .greeting:lang(ar) {
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
 }

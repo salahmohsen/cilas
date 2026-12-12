@@ -36,7 +36,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-003: Control heights
 
-- Rule: Toolbar and header controls are 32px high; a segmented control has a 40px track with 32px items.
+- Rule: Toolbar and header controls are 32px high; a segmented control has a 40px track with 32px items. Home's This week day strip is a day grid, not a segmented control (T-054).
 - Why: One compact size makes a bar read as one row.
 - Evidence: Operator size quote in T-001 and decision on control and segmented track heights (2026-12-04, PR #113).
 - Scope: site-wide
@@ -272,7 +272,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-025: One header on every Pigeon Tower page
 
-- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title. No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
+- Rule: Every tower page uses `PortalPageHeader`: a path "Pigeon Tower > Section > Item" whose current crumb is the page's one `h1`, a muted count and at most one primary action (32px, `--radius-control`, weight 400), then the page's toolbar, closed by one `--border-subtle` hairline. No large page title (Home's masthead is the one exception, T-054). No copy or share button in the header: the address bar already does that. On a phone the path is short (T-044).
 - Why: The operator prefers Arc's board header on every page, and a copy button there has no real value.
 - Evidence: "kanaban header [Arc] still feels better than ours [Applicants], analyse the styling of the toolbar of arc and how it's different and copy it into our integration. also migrate portal pages titles like inbox, applicants, articles, courses to the exact same breadcrump pattern and styling in the kanaban. you must use browser-agent to extract the styling" (2026-12-04, PR #113). "there is a copy button in many portal screen in it's header, it should be removed. it doesn't has a real value." (2026-12-05, mobile shell).
 - Scope: portal-wide
@@ -503,6 +503,35 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Confidence: medium
 - Status: live
 
+## Portal shell and Home
+
+### T-052: The tower's main sheet sits flush against the rail
+
+- Rule: On a desktop (700px and wider) the shell's `.main` has no margin, no corners and no shadow. One `1px var(--border)` hairline on its inline start parts it from the rail, on every Pigeon Tower page. Inner pages keep the `--surface` sheet. Home (`.main:has([data-portal-home])`) has no gutter and no padding and takes the `--background` ground (T-047). On a phone `.main` has no hairline.
+- Why: The public site's drawn frame, not a floating app card.
+- Evidence: Operator shell decision 1A (2026-12-08, branch `feat/tower-redesign-laravel-theme`).
+- Scope: portal shell
+- Confidence: high
+- Status: live
+
+### T-053: Home shows no sidebar Next card, and Dashboard lives in the workspace switcher
+
+- Rule: `NextSlot` renders nothing when the locale-free path is `PORTAL_PATH`, because Home shows the Next session band itself. It stays on every inner tower page. Dashboard (`ADMIN_PATH`) is not a nav row. It is the third row of `WorkspaceSwitcher` and a row below Public website in the phone `MoreSheet`, both only for an account with an admin view. Each switcher row has a short description for the role: the admin manages the site, courses and people; a fellow proposes courses and articles; a student proposes articles; Pigeon Tower is spaces for everyone, plus proposals to review for the admin.
+- Why: No duplicate chrome on Home, and one place to change areas for every role.
+- Evidence: Operator decisions 2A and the role-based switcher (2026-12-08, branch `feat/tower-redesign-laravel-theme`).
+- Scope: portal shell
+- Confidence: high
+- Status: live
+
+### T-054: Portal Home is hairline bands on the public ground
+
+- Rule: Home's `.canvas` is the `--background` ground from edge to edge. `.frame` stops at 80rem and gets side hairlines when the container is wider than 1280px. Band 0 is the masthead (`.homeBar`): a mono Cairo date line (`mastheadDate`) over a 24px weight-500 greeting (25px in Arabic), closed by a hairline. Below 600px it is T-044's 36px row with no date. This is Home's one exception to T-001's 18px title and T-025's header. Bands are parted by solid 1px hairlines. Above 860px, Next and Needs you, then Latest and This week, share one `7fr / 5fr` spine parted by a 1px dashed rule, and both columns stretch to the same height. Band headings have whole-pixel line heights (20px, 22px in Arabic) so the hairlines and covers stay on the pixel grid. Covers are rimless, with no scrim, no fallback wall and no hover lift (T-048). One Next session puts its words beside a whole 4:3 cover that starts at the band's top edge (a poster's lettering is never cropped); the band is as tall as the taller of the two. Concurrent sessions use the same 4:3 cover. Two or three at the same time are columns, with a `+N more` link. A Your spaces tile is its cover over a hairline and then the info. A tile with no cover prints the public `RisoTile` in the `paper` ink: no fill, a hairline frame and one muted figure for each kind (community, cohort, course). Needs you and Latest rows use bare 16px icons with no box, and quiet `PubChevron` links. The This week day strip is a grid of seven cells parted by hairlines, each 52px high with the weekday over the date. The pressed day is solid ink. It is a day grid, not a segmented control, so T-003's 40px track does not apply.
+- Why: Home takes the public home's quiet craft. A coverless tile in full riso ink turns a list of communities into a row of vermilion blocks beside the red unread counts. The paper ink keeps the shape and drops the color.
+- Evidence: Operator Home redesign plan 1A 2A 3A (2026-12-08). The paper plate was chosen over the riso ink and a separate blueprint plate from compared screenshots (2026-12-12, branch `feat/tower-redesign-laravel-theme`).
+- Scope: portal Home
+- Confidence: medium (the paper plate and the 52px strip wait for the operator's screenshot review)
+- Status: live
+
 ## Changelog
 
 - 2026-12-04: Seeded T-001 to T-023 from operator notes and the Arc study (PR #110, PR #113).
@@ -525,3 +554,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-07: T-051 refine (404 and error pages use the same centered split and pigeon tower cover as the sign-in steps). Operator follow-up.
 - 2026-12-08: T-049 refine. Public form messages use sans headings (weight 500) and the hero's rich text tag scale: regular body, medium `strong` and links, no bold first paragraph, no dashed rule above an opening message.
 - 2026-12-08: T-046, T-028, T-029 refine; T-047, T-048 refine (scope widened from `[data-site-frame]` to every frontend page); T-024 refine (scope narrowed to the admin). T-025, T-035 refine (radii named by token, not Arc's pixels). The portal takes the shared Laravel skin (`skin.css`): warm stone glass bar with a hairline edge (D1-A), monochrome ink chrome (D2-A), warm stone tokens with the hairline field border at rest (D3-A), the public site's shapes and no resting shadows (D4-B) (PR #144).
+- 2026-12-12: T-052, T-053, T-054 new (flush tower sheet; no sidebar Next card on Home and Dashboard in the workspace switcher; Home as hairline bands with the paper RisoTile for coverless spaces). T-003 and T-025 refine (Home's day strip and masthead are the named exceptions) (`feat/tower-redesign-laravel-theme`).

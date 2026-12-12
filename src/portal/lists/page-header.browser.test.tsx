@@ -154,12 +154,42 @@ describe('PortalHomeHeader', () => {
       </IntlProvider>,
     )
 
-  it("has the heading as the page's one h1, with no path and no hairline", async () => {
+  it("has the heading as the page's one h1, with no path and a crisp bottom hairline", async () => {
     await page.viewport(1440, 800)
     const { container } = home()
     expect(container.querySelectorAll('h1')).toHaveLength(1)
     expect(container.querySelector('nav')).toBeNull()
-    expect(getComputedStyle(container.querySelector('header')!).borderBlockEndWidth).toBe('0px')
+    expect(getComputedStyle(container.querySelector('header')!).borderBlockEndWidth).toBe('1px')
+  })
+
+  it('shows the eyebrow on desktop and hides it in the thin 36px phone row', async () => {
+    await page.viewport(1440, 800)
+    const desktop = render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          <PortalHomeHeader
+            eyebrow="Tue · 08 Dec · Cairo"
+            heading={<GreetingHeading greeting="Good evening, Sara" />}
+          />
+        </FoldProvider>
+      </IntlProvider>,
+    )
+    expect(desktop.getByText('Tue · 08 Dec · Cairo')).toBeVisible()
+    desktop.unmount()
+
+    await page.viewport(390, 800)
+    const phone = render(
+      <IntlProvider locale="en">
+        <FoldProvider folded accountId={1}>
+          <PortalHomeHeader
+            eyebrow="Tue · 08 Dec · Cairo"
+            heading={<GreetingHeading greeting="Good evening, Sara" />}
+          />
+        </FoldProvider>
+      </IntlProvider>,
+    )
+    expect(getComputedStyle(phone.getByText('Tue · 08 Dec · Cairo')).display).toBe('none')
+    expect(phone.container.querySelector('header')!.getBoundingClientRect().height).toBe(36)
   })
 
   it('shows the sidebar toggle from 700 to 899px only, and it opens the rail', async () => {
@@ -187,18 +217,25 @@ describe('PortalHomeHeader', () => {
 
   it('sits where every other page’s header row does on a phone, in the shell’s gutter', async () => {
     await page.viewport(390, 800)
-    const pad = (child: React.ReactNode) => (
-      <div style={{ '--portal-gutter': '16px', padding: 16 } as React.CSSProperties}>{child}</div>
+    const inShellGutter = (child: React.ReactNode, gutter: number) => (
+      <div style={{ '--portal-gutter': `${gutter}px`, padding: gutter } as React.CSSProperties}>
+        {child}
+      </div>
     )
     const other = render(
-      <IntlProvider locale="en">{pad(<PortalPageHeader title="Courses" />)}</IntlProvider>,
+      <IntlProvider locale="en">
+        {inShellGutter(<PortalPageHeader title="Courses" />, 16)}
+      </IntlProvider>,
     )
     const otherTop = box(other.container.querySelector('header')!).top
     other.unmount()
     const { container } = render(
       <IntlProvider locale="en">
         <FoldProvider folded accountId={1}>
-          {pad(<PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />)}
+          {inShellGutter(
+            <PortalHomeHeader heading={<GreetingHeading greeting="Good evening, Sara" />} />,
+            0,
+          )}
         </FoldProvider>
       </IntlProvider>,
     )

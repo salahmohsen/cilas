@@ -2,8 +2,8 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { PORTAL_PATH } from '@/lib/portal-path'
 
-import buttonStyles from '@/components/arc/button/button.module.css'
 import { calendarQuery } from '@/components/calendar/calendar-url'
+import { PubChevron } from '@/components/pub-chevron'
 import type { Locale } from '@/i18n/routing'
 import { cairoInstant, cairoNoon, weekdayOf } from '@/lib/cairo-day'
 import { localDigits } from '@/lib/digits'
@@ -13,7 +13,7 @@ import { KIND_LOOK, MINE } from '@/portal/calendar/portal-items'
 import styles from './home.module.css'
 import { cairoFormat, meetingHeading } from './meeting-words'
 import type { courseMarkOf } from './reach'
-import { sessionHref } from './session-link'
+import { sessionLink } from './session-link'
 import { WEEK_HEADING_ID, type WeekDay } from './week'
 import { WeekDays, type DayView, type RowView } from './week-days'
 
@@ -27,7 +27,7 @@ export function WeekCard({
   week: WeekDay[]
   today: string
   markOf: ReturnType<typeof courseMarkOf>
-  rooms: Parameters<typeof sessionHref>[1]
+  rooms: Parameters<typeof sessionLink>[1]
   locale: Locale
 }) {
   const t = useTranslations('Portal.home')
@@ -44,7 +44,7 @@ export function WeekCard({
     return {
       key: meeting.key,
       href:
-        sessionHref(meeting, rooms, locale) ??
+        sessionLink(meeting, rooms, locale)?.href ??
         `${calendarPath}${calendarQuery('day', meeting.date)}`,
       time: instant
         ? cairoFormat(locale, { timeStyle: 'short' }, new Date(instant))
@@ -82,11 +82,9 @@ export function WeekCard({
         <h2 id={WEEK_HEADING_ID} className={styles.heading}>
           {t('week.title')}
         </h2>
-        <Link
-          href={calendarPath}
-          className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
-        >
-          {nav('calendar')}
+        <Link href={calendarPath} className={styles.bandLink}>
+          <span>{nav('calendar')}</span>
+          <PubChevron />
         </Link>
       </div>
       <WeekDays

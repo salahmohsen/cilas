@@ -67,7 +67,7 @@ it('writes the Cairo wall-clock time with Arabic digits', () => {
           sessionTitle: 'اللغة',
           date: '2034-10-05',
           start: '19:30',
-          href: '/ar/tower/course/study',
+          link: { href: '/ar/tower/course/study', opens: 'room' },
         },
       ]}
       reach="own"
@@ -106,7 +106,7 @@ it.each([
 it('shows a session with no page to open as text, not a link', () => {
   renderWithIntl(
     <NextSessionCard
-      group={[{ key: 'one', title: 'Studio', date: '2034-10-05', href: null }]}
+      group={[{ key: 'one', title: 'Studio', date: '2034-10-05', link: null }]}
       reach="own"
       view="student"
       browse={false}
@@ -247,7 +247,7 @@ describe.each([
     ['no session', null],
     [
       'a session with no cover',
-      [{ key: 'one', title: 'Studio', date: '2034-10-05', href: null }] satisfies NextGroup,
+      [{ key: 'one', title: 'Studio', date: '2034-10-05', link: null }] satisfies NextGroup,
     ],
   ])('puts the Bridge picture behind %s', (_name, group) => {
     const { container } = render(
@@ -271,7 +271,7 @@ describe.each([
     date: '2034-10-05',
     start,
     cover,
-    href: `/${locale}/tower/course/${key}`,
+    link: { href: `/${locale}/tower/course/${key}`, opens: 'room' as const },
   })
   const tile = (group: NextGroup) =>
     renderWithIntl(
@@ -328,8 +328,11 @@ describe.each([
     const container = tile([at('studio'), at('archive'), at('weaving', '19:30')])
     expect(container.querySelector('[data-parts]')).toHaveAttribute('data-parts', '2')
     expect(times(container)).toEqual(['2034-10-05T16:00:00.000Z', '2034-10-05T16:00:00.000Z'])
-    expect(links()).toHaveLength(3)
-    expect(links()[2]).toBe(`/${locale}/tower/calendar?view=day&date=2034-10-05`)
+    expect(links()).toEqual([
+      `/${locale}/tower/calendar?view=day&date=2034-10-05`,
+      `/${locale}/tower/course/studio`,
+      `/${locale}/tower/course/archive`,
+    ])
   })
 
   it('shows three parts, then the rest as a link to that day in the Calendar', () => {
@@ -350,10 +353,16 @@ describe.each([
     renderWithIntl(
       <SidebarNextCard
         group={[
-          { ...first!, item: 'a', kind: 'course', type: 'lab' },
-          ...rest.map((row) => ({ ...row, item: row.key, kind: 'course' as const, type: 'lab' })),
+          { ...first!, href: first!.link.href, item: 'a', kind: 'course', type: 'lab' },
+          ...rest.map((row) => ({
+            ...row,
+            href: row.link.href,
+            item: row.key,
+            kind: 'course' as const,
+            type: 'lab',
+          })),
         ]}
-        href={first!.href}
+        href={first!.link.href}
         empty="unused"
         locale={locale}
       />,

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 
+import type { AdminView } from '@/access'
 import { NotificationToasts } from '@/components/notification-toasts'
 import { LiveRegion } from '@/portal/feedback/announce'
 import { PendingProvider } from '@/portal/pending/pending-provider'
@@ -22,6 +23,7 @@ import type { SpaceLink } from './space-links'
 /** The shared signed-in shell. The rail has its own scrollport between its brand and controls. */
 export async function PortalShell({
   nav,
+  view = null,
   spaces,
   folded,
   accountId,
@@ -29,6 +31,7 @@ export async function PortalShell({
   children,
 }: {
   nav: PortalNavItem[]
+  view?: AdminView | null
   spaces: SpaceLink[]
   folded: boolean
   accountId: number
@@ -46,7 +49,7 @@ export async function PortalShell({
           <LiveRegion />
           <NotificationToasts />
           <FoldShell>
-            <Rail>
+            <Rail view={view}>
               <Sidebar items={nav} spaces={spaces} />
               <footer className={styles.footer}>
                 <NextSlot>
@@ -68,7 +71,7 @@ export async function PortalShell({
               </div>
             </main>
             <UndoAllBar />
-            <BottomBar items={nav} spaces={spaces} />
+            <BottomBar items={nav} spaces={spaces} view={view} />
           </FoldShell>
         </PendingProvider>
       </NavCountsProvider>

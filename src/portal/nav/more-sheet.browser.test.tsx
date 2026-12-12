@@ -9,6 +9,7 @@ import { page, userEvent } from 'vitest/browser'
 import '../../components/arc/foundation.css'
 import '../theme/tokens.css'
 import '../../app/(frontend)/styles.css'
+import type { AdminView } from '@/access'
 import {
   ToastStack,
   ToastStackProvider,
@@ -52,10 +53,12 @@ function Open({
   locale,
   onSignOut,
   startOpen = true,
+  view = null,
 }: {
   locale: 'en' | 'ar'
   onSignOut: () => Promise<void>
   startOpen?: boolean
+  view?: AdminView | null
 }) {
   const [open, setOpen] = useState(startOpen)
   const more = useRef<HTMLButtonElement>(null)
@@ -75,6 +78,7 @@ function Open({
         onOpenChange={setOpen}
         items={[]}
         spaces={spaces}
+        view={view}
         returnFocus={more}
         onSignOut={onSignOut}
       />
@@ -85,6 +89,7 @@ function Open({
 const renderSheet = (
   locale: 'en' | 'ar',
   onSignOut: () => Promise<void> = () => Promise.resolve(),
+  view: AdminView | null = null,
 ) => {
   document.documentElement.setAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
   const toasts: { current: ToastStackApi | null } = { current: null }
@@ -93,7 +98,7 @@ const renderSheet = (
       <IntlProvider locale={locale}>
         <ToastStackProvider>
           <Probe into={toasts} />
-          <Open locale={locale} onSignOut={onSignOut} />
+          <Open locale={locale} onSignOut={onSignOut} view={view} />
           <ToastStack label={messagesOf[locale].Notifications.label} />
         </ToastStackProvider>
       </IntlProvider>
@@ -151,6 +156,49 @@ describe('MoreSheet', () => {
       'href',
       `/${locale}`,
     )
+    expect(
+      within(sheetBody().dialog).queryByRole('link', {
+        name: messagesOf[locale].Portal.workspace.dashboard,
+      }),
+    ).toBeNull()
+  })
+
+  it.each([
+    ['en', 'admin'],
+    ['en', 'fellow'],
+    ['en', 'student'],
+    ['ar', 'admin'],
+  ] as const)('places Dashboard right below Public website when view is %s/%s', (locale, view) => {
+    renderSheet(locale, undefined, view)
+    const account = within(sheetBody().dialog).getByRole('region', {
+      name: messagesOf[locale].Portal.account.label,
+    })
+    const links = within(account).getAllByRole('link')
+    expect(links[1]).toHaveAccessibleName(messagesOf[locale].Portal.workspace.site)
+    expect(links[2]).toHaveAccessibleName(messagesOf[locale].Portal.workspace.dashboard)
+    expect(links[2]).toHaveAttribute('href', '/admin')
+  })
+
+  it.each([
+    ['en', 'admin'],
+    ['en', 'fellow'],
+    ['ar', 'student'],
+  ] as const)('describes Public website and Dashboard by role (%s/%s)', (locale, view) => {
+    renderSheet(locale, undefined, view)
+    const { workspace } = messagesOf[locale].Portal
+    const { dialog } = sheetBody()
+    const site = within(dialog).getByRole('link', { name: workspace.site })
+    const dashboard = within(dialog).getByRole('link', { name: workspace.dashboard })
+    expect(site).toHaveAccessibleDescription(workspace.siteHint[view])
+    expect(dashboard).toHaveAccessibleDescription(workspace.dashboardHint[view])
+    expect(within(dialog).getByText(workspace.siteHint[view])).toBeVisible()
+  })
+
+  it('an account with no admin view reads the student line and has no Dashboard', () => {
+    renderSheet('en')
+    const { workspace } = messagesOf.en.Portal
+    const site = within(sheetBody().dialog).getByRole('link', { name: workspace.site })
+    expect(site).toHaveAccessibleDescription(workspace.siteHint.student)
   })
 
   it('an account with no person shows its email once', async () => {

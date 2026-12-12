@@ -22,6 +22,7 @@ import { Greeting } from './greeting'
 import { GreetingBoundary } from './greeting-boundary'
 import { GreetingHeading } from './greeting-heading'
 import { LatestCard } from './latest-card'
+import { mastheadDate } from './meeting-words'
 import { NeedsCard } from './needs-card'
 import { nextSession, roomsOf } from './next-session'
 import { NextSessionCard } from './next-session-card'
@@ -110,35 +111,39 @@ async function ThisWeek({ payload, user, locale }: CardProps) {
 export async function HomePage({ user, locale }: ReaderProps) {
   const [payload, t] = await Promise.all([getPayload({ config }), getTranslations('Portal.home')])
   const props = { payload, user, locale }
+  const eyebrow = mastheadDate(locale, new Date(), t('cairo'))
   return (
-    <>
+    <HomeBoard
+      view={adminViewOf(user)}
+      header={
+        <PortalHomeHeader
+          eyebrow={eyebrow}
+          heading={
+            <GreetingBoundary>
+              <Suspense fallback={<GreetingHeading greeting={t('greeting')} />}>
+                <Greeting {...props} />
+              </Suspense>
+            </GreetingBoundary>
+          }
+        />
+      }
+    >
       <RefreshOnWork />
-      <PortalHomeHeader
-        heading={
-          <GreetingBoundary>
-            <Suspense fallback={<GreetingHeading greeting={t('greeting')} />}>
-              <Greeting {...props} />
-            </Suspense>
-          </GreetingBoundary>
-        }
-      />
-      <HomeBoard view={adminViewOf(user)}>
-        <CardBoundary slot="needs">
-          <NeedsYou user={user} locale={locale} />
-        </CardBoundary>
-        <CardBoundary slot="next">
-          <Next {...props} />
-        </CardBoundary>
-        <CardBoundary slot="spaces">
-          <YourSpaces {...props} />
-        </CardBoundary>
-        <CardBoundary slot="latest">
-          <Latest payload={payload} user={user} />
-        </CardBoundary>
-        <CardBoundary slot="week">
-          <ThisWeek {...props} />
-        </CardBoundary>
-      </HomeBoard>
-    </>
+      <CardBoundary slot="needs">
+        <NeedsYou user={user} locale={locale} />
+      </CardBoundary>
+      <CardBoundary slot="next">
+        <Next {...props} />
+      </CardBoundary>
+      <CardBoundary slot="spaces">
+        <YourSpaces {...props} />
+      </CardBoundary>
+      <CardBoundary slot="latest">
+        <Latest payload={payload} user={user} />
+      </CardBoundary>
+      <CardBoundary slot="week">
+        <ThisWeek {...props} />
+      </CardBoundary>
+    </HomeBoard>
   )
 }

@@ -26,7 +26,6 @@ const HOME: PortalNavItem = {
   group: 'top',
   href: '/tower',
   icon: 'home',
-  external: false,
 }
 
 const INBOX: PortalNavItem = {
@@ -35,7 +34,6 @@ const INBOX: PortalNavItem = {
   group: 'top',
   href: '/tower/inbox',
   icon: 'inbox',
-  external: false,
 }
 
 const countsOf = (inbox: number | null) =>

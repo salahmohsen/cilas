@@ -1625,6 +1625,18 @@ a:is(:hover, :focus-visible) .hover-underline {
 :root.dark .pub-writing-tile[data-ink='obsidian'] {
   --tile-ink: #1e1e1b;
 }
+/* The bare paper, with no ink: the figure, the grid and the frame in the
+   page's quiet line colour. A portal space without a cover prints on it. */
+.pub-writing-tile[data-ink='paper'] {
+  --tile-ink: var(--surface-muted);
+  color: var(--text-muted);
+}
+.pub-writing-tile[data-ink='paper'] .pub-writing-art {
+  stroke: currentColor;
+}
+.pub-writing-tile[data-ink='paper']::after {
+  border-color: var(--border);
+}
 .pub-writing-art {
   position: absolute;
   inset: 0;

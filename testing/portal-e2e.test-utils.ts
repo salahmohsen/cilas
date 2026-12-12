@@ -147,36 +147,31 @@ export const openMore = async (page: Page, locale: Locale) => {
  */
 export const NAV_BY_ROLE = {
   admin: [
-    { key: 'home', href: '/tower', group: 'top', external: false },
-    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/tower/articles', group: 'admin', external: false },
-    { key: 'courses', href: '/tower/courses', group: 'admin', external: false },
-    { key: 'applicants', href: '/tower/applicants', group: 'admin', external: false },
-    { key: 'openDashboard', href: '/admin', group: 'admin', external: true },
+    { key: 'home', href: '/tower', group: 'top' },
+    { key: 'inbox', href: '/tower/inbox', group: 'top' },
+    { key: 'calendar', href: '/tower/calendar', group: 'top' },
+    { key: 'articles', href: '/tower/articles', group: 'admin' },
+    { key: 'courses', href: '/tower/courses', group: 'admin' },
+    { key: 'applicants', href: '/tower/applicants', group: 'admin' },
   ],
   fellow: [
-    { key: 'home', href: '/tower', group: 'top', external: false },
-    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/tower/articles', group: 'myWork', external: false },
-    { key: 'courses', href: '/tower/courses', group: 'myWork', external: false },
-    { key: 'applicants', href: '/tower/applicants', group: 'teaching', external: false },
+    { key: 'home', href: '/tower', group: 'top' },
+    { key: 'inbox', href: '/tower/inbox', group: 'top' },
+    { key: 'calendar', href: '/tower/calendar', group: 'top' },
+    { key: 'articles', href: '/tower/articles', group: 'myWork' },
+    { key: 'courses', href: '/tower/courses', group: 'myWork' },
+    { key: 'applicants', href: '/tower/applicants', group: 'teaching' },
   ],
   student: [
-    { key: 'home', href: '/tower', group: 'top', external: false },
-    { key: 'inbox', href: '/tower/inbox', group: 'top', external: false },
-    { key: 'calendar', href: '/tower/calendar', group: 'top', external: false },
-    { key: 'articles', href: '/tower/articles', group: 'myWork', external: false },
+    { key: 'home', href: '/tower', group: 'top' },
+    { key: 'inbox', href: '/tower/inbox', group: 'top' },
+    { key: 'calendar', href: '/tower/calendar', group: 'top' },
+    { key: 'articles', href: '/tower/articles', group: 'myWork' },
   ],
-} as const satisfies Record<
-  PortalRole,
-  readonly { key: string; href: string; group: string; external: boolean }[]
->
+} as const satisfies Record<PortalRole, readonly { key: string; href: string; group: string }[]>
 
-/** A nav item's link as the page writes it: in the page's language unless it leaves the portal. */
-export const navHref = (item: { href: string; external: boolean }, locale: Locale) =>
-  item.external ? item.href : `/${locale}${item.href}`
+/** A nav item's link as the page writes it: in the page's language. */
+export const navHref = (item: { href: string }, locale: Locale) => `/${locale}${item.href}`
 
 /** A nav link's name with or without its count: "Inbox" or "Inbox, 3 tasks". */
 export const navName = (label: string) =>

@@ -1,3 +1,5 @@
+import { ADMIN_PATH } from '@/lib/portal-path'
+
 import type { ListCollection, ListKind } from './groups'
 
 /** The four lists a reader can open: a collection seen as its owner or as an admin. */
@@ -39,7 +41,7 @@ const NEXT: Partial<Record<ListView, EmptyState['nextKey']>> = {
 /** Every empty-state action is an admin page, so it is a full load with no locale prefix. */
 const actionOf = (view: ListView, createHref: string | null): EmptyState['action'] => {
   if (view === 'adminCourses')
-    return { labelKey: 'lists.openDashboard', href: '/admin', external: true }
+    return { labelKey: 'lists.openDashboard', href: ADMIN_PATH, external: true }
   const labelKey = OWNER_ACTIONS[view]
   return labelKey && createHref ? { labelKey, href: createHref, external: true } : undefined
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import type { AdminView } from '@/access'
 import { preloadable } from '@/lib/preloadable'
 import { usePortalSignOut } from '@/portal/pending/sign-out'
 
@@ -16,7 +17,15 @@ const MoreSheet = preloadable(() => import('./more-sheet').then((m) => m.MoreShe
  * Under 700px: the bar (`bar-nav.tsx`) and the More sheet it opens. The sheet
  * closes when the window grows to the sidebar layout.
  */
-export function BottomBar({ items, spaces }: { items: PortalNavItem[]; spaces: SpaceLink[] }) {
+export function BottomBar({
+  items,
+  spaces,
+  view = null,
+}: {
+  items: PortalNavItem[]
+  spaces: SpaceLink[]
+  view?: AdminView | null
+}) {
   const signOut = usePortalSignOut()
   const more = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -53,6 +62,7 @@ export function BottomBar({ items, spaces }: { items: PortalNavItem[]; spaces: S
           onOpenChange={setOpen}
           items={sheetItems}
           spaces={spaces}
+          view={view}
           returnFocus={more}
           onSignOut={signOut}
         />
