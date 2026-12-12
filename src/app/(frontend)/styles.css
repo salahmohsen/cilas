@@ -2354,7 +2354,7 @@ h3 {
   font-size: inherit;
 }
 .deadline-message:lang(en) [data-variant='compact'] [class*='number'] {
-  font-family: var(--pub-font-mono, var(--font-mono));
+  font-family: var(--pub-font-mono);
   font-weight: 500;
 }
 /* Narrow bars read as one run of text from the start edge (the bar's own

@@ -9,8 +9,8 @@
   z-index: 20;
   container: site-header / inline-size;
   border-bottom: 1px solid transparent;
-  background: var(--pub-surface, var(--background));
-  color: var(--pub-ink, var(--foreground));
+  background: var(--pub-surface);
+  color: var(--pub-ink);
   font-family: var(--font-body);
 }
 .sticky {
@@ -18,7 +18,7 @@
   top: 0;
 }
 .header[data-scrolled] {
-  border-bottom-color: var(--pub-rule, var(--border));
+  border-bottom-color: var(--pub-rule);
 }
 
 .inner {
@@ -32,7 +32,7 @@
   height: 47px;
   align-items: center;
   gap: 1rem;
-  padding-inline: var(--pub-content-padding, 1.5rem);
+  padding-inline: var(--pub-content-padding);
 }
 @media (min-width: 40rem) {
   .bar {
@@ -50,18 +50,18 @@
     background: transparent;
   }
   .header[data-scrolled] {
-    background: var(--pub-surface, var(--background));
+    background: var(--pub-surface);
   }
   .inner {
     width: min(calc(100% - 8rem), var(--page-max, 80rem));
-    border-inline: 1px solid var(--pub-rule, var(--border));
+    border-inline: 1px solid var(--pub-rule);
     border-bottom: 1px solid transparent;
   }
   .header[data-scrolled] .inner {
-    border-bottom-color: var(--pub-rule, var(--border));
+    border-bottom-color: var(--pub-rule);
   }
   .bar {
-    padding-inline: var(--pub-gutter, 2rem);
+    padding-inline: var(--pub-gutter);
   }
 }
 .header[data-variant='centered'] .bar {
@@ -83,7 +83,7 @@
   border-radius: 0;
   padding: 4px;
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -141,9 +141,9 @@
   border-radius: 0;
   padding: 6px 8px;
   background: none;
-  color: var(--pub-muted, var(--text-secondary));
+  color: var(--pub-muted);
   font: inherit;
-  font-size: var(--pub-text-sm, 14px);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
   line-height: 20px;
   text-decoration: none;
@@ -152,11 +152,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 .navItem:is([data-current], [data-open], :focus-visible) {
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .navItem:hover {
-    color: var(--pub-ink, var(--foreground));
+    color: var(--pub-ink);
   }
 }
 .navLabel {
@@ -165,7 +165,7 @@
 .chevron {
   width: 16px;
   height: 16px;
-  color: var(--pub-secondary, var(--text-muted));
+  color: var(--pub-secondary);
   transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 .navItem[data-open] .chevron {
@@ -196,7 +196,7 @@
   border-radius: 0;
   padding: 0 12px;
   font: inherit;
-  font-size: var(--pub-text-sm, 14px);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
   line-height: 1;
   text-decoration: none;
@@ -206,23 +206,23 @@
   -webkit-tap-highlight-color: transparent;
 }
 .secondary {
-  border-color: var(--pub-hairline, var(--border));
+  border-color: var(--pub-hairline);
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
 }
 .primary {
-  background: var(--pub-ink, var(--foreground));
-  color: var(--pub-surface, var(--background));
+  background: var(--pub-ink);
+  color: var(--pub-surface);
 }
 .primary:active {
-  background: var(--pub-ink, var(--foreground));
+  background: var(--pub-ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .secondary:hover {
-    background: var(--pub-surface-hover, var(--surface-muted));
+    background: var(--pub-surface-hover);
   }
   .primary:hover {
-    background: var(--pub-muted, var(--text-secondary));
+    background: var(--pub-muted);
   }
 }
 /* The chevron nudges 2px the way the page reads. */
@@ -249,16 +249,16 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .menuButton:active {
-  background: var(--pub-surface-subtle, var(--surface-muted));
+  background: var(--pub-surface-subtle);
 }
 @media (hover: hover) and (pointer: fine) {
   .menuButton:hover {
-    background: var(--pub-surface-subtle, var(--surface-muted));
+    background: var(--pub-surface-subtle);
   }
 }
 /* A finger gets 44px (taste T-004); the 48px bar still holds it. */
@@ -284,15 +284,15 @@
   right: -1px;
   left: -1px;
   overflow: hidden;
-  border: 1px solid var(--pub-hairline, var(--border));
+  border: 1px solid var(--pub-hairline);
   border-radius: 2px;
-  background: var(--pub-surface-elevated, var(--surface-raised));
+  background: var(--pub-surface-elevated);
   box-shadow: none;
   transform-origin: 50% 0;
 }
 .face {
   position: relative;
-  padding: 1rem calc(var(--pub-gutter, 2rem) - 12px);
+  padding: 1rem calc(var(--pub-gutter) - 12px);
 }
 .face[data-leaving] {
   position: absolute;
@@ -333,7 +333,7 @@
   border-radius: 2px;
   padding: 12px;
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   font: inherit;
   text-align: start;
   text-decoration: none;
@@ -341,13 +341,13 @@
 }
 .panelLink:focus-visible,
 .feature:focus-visible {
-  background: var(--pub-surface-hover, var(--surface-muted));
+  background: var(--pub-surface-hover);
 }
 .panelIcon {
   display: flex;
   flex: none;
   margin-top: 2px;
-  color: var(--pub-muted, var(--text-secondary));
+  color: var(--pub-muted);
 }
 .panelText {
   display: grid;
@@ -355,12 +355,12 @@
   min-width: 0;
 }
 .panelText > span:first-child {
-  font-size: var(--pub-text-sm, 14px);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
   line-height: 20px;
 }
 .panelText > span:last-child:not(:first-child) {
-  color: var(--pub-muted, var(--text-muted));
+  color: var(--pub-muted);
   font-size: var(--text-sm);
   line-height: 1.5;
 }
@@ -371,8 +371,8 @@
   border: 0;
   border-radius: 2px;
   padding: 8px 8px 12px;
-  background: var(--pub-surface-subtle, var(--surface-muted));
-  color: var(--pub-ink, var(--foreground));
+  background: var(--pub-surface-subtle);
+  color: var(--pub-ink);
   font: inherit;
   text-align: start;
   text-decoration: none;
@@ -385,7 +385,7 @@
   aspect-ratio: 16 / 10;
   margin-bottom: 4px;
   border-radius: 0;
-  background: var(--pub-rule, var(--border));
+  background: var(--pub-rule);
 }
 /* The base picture and its coloured twin share this box, so the zoom moves both and they never drift apart. */
 .featureMedia {
@@ -409,22 +409,22 @@
   align-items: center;
   gap: 6px;
   padding: 0 4px;
-  font-size: var(--pub-text-sm, 14px);
+  font-size: var(--pub-text-sm);
   font-weight: 500;
 }
 .featureTitle svg {
-  color: var(--pub-secondary, var(--text-muted));
+  color: var(--pub-secondary);
   transition: transform 100ms cubic-bezier(0, 0, 0.2, 1);
 }
 .featureText {
   padding: 0 4px;
-  color: var(--pub-muted, var(--text-muted));
+  color: var(--pub-muted);
   font-size: var(--text-sm);
   line-height: 1.5;
 }
 @media (hover: hover) and (pointer: fine) {
   .panelLink:hover {
-    background: var(--pub-surface-hover, var(--surface-muted));
+    background: var(--pub-surface-hover);
   }
   .feature:hover .featureHover {
     opacity: 1;
@@ -451,7 +451,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--pub-surface, var(--background));
+  background: var(--pub-surface);
 }
 .sheetInner {
   display: flex;
@@ -463,11 +463,11 @@
 }
 .sheetList {
   margin: 0;
-  padding: 0 var(--pub-content-padding, 1.5rem);
+  padding: 0 var(--pub-content-padding);
   list-style: none;
 }
 .sheetItem {
-  border-bottom: 1px solid var(--pub-rule, var(--border-subtle));
+  border-bottom: 1px solid var(--pub-rule);
 }
 .sheetRow {
   display: flex;
@@ -479,9 +479,9 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
   font: inherit;
-  font-size: var(--pub-text-base, 16px);
+  font-size: var(--pub-text-base);
   font-weight: 500;
   text-align: start;
   text-decoration: none;
@@ -489,7 +489,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .sheetChevron {
-  color: var(--pub-secondary, var(--text-muted));
+  color: var(--pub-secondary);
   transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 .sheetRow[aria-expanded='true'] .sheetChevron {
@@ -499,7 +499,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--pub-ink, var(--accent));
+  background: var(--pub-ink);
 }
 .sheetGroup {
   overflow: hidden;
@@ -520,7 +520,7 @@
   border-radius: 0;
   padding: 0;
   background: none;
-  color: var(--pub-muted, var(--text-secondary));
+  color: var(--pub-muted);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -529,14 +529,14 @@
   cursor: pointer;
 }
 .sheetLink:active {
-  color: var(--pub-ink, var(--foreground));
+  color: var(--pub-ink);
 }
 .sheetUtilities {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
   margin-top: 1.5rem;
-  padding: 0 var(--pub-content-padding, 1.5rem) 1.5rem;
+  padding: 0 var(--pub-content-padding) 1.5rem;
 }
 /* The actions stay pinned at the bottom of the sheet. */
 .sheetActions {
@@ -547,10 +547,10 @@
   grid-auto-flow: column;
   gap: 0.5rem;
   margin-top: auto;
-  border-top: 1px solid var(--pub-rule, var(--border));
-  padding: 1rem var(--pub-content-padding, 1.5rem);
+  border-top: 1px solid var(--pub-rule);
+  padding: 1rem var(--pub-content-padding);
   padding-bottom: max(1rem, var(--safe-bottom, 0px));
-  background: var(--pub-surface, var(--background));
+  background: var(--pub-surface);
 }
 .sheetActions .action {
   height: 44px;

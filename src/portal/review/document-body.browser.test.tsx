@@ -10,7 +10,7 @@ import type { Article, Course, Session } from '@/payload-types'
 import { IntlProvider } from '../../../testing/intl.test-utils'
 import { BodyClamp } from './body-clamp'
 import { ReviewedRows } from './reviewed-rows'
-import { CourseBody } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseBody'
+import { CourseBody } from '@/components/course/course-body'
 import { ReviewHistory } from './review-history'
 
 afterEach(cleanup)

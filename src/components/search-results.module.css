@@ -1,19 +1,18 @@
 /* The search panel in the public site's face: one flat ground inside the
    1280px rail, hairline bands between its parts, square corners, ink for what
-   is chosen and the mono for counts, kinds and keys. The --pub tokens exist
-   only on pages with the public frame; elsewhere Arc's own tokens stand in. */
+   is chosen and the mono for counts, kinds and keys. */
 .panel,
 .sheetFrame {
-  --search-ground: var(--pub-surface, var(--background));
-  --search-rule: var(--pub-rule, var(--border));
-  --search-hairline: var(--pub-hairline, var(--border));
-  --search-ink: var(--pub-ink, var(--foreground));
-  --search-muted: var(--pub-muted, var(--muted-foreground));
-  --search-secondary: var(--pub-secondary, var(--muted-foreground));
-  --search-hover: var(--pub-surface-hover, var(--muted));
-  --search-subtle: var(--pub-surface-subtle, var(--muted));
-  --search-mono: var(--pub-font-mono, ui-monospace, monospace);
-  --search-pad: var(--pub-content-padding, 1.5rem);
+  --search-ground: var(--pub-surface);
+  --search-rule: var(--pub-rule);
+  --search-hairline: var(--pub-hairline);
+  --search-ink: var(--pub-ink);
+  --search-muted: var(--pub-muted);
+  --search-secondary: var(--pub-secondary);
+  --search-hover: var(--pub-surface-hover);
+  --search-subtle: var(--pub-surface-subtle);
+  --search-mono: var(--pub-font-mono);
+  --search-pad: var(--pub-content-padding);
   --search-control: 2rem;
 }
 @media (pointer: coarse) {

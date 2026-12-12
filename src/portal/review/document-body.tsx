@@ -10,7 +10,7 @@ import type { ReviewedCollection } from '@/lib/reviewed-fields'
 import { textDirection } from '@/lib/text-direction'
 import type { Article, Course, Publication, Session } from '@/payload-types'
 
-import { CourseBody } from '@/app/(frontend)/[locale]/(site)/study/[slug]/CourseBody'
+import { CourseBody } from '@/components/course/course-body'
 import { BodyClamp } from './body-clamp'
 import { ReviewedRows } from './reviewed-rows'
 import styles from './review.module.css'
