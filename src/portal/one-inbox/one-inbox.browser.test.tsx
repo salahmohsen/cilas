@@ -87,7 +87,9 @@ describe('the layout follows the room of the Inbox', () => {
     expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
     expect(box(column('Inbox items')).right).toBeLessThanOrEqual(box(column('Open item')).left + 1)
     const drawer = await openOverlay()
-    expect(within(drawer).getByRole('button', { name: 'Approve and publish' })).toBeVisible()
+    await waitFor(() =>
+      expect(within(drawer).getByRole('button', { name: 'Approve and publish' })).toBeVisible(),
+    )
     await waitFor(() => expect(box(drawer).right).toBeGreaterThanOrEqual(1023))
     expect(box(drawer).width).toBeLessThan(400)
   })
