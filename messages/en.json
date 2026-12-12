@@ -2075,7 +2075,6 @@
         "proposals": "Proposals",
         "waitingOnAuthor": "Waiting on the author"
       },
-      "groupCount": "{name}, {count, plural, one {{count, number, digits} item} other {{count, number, digits} items}}",
       "tabs": {
         "label": "Status",
         "all": "All"
@@ -2083,20 +2082,7 @@
       "view": {
         "label": "View",
         "grid": "Grid",
-        "table": "Table"
-      },
-      "table": {
-        "caption": "{collection, select, articles {Articles} other {Courses}}",
-        "title": "Title",
-        "status": "Status",
-        "updated": "Updated",
-        "waiting": "Waiting",
-        "cycle": "Cycle",
-        "sessions": "Sessions",
-        "applicants": "Applicants",
-        "sortBy": "Sort by {column}",
-        "sortByCurrent": "Sort by {column}, now {direction, select, asc {ascending} other {descending}}",
-        "sorted": "Sorted by {column}, {direction, select, asc {ascending} other {descending}}"
+        "list": "List"
       },
       "panel": {
         "previous": "Previous item",
@@ -2120,10 +2106,8 @@
       "search": "Search",
       "noResults": "No results for \"<bdi>{query}</bdi>\".",
       "clearSearch": "Clear search",
-      "noneInFilter": "Nothing here now.",
       "showAll": "Show all",
       "showMore": "Show more",
-      "showMoreIn": "Show more in {group}",
       "pageCap": "Only the first {count, number, digits} rows show. Use the search to find the others.",
       "pageCapSearch": "Only the first {count, number, digits} rows show. Narrow the search.",
       "moreRows": "{count, plural, one {{count, number, digits} more row.} other {{count, number, digits} more rows.}}",
@@ -2170,7 +2154,6 @@
         "courses": "Loading courses"
       },
       "actions": {
-        "label": "Actions for {title}",
         "review": "Review"
       },
       "sort": {

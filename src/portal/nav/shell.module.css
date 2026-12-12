@@ -424,8 +424,8 @@
   background: var(--surface);
 }
 
-/* Portal Home runs edge to edge on the page's ground, with no gutter; the page still scrolls natively. */
-.main:has([data-portal-home]) {
+/* A page marked `data-portal-ground` (Home, the Articles and Courses lists) runs edge to edge on the page's ground, with no gutter; it sets its own inset. The page still scrolls natively. */
+.main:has([data-portal-ground]) {
   --portal-gutter: 0px;
 
   padding: 0;
@@ -1084,7 +1084,7 @@
     border-inline-start: 0;
   }
 
-  .main:has([data-portal-home]) {
+  .main:has([data-portal-ground]) {
     padding-block-end: var(--portal-clearance);
   }
 }

@@ -89,8 +89,8 @@ const focusRow = (id: number) => {
   target?.focus()
 }
 
-/** A row the panel can show: its title for the header and its facts for Details. */
-export type PanelRow = { id: number; title: string; facts: readonly string[] }
+/** A row the panel can show: its title for the header, its facts for Details and its applicants that wait. */
+export type PanelRow = { id: number; title: string; facts: readonly string[]; applicants: number }
 
 /** A body the panel holds: loaded, or refused or failed. */
 type Body = ReactNode | typeof FAILED
@@ -146,8 +146,9 @@ export function PanelToggle({
  * body (`loadBody`), so the list itself is not read again. From 1080px it sits
  * beside the list with no close button: the header toggle hides it. Below, it
  * is a drawer or a bottom sheet, which close as overlays do. A row's title
- * stays a link to the document's page: a plain click or Enter opens the panel
- * instead, which shows at once with a skeleton until the body arrives.
+ * stays a link (the document's page, or the Inbox for an item under review)
+ * for a new tab: a plain click or Enter opens the panel instead, which shows
+ * at once with a skeleton until the body arrives.
  */
 export function ListPanel({
   collection,
@@ -201,10 +202,17 @@ export function ListPanel({
     if ((held !== undefined && held !== FAILED) || loading.current.has(id)) return
     loading.current.add(id)
     const asked = current.current
-    const facts = rows.find((row) => row.id === id)?.facts ?? []
+    const row = rows.find((row) => row.id === id)
     let next: Body = FAILED
     try {
-      next = (await loadBody({ collection, id, locale, facts: [...facts] })) ?? FAILED
+      next =
+        (await loadBody({
+          collection,
+          id,
+          locale,
+          facts: [...(row?.facts ?? [])],
+          applicants: row?.applicants ?? 0,
+        })) ?? FAILED
     } catch {
       next = FAILED
     }

@@ -7,6 +7,8 @@ import { PORTAL_PATH } from '@/lib/portal-path'
 import type { StoredNotification } from '@/lib/realtime/events'
 import { LatestList } from '@/portal/needs/latest-list'
 
+import quiet from '@/portal/theme/quiet-link.module.css'
+
 import styles from './home.module.css'
 import { TileEmpty } from './tile-empty'
 
@@ -19,7 +21,7 @@ export function LatestCard({ rows }: { rows: StoredNotification[] }) {
         <h2 id="home-latest" className={styles.heading}>
           {latest('heading')}
         </h2>
-        <Link href={`${PORTAL_PATH}/inbox`} className={styles.bandLink}>
+        <Link href={`${PORTAL_PATH}/inbox`} className={quiet.link}>
           <span>{home('openInbox')}</span>
           <PubChevron />
         </Link>

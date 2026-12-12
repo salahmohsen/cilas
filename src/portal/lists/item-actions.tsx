@@ -14,12 +14,12 @@ import type { PortalTranslator } from './list-row'
 /** An item whose review is open: it opens in the Inbox, for its owner and for an admin alike. */
 export const underReview = (key: StatusKey) => waitsOn(key) === 'admin'
 
-/** Where pressing an item goes when it does not open the side panel: the Inbox, for an item under review. */
+/** Where an item under review is reviewed: its Inbox thread. */
 export const inboxHrefOf = (collection: ListCollection, id: number, locale: Locale) =>
   localizedLink(inboxPath(collection, id), locale)
 
 /**
- * The buttons of an item, the same on its card and in its side panel: Review
+ * The actions of an item, all in its side panel, the main one first: Review
  * (the Inbox) for an item under review, else Open (its portal page); Preview
  * when it is live and `slug` is known; Edit (the dashboard) when the reader
  * may change it.

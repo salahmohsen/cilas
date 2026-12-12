@@ -1,16 +1,9 @@
-/* The banner under the header: badges, the next line, the latest note. */
+/* The banner under the header: the status tags, the next line, the latest note. */
 .banner {
   margin-block-end: var(--space-4);
   /* The banner takes focus after an owner move (tabindex -1). Arc shows no ring on
      a tabindex -1 target (foundation.css), so none shows here. */
   scroll-margin-block-start: var(--space-4);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  min-inline-size: 0;
 }
 
 .next,

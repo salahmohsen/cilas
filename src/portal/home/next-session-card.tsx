@@ -12,6 +12,8 @@ import { BRIDGE_COVER } from '@/lib/paths'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { SpaceCover } from '@/portal/nav/space-parts'
 
+import quiet from '@/portal/theme/quiet-link.module.css'
+
 import styles from './home.module.css'
 import { cairoFormat, meetingHeading } from './meeting-words'
 import type { NextGroup, NextSession } from './next-session'
@@ -194,7 +196,7 @@ export function NextSessionCard({
         {group && more > 0 && (
           <Link
             href={`/${locale}${PORTAL_PATH}/calendar${calendarQuery('day', group[0].date)}`}
-            className={styles.bandLink}
+            className={quiet.link}
           >
             <span>{t('moreAtOnce', { count: more, shown: localDigits(more, locale) })}</span>
             <PubChevron />

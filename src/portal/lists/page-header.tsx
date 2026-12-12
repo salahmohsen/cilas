@@ -5,11 +5,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { Breadcrumb } from '@/components/arc/breadcrumb/breadcrumb'
-import buttonStyles from '@/components/arc/button/button.module.css'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { PORTAL_NAV_ID } from '@/portal/nav/fold'
 import { useFoldIfAny } from '@/portal/nav/fold-state'
 
+import { headerAction } from './header-action'
 import styles from './page-header.module.css'
 import toolbarStyles from './toolbar.module.css'
 
@@ -77,10 +77,7 @@ export function PortalPageHeader({
         <div className={styles.end}>
           {actions}
           {primary && (
-            <a
-              href={primary.href}
-              className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.sm} ${styles.action}`}
-            >
+            <a href={primary.href} className={headerAction.primary}>
               {primary.icon}
               <span className={primary.icon ? styles.actionLabel : undefined}>{primary.label}</span>
             </a>

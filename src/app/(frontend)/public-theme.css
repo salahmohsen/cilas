@@ -1245,6 +1245,17 @@ a:is(:hover, :focus-visible) .hover-underline {
     color: var(--pub-ink);
   }
 }
+/* Plain rows (`data-plain`), the Tower's lists: a row opens a side panel, not a
+   page, so it keeps its height and its neighbours keep their ink. Only the
+   hover wash and the chevron's nudge stay. */
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .pub-reveal-rows[data-plain] > .pub-reveal-row:is(:hover, :focus-within) {
+    min-height: 0;
+  }
+  .pub-reveal-rows[data-plain]:has(.pub-reveal-row:hover) .pub-reveal-row:not(:hover) {
+    opacity: 1;
+  }
+}
 /* The course archive (study/page.tsx): laravel.com/blog's header band, its
    tabs bar holding the filters and the list or grid switch, then the courses
    edge to edge. The directory title (also /articles and /events) is the sans
@@ -1609,6 +1620,15 @@ a:is(:hover, :focus-visible) .hover-underline {
   .pub-study-card-media {
     max-height: 400px;
   }
+}
+/* A grid that fits its container (`data-fit`), the Tower's lists beside their
+   side panel: the viewport does not tell its width, so the columns follow the
+   room, and a card with no excerpt is as tall as its words. */
+.pub-study-grid[data-fit] {
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+.pub-study-grid[data-fit] > .pub-study-card {
+  height: auto;
 }
 
 /* A card without a cover: its ink, the line figure, the cards' grain and the

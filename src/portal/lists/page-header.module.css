@@ -1,7 +1,8 @@
 /* The header of a Pigeon Tower page, measured from the Arc kanban screen: a 52px path row and a toolbar row
-   on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter. */
+   on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter.
+   A page whose first rows meet the hairline sets `--page-header-gap: 0px`. */
 .bar {
-  margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--space-4);
+  margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--page-header-gap, var(--space-4));
   margin-inline: calc(-1 * var(--portal-gutter, 0px));
   border-block-end: 1px solid var(--border-subtle);
   --header-inset: 20px;

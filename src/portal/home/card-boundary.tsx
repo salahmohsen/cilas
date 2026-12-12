@@ -44,7 +44,12 @@ export function HomeBoard({
   children: ReactNode
 }) {
   return (
-    <div className={styles.canvas} data-portal-home data-view={view ?? undefined}>
+    <div
+      className={styles.canvas}
+      data-portal-home
+      data-portal-ground
+      data-view={view ?? undefined}
+    >
       <div className={styles.frame}>
         {header}
         <div className={styles.board} aria-hidden={bodyHidden || undefined}>

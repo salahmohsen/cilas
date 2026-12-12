@@ -84,13 +84,15 @@ const colourOf = (page: Page, value: string) =>
 const cardParts = (page: Page) =>
   page.locator('[data-list-rows] li').evaluateAll((cards) =>
     cards.map((card) => ({
-      tagsOnCover: card.querySelectorAll('[data-slot] [data-status-badge]').length,
+      tags: card.querySelectorAll('[data-status-badge]').length,
       next: card.querySelector('[data-next-action]') !== null,
-      buttons: [...card.querySelectorAll('[data-key]')].map((b) => b.getAttribute('data-key')),
+      targets: card.querySelectorAll('a, button').length,
       title: card.querySelector('a[data-row-title]')?.getAttribute('href') ?? null,
-      applicants: card.querySelector('[data-applicants]') !== null,
+      opens: card.querySelector('a[data-row-title]')?.hasAttribute('data-open-id') ?? false,
     })),
   )
+
+const sidePanel = (page: Page) => page.locator('[data-side-panel], [role="dialog"]')
 
 test.describe('portal lists', () => {
   test.describe.configure({ mode: 'serial', timeout: 300_000 })
@@ -133,7 +135,7 @@ test.describe('portal lists', () => {
       for (const viewport of Object.values(WIDTHS)) {
         const at = `${locale} ${viewport.width}`
 
-        test(`every card has its tags on the cover and its buttons, and no next-step sentence (${at})`, async ({
+        test(`every card is one target that opens the side panel, with one status tag and no next-step sentence (${at})`, async ({
           browser,
         }) => {
           for (const [reader, path] of [
@@ -149,10 +151,11 @@ test.describe('portal lists', () => {
               const cards = await cardParts(page)
               expect(cards.length, reader).toBeGreaterThan(0)
               for (const card of cards) {
-                expect(card.tagsOnCover).toBeGreaterThan(0)
+                expect(card.tags).toBe(1)
                 expect(card.next).toBe(false)
+                expect(card.targets).toBe(1)
                 expect(card.title).not.toBeNull()
-                expect(['open', 'review']).toContain(card.buttons[0])
+                expect(card.opens).toBe(true)
               }
             })
         })
@@ -170,38 +173,44 @@ test.describe('portal lists', () => {
           })
         })
 
-        test(`an item under review opens in the Inbox, and its button says Review (${at})`, async ({
+        test(`an item under review opens in the side panel, whose main action is Review, to the Inbox (${at})`, async ({
           browser,
         }) => {
           for (const reader of ['writer', 'student'] as const)
             await inContext(browser, { viewport, reader }, async (page) => {
               await gotoSettled(page, listPath(ARTICLES, locale))
               const inbox = `/${locale}/tower/inbox?item=articles:${lists.articles.submitted}`
-              const card = page.locator('[data-list-rows] li', {
-                has: page.locator(`a[data-row-title][href="${inbox}"]`),
-              })
-              await expect(card).toHaveCount(1)
-              await expect(card.locator('a[data-row-title]')).not.toHaveAttribute('data-open-id')
-              await expect(card.locator('[data-key="review"]')).toHaveAttribute('href', inbox)
-              await expect(card.locator('[data-key="review"]')).toHaveAccessibleName(
+              const title = page.locator(
+                `[data-list-rows] a[data-open-id="${lists.articles.submitted}"]`,
+              )
+              await expect(title).toHaveAttribute('href', inbox)
+              await title.click()
+              const review = sidePanel(page).locator('[data-key="review"]')
+              await expect(review).toHaveAttribute('href', inbox)
+              await expect(review).toHaveAccessibleName(
                 MESSAGES[locale].Portal.lists.actions.review,
               )
+              expect(new URL(page.url()).pathname).toBe(listPath(ARTICLES, locale))
             })
         })
 
-        test(`a live course with edits waiting shows two badges (${at})`, async ({ browser }) => {
+        test(`a live course with edits waiting shows its last change on the card, and both badges in the panel (${at})`, async ({
+          browser,
+        }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
             await gotoSettled(page, listPath(COURSES, locale))
-            const row = page.locator('li', {
-              has: page.locator(
-                `a[data-row-title][href="/${locale}/tower/inbox?item=courses:${lists.courses.published_edits}"]`,
-              ),
-            })
-            await expect(row.locator('[data-status-badge]')).toHaveCount(2)
+            const id = lists.courses.published_edits
+            const row = page.locator(`[data-list-rows] li:has(a[data-open-id="${id}"])`)
+            await expect(row.locator('[data-status-badge]')).toHaveCount(1)
+            await expect(row.locator('[data-status-badge]')).toHaveText(
+              MESSAGES[locale].Portal.status.editsInReview,
+            )
+            await row.locator('a[data-open-id]').click()
+            await expect(sidePanel(page).locator('[data-status-badge]')).toHaveCount(2)
           })
         })
 
-        test(`a course card with no applicant waiting has no applicants line and no Participants link (${at})`, async ({
+        test(`a course card links only to its own page or Inbox thread, never to applicants (${at})`, async ({
           browser,
         }) => {
           await inContext(browser, { viewport, reader: 'teacher' }, async (page) => {
@@ -209,7 +218,7 @@ test.describe('portal lists', () => {
             const cards = await cardParts(page)
             expect(cards).toHaveLength(6)
             for (const card of cards) {
-              expect(card.applicants).toBe(false)
+              expect(card.targets).toBe(1)
               expect(card.title).toMatch(
                 /^\/(en|ar)\/tower\/(courses\/\d+|inbox\?item=courses:\d+)$/,
               )
@@ -624,7 +633,7 @@ test.describe('portal lists', () => {
       })
     })
 
-    test('under more contrast each card shows its edge, its cover its ring, and the badges the strong border (en)', async ({
+    test('under more contrast each card shows its edge and its tag the strong border (en)', async ({
       browser,
     }) => {
       await inContext(browser, { viewport: DESKTOP, reader: 'student' }, async (page) => {
@@ -634,7 +643,6 @@ test.describe('portal lists', () => {
             const row = document.querySelector('[data-list-rows] li')!
             return {
               row: getComputedStyle(row).borderBlockEndColor,
-              slot: getComputedStyle(row.querySelector('[data-slot]')!).boxShadow,
               badge: getComputedStyle(row.querySelector('[data-status-badge]')!)
                 .borderBlockEndColor,
             }
@@ -645,8 +653,7 @@ test.describe('portal lists', () => {
         await expect.poll(async () => (await edges()).row).toBe(strong)
         const more = await edges()
         expect(more.row).not.toBe(normal.row)
-        expect(more.slot).toContain(strong)
-        expect(more.slot).not.toBe(normal.slot)
+        expect(more.badge).toBe(strong)
         expect(more.badge).not.toBe(normal.badge)
       })
     })

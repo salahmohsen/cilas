@@ -2075,7 +2075,6 @@
         "proposals": "المقترحات",
         "waitingOnAuthor": "بانتظار المؤلف"
       },
-      "groupCount": "{name}، {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {{count, number, digits} عناصر} many {{count, number, digits} عنصرًا} other {{count, number, digits} عنصر}}",
       "tabs": {
         "label": "الحالة",
         "all": "الكل"
@@ -2083,20 +2082,7 @@
       "view": {
         "label": "العرض",
         "grid": "شبكة",
-        "table": "جدول"
-      },
-      "table": {
-        "caption": "{collection, select, articles {المقالات} other {المقررات}}",
-        "title": "العنوان",
-        "status": "الحالة",
-        "updated": "آخر تحديث",
-        "waiting": "الانتظار",
-        "cycle": "الدورة",
-        "sessions": "الجلسات",
-        "applicants": "المتقدّمون",
-        "sortBy": "رتّب حسب {column}",
-        "sortByCurrent": "رتّب حسب {column}، الترتيب الآن {direction, select, asc {تصاعدي} other {تنازلي}}",
-        "sorted": "رُتّب حسب {column}، {direction, select, asc {تصاعديًا} other {تنازليًا}}"
+        "list": "قائمة"
       },
       "panel": {
         "previous": "العنصر السابق",
@@ -2120,10 +2106,8 @@
       "search": "بحث",
       "noResults": "لا نتائج لـ \"<bdi>{query}</bdi>\".",
       "clearSearch": "مسح البحث",
-      "noneInFilter": "لا شيء هنا الآن.",
       "showAll": "عرض الكل",
       "showMore": "عرض المزيد",
-      "showMoreIn": "عرض المزيد في {group}",
       "pageCap": "تظهر أول {count, number, digits} صف فقط. البحث يجد البقية.",
       "pageCapSearch": "تظهر أول {count, number, digits} صف فقط. يمكن تضييق البحث.",
       "moreRows": "{count, plural, zero {لا صفوف إضافية.} one {صف واحد إضافي.} two {صفّان إضافيان.} few {{count, number, digits} صفوف إضافية.} many {{count, number, digits} صفًا إضافيًا.} other {{count, number, digits} صف إضافي.}}",
@@ -2170,7 +2154,6 @@
         "courses": "جارٍ تحميل المقررات"
       },
       "actions": {
-        "label": "إجراءات {title}",
         "review": "راجِع"
       },
       "sort": {

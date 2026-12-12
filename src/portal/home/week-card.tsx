@@ -10,6 +10,8 @@ import { localDigits } from '@/lib/digits'
 
 import { KIND_LOOK, MINE } from '@/portal/calendar/portal-items'
 
+import quiet from '@/portal/theme/quiet-link.module.css'
+
 import styles from './home.module.css'
 import { cairoFormat, meetingHeading } from './meeting-words'
 import type { courseMarkOf } from './reach'
@@ -82,7 +84,7 @@ export function WeekCard({
         <h2 id={WEEK_HEADING_ID} className={styles.heading}>
           {t('week.title')}
         </h2>
-        <Link href={calendarPath} className={styles.bandLink}>
+        <Link href={calendarPath} className={quiet.link}>
           <span>{nav('calendar')}</span>
           <PubChevron />
         </Link>

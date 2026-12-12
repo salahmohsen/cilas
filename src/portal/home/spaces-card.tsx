@@ -10,6 +10,8 @@ import type { SpaceKind } from '@/lib/spaces'
 import type { SpaceLink } from '@/portal/nav/space-links'
 import needsStyles from '@/portal/needs/needs.module.css'
 
+import quiet from '@/portal/theme/quiet-link.module.css'
+
 import styles from './home.module.css'
 import { SpaceList } from './space-list'
 import { SpaceTile } from './space-tile'
@@ -72,7 +74,7 @@ export function SpacesCard({
         <div className={styles.noSpaces}>
           <p className={styles.empty}>{t('noSpaces')}</p>
           {student && (
-            <Link href={`/${locale}/study`} className={`${styles.bandLink} ${styles.action}`}>
+            <Link href={`/${locale}/study`} className={`${quiet.link} ${styles.action}`}>
               <span>{t('seeCourses')}</span>
               <PubChevron />
             </Link>

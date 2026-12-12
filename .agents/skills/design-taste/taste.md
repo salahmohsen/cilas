@@ -69,7 +69,7 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Rule: A card shows its useful metadata on the card itself, composed with icons and small graphics, so that it can be scanned without opening it.
 - Why: Arc cards feel more informative.
 - Evidence: "check why the arc components feels has better infromativein it's their metadata about the card in the main card, with good compositioning the lelements with their usage of icons and graphics with well short and concice elemnts name" (2026-12-04, PR #113).
-- Scope: portal-wide
+- Scope: portal boards and inboxes (Inbox, Applicants, Calendar). Not the Articles and Courses lists: their cards carry one quiet line (T-055).
 - Confidence: high
 - Status: live
 
@@ -171,11 +171,11 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-017: Preview and Edit as a plain button group
 
-- Rule: Side-by-side actions are an Arc `ButtonGroup` with no menu; never hide a single action behind an arrow menu.
-- Why: Inferred: a menu with one item costs a click and hides the action.
-- Evidence: Approved proposal, the operator answered "agree" (2026-12-03, PR #110): `Preview` and `Edit`, replacing a split button.
+- Rule: Side-by-side actions are an Arc `ButtonGroup` with no menu; never hide a single action behind an arrow menu. Where one action is the main way on (an item panel's Review or Open), it stands before the group as the one primary button, and the group holds the rest.
+- Why: Inferred: a menu with one item costs a click and hides the action. Inferred: one primary tells the reader where to go next.
+- Evidence: Approved proposal, the operator answered "agree" (2026-12-03, PR #110): `Preview` and `Edit`, replacing a split button. The primary: the Tower phase 2 brief, "with one clear primary" (2026-12-12, PR #144).
 - Scope: portal-wide
-- Confidence: high
+- Confidence: high (the group), medium (the primary before it)
 - Status: live
 
 ### T-018: The Details toggle is last in the bar
@@ -507,11 +507,11 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 
 ### T-052: The tower's main sheet sits flush against the rail
 
-- Rule: On a desktop (700px and wider) the shell's `.main` has no margin, no corners and no shadow. One `1px var(--border)` hairline on its inline start parts it from the rail, on every Pigeon Tower page. Inner pages keep the `--surface` sheet. Home (`.main:has([data-portal-home])`) has no gutter and no padding and takes the `--background` ground (T-047). On a phone `.main` has no hairline.
+- Rule: On a desktop (700px and wider) the shell's `.main` has no margin, no corners and no shadow. One `1px var(--border)` hairline on its inline start parts it from the rail, on every Pigeon Tower page. Inner pages keep the `--surface` sheet. A page marked `data-portal-ground` (`.main:has([data-portal-ground])`: Home, and the Articles and Courses lists) has no gutter and no padding and takes the `--background` ground (T-047); it sets its own side inset. On a phone `.main` has no hairline.
 - Why: The public site's drawn frame, not a floating app card.
-- Evidence: Operator shell decision 1A (2026-12-08, branch `feat/tower-redesign-laravel-theme`).
+- Evidence: Operator shell decision 1A (2026-12-08, branch `feat/tower-redesign-laravel-theme`). The lists on the ground: "Courses and articles lists and grids need to be more aligned with the public grids and lists" (2026-12-12, PR #144).
 - Scope: portal shell
-- Confidence: high
+- Confidence: high, medium (the lists on the ground)
 - Status: live
 
 ### T-053: Home shows no sidebar Next card, and Dashboard lives in the workspace switcher
@@ -530,6 +530,26 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - Evidence: Operator Home redesign plan 1A 2A 3A (2026-12-08). The paper plate was chosen over the riso ink and a separate blueprint plate from compared screenshots (2026-12-12, branch `feat/tower-redesign-laravel-theme`).
 - Scope: portal Home
 - Confidence: medium (the paper plate and the 52px strip wait for the operator's screenshot review)
+- Status: live
+
+## Articles and Courses lists
+
+### T-055: The Articles and Courses lists are the public grids and rows, with one quiet line
+
+- Rule: The grid view is the public card grid (`.pub-study-grid` with `data-fit`: columns of at least 15rem that follow the list's own width, so the side panel never crushes them; cards as tall as their words). A card is the rimless 4:3 cover, or for an item with none the `paper` `RisoTile` with its collection's figure (an open book for a course, folios for an article; full inks outshout the status); then one quiet line in the figure face (a course's type and cycle; an article's tier, or its authors for an admin, and when it last changed) with one status tag, the one that says what changed last (`leadBadge`); then the title. The list view is the public rows (`.pub-reveal-rows` with `data-plain`: no growth, no dimming): the figure on its rail, the title over its words, the one tag, the chevron. No buttons, no badge stacks on a photo, no other icons, no next-step sentence on a card or row. There is no sortable table: the toolbar's Sort orders the list. A status tag is a hairline tag in ink with its tone only on the icon.
+- Why: "Make the noise in the grid and lists less."
+- Evidence: "Courses and articles lists and grids need to be more aligned with the public grids and lists of the public courses and articles. Make the noise in the grid and lists less." (2026-12-12, PR #144).
+- Scope: the Articles and Courses lists (`/tower/articles`, `/tower/courses`)
+- Confidence: high (the direction), medium (the details)
+- Status: live
+
+### T-056: An item's actions live in its side panel
+
+- Rule: A card or row of the Articles and Courses lists is one target, its title link, whose overlay covers it. A plain click or Enter opens the item in the side panel (beside the list from 1080px, the drawer or sheet below), an item under review too; a click with a modifier opens the page (the Inbox thread for an item under review). The panel holds every status tag, the next-step line, the actions (Review for an item under review, else Open, as the one primary; Preview and Edit beside it, T-017), the applicants that wait and the owner's moves, then Details and History (T-016).
+- Why: Inferred: buttons on every card are noise, and one place for the actions is easier to learn.
+- Evidence: "Move action buttons to the sidebar if that is the better layout and UX decision" (2026-12-12, PR #144). The orchestrator judged it the better layout.
+- Scope: the Articles and Courses lists
+- Confidence: medium
 - Status: live
 
 ## Changelog
@@ -555,3 +575,4 @@ Two looks share the code. The admin follows Arc (`src/components/admin/dashboard
 - 2026-12-08: T-049 refine. Public form messages use sans headings (weight 500) and the hero's rich text tag scale: regular body, medium `strong` and links, no bold first paragraph, no dashed rule above an opening message.
 - 2026-12-08: T-046, T-028, T-029 refine; T-047, T-048 refine (scope widened from `[data-site-frame]` to every frontend page); T-024 refine (scope narrowed to the admin). T-025, T-035 refine (radii named by token, not Arc's pixels). The portal takes the shared Laravel skin (`skin.css`): warm stone glass bar with a hairline edge (D1-A), monochrome ink chrome (D2-A), warm stone tokens with the hairline field border at rest (D3-A), the public site's shapes and no resting shadows (D4-B) (PR #144).
 - 2026-12-12: T-052, T-053, T-054 new (flush tower sheet; no sidebar Next card on Home and Dashboard in the workspace switcher; Home as hairline bands with the paper RisoTile for coverless spaces). T-003 and T-025 refine (Home's day strip and masthead are the named exceptions) (`feat/tower-redesign-laravel-theme`).
+- 2026-12-12: T-055, T-056 new (the lists are the public grids and rows with one quiet line and one status tag; the actions move to the side panel). T-006 refine (scope narrowed to boards and inboxes). T-017 refine (one primary before the group). T-052 refine (the lists take the ground, `data-portal-ground`) (PR #144).
