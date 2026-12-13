@@ -1,13 +1,14 @@
 /*
  * The Articles and Courses lists in the public site's language: the page lies flush on the ground
  * (`data-portal-ground`), the header's hairline closes it at the top, and the rows are the public
- * course and writing cards (`.pub-study-grid`, `data-fit`) or rows (`.pub-reveal-rows`,
- * `data-plain`), parted by 1px rules, never boxed. `--list-inset` is the page's side room, the same
+ * course and writing cards (`.pub-study-grid`, `data-fit`) or rows (`.pub-reveal-rows`, with
+ * their hover reveal), parted by 1px rules, never boxed. `--list-inset` is the page's side room, the same
  * as the header's; the public parts' gutters take it here.
  */
 .page {
   --list-inset: 20px;
   --page-header-gap: 0px;
+  --toolbar-foot: 0px;
   --pub-gutter: var(--list-inset);
   --pub-content-padding: var(--list-inset);
 }
@@ -146,6 +147,15 @@
   background: var(--surface-muted);
 }
 
+/* A row open to its cover (the public reveal) takes light ink, its tag and words included. */
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .line[data-cover]:is(:hover, :has(:focus-visible)) {
+    --foreground: #fff;
+    --text-muted: oklch(1 0 0 / 0.85);
+    --border: oklch(1 0 0 / 0.4);
+  }
+}
+
 .lineFigure {
   grid-area: figure;
   font-size: var(--text-xs);
@@ -202,13 +212,26 @@
   text-wrap: balance;
 }
 
-/* Product listing's toolbar: the status tabs on their own row, then search, filters, and sort with the view switch at the end. */
+/*
+ * The toolbar, one row as the public article index's bar: the status tabs at the start, 48px words
+ * whose ink bar sits on the header's hairline (`--toolbar-foot: 0px`), and at the end the filters
+ * and the sort joined in one hairline strip, then the view switch (the public bar's end,
+ * `.pub-study-bar-end`), both 40px boxes. When the row is short the tabs scroll sideways under their
+ * edge fades and the end stays in view.
+ */
 .controls {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 48px;
+  gap: var(--space-6);
   min-inline-size: 0;
+}
+
+.tabs {
+  --control-height-sm: 3rem;
+  --control-height-md: 3rem;
+  flex: 1 1 0;
+  align-self: stretch;
 }
 
 .tabCount {
@@ -218,73 +241,40 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-inline-size: 0;
-}
-
-.search {
-  flex: 0 1 200px;
-  min-inline-size: 10rem;
-}
-
-/* The filter buttons scroll sideways in their own row when they do not fit. */
-.filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.toolsEnd {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  margin-inline-start: auto;
-}
-
-/* Sort: a 32px hairline control. Clear: the same shape with no edge, in muted text. */
-.sortButton,
-.clearFilters {
+.joined {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 0.375rem;
+  block-size: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+/* Inside the strip a filter has no edge of its own: a hairline parts it from the one before. Doubled to outrank the toolbar's filter look. */
+.joined.joined [data-toolbar-filter] {
+  min-block-size: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.joined.joined > [data-toolbar-filter] + [data-toolbar-filter] {
+  border-inline-start: 1px solid var(--border);
+}
+
+/* Clear: a control with no edge, in muted text, before the strip. */
+.clearFilters {
+  flex: none;
   min-block-size: var(--control-height-sm);
   padding-inline: 0.625rem;
-  border: 1px solid var(--border-hairline, var(--border));
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--foreground);
+  background: transparent;
+  color: var(--text-muted);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 400;
   cursor: pointer;
 }
 
-.clearFilters {
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.sortButton > svg {
-  color: var(--text-secondary);
-}
-
-.sortButton[data-state='open'] {
-  border-color: var(--border-strong);
-  background: var(--surface-muted);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .sortButton:hover,
   .clearFilters:hover {
     background: var(--surface-hover);
     color: var(--foreground);
@@ -298,20 +288,58 @@
   block-size: 16px;
 }
 
-/* On a phone: search, sort and the switch on one row, the filters on the next, scrolling sideways (Product listing at 390). */
+/*
+ * The search beside New: a 32px field. On a phone it rests as the 32px glass alone and opens
+ * over the path while it has focus or words; the input stays in the tab order, so Tab and `/`
+ * open it too.
+ */
+.search {
+  flex: 0 1 200px;
+  min-inline-size: 8rem;
+}
+
 @media (width < 600px) {
-  .search {
-    flex: 1 1 8rem;
-    min-inline-size: 0;
+  .controls {
+    gap: var(--space-3);
   }
 
   .sortLabel {
     display: none;
   }
 
-  .filters {
-    order: 3;
-    flex: 1 1 100%;
+  /* A filter shows its icon; its words stay its name. */
+  .joined [data-toolbar-filter] > :is(span:not([aria-hidden]), bdi) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .search {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+
+  .search:not(:focus-within, :has([data-filled])) {
+    flex: none;
+    inline-size: var(--control-height-sm);
+  }
+
+  .search:not(:focus-within, :has([data-filled])) div:has(> input) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .search:not(:focus-within, :has([data-filled])) div:has(> input) > span {
+    display: none;
+  }
+
+  .search:not(:focus-within, :has([data-filled])) input {
+    position: absolute;
+    inline-size: 1px;
+    opacity: 0;
   }
 }
 
@@ -487,32 +515,26 @@
 }
 
 .skeletonTabs {
-  inline-size: min(22rem, 100%);
+  inline-size: min(22rem, 40%);
   block-size: var(--control-height-sm);
 }
 
-.skeletonSearch {
-  inline-size: 232px;
-  max-inline-size: 100%;
+.skeletonStrip,
+.skeletonSwitch {
+  block-size: 40px;
 }
 
-.skeletonFilter {
-  inline-size: 104px;
+.skeletonStrip {
+  inline-size: 200px;
 }
 
 .skeletonSwitch {
-  inline-size: 76px;
-  block-size: var(--control-height-md);
+  inline-size: 74px;
 }
 
 @media (width < 600px) {
-  .skeletonTabs {
-    inline-size: 100%;
-  }
-
-  .skeletonSearch {
-    flex: 1 1 auto;
-    inline-size: auto;
+  .skeletonStrip {
+    inline-size: 80px;
   }
 }
 

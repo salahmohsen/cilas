@@ -9,7 +9,8 @@ import styles from './lists.module.css'
 const CARDS = [1, 2, 3, 4, 5, 6, 7, 8]
 
 /**
- * A list page while it loads: its header, tabs, search and view switch, then
+ * A list page while it loads: its header, then the toolbar row (the tabs, the
+ * filter strip and the view switch), then
  * cards in the grid's own shape. Grid is the default view; the address is not
  * known here, so the list view shows the grid's frame for that moment.
  */
@@ -22,13 +23,9 @@ export function ListSkeleton({ collection }: { collection: ListCollection }): Re
       toolbar={
         <div className={styles.controls}>
           <ControlSkeleton className={styles.skeletonTabs} />
-          <div className={styles.tools}>
-            <ControlSkeleton className={styles.skeletonSearch} />
-            <ControlSkeleton className={styles.skeletonFilter} />
-            <div className={styles.toolsEnd}>
-              <ControlSkeleton className={styles.skeletonFilter} />
-              <ControlSkeleton className={styles.skeletonSwitch} />
-            </div>
+          <div className="pub-study-bar-end">
+            <ControlSkeleton className={styles.skeletonStrip} />
+            <ControlSkeleton className={styles.skeletonSwitch} />
           </div>
         </div>
       }

@@ -1,11 +1,12 @@
 /* The header of a Pigeon Tower page, measured from the Arc kanban screen: a 52px path row and a toolbar row
    on the panel's own surface, closed by one hairline. It runs to the panel's edges over the page gutter.
-   A page whose first rows meet the hairline sets `--page-header-gap: 0px`. */
+   A page whose first rows meet the hairline sets `--page-header-gap: 0px`; one whose toolbar sits on it, `--toolbar-foot: 0px`. */
 .bar {
   margin-block: calc(-1 * var(--portal-gutter, 0px)) var(--page-header-gap, var(--space-4));
   margin-inline: calc(-1 * var(--portal-gutter, 0px));
   border-block-end: 1px solid var(--border-subtle);
   --header-inset: 20px;
+  --crumb-pad: 6px;
 }
 
 .row {
@@ -16,8 +17,10 @@
   padding: 10px var(--header-inset);
 }
 
+/* The path's words start on the inset, as the toolbar's and the rows' do: the crumbs' own padding hangs into it. */
 .path {
   min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--crumb-pad));
 }
 
 .path ol {
@@ -34,7 +37,7 @@
   min-inline-size: 0;
   overflow: hidden;
   border-radius: var(--radius-control);
-  padding: 4px 6px;
+  padding: 4px var(--crumb-pad);
   font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -159,7 +162,7 @@
   gap: 6px;
   min-block-size: 48px;
   min-inline-size: 0;
-  padding: 0 var(--header-inset) var(--space-2);
+  padding: 0 var(--header-inset) var(--toolbar-foot, var(--space-2));
 }
 
 .toolbar > * {

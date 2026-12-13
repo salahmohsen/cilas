@@ -189,8 +189,9 @@ export async function ListGround({
 }
 
 /**
- * A portal list page: the header with the tabs, the search and the view
- * switch when they show, then the list and its side panel.
+ * A portal list page: the header with the search beside New, the toolbar row
+ * (the status tabs, then the filters, sort and view switch at its end) when
+ * they show, then the list and its side panel.
  */
 export async function ListPage({
   collection,
@@ -270,6 +271,8 @@ export async function ListPage({
     applicants: row.course?.waitingApplicants ?? 0,
   }))
   const openRow = panelRows.find((row) => row.id === params.open)
+  /** The loaded list when the toolbar and the search show (`controlsShown`), else null. */
+  const shown = result !== 'failed' && controlsShown(result.total, params) ? result : null
   return (
     <PanelStateProvider>
       <ListMotion>
@@ -283,6 +286,18 @@ export async function ListPage({
           trailing={
             <PanelToggle ids={panelRows.map((row) => row.id)} label={t('lists.panel.toggle')} />
           }
+          actions={
+            shown ? (
+              <ListSearch
+                key={params.q ?? ''}
+                q={params.q}
+                keep={searchKeeps(params)}
+                action={hrefOf(path, DEFAULT_PARAMS, locale)}
+                label={t('lists.search')}
+                clearLabel={t('lists.clearSearch')}
+              />
+            ) : undefined
+          }
           primary={
             headerCreate
               ? {
@@ -293,7 +308,7 @@ export async function ListPage({
               : undefined
           }
           toolbar={
-            result !== 'failed' && controlsShown(result.total, params) ? (
+            shown ? (
               <div className={styles.controls}>
                 <ListTabs
                   label={t('lists.tabs.label')}
@@ -302,29 +317,21 @@ export async function ListPage({
                     {
                       value: 'all',
                       label: t('lists.tabs.all'),
-                      count: format.number(result.total, digits),
+                      count: format.number(shown.total, digits),
                       href: href({ show: null, page: 1, focus: false, open: null }),
                     },
                     ...GROUPS[kind].map((id) => ({
                       value: id,
                       label: t(`lists.group.${id}`),
                       count: format.number(
-                        result.counts.find((count) => count.id === id)?.count ?? 0,
+                        shown.counts.find((count) => count.id === id)?.count ?? 0,
                         digits,
                       ),
                       href: href({ show: id, page: 1, focus: false, open: null }),
                     })),
                   ]}
                 />
-                <div className={styles.tools}>
-                  <ListSearch
-                    key={params.q ?? ''}
-                    q={params.q}
-                    keep={searchKeeps(params)}
-                    action={hrefOf(path, DEFAULT_PARAMS, locale)}
-                    label={t('lists.search')}
-                    clearLabel={t('lists.clearSearch')}
-                  />
+                <div className="pub-study-bar-end">
                   <ListFilters
                     fields={filterFields}
                     clear={{
@@ -336,8 +343,7 @@ export async function ListPage({
                         open: null,
                       }),
                     }}
-                  />
-                  <div className={styles.toolsEnd}>
+                  >
                     <SortMenu
                       label={t('lists.sort.label')}
                       value={sortParamOf(params.sort)}
@@ -347,16 +353,16 @@ export async function ListPage({
                         href: href({ sort, page: 1, focus: false, open: null }),
                       }))}
                     />
-                    <ViewSwitch
-                      label={t('lists.view.label')}
-                      value={params.view}
-                      options={LIST_VIEWS.map((view) => ({
-                        value: view,
-                        label: t(`lists.view.${view}`),
-                        href: href({ view, focus: false, open: null }),
-                      }))}
-                    />
-                  </div>
+                  </ListFilters>
+                  <ViewSwitch
+                    label={t('lists.view.label')}
+                    value={params.view}
+                    options={LIST_VIEWS.map((view) => ({
+                      value: view,
+                      label: t(`lists.view.${view}`),
+                      href: href({ view, focus: false, open: null }),
+                    }))}
+                  />
                 </div>
               </div>
             ) : undefined

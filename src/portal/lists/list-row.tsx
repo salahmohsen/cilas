@@ -224,7 +224,8 @@ export function ListCard({
 /**
  * One row of the list view, as the public article and course rows: the
  * figure on its rail (a course's cycle, an article's last change), the title
- * over its words, the one status tag, the chevron. The whole row is one
+ * over its words, the one status tag, the chevron. Under a fine pointer it
+ * opens as they do, to its cover and an Open line. The whole row is one
  * target, the title link: it opens the side panel.
  */
 export function ListLine({
@@ -234,7 +235,16 @@ export function ListLine({
 }: { row: ListRow; viewer: Viewer } & RowIntl): React.JSX.Element {
   const { figure, words } = rowLineOf(row, viewer, intl)
   return (
-    <li className={`pub-reveal-row ${styles.line}`} data-glide-id={`row-${row.id}`}>
+    <li
+      className={`pub-reveal-row ${styles.line}`}
+      data-glide-id={`row-${row.id}`}
+      data-cover={row.cover ? '' : undefined}
+    >
+      {row.cover ? (
+        <span aria-hidden className="pub-reveal-cover">
+          <ItemArt collection={row.collection} cover={{ url: row.cover }} sizes="100vw" />
+        </span>
+      ) : null}
       <span className={`pub-reveal-meta ${styles.lineFigure}`} data-meta>
         {figure}
       </span>
@@ -247,6 +257,10 @@ export function ListLine({
           locale={intl.locale}
         />
         {words.length > 0 && <span className={styles.lineWords}>{words.join(' · ')}</span>}
+        <span aria-hidden className="pub-reveal-cta">
+          <span>{intl.t('lists.panel.open')}</span>
+          <PubChevron />
+        </span>
       </div>
       <span id={lineIdOf(row)} className={styles.lineStatus}>
         <StatusTag badge={leadBadge(row.key)} t={intl.t} />

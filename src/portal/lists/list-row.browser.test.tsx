@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { createFormatter, createTranslator } from 'next-intl'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
 import '../../app/(frontend)/skin.css'
@@ -63,7 +63,6 @@ const renderRow = (locale: 'en' | 'ar', row: ListRow = ROW, view: 'grid' | 'list
       <ol
         className={view === 'grid' ? 'pub-study-grid' : 'pub-reveal-rows'}
         data-fit={view === 'grid' || undefined}
-        data-plain={view === 'list' || undefined}
       >
         <Row row={row} viewer="admin" {...intlOf(locale)} />
       </ol>
@@ -154,6 +153,23 @@ describe('ListLine layout', () => {
       expect(title.bottom).toBeLessThanOrEqual(tag.top + 0.5)
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
     })
+
+  it('under the pointer a row opens to its cover, as the public rows; a click does not hold it open', async () => {
+    await page.viewport(1440, 900)
+    const row = renderRow('en', { ...ROW, title: 'A', cover: '/cover.jpg' }, 'list')
+    const rest = row.getBoundingClientRect().height
+    const cover = row.querySelector<HTMLElement>('.pub-reveal-cover')!
+    await userEvent.hover(row)
+    await expect.poll(() => row.getBoundingClientRect().height).toBeGreaterThan(rest + 100)
+    expect(getComputedStyle(cover).display).toBe('block')
+    const link = row.querySelector<HTMLAnchorElement>('a[data-row-title]')!
+    link.addEventListener('click', (event) => event.preventDefault())
+    await userEvent.click(link)
+    expect(document.activeElement).toBe(link)
+    await userEvent.unhover(row)
+    await expect.poll(() => row.getBoundingClientRect().height).toBeCloseTo(rest, 0)
+    expect(getComputedStyle(cover).display).toBe('none')
+  })
 
   it('the whole row is one target, at least 44px tall', async () => {
     await page.viewport(1440, 900)

@@ -1177,81 +1177,73 @@ a:is(:hover, :focus-visible) .hover-underline {
     oklch(0 0 0 / 0.42) 100%
   );
 }
+/* A row opens under the pointer or keyboard focus, not a click's focus: a
+   clicked row the pointer left closes (the Tower's rows open a side panel). */
 @media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
   .pub-reveal-rows:has(.pub-reveal-row:hover) .pub-reveal-row:not(:hover) {
     opacity: 0.45;
   }
-  .pub-reveal-row:is(:hover, :focus-within) {
+  .pub-reveal-row:is(:hover, :has(:focus-visible)) {
     min-height: 15rem;
   }
-  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-excerpt {
+  .pub-reveal-row:is(:hover, :has(:focus-visible)) .pub-reveal-excerpt {
     height: auto;
     max-height: 6em;
     margin-top: 0.5rem;
     opacity: 1;
   }
-  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-cta {
+  .pub-reveal-row:is(:hover, :has(:focus-visible)) .pub-reveal-cta {
     height: auto;
     max-height: 2em;
     margin-top: 0.75rem;
     opacity: 1;
   }
-  .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-chevron {
+  .pub-reveal-row:is(:hover, :has(:focus-visible)) .pub-reveal-chevron {
     translate: 1px 0;
   }
-  [dir='rtl'] .pub-reveal-row:is(:hover, :focus-within) .pub-reveal-chevron {
+  [dir='rtl'] .pub-reveal-row:is(:hover, :has(:focus-visible)) .pub-reveal-chevron {
     translate: -1px 0;
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within),
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-link,
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cta {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)),
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-link,
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-cta {
     color: #fff;
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) :is(.pub-reveal-meta, .pub-reveal-chevron) {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible))
+    :is(.pub-reveal-meta, .pub-reveal-chevron) {
     color: oklch(1 0 0 / 0.85);
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-excerpt {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-excerpt {
     color: oklch(1 0 0 / 0.88);
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-chip {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-chip {
     background: rgb(255 255 255 / 0.16);
     color: #fff;
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-cover {
     display: block;
     opacity: 1;
   }
-  .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover img {
+  .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-cover img {
     scale: 1;
   }
   @starting-style {
-    .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover {
+    .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-cover {
       opacity: 0;
     }
-    .pub-reveal-row[data-cover]:is(:hover, :focus-within) .pub-reveal-cover img {
+    .pub-reveal-row[data-cover]:is(:hover, :has(:focus-visible)) .pub-reveal-cover img {
       scale: 1.04;
     }
   }
-  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within) {
+  .pub-reveal-row:not([data-cover]):is(:hover, :has(:focus-visible)) {
     background: var(--pub-surface-hover);
   }
-  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within) .pub-reveal-meta {
+  .pub-reveal-row:not([data-cover]):is(:hover, :has(:focus-visible)) .pub-reveal-meta {
     color: var(--pub-muted);
   }
-  .pub-reveal-row:not([data-cover]):is(:hover, :focus-within)
+  .pub-reveal-row:not([data-cover]):is(:hover, :has(:focus-visible))
     :is(.pub-reveal-chevron, .pub-reveal-chip) {
     color: var(--pub-ink);
-  }
-}
-/* Plain rows (`data-plain`), the Tower's lists: a row opens a side panel, not a
-   page, so it keeps its height and its neighbours keep their ink. Only the
-   hover wash and the chevron's nudge stay. */
-@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
-  .pub-reveal-rows[data-plain] > .pub-reveal-row:is(:hover, :focus-within) {
-    min-height: 0;
-  }
-  .pub-reveal-rows[data-plain]:has(.pub-reveal-row:hover) .pub-reveal-row:not(:hover) {
-    opacity: 1;
   }
 }
 /* The course archive (study/page.tsx): laravel.com/blog's header band, its

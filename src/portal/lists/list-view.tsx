@@ -73,7 +73,7 @@ export function ListViewBody({
     // Keyed by the view: the views crossfade, their rows do not travel between them.
     <div key={view} className={styles.view} data-view={view} data-list-rows>
       {view === 'list' ? (
-        <ol className="pub-reveal-rows" role="list" data-plain>
+        <ol className="pub-reveal-rows" role="list">
           {result.rows.map((row) => (
             <ListLine key={row.id} row={row} viewer={viewer} {...intl} />
           ))}

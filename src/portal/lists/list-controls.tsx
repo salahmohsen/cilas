@@ -32,7 +32,7 @@ export function ListTabs({
     <SegmentedControl
       label={label}
       touchTargets
-      className={underline.tabs}
+      className={`${underline.tabs} ${styles.tabs}`}
       value={shown}
       onValueChange={(next) => {
         const option = options.find((candidate) => candidate.value === next)

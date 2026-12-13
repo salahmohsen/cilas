@@ -462,7 +462,7 @@ test.describe('portal lists', () => {
               'skip',
               ...(phone ? [] : ['header', 'sidebar', 'footer']),
               'primary',
-              ...(shownControls ? ['controls', 'search', 'tools', 'controls'] : []),
+              ...(shownControls ? ['controls', 'tools', 'controls'] : []),
               ...inPageOrder,
               ...(phone ? ['bar'] : []),
             ]

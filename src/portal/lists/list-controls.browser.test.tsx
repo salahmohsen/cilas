@@ -82,7 +82,7 @@ function Harness({ locale, show }: { locale: Locale; show?: string }) {
                     })),
                   ]}
                 />
-                <div className={styles.toolsEnd}>
+                <div className="pub-study-bar-end">
                   <ViewSwitch
                     label={t.view.label}
                     value={url.searchParams.get('view') === 'list' ? 'list' : 'grid'}
