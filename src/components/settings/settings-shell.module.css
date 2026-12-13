@@ -159,6 +159,8 @@
     overflow-x: auto;
     border-block-end: 1px solid var(--border-hairline);
     scrollbar-width: none;
+    /* The row scrolls, so it clips: the focus ring draws inside the tab. */
+    --focus-outline-offset: -2px;
   }
 
   .tab[data-selected]::before {

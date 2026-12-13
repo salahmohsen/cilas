@@ -192,7 +192,6 @@
 [data-site-frame] .site-control {
   height: 2rem;
   min-width: 2rem;
-  border-radius: 2px;
   padding-inline: 8px;
   color: var(--pub-muted);
   transition: none;
@@ -297,7 +296,6 @@
 [data-site-frame] .site-sheet-button {
   height: 2.75rem;
   border-color: var(--pub-hairline);
-  border-radius: 0;
   color: var(--pub-ink);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2028,7 +2026,6 @@ a:is(:hover, :focus-visible) .hover-underline {
 
 /* Sharing and AI: the Arc button groups, square and flat. */
 :is(.pub-course-share, .pub-course-ai) {
-  --radius-pill: 2px;
   --border: var(--pub-hairline);
   --surface: var(--pub-surface);
   --surface-muted: var(--pub-surface-hover);
@@ -2256,12 +2253,10 @@ a:is(:hover, :focus-visible) .hover-underline {
 
 /* The phone's Apply bar, in the site's surface, hairline and ink. */
 .pub-course-register.course-register[data-variant='bar'] {
-  border-block-start: 1px solid var(--pub-rule);
+  border-block-start-color: var(--pub-rule);
   background: var(--pub-surface);
-  box-shadow: none;
 }
 .pub-course-register .course-apply {
-  border-radius: 2px;
   background: var(--pub-ink);
   color: var(--pub-surface);
   transition: none;
@@ -3218,7 +3213,6 @@ a:is(:hover, :focus-visible) .hover-underline {
 .pub-form .course-apply {
   height: 2.75rem;
   padding-inline: 1.25rem;
-  border-radius: 2px;
   background: var(--pub-ink);
   color: var(--pub-surface);
 }

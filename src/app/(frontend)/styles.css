@@ -554,9 +554,9 @@ h1.article-title {
   width: 2rem;
   height: 2rem;
   place-items: center;
+  border: 1px solid var(--border-hairline);
   border-radius: 999px;
-  background: color-mix(in oklab, oklch(0.65 0.15 150) 16%, transparent);
-  color: oklch(0.55 0.15 150);
+  color: var(--success);
 }
 .payload-form-sent h2 {
   margin-top: 0.25rem;
@@ -618,10 +618,8 @@ h1.article-title {
   align-items: center;
   gap: 1rem;
   padding: 0.75rem max(1rem, var(--safe-inline, 0px)) calc(0.75rem + var(--safe-bottom, 0px));
+  border-block-start: 1px solid var(--border);
   background: var(--background);
-  box-shadow:
-    0 -1px 0 var(--border),
-    0 -8px 24px oklch(0 0 0 / 0.06);
   translate: 0 100%;
 }
 .course-register[data-variant='bar'][data-shown] {
@@ -643,7 +641,7 @@ h1.article-title {
   height: 2.5rem;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: var(--text-sm);
@@ -1568,8 +1566,8 @@ h3 {
 }
 
 /* The header's controls (search, language, theme, account) share one shape:
-   36px tall like the Apply button, fully round, no border at rest, a soft fill
-   on hover. Icons are 16px. */
+   36px tall like the Apply button, square with 2px corners, no border at
+   rest, a soft fill on hover. Icons are 16px. */
 .site-control {
   display: inline-flex;
   height: 36px;
@@ -1578,7 +1576,7 @@ h3 {
   justify-content: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
   padding-inline: 10px;
   background: transparent;
   color: var(--text-secondary);
@@ -1652,7 +1650,7 @@ h3 {
   justify-content: center;
   gap: 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 0;
   padding-inline: 14px;
   background: transparent;
   color: var(--foreground);
