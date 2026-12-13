@@ -21,7 +21,7 @@ export function NewRowsFocus({
 }): null {
   useEffect(() => {
     if (!focus) return
-    // Each row has one title link, in the grid and the table alike.
+    // Each row has one title link, in the grid and the list alike.
     const link = document.querySelectorAll<HTMLElement>('[data-list-rows] a[data-row-title]')[
       firstNewIndex
     ]

@@ -167,13 +167,20 @@ const LIST_ROWS = {
 } as const
 
 /**
- * The row a list shows: the latest version where the row shows the owner's
- * newest writing, else the main row. The cover comes from the same row as the
- * title. On an admin list that is the latest version only where the row waits
- * on the admin: otherwise the admin sees what was approved or sent back.
+ * The copy of a document a list shows, on its card and in its side panel
+ * alike: the owner's newest writing. An admin sees the latest version only
+ * where it waits on the admin; otherwise what was approved or sent back.
  */
+export const shownCopy = <M, L>(
+  viewer: 'owner' | 'admin',
+  key: StatusKey,
+  main: M,
+  latest: L | null,
+): M | L => (viewer === 'owner' || waitsOn(key) === 'admin' ? (latest ?? main) : main)
+
+/** The row a list shows (`shownCopy`). The cover comes from the same row as the title. */
 const sourceOf = ({ kind }: Ctx, { main, latest, key }: Entry) =>
-  kind !== 'admin' || waitsOn(key) === 'admin' ? (latest ?? main) : main
+  shownCopy(kind === 'admin' ? 'admin' : 'owner', key, main, latest)
 
 const coverUrls = async (ctx: Ctx, ids: number[]) => {
   if (ids.length === 0) return new Map<number, string | null>()

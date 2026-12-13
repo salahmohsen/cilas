@@ -1,62 +1,53 @@
-'use client'
-
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { Tooltip } from '@/components/arc/tooltip/tooltip'
-import coverStyles from '@/components/cover.module.css'
+import { RisoTile } from '@/components/riso-tile'
+import type { SpaceKind } from '@/lib/spaces'
+import { SpaceCover } from '@/portal/nav/space-parts'
 
+import { SPACE_FIGURES } from './space-figures'
 import styles from './space.module.css'
 
 /**
- * A space's head: its cover under the shared scrim, the title with a dot that
- * says whether the space is open, the members and the space menu.
+ * A space's head, as laravel.com's Laracon hero sets words on a picture: the cover fills the head, dimmed, with a shade under the
+ * words; open or archived, the title and the members at its bottom start, and the space menu on its own plate at the top end. A
+ * space with no cover prints the obsidian tile with its kind's figure, which needs no shade.
  */
 export function SpaceHeader({
   title,
+  kind,
   cover,
   archived,
   members,
   menu,
 }: {
   title: string
-  cover: string
+  kind: SpaceKind
+  cover: string | null
   archived: boolean
   members: ReactNode
   menu: ReactNode
 }) {
   const t = useTranslations('Spaces')
-  const status = t(archived ? 'archived' : 'open')
   return (
-    <header className={`${styles.spaceHead} ${coverStyles.ink} ${coverStyles.edge}`}>
-      <span
-        className={`${styles.headCover} ${coverStyles.ground} ${coverStyles.picture}`}
-        aria-hidden="true"
-      >
-        <Image src={cover} alt="" fill priority sizes="(min-width: 90rem) 86rem, 100vw" />
-        <span className={coverStyles.scrim} />
-      </span>
-      {menu}
-      <div className={styles.headBottom}>
-        <div className={`${styles.headTitleRow} ${coverStyles.titleSlot}`}>
-          <div className={coverStyles.titleBlock}>
-            <h1 className={`${styles.headTitle} ${coverStyles.title}`}>
-              <bdi>{title}</bdi>
-            </h1>
-            <Tooltip content={status} describes={false}>
-              <span
-                className={styles.headStatus}
-                role="img"
-                aria-label={status}
-                tabIndex={0}
-                data-archived={archived || undefined}
-              />
-            </Tooltip>
-          </div>
-        </div>
+    <header className={styles.spaceHead} data-cover={cover ? '' : undefined}>
+      <SpaceCover
+        src={cover}
+        preload
+        sizes="100vw"
+        className={styles.headCover!}
+        fallback={<RisoTile ink="obsidian" figure={SPACE_FIGURES[kind]} />}
+      />
+      <div className={styles.headWords}>
+        <p className={styles.headStatus} data-archived={archived || undefined}>
+          {t(archived ? 'archived' : 'open')}
+        </p>
+        <h1 className={styles.headTitle}>
+          <bdi>{title}</bdi>
+        </h1>
         {members}
       </div>
+      {menu}
     </header>
   )
 }

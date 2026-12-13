@@ -1,11 +1,13 @@
 import { Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import buttonStyles from '@/components/arc/button/button.module.css'
+import { PubChevron } from '@/components/pub-chevron'
 import { Link } from '@/i18n/navigation'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import type { StoredNotification } from '@/lib/realtime/events'
 import { LatestList } from '@/portal/needs/latest-list'
+
+import quiet from '@/portal/theme/quiet-link.module.css'
 
 import styles from './home.module.css'
 import { TileEmpty } from './tile-empty'
@@ -19,11 +21,9 @@ export function LatestCard({ rows }: { rows: StoredNotification[] }) {
         <h2 id="home-latest" className={styles.heading}>
           {latest('heading')}
         </h2>
-        <Link
-          href={`${PORTAL_PATH}/inbox`}
-          className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.sm}`}
-        >
-          {home('openInbox')}
+        <Link href={`${PORTAL_PATH}/inbox`} className={quiet.link}>
+          <span>{home('openInbox')}</span>
+          <PubChevron />
         </Link>
       </div>
       {rows.length ? (

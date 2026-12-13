@@ -211,7 +211,7 @@ The registration carousel loads the active and next image eagerly, gives only th
 
 ## 7. The poster look
 
-Sections 1 to 6 decide sizes. This section decides how a CILAS card looks, so another element (the fellow cards in Who teaches it, for example) reads as part of the same family as the registration posters. Copy these values; do not approximate them.
+Sections 1 to 6 decide sizes. This section decides how a CILAS card looks, so another element (a profile card, for example) reads as part of the same family as the registration posters. Copy these values; do not approximate them.
 
 ### Materials
 
@@ -245,24 +245,14 @@ The card is a stack of boxes divided by 1px ink rules. Each rule has one owner (
 
 - Title: `var(--font-playfair-display), var(--font-amiri), serif`, weight 700, `line-height: 1.1`, `letter-spacing: -0.025em`, `text-wrap: balance`, size from the card's container (`clamp(1.75rem, 5cqi, 3rem)` for profile cards, up to `3.75rem` for posters). In Arabic (`:dir(rtl)`): `line-height: 1.35`, no letter spacing.
 - Page titles (course, article, event `h1`) use the same face as the poster title: `var(--font-playfair-display), var(--font-amiri), serif` at 700, with `font-synthesis-weight: none`. Amiri ships only 400, so Arabic letters keep their real regular weight and no bold is faked.
-- A card that sits inside a page under that bold title (the fellow card) names its subject like a section heading: `var(--font-display)` at 400 and `--text-3xl`, the same as the Course flow heading, so the page has one bold title.
+- A card that sits inside a page under that bold title names its subject like a section heading: `var(--font-display)` at 400 and `--text-3xl`, the same as the Course flow heading, so the page has one bold title.
 - Label: `var(--font-heading)`, regular, `clamp(1.25rem, 3.4cqi, 2.5rem)`, `line-height: 1.05`.
 - Strip text: `clamp(0.75rem, 1.4cqi, 0.9375rem)`; the action is weight 600 with an arrow that flips in RTL.
 - Long text (a bio) sits on paper at the page's reading size, `line-height: 1.7`, ink at 82% on paper, `max-width: 68ch`.
 
-### Notice row
-
-A notice that people must not miss (the fellows' note: fees, travel, forms) closes the card, just above the strip. Its heading row has three parts on paper, divided by ink rules:
-
-1. A square icon box (`2.75rem`, a message icon at 18px).
-2. The label box (body font at 700, `0.9375rem`).
-3. The card's action filling the rest of the row, in the card's colour (on the fellow card, "View profile"). A notice card with no action ends in an empty paper cell instead. No pattern: the row reads as a ruled form.
-
-On a card with a side photo, the icon and label boxes together are exactly as wide as the photo column (`calc(min(36%, 18rem) + 1px)`, the 1px being the text column's rule), so the action starts on that rule and its words sit on the text column's edge. The notice text sits below on paper in the same face, size, and colour as the bio, and starts on the label's text edge (`padding-inline-start: calc(2.75rem + var(--poster-pad))`), so the icon box hangs in the margin. The note gets an explicit `dir` and `lang` from `textDirection()` (`src/lib/text-direction.ts`), because the CSS build turns `:dir()` into `:lang()` lists that follow the page language. An English note on an Arabic page runs from the left with the plain inset (the icon box is on the other side), and the 68ch measure sits on its paragraphs, not on the box, so the box never pushes the text to the page's side.
-
 ### Sections around cards
 
-A section that holds a list rather than a single card (the course flow beside the fellow cards) keeps its component's own border and styling, takes the column's full width so its edges line up with the cards, and has no fill, so the page shows through.
+A section that holds a list rather than a single card keeps its component's own border and styling, takes the column's full width so its edges line up with the cards, and has no fill, so the page shows through.
 
 ### Behaviour
 
@@ -270,21 +260,18 @@ A section that holds a list rather than a single card (the course flow beside th
 - The image scales to 1.03 on hover with a fine pointer, and not at all with reduced motion.
 - The action's arrow steps 3px toward the reading direction on hover and keyboard focus (`translate`, `--duration-fast`), and stays still with reduced motion.
 - Keyboard focus on the action or card link: `outline: 3px solid var(--poster-ink)` with `outline-offset: -3px`, inside the outline.
-- Compose from the card's container width, not the viewport: stacked below the card's threshold, side by side above it (`34rem` for posters, `44rem` for fellow cards, whose photo fills a column beside a long bio).
+- Compose from the card's container width, not the viewport: stacked below the card's threshold, side by side above it (`34rem` for posters).
 
 ### Reference implementations
 
-| Element             | Markup                                                    | Styles (`src/app/(frontend)/styles.css`) |
-| ------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| Registration poster | `src/components/home/poster.tsx`                          | `.poster*`                               |
-| Fellow card         | `src/app/(frontend)/[locale]/study/[slug]/CourseView.tsx` | `.fellow-card*`                          |
-| Study page header   | `src/app/(frontend)/[locale]/study/page.tsx`              | `.study-card*`, `.study-*`               |
-| Side card           | `src/components/side-card.tsx`                            | `.side-card*`                            |
-| Profile card        | `src/components/person/profile-card.tsx`                  | `profile-card.module.css`                |
-| Spaces event card   | `src/components/space/event-details.tsx` (`EventFace`)    | `space.module.css` (poster look block)   |
-| Collection card     | `src/components/article/collection-card.tsx`              | `.collection-card*`                      |
-
-The fellow card maps the poster like this: photo (media cell, 4:3 when stacked; when wide, a `min(36%, 18rem)` column that the photo fills from top to bottom, at least square, so its end meets the end of the text beside it; the image covers the cell from its focal point), name on the colour panel (section-heading style, regular weight), the bio as a paper cell under the name, then one ruled foot row instead of the poster's strip: the notice label (icon box and "From the fellow") under the photo column, and "View profile" in the card's colour across the text column, its words on the bio's text edge. The fellows' note follows on paper. The note is course-level: with one fellow it closes that card; with several it gets its own card after theirs, in the next palette colour, with an empty paper cell where the action would be. A card without a note keeps an empty paper box under the photo on wide cards, and gives the action the whole row on narrow ones. Content sizes the card; nothing shares a height with a neighbour.
+| Element             | Markup                                                 | Styles (`src/app/(frontend)/styles.css`) |
+| ------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| Registration poster | `src/components/home/poster.tsx`                       | `.poster*`                               |
+| Study page header   | `src/app/(frontend)/[locale]/study/page.tsx`           | `.study-card*`, `.study-*`               |
+| Side card           | `src/components/side-card.tsx`                         | `.side-card*`                            |
+| Profile card        | `src/components/person/profile-card.tsx`               | `profile-card.module.css`                |
+| Spaces event card   | `src/components/space/event-details.tsx` (`EventFace`) | `space.module.css` (`.event*`, `.rsvp*`) |
+| Collection card     | `src/components/article/collection-card.tsx`           | `.collection-card*`                      |
 
 The side card is the article's and the event's side column: sections stacked under ink rules, each named on a band of the card's colour (yellow for articles, the event type's colour for events), its content on paper. People are ruled rows (photo, name, role). Controls are cells, not outlined buttons: A− and A+ share a row of two equal cells with a rule between them, and the main action (Register) is a row in the card's colour with its arrow at the end. A map fills its cell edge to edge. On narrow article pages the same card sits in the column, and its contents section folds behind its band.
 
@@ -292,7 +279,7 @@ The course page puts registration in its own card above the side card: a row of 
 
 The profile card measures its own frame. Wider than `40rem`, the photo and name take one column and the bio and links the other, the photo stretching to the bio's height and the name on the links' row. Narrower, it stacks: photo, name, bio, links. Event speakers are profile cards, one a row in the side-by-side layout, cycling three palette colours so neighbours differ, the role under the name.
 
-The Spaces event card takes the poster look: the cover sharp in a 16:9 cell (no blur or fade), or a printed calendar leaf; the title on the card's colour in the poster title's face (Playfair bold); then boxes under ink rules: the date and time with Add to calendar as a box beside them (the whole box is the button); the place, its icon in a box of its own; the three answers (Going, Maybe, Not going) as three boxes, the reader's own on the card's colour; who is going, centred faces only, +N opening the full list in a dialog; and the event's words.
+The Spaces event card is not a poster: it follows laravel.com's system, as the space page does (taste T-067, T-069). It is a nested block in its post's panel, on `--surface-panel-nested` with no edge and no colour of its own: the cover whole across its top at the 16:9 crop the composer made, or a square date tile (month label, day in the figure face) beside the title; the title in the text face at weight 500, with Ended or Public event as a quiet tag at its end; the day, time and place as laravel's post meta (label in ink over a quiet value, figures for the time); the event's words; then one hairline and a footer row: the three answers as a joined segmented choice, the reader's own pressed in ink with light words; the faces of who is going beside them, +N opening the full list in a dialog; and Add to calendar at the end. Once the answers are closed they read as one quiet line of counts, the reader's own ticked in ink.
 
 The collection card lists a collection's articles. The article's side card opens it: its first section, In this collection, is a paper row with the collection's name and article count, the card's colour on hover, and an arrow. The row opens the card in an Arc dialog with `chrome={false}`, so the card is the only surface. The card's head is the collection's cover (when it has one) in a `min(28%, 10rem)` column, edge to edge, beside a paper label (In this collection) and the collection's name on the card's colour, in the section-heading style. The name sets the head's height; the cover fits whole inside it (`object-fit: contain`), and the 45-degree lines fill the rest of its cell, so a tall cover never makes the card tall. The articles follow as ruled rows: a number box, then the title and its authors on paper; the open article's row is on the card's colour with Reading now under its authors. A strip closes it: the count on paper, The whole collection in the colour, and a square close box on paper at the end. Content sizes the card. Below a `26rem` card the cover column narrows to `min(32%, 7rem)`.
 
@@ -352,7 +339,6 @@ Files:
 - `src/components/rich-text-columns.module.css`: profile carousel and column styles.
 - `src/components/arc/lib/poster-colors.ts`: shared palette.
 - `src/components/arc/poster-layout.test.mjs`: rendered geometry regression.
-- `src/app/(frontend)/[locale]/study/[slug]/CourseView.tsx`: fellow cards in Who teaches it, in the poster look (section 7); content sizes all; the `fellow-card` container switches at `44rem`, later than posters, because a photo that fills a column beside a long bio needs that width to stay a portrait and not a strip.
 
 ## 11. Wide blocks in prose
 

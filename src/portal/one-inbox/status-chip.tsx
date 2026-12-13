@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Badge } from '@/components/arc/badge/badge'
+import { QuietTag } from '@/portal/lists/status-tags'
 
 import type { ItemStatus } from './types'
 
@@ -25,18 +25,17 @@ const STATUS_ICONS: Record<ItemStatus, LucideIcon> = {
   withdrawn: Undo2,
 }
 
-/** The status of an item as one small chip. Only a removal asks for attention in colour. */
+/** The status of an item as one quiet tag. Only a removal asks for attention, in its icon's colour. */
 export function StatusChip({ status }: { status: ItemStatus }): React.JSX.Element {
   const t = useTranslations('Portal.oneInbox.status')
   const Icon = STATUS_ICONS[status]
   return (
-    <Badge
-      size="sm"
+    <QuietTag
       tone={status === 'removal' ? 'warning' : 'neutral'}
       icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}
       data-status={status}
     >
       {t(status)}
-    </Badge>
+    </QuietTag>
   )
 }

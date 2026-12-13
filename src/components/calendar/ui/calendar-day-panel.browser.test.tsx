@@ -10,8 +10,8 @@ import type { CalendarView } from '@/components/calendar/ui/calendar-views'
 import { useCalendarLabels } from '@/components/calendar/ui/use-calendar-labels'
 import type { CalendarItem } from '@/lib/calendar-items'
 
-import ar from '../../messages/ar.json'
-import en from '../../messages/en.json'
+import ar from '../../../../messages/ar.json'
+import en from '../../../../messages/en.json'
 
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined

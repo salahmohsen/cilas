@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { emulateMedia } from '../../../testing/media.test-utils'
 import { SuccessCheck } from './success-check'

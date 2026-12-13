@@ -117,6 +117,8 @@
   --radius-panel: 14px;
   --radius-surface: 12px;
   --radius-pill: 9999px;
+  /* A drawer's free edge; a phone takes 4px less. */
+  --radius-sheet: 22px;
   /* 32px controls, a 40px main action and 40px segmented track. A coarse pointer raises all three to 44px, at the end of this block. */
   --control-height-sm: 2rem;
   --control-height-md: 2.5rem;
@@ -606,4 +608,12 @@
 ) {
   outline: var(--focus-outline-width, 2px) solid var(--focus-outline, var(--accent-strong)) !important;
   outline-offset: var(--focus-outline-offset, 2px) !important;
+}
+
+/* Portal patch (M24): inside a form, Radix adds a hidden native input after a checkbox, switch or radio and
+   shifts it one control's width toward the left with an inline transform. In a left-to-right form on a
+   right-to-left page that is past the page's scrollable edge, so the page scrolls sideways. Left in place,
+   it lies under the control. */
+:is([role='checkbox'], [role='switch'], [role='radio']) + input[aria-hidden='true'] {
+  transform: none !important;
 }

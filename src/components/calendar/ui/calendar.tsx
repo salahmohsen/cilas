@@ -7,8 +7,8 @@ import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
-import { useNarrow as usePhone } from '@/lib/use-narrow'
-import type { CalendarChange, CalendarItem } from '@/lib/calendar-items'
+import { useNarrow } from '@/lib/use-narrow'
+import type { CalendarChange, CalendarItem, CalendarTone } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
 
 import {
@@ -50,7 +50,7 @@ import { MonthGrid } from './month-grid'
 import { SaveBar } from './save-bar'
 import { UnscheduledTray } from './unscheduled-tray'
 import { useEditSession } from './use-edit-session'
-import { useDocked, useNarrow } from './use-narrow'
+import { useFrameDocked, useFrameNarrow } from './frame-width'
 import { useNow } from './use-now'
 import { WeekGrid } from './week-grid'
 import { WeekSpans } from './week-spans'
@@ -113,6 +113,8 @@ type Shared = {
   heading?: ReactNode
   /** Where the colour key sits: in the side panel, or in a strip under the toolbar that stays when the panel closes. */
   legendPlacement?: 'panel' | 'bar'
+  /** A kind's legend swatch, when it is not the tone its items share. */
+  swatchOf?: (kind: string) => CalendarTone | undefined
 }
 
 export type CalendarProps = Shared &
@@ -173,6 +175,7 @@ export function Calendar({
   defaultHiddenKinds,
   heading,
   legendPlacement = 'panel',
+  swatchOf,
   drafts,
   onCancelEdits,
   mode,
@@ -183,11 +186,11 @@ export function Calendar({
 }: CalendarProps) {
   const editable = mode === 'edit'
   const frame = useRef<HTMLDivElement>(null)
-  const narrow = useNarrow(frame)
+  const narrow = useFrameNarrow(frame)
   // The details are a sheet on a phone screen, as the site's dialogs are, whatever the calendar's width.
-  const phone = usePhone()
+  const phone = useNarrow()
   const now = useNow()
-  const docked = useDocked(frame)
+  const docked = useFrameDocked(frame)
   // Null until the person opens or closes the panel: the host's default decides.
   const [panelChoice, setPanelChoice] = useState<boolean | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -377,7 +380,14 @@ export function Calendar({
     runOf(blockId)
       .toReversed()
       .forEach((block) => session.restore(block.id))
-  const legend = useMemo(() => legendOf(session.items), [session.items])
+  const legend = useMemo(
+    () =>
+      legendOf(session.items).map((entry) => ({
+        ...entry,
+        tone: swatchOf?.(entry.kind) ?? entry.tone,
+      })),
+    [session.items, swatchOf],
+  )
   // A block of an item made on the page has nothing to open until it is saved.
   const itemIds = useMemo(() => new Set(session.items.map((item) => item.id)), [session.items])
   /** A press on a block, a bar, an agenda row or an unscheduled item: its details, or the item itself. */

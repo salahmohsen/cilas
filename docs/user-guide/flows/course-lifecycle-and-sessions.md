@@ -28,10 +28,10 @@
 https://cilas.salahmohsen.com/en/tower/courses works like the Articles list. What needs you comes first. Tabs show each group with how many courses it holds, such as **Teaching now** (Arabic: **تُدرَّس الآن**) and **Proposals** (Arabic: **المقترحات**). Choose **All** (Arabic: **الكل**) to see every group again.
 
 - **Type** (Arabic: **النوع**) and **Cycle** (Arabic: **الدورة**) show only the courses of that type or cycle.
-- It opens as a **Grid** (Arabic: **شبكة**). **Table** (Arabic: **جدول**) shows the courses in rows, with each course's cycle and how many of its Sessions are done, for example "3 of 8 sessions done" (Arabic: "الجلسات المنتهية: ٣ من ٨").
-- A course that waits for review opens in the Inbox. Its button says **Review** (Arabic: **راجِع**).
+- **View** (Arabic: **العرض**) has two choices: **Grid** (Arabic: **شبكة**) shows cards, and **List** (Arabic: **قائمة**) shows rows. The list opens as a grid. An old link to a table view opens the grid.
+- A course that waits for review opens in the side panel too. Its main button is **Review** (Arabic: **راجِع**), which opens it in the Inbox. Only its owner or an admin can open it.
 
-Choose any other course to see it in a side panel, with its status, **Open** (Arabic: **افتح**), **Edit** (Arabic: **تحرير**), **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**). On a wide screen the **Side panel** (Arabic: **اللوحة الجانبية**) button hides and shows it. The J and K keys go to the next or the previous course.
+Choose a course to see it in a side panel, without leaving the list. A card or row has no buttons of its own. The panel shows the status, the main button **Open** (Arabic: **افتح**), **Edit** (Arabic: **تحرير**), a link that says how many applicants wait, **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**). On a wide screen the **Side panel** (Arabic: **اللوحة الجانبية**) button hides and shows it. The J and K keys go to the next or the previous course.
 
 ## Propose a course (fellows)
 

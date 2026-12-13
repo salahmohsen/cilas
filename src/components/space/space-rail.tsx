@@ -1,11 +1,12 @@
-import { MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { Accordion } from '@/components/arc/accordion/accordion'
+import { PubChevron } from '@/components/pub-chevron'
 import type { preferenceSetAction } from '@/lib/space-actions'
 import type { NoticePart } from '@/lib/space-consent'
 import type { CoursePlace } from '@/lib/spaces-data'
+import quiet from '@/portal/theme/quiet-link.module.css'
 
 import { DigestForm } from './digest-form'
 import { NoticeText } from './notice-text'
@@ -87,13 +88,13 @@ export function SpaceRail({
             {/* The embedded map carries its own "Open in Maps" link. */}
             {!place.embed && place.mapUrl && (
               <a
-                className={styles.placeLink}
+                className={quiet.link}
                 href={place.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MapPin size={16} aria-hidden="true" />
-                {t('openInMaps')}
+                <span>{t('openInMaps')}</span>
+                <PubChevron />
               </a>
             )}
           </div>

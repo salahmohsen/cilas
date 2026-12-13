@@ -1,9 +1,6 @@
-import type { ReactNode } from 'react'
-
 export type BoardColumn = {
   id: string
   title: string
-  icon?: ReactNode
 }
 
 export type BoardRow = {

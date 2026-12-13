@@ -1,15 +1,15 @@
 /* A film programme sheet: hairline rows on the public surface, no radius or shadow. */
 .card {
-  --ink: var(--pub-ink, var(--foreground));
-  --muted: var(--pub-muted, var(--text-secondary));
-  --subtle: var(--pub-subtle, var(--text-muted));
-  --rule: var(--pub-rule, var(--border));
-  --mono: var(--pub-font-mono, var(--font-mono));
+  --ink: var(--pub-ink);
+  --muted: var(--pub-muted);
+  --subtle: var(--pub-subtle);
+  --rule: var(--pub-rule);
+  --mono: var(--pub-font-mono);
   container-type: inline-size;
   margin-block: var(--space-6, 1.5rem);
   border: 1px solid var(--rule);
   border-radius: 0;
-  background: var(--pub-surface, var(--background));
+  background: var(--pub-surface);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -61,7 +61,7 @@
   place-items: center;
   padding-block: 1.25rem;
   border-bottom: 1px solid var(--rule);
-  background: var(--pub-surface-subtle, var(--surface-muted));
+  background: var(--pub-surface-subtle);
   color: var(--subtle);
 }
 .frame img {
@@ -87,7 +87,7 @@
   gap: 0.25rem;
 }
 .titles h3 {
-  font-family: var(--pub-font-editorial, var(--font-display));
+  font-family: var(--pub-font-editorial);
   font-size: clamp(24px, 5cqi, 28px);
   font-weight: 400;
   font-synthesis-weight: none;

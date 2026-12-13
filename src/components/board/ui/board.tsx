@@ -212,7 +212,6 @@ export function Board<Item extends BoardItem>({
           >
             {({ count }) => (
               <>
-                {column.icon ? <span className={styles.icon}>{column.icon}</span> : null}
                 <span className={styles.title}>{column.title}</span>
                 <span className={styles.count}>
                   <AnimatedCounter value={count} size="inherit" numberingSystem={numberingSystem} />

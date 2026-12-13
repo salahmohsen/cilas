@@ -1,26 +1,29 @@
 /** The small parts a card and the detail panel both draw. */
+import { CircleCheck, CircleMinus, Clock3, GraduationCap } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
-import { Badge, type BadgeTone } from '@/components/arc/badge/badge'
+import type { BadgeTone } from '@/components/arc/badge/badge'
 import type { ChoiceDecision } from '@/forms/application-status'
 import { formatAmount } from '@/lib/pricing'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { useSecondsLeft } from '@/portal/pending/seconds-left'
 
 import styles from './applicants.module.css'
 import { amountOf, needsReduction, type Choice, type Waiting } from './model'
 
-const TONES = {
-  pending: 'neutral',
-  accepted: 'success',
-  rejected: 'danger',
-} as const satisfies Record<ChoiceDecision, BadgeTone>
+const STATUS = {
+  pending: { tone: 'warning', Icon: Clock3 },
+  accepted: { tone: 'success', Icon: CircleCheck },
+  rejected: { tone: 'neutral', Icon: CircleMinus },
+} as const satisfies Record<ChoiceDecision, { tone: BadgeTone; Icon: typeof Clock3 }>
 
 export function StatusBadge({ decision }: { decision: ChoiceDecision }): React.JSX.Element {
   const t = useTranslations('Portal.applicants.lane')
+  const { tone, Icon } = STATUS[decision]
   return (
-    <Badge tone={TONES[decision]} size="sm">
+    <QuietTag tone={tone} icon={<Icon size={12} strokeWidth={2} aria-hidden="true" />}>
       {t(decision)}
-    </Badge>
+    </QuietTag>
   )
 }
 
@@ -28,9 +31,9 @@ export function StatusBadge({ decision }: { decision: ChoiceDecision }): React.J
 export function ProgrammeBadge(): React.JSX.Element {
   const t = useTranslations('Portal.applicants.card')
   return (
-    <Badge tone="neutral" size="sm">
+    <QuietTag tone="neutral" icon={<GraduationCap size={12} strokeWidth={2} aria-hidden="true" />}>
       {t('programme')}
-    </Badge>
+    </QuietTag>
   )
 }
 
@@ -43,7 +46,7 @@ export function Contribution({ choice }: { choice: Choice }): React.JSX.Element 
   const money = formatAmount(amount, locale)
   const reduced = needsReduction(choice)
   return (
-    <span className={reduced ? styles.reduced : styles.money} data-contribution>
+    <span className={styles.amount} data-reduced={reduced || undefined} data-contribution>
       {reduced ? t('feeReduction', { amount: money }) : money}
     </span>
   )

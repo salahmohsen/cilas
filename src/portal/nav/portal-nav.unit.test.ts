@@ -14,14 +14,8 @@ describe('portalNav', () => {
     [['member'], ['home', 'inbox', 'calendar', 'articles']],
     [['non_degree_seeking'], ['home', 'inbox', 'calendar', 'articles']],
     [['fellow'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants']],
-    [
-      ['admin'],
-      ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants', 'openDashboard'],
-    ],
-    [
-      ['super_admin'],
-      ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants', 'openDashboard'],
-    ],
+    [['admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants']],
+    [['super_admin'], ['home', 'inbox', 'calendar', 'articles', 'courses', 'applicants']],
   ] as const)('roles %j see %j', (roles, keys) => {
     expect(portalNav({ roles: [...roles] }).map((item) => item.key)).toEqual(keys)
   })
@@ -36,7 +30,6 @@ describe('portalNav', () => {
         group: 'top',
         href: '/tower/inbox',
         icon: 'inbox',
-        external: false,
       })
       expect(items[2]).toEqual({
         key: 'calendar',
@@ -44,7 +37,6 @@ describe('portalNav', () => {
         group: 'top',
         href: '/tower/calendar',
         icon: 'calendar',
-        external: false,
       })
     },
   )
@@ -62,15 +54,9 @@ describe('portalNav', () => {
       )
   })
 
-  it('Open dashboard is a full load to /admin in the admin group', () => {
-    expect(portalNav({ roles: ['admin'] }).find((item) => item.key === 'openDashboard')).toEqual({
-      key: 'openDashboard',
-      labelKey: 'nav.openDashboard',
-      group: 'admin',
-      href: '/admin',
-      icon: 'dashboard',
-      external: true,
-    })
+  it('no account gets /admin in the portal nav: Dashboard lives in the workspace switcher', () => {
+    for (const roles of [['admin'], ['super_admin'], ['fellow'], ['member']] as const)
+      expect(portalNav({ roles: [...roles] }).map((item) => item.href)).not.toContain('/admin')
   })
 
   it.each([
@@ -96,7 +82,6 @@ describe('portalNav', () => {
         group: 'myWork',
         href: '/tower/articles',
         icon: 'articles',
-        external: false,
       },
       {
         key: 'courses',
@@ -104,7 +89,6 @@ describe('portalNav', () => {
         group: 'myWork',
         href: '/tower/courses',
         icon: 'courses',
-        external: false,
       },
     ])
   })
@@ -119,7 +103,6 @@ describe('portalNav', () => {
       group,
       href: '/tower/applicants',
       icon: 'applicants',
-      external: false,
     })
   })
 

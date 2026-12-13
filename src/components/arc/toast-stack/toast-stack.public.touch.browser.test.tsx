@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../foundation.css'
+import '../../../app/(frontend)/skin.css'
 import '../../../app/(frontend)/public-theme.css'
 import { ToastStack, ToastStackProvider, useToastStack, type ToastStackApi } from './toast-stack'
 

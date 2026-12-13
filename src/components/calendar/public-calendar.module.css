@@ -1,0 +1,17 @@
+/* The calendar under its page's header, edge to edge: no gap between the bands, and a notice is a
+   band of its own between hairlines, at the page's side room. */
+.frame {
+  display: grid;
+}
+
+.frame > :is(p, [role='alert'], [role='status']) {
+  margin: 0;
+  padding: 0.75rem var(--pub-content-padding);
+  border-bottom: 1px solid var(--pub-rule);
+}
+
+@media (min-width: 64rem) {
+  .frame > :is(p, [role='alert'], [role='status']) {
+    padding-inline: var(--pub-gutter);
+  }
+}

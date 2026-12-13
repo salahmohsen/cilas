@@ -44,12 +44,14 @@ const item = (id: string, title: string, extra: Partial<CalendarItem>) =>
 
 const mine = item('mine', 'Mine', {
   edge: 'solid',
+  sayKind: true,
   blocks: [at('b', '2026-11-17')],
 })
 const other = item('other', 'Other', {
   kind: 'course:other',
   tone: 'neutral',
   edge: 'double',
+  sayKind: true,
   blocks: [at('b', '2026-11-18')],
 })
 const talk = item('talk', 'Talk', {
@@ -61,11 +63,13 @@ const cancelledOther = item('gone', 'Gone', {
   kind: 'course:other',
   tone: 'neutral',
   edge: 'double',
+  sayKind: true,
   cancelled: true,
   blocks: [at('b', '2026-11-18')],
 })
 const cancelledMine = item('cancelled-mine', 'Cancelled mine', {
   edge: 'solid',
+  sayKind: true,
   cancelled: true,
   blocks: [at('b', '2026-11-17')],
 })

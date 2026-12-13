@@ -1,15 +1,17 @@
 'use client'
 
-import { Globe, LogOut } from 'lucide-react'
+import { Globe, LayoutGrid, LogOut } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Suspense, useId, useMemo, useRef, useState, type RefObject } from 'react'
 
+import type { AdminView } from '@/access'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { menuUser } from '@/components/menu-user'
 import { LanguageSwitch, ThemeToggle } from '@/components/site-controls'
 import { useSession } from '@/components/use-session'
 import { Link } from '@/i18n/navigation'
+import { ADMIN_PATH } from '@/lib/portal-path'
 
 import { foldButton } from './fold-button'
 import { NAV_ICONS } from './nav-icons'
@@ -18,6 +20,7 @@ import { PROFILE } from './profile'
 import { NavItemRow, SpaceRow } from './rows'
 import styles from './shell.module.css'
 import type { SpaceLink } from './space-links'
+import { useWorkspaceHints } from './workspace-hints'
 
 const ProfileIcon = NAV_ICONS[PROFILE.icon]
 
@@ -33,6 +36,7 @@ export function MoreSheet({
   onOpenChange,
   items,
   spaces,
+  view = null,
   returnFocus,
   onSignOut,
 }: {
@@ -40,12 +44,16 @@ export function MoreSheet({
   onOpenChange: (open: boolean) => void
   items: PortalNavItem[]
   spaces: SpaceLink[]
+  view?: AdminView | null
   returnFocus: RefObject<HTMLButtonElement | null>
   onSignOut: () => Promise<void>
 }) {
   const t = useTranslations('Portal')
   const pathname = usePathname() ?? ''
   const accountId = useId()
+  const siteHintId = useId()
+  const dashboardHintId = useId()
+  const hints = useWorkspaceHints(view)
   const spacesId = useId()
   const session = useSession()
   const user = useMemo(() => (session ? menuUser(session) : null), [session])
@@ -67,6 +75,7 @@ export function MoreSheet({
       title={t('nav.more')}
       detents={[0.92]}
       fit
+      className={styles.moreSheet}
       closeLabel={t('sheet.close')}
       labels={{
         expand: t('sheet.expand'),
@@ -104,12 +113,30 @@ export function MoreSheet({
             </span>
             <span className={styles.label}>{t(PROFILE.labelKey)}</span>
           </Link>
-          <Link href="/" className={styles.row}>
+          <Link href="/" className={styles.row} aria-describedby={siteHintId}>
             <span className={styles.icon} aria-hidden="true">
               <Globe size={18} strokeWidth={1.75} />
             </span>
-            <span className={styles.label}>{t('workspace.site')}</span>
+            <span className={styles.label}>
+              {t('workspace.site')}
+              <span id={siteHintId} className={styles.rowHint} aria-hidden="true">
+                {hints.site}
+              </span>
+            </span>
           </Link>
+          {hints.dashboard !== null && (
+            <a href={ADMIN_PATH} className={styles.row} aria-describedby={dashboardHintId}>
+              <span className={styles.icon} aria-hidden="true">
+                <LayoutGrid size={18} strokeWidth={1.75} />
+              </span>
+              <span className={styles.label}>
+                {t('workspace.dashboard')}
+                <span id={dashboardHintId} className={styles.rowHint} aria-hidden="true">
+                  {hints.dashboard}
+                </span>
+              </span>
+            </a>
+          )}
           <div className={styles.utilities}>
             <Suspense fallback={null}>
               <LanguageSwitch full />

@@ -45,9 +45,9 @@ export const isCurrentSpace = (pathname: string, href: string): boolean =>
 export const shownUnread = (row: SpaceLink, pathname: string): number =>
   isCurrentSpace(pathname, row.href) ? 0 : row.unread
 
-/** The nav item is the open page. An item that leaves the portal (`external`) never is. */
+/** The nav item is the open page. */
 export const isCurrentItem = (pathname: string, locale: string, item: PortalNavItem): boolean =>
-  !item.external && pathname === `/${locale}${item.href}`
+  pathname === `/${locale}${item.href}`
 
 /** The open page lives in the More sheet: one of its nav items or one of its spaces. */
 export const isCurrentInSheet = (

@@ -7,13 +7,13 @@ import { mySpaces } from '@/lib/spaces-data'
 import type { User } from '@/payload-types'
 
 import { homeMeetings } from './scope'
-import { sessionHref } from './session-link'
+import { sessionLink, type SessionLink } from './session-link'
 import { upcomingGroup } from './upcoming'
 
 export type NextSession = Pick<
   CalendarMeeting,
-  'key' | 'title' | 'session' | 'sessionTitle' | 'date' | 'start' | 'cover' | 'href'
->
+  'key' | 'title' | 'session' | 'sessionTitle' | 'date' | 'start' | 'cover'
+> & { link: SessionLink | null }
 
 /** The next session, then every other one at the same time. */
 export type NextGroup = [NextSession, ...NextSession[]]
@@ -46,8 +46,8 @@ export async function nextSession(
 
   const shown = (meeting: CalendarMeeting): NextSession => {
     const { key, title, session, sessionTitle, date, start, cover } = meeting
-    const href = sessionHref(meeting, rooms, locale)
-    return { key, title, session, sessionTitle, date, start, cover, href }
+    const link = sessionLink(meeting, rooms, locale)
+    return { key, title, session, sessionTitle, date, start, cover, link }
   }
   const [first, ...others] = group
   return [shown(first), ...others.map(shown)]

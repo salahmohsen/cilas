@@ -35,7 +35,7 @@
 .list li > button {
   display: inline-flex;
   flex-direction: column;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   padding: 4px 2px;
 }
 .list a::after,

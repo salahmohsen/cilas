@@ -1,7 +1,9 @@
-/* One look for every portal filter bar, measured from the Arc kanban toolbar: search with a leading icon and
-   a "/" keycap, filter buttons with an icon and a label and no chevron, and the grouping at the end. */
+/* One look for every portal filter bar: search with a leading icon and a flat mono "/" keycap, filter buttons with an icon and a label and no chevron,
+   and the grouping at the end. Controls are 32px with the skin's 2px corner and a 1px hairline; nothing casts a shadow. Foundation.css has no
+   --border-hairline, so the fallbacks keep the Arc-scoped screens on --border. */
 .toolbar {
   --control-height-md: var(--control-height-sm);
+  --toolbar-edge: var(--border-hairline, var(--border));
 }
 
 .toolbar div:has(> input[type='search']) {
@@ -9,7 +11,8 @@
   min-block-size: var(--control-height-sm);
   padding-block: 0;
   padding-inline: 10px 4px;
-  border-color: var(--border);
+  border-color: var(--toolbar-edge);
+  border-radius: var(--radius-control);
 }
 
 .toolbar div:has(> input[type='search']):focus-within {
@@ -27,17 +30,21 @@
   block-size: 18px;
   place-items: center;
   padding: 0 4px;
-  border: 1px solid var(--control-track);
+  border: 1px solid var(--border);
   border-radius: var(--radius-inner);
-  background: var(--surface-raised);
-  box-shadow: 0 1px 0 oklch(0% 0 0 / 0.12);
+  background: transparent;
+  box-shadow: none;
   color: var(--text-secondary);
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-2xs);
-  font-weight: 500;
+  font-weight: 400;
 }
 
-:global(:root[data-theme='dark']) .toolbar kbd {
-  box-shadow: 0 1px 0 oklch(0% 0 0 / 0.5);
+@media (hover: hover) and (pointer: fine) {
+  .toolbar div:has(> input[type='search']):hover kbd {
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
 }
 
 /* A filter: a button (or a chip, or a link in a bar of links) with `data-toolbar-filter`. */
@@ -51,7 +58,7 @@
   min-inline-size: var(--control-height-sm);
   padding-block: 0;
   padding-inline: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--toolbar-edge);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
@@ -75,26 +82,38 @@
 
 @media (hover: hover) and (pointer: fine) {
   .toolbar [data-toolbar-filter]:hover {
-    background: var(--portal-row-hover);
+    background: var(--surface-hover);
     color: var(--foreground);
   }
 }
 
-/* A held filter: the accent's wash and a stronger edge. */
+/* A held filter: a stronger edge on the muted ground. */
 .toolbar [data-toolbar-filter]:is([data-active], [aria-current='true'], [aria-pressed='true']) {
-  border-color: color-mix(in oklab, var(--foreground) 38%, transparent);
-  background: color-mix(in oklab, var(--accent) 6%, transparent);
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
   color: var(--foreground);
 }
 
 .toolbar [data-toolbar-filter][data-state='open'] {
-  background: var(--portal-row-hover);
+  background: var(--surface-hover);
   color: var(--foreground);
 }
 
 .toolbar [role='radio'],
 .toolbar [role='tab'] {
   font-weight: 400;
+}
+
+/* The segmented control: a 40px muted track, its items 32px with the 2px corner, the held one a flat surface with a hairline. */
+.toolbar [data-value] {
+  border-radius: var(--radius-inner);
+  font-weight: 400;
+}
+
+.toolbar [data-value] > [aria-hidden='true'] {
+  border-color: var(--toolbar-edge);
+  border-radius: var(--radius-inner);
+  box-shadow: none;
 }
 
 @media (forced-colors: active) {

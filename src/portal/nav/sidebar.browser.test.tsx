@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import '../../components/arc/foundation.css'
+import '../../app/(frontend)/skin.css'
 import '../theme/tokens.css'
 import { unreadCount } from '@/lib/unread-count'
 import type { PortalCounts } from '@/portal/one-inbox/inbox-badge'
@@ -25,7 +26,6 @@ const HOME: PortalNavItem = {
   group: 'top',
   href: '/tower',
   icon: 'home',
-  external: false,
 }
 
 const INBOX: PortalNavItem = {
@@ -34,7 +34,6 @@ const INBOX: PortalNavItem = {
   group: 'top',
   href: '/tower/inbox',
   icon: 'inbox',
-  external: false,
 }
 
 const countsOf = (inbox: number | null) =>

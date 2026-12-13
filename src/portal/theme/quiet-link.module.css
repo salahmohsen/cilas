@@ -1,0 +1,60 @@
+/* A quiet directional link: a word and the public site's `PubChevron`, as `.pub-action` there. Home's band links and a list panel's applicants link share it. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.link > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--text-muted);
+  transition:
+    translate 120ms cubic-bezier(0, 0, 0.2, 1),
+    color 120ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+:global([dir='rtl']) .link > svg {
+  scale: -1 1;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--foreground);
+  }
+
+  .link:hover > span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .link:hover > svg {
+    color: var(--foreground);
+    translate: 2px 0;
+  }
+
+  :global([dir='rtl']) .link:hover > svg {
+    translate: -2px 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .link > svg {
+    transition: none;
+  }
+}

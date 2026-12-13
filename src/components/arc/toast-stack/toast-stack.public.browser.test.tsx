@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import '../foundation.css'
+import '../../../app/(frontend)/skin.css'
 import '../../../app/(frontend)/public-theme.css'
 import { ToastStack, ToastStackProvider, useToastStack, type ToastStackApi } from './toast-stack'
 
@@ -41,7 +42,7 @@ const cardOf = (title: string) => {
 }
 
 describe('ToastStack on the public site', () => {
-  it('is square, flat and on a hairline; the Portal keeps the Arc toast', async () => {
+  it('is square, flat and on a hairline, like the Portal toast the skin draws', async () => {
     const api = mount(true)
     act(() => void api.current!.toast({ title: 'Saved', duration: Infinity }))
     const card = getComputedStyle(cardOf('Saved'))
@@ -53,9 +54,9 @@ describe('ToastStack on the public site', () => {
 
     const portal = mount(false)
     act(() => void portal.current!.toast({ title: 'Sent', duration: Infinity }))
-    const arc = getComputedStyle(cardOf('Sent'))
-    expect(arc.borderTopLeftRadius).not.toBe('2px')
-    expect(arc.boxShadow).not.toBe('none')
+    const skin = getComputedStyle(cardOf('Sent'))
+    expect(skin.borderTopLeftRadius).toBe('2px')
+    expect(skin.boxShadow).toBe('none')
   })
 
   it('in dark mode the front toast stands ahead of the tucked ones', async () => {
@@ -78,7 +79,7 @@ describe('ToastStack on the public site', () => {
     const card = cardOf('Failed')
     const style = getComputedStyle(card)
     expect(style.borderRightWidth).toBe('2px')
-    expect(style.borderRightColor).toBe('rgb(230, 52, 12)')
+    expect(style.borderRightColor).toBe('rgb(193, 38, 3)')
     expect(style.borderLeftWidth).toBe('1px')
     expect(getComputedStyle(screen.getByText('Failed')).color).toBe('rgb(33, 32, 28)')
   })

@@ -51,7 +51,7 @@
   margin-inline-start: -2px;
   padding: 0 2px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
   font: inherit;

@@ -30,32 +30,25 @@ const withValues = (name: string, values: readonly string[]) => {
 }
 
 /**
- * The list's filters, one button each (Product listing's filter row), and
- * Clear when one holds a value. A pick applies at once: the rows follow
- * when the server's list arrives.
+ * The list's filters, one button each (Product listing's filter row), joined
+ * in one hairline strip with `children` (the sort menu) after them, and Clear
+ * before the strip when one holds a value. A pick applies at once: the rows
+ * follow when the server's list arrives.
  */
 export function ListFilters({
   fields,
   clear,
+  children,
 }: {
   fields: readonly ListFilterField[]
   /** Clear's words and the address with no filter. */
   clear: { label: string; href: string }
+  children?: ReactNode
 }): React.JSX.Element {
   const { go } = useListMotion()
   const held = fields.some((field) => field.values.length > 0)
   return (
-    <div className={styles.filters}>
-      {fields.map((field) => (
-        <FilterButton
-          key={field.id}
-          label={field.label}
-          icon={field.icon}
-          options={field.options}
-          values={field.values}
-          onChange={(values) => go(withValues(field.id, values), { owns: [field.id] })}
-        />
-      ))}
+    <>
       {held && (
         <button
           type="button"
@@ -65,7 +58,20 @@ export function ListFilters({
           {clear.label}
         </button>
       )}
-    </div>
+      <div className={styles.joined}>
+        {fields.map((field) => (
+          <FilterButton
+            key={field.id}
+            label={field.label}
+            icon={field.icon}
+            options={field.options}
+            values={field.values}
+            onChange={(values) => go(withValues(field.id, values), { owns: [field.id] })}
+          />
+        ))}
+        {children}
+      </div>
+    </>
   )
 }
 
@@ -99,11 +105,7 @@ export function SortMenu({
         onSelect: () => go(option.href, { during: () => setShown(option.value), owns: ['sort'] }),
       }))}
       trigger={
-        <button
-          type="button"
-          className={styles.sortButton}
-          aria-label={`${label}: ${current.label}`}
-        >
+        <button type="button" data-toolbar-filter aria-label={`${label}: ${current.label}`}>
           <ArrowUpDown size={16} strokeWidth={1.75} aria-hidden />
           <span className={styles.sortLabel}>{current.label}</span>
         </button>

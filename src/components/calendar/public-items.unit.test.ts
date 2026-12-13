@@ -15,7 +15,8 @@ describe('publicItems', () => {
       title: 'Reading the city',
       caption: 'Session 3',
       place: 'Online',
-      tone: 'blue',
+      tone: 'vermilion',
+      edge: 'solid',
       cancelled: false,
       readOnly: true,
       href: '/en/study/reading-the-city#session-501',
@@ -182,11 +183,12 @@ describe('siteLook', () => {
     expect(look('course', 'unknown')).toEqual({ tone: 'obsidian', edge: 'solid' })
   })
 
-  it('reaches the items only when the page asks for it', () => {
-    const thematic = (look?: typeof siteLook) =>
-      publicItems(meetings, words('en'), look).find((item) => item.id === 's1')
-    expect(thematic(siteLook)).toMatchObject({ tone: 'vermilion', edge: 'solid' })
-    expect(thematic()).toMatchObject({ tone: 'blue' })
-    expect(thematic()).not.toHaveProperty('edge')
+  it('colours every item: a course its ink with a solid bar, an event its ink with a double bar', () => {
+    const items = publicItems(meetings, words('en'))
+    expect(items.find((item) => item.id === 's1')).toMatchObject({
+      tone: 'vermilion',
+      edge: 'solid',
+    })
+    expect(items.find((item) => item.id === 'e4')).toMatchObject({ tone: 'ochre', edge: 'double' })
   })
 })

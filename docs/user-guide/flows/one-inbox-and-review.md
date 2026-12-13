@@ -17,8 +17,9 @@ The Inbox holds everything in one place: work in review, the conversation about 
 
 1. Open https://cilas.salahmohsen.com/en/tower/inbox.
 2. Switch between **All** (Arabic: **الكل**), **Unread** (Arabic: **غير مقروء**) and **Needs you** (Arabic: **يحتاجك**).
-3. Narrow by type with **Article** (Arabic: **مقال**), **Course** (Arabic: **مساق**), **Publication** (Arabic: **إصدار**), **Applicants** (Arabic: **متقدمون**) and **Update** (Arabic: **تحديث**).
+3. Narrow by type with the buttons at the top, beside the path to the page (on a computer): **Article** (Arabic: **مقال**), **Course** (Arabic: **مساق**), **Publication** (Arabic: **إصدار**), **Applicants** (Arabic: **متقدمون**) and **Update** (Arabic: **تحديث**).
 4. Type in **Search** (Arabic: **بحث**), or sort by **Newest** (Arabic: **الأحدث**), **Oldest** (Arabic: **الأقدم**) or **Needs you first** (Arabic: **ما يحتاجك أولًا**).
+   In a narrow window these buttons are not shown, and the types are in the sort menu of the list.
 5. Choose a row to open it. Use **Previous item** (Arabic: **العنصر السابق**) and **Next item** (Arabic: **العنصر التالي**) to move through the list, or **Back to the list** (Arabic: **ارجع إلى القائمة**).
 
 Rows sit under **Open** (Arabic: **مفتوح**), **Closed this week** (Arabic: **أُغلق هذا الأسبوع**), **Closed earlier** (Arabic: **أُغلق قبل ذلك**) and **Updates** (Arabic: **تحديثات**).

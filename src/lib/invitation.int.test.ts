@@ -33,7 +33,7 @@ const refused = () =>
 const network = mockNetwork(...localServices)
 
 let payload: Payload
-const { track, cleanup } = createTracker()
+const { track, trackMatching, cleanup } = createTracker()
 const accountIds: number[] = []
 const noteLinks: string[] = []
 
@@ -110,11 +110,7 @@ const clearLog = () =>
   })
 
 afterAll(async () => {
-  await payload.delete({
-    collection: 'notifications',
-    where: { link: { in: noteLinks } },
-    overrideAccess: true,
-  })
+  await trackMatching(payload, 'notifications', { link: { in: noteLinks } })
   await clearLog()
   await cleanup(payload)
   await payload.destroy()

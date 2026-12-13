@@ -12,7 +12,7 @@ import {
   type ListKind,
 } from './groups'
 
-export const LIST_VIEWS = ['grid', 'table'] as const
+export const LIST_VIEWS = ['grid', 'list'] as const
 export type ListViewMode = (typeof LIST_VIEWS)[number]
 
 /**
@@ -51,7 +51,7 @@ const NO_FILTERS: ListFilters = { tier: [], type: [], cycle: [] }
 
 /**
  * What a list URL holds: the search, the tab (one of the list's own groups),
- * the filters, grid or table, the order, how many pages the list shows, the
+ * the filters, the order, how many pages the list shows, the
  * Show more focus, and the document open in the side panel.
  */
 export type ListParams = {

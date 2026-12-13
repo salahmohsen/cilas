@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import './skin.css';
 @import '../../portal/theme/tokens.css';
 @import '../../portal/nav/shell-root.css';
 @import './public-theme.css';
@@ -12,7 +13,6 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-mono: 'Roboto Mono', monospace;
   /* Two roles in two scripts (src/lib/fonts.ts): Latin first, Arabic after. */
   --font-text: var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif;
   --font-title: var(--font-playfair-display), var(--font-amiri), Georgia, serif;
@@ -27,39 +27,6 @@
   --page-gutter: max(1rem, var(--safe-inline, 0px));
   /* Toasts rise above this: the home indicator, or the fixed bar a page lifts it to. */
   --toast-stack-offset: var(--safe-bottom, 0px);
-
-  --background: #ffffff;
-  --foreground: #0b0b0b;
-  --card: #ffffff;
-  --card-foreground: #0b0b0b;
-  --popover: #ffffff;
-  --popover-foreground: #0b0b0b;
-  --primary: #0b0b0b;
-  --primary-foreground: #ffffff;
-  --secondary: #f8f8f8;
-  --secondary-foreground: #0b0b0b;
-  --muted: #f8f8f8;
-  --muted-foreground: oklch(52% 0 0);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: #bb2c54;
-  --border: #e9e9e9;
-  --input: oklch(62% 0 0);
-  --ring: #1f1f1f;
-  --chart-1: #1f7dcf;
-  --chart-2: #7128a5;
-  --chart-3: #e58f00;
-  --chart-4: #009e84;
-  --chart-5: oklch(52% 0 0);
-  --radius: 0.5rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #0b0b0b;
-  --sidebar-primary: #1d1d1d;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f8f8f8;
-  --sidebar-accent-foreground: #0b0b0b;
-  --sidebar-border: #e9e9e9;
-  --sidebar-ring: #1f1f1f;
 }
 
 @media (min-width: 40rem) {
@@ -79,40 +46,6 @@
   max-width: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--page-gutter);
-}
-
-.dark {
-  --background: #141414;
-  --foreground: #f2f2f2;
-  --card: #1f1f1f;
-  --card-foreground: #f2f2f2;
-  --popover: #1f1f1f;
-  --popover-foreground: #f2f2f2;
-  --primary: #f2f2f2;
-  --primary-foreground: #141414;
-  --secondary: #242424;
-  --secondary-foreground: #f2f2f2;
-  --muted: #242424;
-  --muted-foreground: #8c8c8c;
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: #f0738f;
-  --border: #2b2b2b;
-  --input: #747474;
-  --ring: #e1e1e1;
-  --chart-1: #55adff;
-  --chart-2: #9c37be;
-  --chart-3: #e66e00;
-  --chart-4: #00a861;
-  --chart-5: #8c8c8c;
-  --sidebar: #141414;
-  --sidebar-foreground: #f2f2f2;
-  --sidebar-primary: #e8e8e8;
-  --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #242424;
-  --sidebar-accent-foreground: #f2f2f2;
-  --sidebar-border: #2b2b2b;
-  --sidebar-ring: #e1e1e1;
 }
 
 @theme inline {
@@ -213,8 +146,7 @@
   /* Small headings that name a group (a sidebar's "Share", a footer column)
      read as labels, in the text face. */
   footer h2,
-  footer h3,
-  .course-side-heading {
+  footer h3 {
     font-family: var(--font-sans);
   }
 }
@@ -225,19 +157,6 @@
   --font-title: var(--font-text);
   --font-heading: var(--font-text);
   --font-display: var(--font-text);
-  /* shadcn's --accent is a near-white hover tint; Arc's components draw their primary actions,
-     own reactions and charts with --accent, so spaces get Arc's values back. */
-  --accent: oklch(33% 0 0);
-  --accent-strong: oklch(24% 0 0);
-  --accent-subtle: oklch(33% 0 0 / 0.1);
-  --accent-foreground: oklch(100% 0 0);
-}
-
-:root[data-theme='dark']:has([data-page='spaces']) {
-  --accent: oklch(80% 0 0);
-  --accent-strong: oklch(91% 0 0);
-  --accent-subtle: oklch(80% 0 0 / 0.13);
-  --accent-foreground: oklch(19% 0 0);
 }
 
 /* Mono labels have no Arabic: in RTL pages they fall back to the sans,
@@ -360,15 +279,6 @@
 .article-prose--notes:where([dir='rtl'] *) {
   font-size: calc(1.05rem * var(--reading-scale, 1));
   @apply leading-[1.7];
-}
-
-/* Article reader (Arc blog-grid layout): the opening lead and title. */
-.article-lead {
-  margin: 0;
-  color: var(--foreground);
-  font-size: calc(1.3rem * var(--reading-scale, 1));
-  line-height: 1.5;
-  text-wrap: pretty;
 }
 h1.article-title {
   overflow-wrap: anywhere;
@@ -542,15 +452,6 @@ h1.article-title {
   line-height: 1.3;
 }
 
-.course-heading {
-  font-size: 1.35rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-[dir='rtl'] .course-heading {
-  letter-spacing: 0;
-}
-
 /* The page's own prose: the reading face, a touch smaller than an essay's. */
 .course-page {
   /* One text voice for the page: the description and the fellow bios share it. */
@@ -575,41 +476,14 @@ h1.article-title {
   object-fit: cover;
   border-radius: calc(var(--radius) * 2);
 }
-.cover-image,
-.course-related-image img {
+.cover-image {
   outline: 1px solid oklch(0 0 0 / 0.1);
   outline-offset: -1px;
 }
-.dark .cover-image,
-.dark .course-related-image img {
+.dark .cover-image {
   outline-color: oklch(1 0 0 / 0.1);
 }
-
-/* Sidebar cards: elevation from a layered shadow, not a border. */
-/* The course page's side column: no surfaces, its groups held apart by space
-   alone. Within a group things sit 0.75rem apart; between groups, 2.5rem. */
-.course-side {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-.course-side-heading {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-.course-facts {
-  display: grid;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
 /* Under the cover on mid-width screens the facts have room for two columns. */
-@media (min-width: 36rem) and (max-width: 63.99rem) {
-  .course-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2rem;
-  }
-}
 
 /* The status dot sits in the same 1.25rem column as the facts' icons, so the
    status, the facts and the materials share one text edge. */
@@ -629,26 +503,6 @@ h1.article-title {
   border-radius: 999px;
   background: var(--text-muted);
 }
-/* Who teaches it: the photo, name and role as one row; the bio below it,
-   on the section's own edge like the rest of the course text. */
-/* Who teaches it (docs/content-driven-card-layouts.md). The fellows' note
-   opens the section as a quote; then one card per fellow. Policy: content
-   sizes all. Cards stand alone in a list, so no region takes spare height. */
-.fellow-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.fellow-card-frame {
-  container: fellow-card / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-}
 /* Printed panels stay light in the dark theme, so they carry their own muted text and strong border. The contrast table checks both on white and on
    --surface-muted. A panel points at these tokens and sets its ring to --poster-ink; contrast.unit.test.ts and token-overrides.unit.test.ts enforce it. */
 :root {
@@ -661,330 +515,6 @@ h1.article-title {
     --paper-border-strong: oklch(40% 0 0);
   }
 }
-/* The poster look (docs/content-driven-card-layouts.md, section 7): ink rules,
-   paper cells, one flat palette colour, printed, so it stays light in the dark
-   theme. Policy: content sizes all; on wide cards the photo stretches to the
-   text beside it. */
-.fellow-card {
-  --poster-ink: #121212;
-  --poster-paper: #ffffff;
-  --focus-outline: var(--poster-ink);
-  --poster-color: #ffb71b;
-  --poster-pad: clamp(0.875rem, 2.2cqi, 1.5rem);
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: clip;
-  border: 1px solid var(--poster-ink);
-  border-radius: 1rem;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-}
-.fellow-card-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.fellow-card-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* The photo cell: a 4:3 floor from its sizer, the image covering it. */
-.fellow-card-photo {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-block-end: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-}
-.fellow-card-photo::before {
-  content: '';
-  display: block;
-  padding-block-end: 75%;
-}
-.fellow-card-photo > img,
-.fellow-card-photo > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* The whole avatar, never cropped to the card's height. */
-  object-fit: contain;
-  transition: transform var(--duration-considered) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .fellow-card:hover .fellow-card-photo > img {
-    transform: scale(1.03);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fellow-card-photo > img {
-    transition: none;
-    transform: none;
-  }
-}
-/* The name on the card's colour: the strongest text, the poster title's face. */
-.fellow-card-panel {
-  flex: 1 1 auto;
-  background: var(--poster-color);
-}
-/* The name reads as a section heading, like Course flow: the display face
-   at regular weight and the same size. The page's title above is the bold
-   one. */
-.fellow-card-name {
-  margin: 0;
-  padding: var(--poster-pad);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: 400;
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-.fellow-card-name h3 {
-  margin: 0;
-  font: inherit;
-}
-.fellow-card-name[dir='rtl'] {
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-/* The card's foot: one ruled row. The note's label (an icon box and the
-   words, on paper) sits under the photo; View profile, in the card's colour,
-   runs across the text column, its words on the bio's edge. The note's text
-   follows on paper and matches the bio. */
-.fellow-card-note {
-  flex: 0 0 auto;
-  margin: 0;
-  border-block-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-}
-.fellow-card-note {
-  /* The icon box's width: the label and the note text both start after it. */
-  --notice-icon: 2.75rem;
-}
-.fellow-card-hazard {
-  display: flex;
-  min-height: 2.75rem;
-}
-/* The row owns the rule under it only when the note's words follow. */
-.fellow-card-hazard:not(:last-child) {
-  border-block-end: 1px solid var(--poster-ink);
-}
-/* The heading: a square icon box and the label box, on paper. On wide cards
-   it is exactly as wide as the photo column, so the stripes start on the
-   text column's rule. */
-.fellow-card-hazard-head {
-  display: flex;
-  flex: 0 0 auto;
-  border-inline-end: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-}
-.fellow-card-hazard-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  inline-size: var(--notice-icon);
-  border-inline-end: 1px solid var(--poster-ink);
-}
-.fellow-card-hazard-label {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: 0;
-  padding: 0.5rem var(--poster-pad);
-  font-family: var(--font-text);
-  font-size: var(--text-base);
-  font-weight: 700;
-  line-height: 1.3;
-}
-/* A card without a fellow's note has no label: on narrow cards the action
-   takes the whole row; on wide ones an empty box keeps the photo column. */
-.fellow-card-hazard-head:empty {
-  display: none;
-}
-/* The label row ends in a cell with nothing in it: the same 45-degree lines as under a short photo. */
-.fellow-card-hazard::after {
-  content: '';
-  flex: 1 1 auto;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0 0.5rem,
-      color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-    ),
-    var(--poster-paper);
-}
-.fellow-card-quote {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: var(--poster-pad);
-  /* The note's text starts on the label's edge, after the icon box. */
-  padding-inline-start: calc(var(--notice-icon) + var(--poster-pad));
-  color: color-mix(in oklab, var(--poster-ink) 82%, var(--poster-paper));
-  font-family: var(--font-text);
-  font-size: var(--course-text-size, 1.1rem);
-  line-height: 1.7;
-  text-wrap: pretty;
-}
-/* The measure sits on the paragraphs, so the box fills the row and the text
-   starts on its own side: an English note on an Arabic page runs from the
-   left. That side has no icon box, so the text keeps the plain inset. */
-.fellow-card-quote > * {
-  max-width: 68ch;
-}
-[dir='rtl'] .fellow-card-quote[dir='ltr'],
-[dir='ltr'] .fellow-card-quote[dir='rtl'] {
-  padding-inline-start: var(--poster-pad);
-}
-/* The bio on paper; the bio owns the rule above it. */
-.fellow-card-bio {
-  flex: 0 0 auto;
-  padding: var(--poster-pad);
-  border-block-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: color-mix(in oklab, var(--poster-ink) 82%, var(--poster-paper));
-  font-size: var(--course-text-size, 1.1rem);
-  line-height: 1.7;
-  text-wrap: pretty;
-}
-.fellow-card-bio > * {
-  max-width: 68ch;
-}
-.fellow-card-bio a {
-  color: var(--poster-ink);
-}
-/* The name box is one link. Its arrow sits at the end of the box and shows on
-   hover and keyboard focus, sliding in from the start side; it flips in RTL. */
-.fellow-card-panel {
-  display: flex;
-}
-.fellow-card-name-link {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-  padding-inline-end: var(--poster-pad);
-  color: inherit;
-  text-decoration: none;
-}
-.fellow-card-name-link > .fellow-card-name {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.fellow-card-arrow {
-  flex: none;
-  opacity: 0;
-  translate: -0.5rem 0;
-  transition:
-    opacity var(--duration-fast, 150ms) var(--ease-standard, ease-out),
-    translate var(--duration-fast, 150ms) var(--ease-standard, ease-out);
-}
-.fellow-card-name-link:dir(rtl) .fellow-card-arrow {
-  scale: -1 1;
-  translate: 0.5rem 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .fellow-card-name-link:hover .fellow-card-arrow {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-.fellow-card-name-link:focus-visible .fellow-card-arrow {
-  opacity: 1;
-  translate: 0 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fellow-card-arrow {
-    transition: none;
-    translate: 0 0;
-  }
-}
-.fellow-card-name-link:focus-visible {
-  outline: 3px solid var(--poster-ink);
-  outline-offset: -3px;
-}
-/* Wide: the photo fills its own column from top to bottom, at least
-   square, so its end always meets the end of the text beside it. The
-   image covers the cell from its focal point. The text column owns the
-   rule between the columns. The side layout waits for a 44rem card: below
-   that, a long bio would turn the photo into a thin strip. */
-@container fellow-card (width > 44rem) {
-  .fellow-card-body {
-    grid-template-columns: min(36%, 18rem) minmax(0, 1fr);
-  }
-  .fellow-card-photo {
-    align-self: stretch;
-    border-block-end: 0;
-    /* Where the photo is shorter than the cell, thin 45-degree lines in the card's ink fill the rest. */
-    background:
-      repeating-linear-gradient(
-        45deg,
-        transparent 0 0.5rem,
-        color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-      ),
-      var(--poster-paper);
-  }
-  .fellow-card-photo::before {
-    padding-block-end: 100%;
-  }
-  /* The photo hangs from the top of its cell, whole, with a rule under it. */
-  .fellow-card-photo > img,
-  .fellow-card-photo > svg {
-    inset: 0 0 auto;
-    height: auto;
-    max-height: 100%;
-    object-position: top;
-    border-block-end: 1px solid var(--poster-ink);
-  }
-  .fellow-card-main {
-    border-inline-start: 1px solid var(--poster-ink);
-  }
-  /* The photo column's width plus the 1px rule the text column owns, so the
-     heading's end rule sits on that rule. */
-  .fellow-card-hazard-head {
-    flex-basis: calc(min(36%, 18rem) + 1px);
-  }
-  .fellow-card-hazard-head:empty {
-    display: flex;
-  }
-}
-
-/* A photo's edge: pure black or white at a tenth, never a tinted grey. */
-.course-fellow-photo {
-  display: inline-flex;
-  width: fit-content;
-  border-radius: 999px;
-}
-.course-fellow-photo img {
-  outline: 1px solid oklch(0 0 0 / 0.1);
-  outline-offset: -1px;
-}
-.dark .course-fellow-photo img {
-  outline-color: oklch(1 0 0 / 0.1);
-}
-.bridge-link {
-  display: inline-flex;
-  height: 2.25rem;
-  align-items: center;
-  border-radius: 999px;
-  padding-inline: 1rem;
-  box-shadow: 0 0 0 1px var(--border);
-  font-size: var(--text-sm);
-  transition-property: background-color, scale;
-  transition-duration: 150ms;
-}
-.bridge-link:hover {
-  background: var(--surface-muted, var(--muted));
-}
-.bridge-link:active {
-  scale: 0.96;
-}
-
 /* Forms built in the admin. */
 .payload-form-actions {
   display: grid;
@@ -1024,12 +554,13 @@ h1.article-title {
   width: 2rem;
   height: 2rem;
   place-items: center;
+  border: 1px solid var(--border-hairline);
   border-radius: 999px;
-  background: color-mix(in oklab, oklch(0.65 0.15 150) 16%, transparent);
-  color: oklch(0.55 0.15 150);
+  color: var(--success);
 }
 .payload-form-sent h2 {
   margin-top: 0.25rem;
+  font-family: var(--font-sans);
   font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.25;
@@ -1042,9 +573,6 @@ h1.article-title {
 }
 .payload-form-sent .article-prose > * {
   margin-block: 0 0.75rem;
-}
-.payload-form-sent .bridge-link {
-  margin-top: 0.75rem;
 }
 
 /* Closed is red, open is green. */
@@ -1091,10 +619,8 @@ h1.article-title {
   align-items: center;
   gap: 1rem;
   padding: 0.75rem max(1rem, var(--safe-inline, 0px)) calc(0.75rem + var(--safe-bottom, 0px));
+  border-block-start: 1px solid var(--border);
   background: var(--background);
-  box-shadow:
-    0 -1px 0 var(--border),
-    0 -8px 24px oklch(0 0 0 / 0.06);
   translate: 0 100%;
 }
 .course-register[data-variant='bar'][data-shown] {
@@ -1116,7 +642,7 @@ h1.article-title {
   height: 2.5rem;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: var(--text-sm);
@@ -1148,100 +674,8 @@ h1.article-title {
   color: oklch(0.62 0.11 240);
 }
 
-/* The flow: one row per session that opens to its text and materials. */
-.course-session {
-  border-radius: calc(var(--radius) * 2);
-  box-shadow: 0 0 0 1px var(--border);
-}
-.course-session[open] {
-  background: var(--card);
-}
-.course-session summary {
-  display: flex;
-  cursor: pointer;
-  list-style: none;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 0.9rem 1rem;
-  border-radius: inherit;
-}
-.course-session summary::-webkit-details-marker {
-  display: none;
-}
-.course-session summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-.course-session summary:hover .course-session-chevron {
-  color: var(--foreground);
-}
-.course-session-number {
-  flex: none;
-  padding-top: 0.15rem;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-.course-session-chevron {
-  flex: none;
-  margin-top: 0.15rem;
-  color: var(--text-muted);
-  transition-property: rotate, color;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-.course-session[open] .course-session-chevron {
-  rotate: 180deg;
-}
-.course-session-body {
-  display: grid;
-  gap: 1.25rem;
-  padding: 0 1rem 1.25rem calc(1rem + 1rem + 1.25rem);
-}
-.course-session-body .article-prose {
-  font-size: var(--text-base);
-}
-@media (max-width: 40rem) {
-  .course-session-body {
-    padding-inline-start: 1rem;
-  }
-}
-
 .course-related {
   display: block;
-}
-.course-related-image {
-  position: relative;
-  display: grid;
-  aspect-ratio: 4 / 3;
-  place-items: center;
-  overflow: hidden;
-  border-radius: calc(var(--radius) * 2);
-  background: var(--surface-muted, var(--muted));
-  color: var(--text-muted);
-}
-.course-related-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* Rests in grayscale, like the blog grid's cards; color comes back on hover or keyboard focus. */
-  filter: grayscale(1);
-  transition:
-    scale 300ms cubic-bezier(0.2, 0, 0, 1),
-    filter var(--duration-considered) var(--ease-standard);
-}
-.course-related:hover .course-related-image img {
-  scale: 1.03;
-  filter: none;
-}
-.course-related:focus-visible .course-related-image img {
-  filter: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .course-related-image img,
-  .course-session-chevron {
-    transition: none;
-  }
 }
 
 /* A collection's contents in a dialog, opened from the article's side card, as a poster card
@@ -1256,11 +690,6 @@ h1.article-title {
   container: collection-card / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-}
-/* The dialog: the card is its only surface. */
-.collection-dialog[role='dialog'] {
-  width: min(calc(100vw - var(--space-8)), 40rem);
-  border-radius: 0;
 }
 .collection-card {
   --poster-ink: #121212;
@@ -1280,34 +709,6 @@ h1.article-title {
 .collection-card a {
   color: var(--poster-ink);
   text-decoration: none;
-}
-/* The cover shows whole, on paper, inside the head's height: the name sets
-   that height, not the image. */
-.collection-card-cover {
-  display: grid;
-  min-block-size: 8rem;
-  border-inline-end: 1px solid var(--poster-ink);
-  /* Around the cover, thin 45-degree lines in the card's ink, as under a
-     short photo on the fellow and profile cards. */
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0 0.5rem,
-      color-mix(in oklab, var(--poster-ink) 30%, transparent) 0.5rem calc(0.5rem + 1px)
-    ),
-    var(--poster-paper);
-}
-.collection-card-cover-frame {
-  position: relative;
-  min-block-size: 0;
-}
-.collection-card-cover img {
-  object-fit: contain;
-}
-.collection-card-panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 .collection-card-label {
   flex: 0 0 auto;
@@ -1374,40 +775,6 @@ h1.article-title {
   font-size: var(--text-sm);
   color: color-mix(in oklab, var(--poster-ink) 72%, transparent);
 }
-.collection-card-here {
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-.collection-card-strip {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  border-block-start: 1px solid var(--poster-ink);
-  font-size: clamp(0.8125rem, 1.4cqi, 0.9375rem);
-}
-.collection-card-count {
-  display: flex;
-  align-items: center;
-  padding: 0.625rem var(--poster-pad);
-  font-variant-numeric: tabular-nums;
-}
-/* Closes the dialog: a square box at the strip's end, on paper. */
-.collection-card-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  border: 0;
-  border-inline-start: 1px solid var(--poster-ink);
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .collection-card-close:hover {
-    background: var(--poster-color);
-  }
-}
-.collection-card-close:focus-visible,
 .collection-card-item:focus-visible {
   outline: 3px solid var(--poster-ink);
   outline-offset: -3px;
@@ -1503,191 +870,16 @@ details[open] > summary.side-card-label::after {
 details:not([open]) > summary.side-card-label {
   border-block-end: 0;
 }
-.side-card-body {
-  display: grid;
-  gap: 0.5rem;
-  padding: var(--poster-pad);
-  overflow-wrap: anywhere;
-}
-.side-card-body p {
-  margin: 0;
-}
-/* Shared parts such as the event's date block start at the cell's edge. */
-.side-card-body > div {
-  justify-items: start;
-  text-align: start;
-}
 .side-card-muted {
   color: var(--text-secondary);
-}
-/* Controls that sit centred in their cell, such as share and AI. Text
-   under them, such as the AI steps, stays at the start. */
-.side-card-center {
-  justify-items: center;
-}
-.side-card-center > ol,
-.side-card-center > ul,
-.side-card-center > p {
-  justify-self: stretch;
-  text-align: start;
-}
-/* A row of controls wider than the card, such as the share bar, scrolls in its cell. */
-.side-card-scroll {
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  overflow-x: auto;
-  /* Almost no inset: the share bar's own pill is the frame, and it needs
-     the cell's whole width in a 20rem column. */
-  padding-inline: 0.25rem;
-}
-.side-card-scroll > * {
-  max-width: 100%;
-}
-/* The wrapper of an article's Share or AI row. The row scrolls and clips, so
-   keyboard focus rings are drawn inside; as a grid item it may not widen. */
-.article-action-row {
-  min-width: 0;
-  --focus-outline-offset: -2px;
-}
-/* A button group that is the whole cell, such as share and AI: no inset,
-   no pill of its own. The cell's rules frame it, and its buttons spread
-   across the cell's width. Only in the wide column: on phones a row can
-   have two buttons, which a spread pulls apart, so the group keeps its pill. */
-.side-card-flush.side-card-scroll {
-  padding-inline: var(--poster-pad);
-}
-@media (min-width: 64rem) {
-  .side-card-body.side-card-flush {
-    padding: 0;
-  }
-  /* Two selectors' worth of weight: the group's own module rule has one class,
-     and loads later. A scrolling row reaches its group through its wrapper. */
-  .side-card-body.side-card-flush > *,
-  .side-card-action-row [role='toolbar'] {
-    width: 100%;
-    justify-content: space-between;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    padding: 0;
-  }
-  /* A flush row that scrolls sideways: the group is as wide as its buttons,
-     so every button stays inside it at both ends of the scroll. */
-  .side-card-action-row [role='toolbar'] {
-    width: max-content;
-    min-width: 100%;
-    max-width: none;
-  }
-  /* Square buttons as tall as the section's label band: the open one's
-     tint fills the cell from rule to rule. */
-  .side-card-body.side-card-flush > * > *,
-  .side-card-action-row [role='toolbar'] > * {
-    height: 2.75rem;
-    border-radius: 0;
-  }
 }
 /* The sidebar column belongs to the reader. */
 @utility grid-cols-article-reader {
   grid-template-columns: 17rem minmax(0, 1fr);
 }
-
-/* A card that fits its column's height: this section alone shrinks, and
-   its content scrolls. The others keep their full size. */
-.article-sidebar-viewport {
-  display: flex;
-  flex-direction: column;
-}
-.side-card > :not(.side-card-grow),
-.article-sidebar-viewport > :not(.side-card-grow) {
+.side-card > * {
   flex-shrink: 0;
 }
-.article-sidebar-viewport > * + * {
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-grow,
-.side-card-grow > .side-card-section {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.side-card-grow {
-  min-height: 6.75rem;
-}
-.side-card-grow .side-card-label {
-  flex-shrink: 0;
-}
-/* People: one ruled row each, photo then name and role. */
-.side-card-people {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.side-card-people > li + li {
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-people a {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem var(--poster-pad);
-  color: inherit;
-  text-decoration: none;
-}
-.side-card-people a:hover .side-card-name {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.side-card-name {
-  display: block;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.side-card-role {
-  display: block;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-/* A full-bleed cell, such as a map: no inset, a rule under it. */
-.side-card-media {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border: 0;
-  border-block-end: 1px solid var(--poster-ink);
-}
-/* A row of cell buttons: equal cells, a rule between them. */
-.side-card-buttons {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-}
-.side-card-buttons > * + *,
-.side-card-buttons > .side-card-button + .side-card-button {
-  border-inline-start: 1px solid var(--poster-ink);
-}
-.side-card-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.5rem;
-  border: 0;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .side-card-button:not(:disabled):hover {
-    background: var(--poster-color);
-  }
-}
-.side-card-button:disabled {
-  color: color-mix(in oklab, var(--poster-ink) 30%, var(--poster-paper));
-  cursor: default;
-}
-.side-card-button:focus-visible,
 .side-card-action:focus-visible {
   outline: 3px solid var(--poster-ink);
   outline-offset: -3px;
@@ -1721,34 +913,6 @@ details:not([open]) > summary.side-card-label {
 .side-card-action:dir(rtl):hover svg,
 .side-card-action:dir(rtl):focus-visible svg {
   translate: -3px 0;
-}
-/* A menu row, such as Add to calendar: Arc's dropdown trigger fills the row. */
-.side-card-dropdown {
-  display: grid;
-  border-block-start: 1px solid var(--poster-ink);
-}
-.side-card-dropdown > button {
-  justify-content: space-between;
-  width: 100%;
-  max-width: none;
-  min-height: 2.75rem;
-  padding: 0.625rem var(--poster-pad);
-  border: 0;
-  border-radius: 0;
-  background: var(--poster-paper);
-  color: var(--poster-ink);
-  font-weight: 600;
-  box-shadow: none;
-}
-.side-card-dropdown > button:hover,
-.side-card-dropdown > button[data-state='open'] {
-  background: var(--poster-color);
-}
-.side-card-buttons .side-card-button {
-  gap: 0.375rem;
-  font-size: var(--text-sm);
-  text-align: center;
-  text-decoration: none;
 }
 /* Registration: the dot and the status in one box, the price in a row of its
    own under a rule. */
@@ -1805,12 +969,6 @@ details:not([open]) > summary.side-card-label {
 .side-card-facts > * + * {
   border-block-start: 1px solid var(--poster-ink);
 }
-/* The icon in its own box, centred, a rule between it and the words. */
-.side-card-icon {
-  display: grid;
-  place-items: center;
-  border-inline-end: 1px solid var(--poster-ink);
-}
 .side-card-facts > * > :last-child {
   align-self: center;
   padding: 0.625rem var(--poster-pad);
@@ -1823,18 +981,7 @@ details:not([open]) > summary.side-card-label {
   margin: 0;
   font-weight: 500;
 }
-.side-card-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  width: fit-content;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 @media (prefers-reduced-motion: reduce) {
-  .side-card-button,
   .side-card-action svg {
     transition: none;
   }
@@ -1874,49 +1021,6 @@ article.article-reader {
 /* The reader's 760px is the measure, so the text stays centered in it. */
 article.article-reader .article-prose {
   max-width: none;
-}
-
-/* ===================================================== home page */
-
-/* The page's links that look like buttons: filled for the one main action,
-   outlined beside it, plain where a link is enough. */
-.home-action {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  border-radius: 999px;
-  padding-inline: 1.25rem;
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-size: var(--text-base);
-  font-weight: 500;
-  transition-property: background-color, color, scale;
-  transition-duration: 150ms;
-}
-.home-action:hover {
-  background: var(--muted);
-}
-.home-action[data-primary] {
-  background: var(--foreground);
-  box-shadow: none;
-  color: var(--background);
-}
-.home-action[data-primary]:hover {
-  background: color-mix(in oklch, var(--foreground) 85%, var(--background));
-}
-.home-action[data-outline] {
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.home-action[data-outline]:hover,
-.home-action[data-plain]:hover {
-  background: var(--muted);
-}
-.home-action[data-plain] {
-  box-shadow: none;
-  padding-inline: 0.75rem;
-  color: var(--text-secondary);
-}
-.home-action:active {
-  scale: 0.96;
 }
 
 /* Titles stay at the serif's regular and medium weights; its heavier ones
@@ -2111,11 +1215,6 @@ h3 {
 }
 .poster-tag {
   border-inline-end: 1px solid var(--poster-ink);
-}
-.poster-tag-icon {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
 }
 .poster-credit-text {
   min-width: 0;
@@ -2434,7 +1533,7 @@ h3 {
   font-size: inherit;
 }
 .deadline-message:lang(en) [data-variant='compact'] [class*='number'] {
-  font-family: var(--pub-font-mono, var(--font-mono));
+  font-family: var(--pub-font-mono);
   font-weight: 500;
 }
 /* Narrow bars read as one run of text from the start edge (the bar's own
@@ -2446,15 +1545,6 @@ h3 {
   .deadline-message > [data-variant] {
     margin-inline-start: 0.4em;
   }
-}
-
-/* An article's cover shows whole (.cover-image): Arc's reader frame would
-   crop it to 16:9 behind a muted panel. */
-.article-cover.article-cover {
-  overflow: visible;
-  aspect-ratio: auto;
-  border-radius: 0;
-  background: none;
 }
 
 /* The theme toggle's reveal: the new theme grows in a circle from the button
@@ -2477,8 +1567,8 @@ h3 {
 }
 
 /* The header's controls (search, language, theme, account) share one shape:
-   36px tall like the Apply button, fully round, no border at rest, a soft fill
-   on hover. Icons are 16px. */
+   36px tall like the Apply button, square with 2px corners, no border at
+   rest, a soft fill on hover. Icons are 16px. */
 .site-control {
   display: inline-flex;
   height: 36px;
@@ -2487,7 +1577,7 @@ h3 {
   justify-content: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
   padding-inline: 10px;
   background: transparent;
   color: var(--text-secondary);
@@ -2561,7 +1651,7 @@ h3 {
   justify-content: center;
   gap: 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 0;
   padding-inline: 14px;
   background: transparent;
   color: var(--foreground);

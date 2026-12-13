@@ -9,9 +9,10 @@ import styles from './lists.module.css'
 const CARDS = [1, 2, 3, 4, 5, 6, 7, 8]
 
 /**
- * A list page while it loads: its header, tabs, search and view switch, then
+ * A list page while it loads: its header, then the toolbar row (the tabs, the
+ * filter strip and the view switch), then
  * cards in the grid's own shape. Grid is the default view; the address is not
- * known here, so a list or table view shows the grid's frame for that moment.
+ * known here, so the list view shows the grid's frame for that moment.
  */
 export function ListSkeleton({ collection }: { collection: ListCollection }): React.JSX.Element {
   const t = useTranslations('Portal')
@@ -22,31 +23,24 @@ export function ListSkeleton({ collection }: { collection: ListCollection }): Re
       toolbar={
         <div className={styles.controls}>
           <ControlSkeleton className={styles.skeletonTabs} />
-          <div className={styles.tools}>
-            <ControlSkeleton className={styles.skeletonSearch} />
-            <ControlSkeleton className={styles.skeletonFilter} />
-            <div className={styles.toolsEnd}>
-              <ControlSkeleton className={styles.skeletonFilter} />
-              <ControlSkeleton className={styles.skeletonSwitch} />
-            </div>
+          <div className="pub-study-bar-end">
+            <ControlSkeleton className={styles.skeletonStrip} />
+            <ControlSkeleton className={styles.skeletonSwitch} />
           </div>
         </div>
       }
     >
-      <div className={styles.groups} data-view="grid">
-        <div>
-          <ul className={styles.rows}>
-            {CARDS.map((card) => (
-              <li key={card} className={styles.row}>
-                <span className={styles.slot} />
-                <span className={`${styles.cardActions} ${styles.skeletonActions}`} />
-                <div className={styles.body}>
-                  <Skeleton lines={3} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className={styles.view} data-view="grid">
+        <ul className="pub-study-grid" data-fit>
+          {CARDS.map((card) => (
+            <li key={card} className="pub-study-card">
+              <div className="pub-study-card-media pub-study-card-media-default" />
+              <div className="pub-study-card-body">
+                <Skeleton lines={2} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </PageSkeleton>
   )

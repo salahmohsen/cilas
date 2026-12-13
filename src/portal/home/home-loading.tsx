@@ -6,22 +6,22 @@ import { PortalHomeHeader } from '@/portal/lists/page-header'
 import { HOME_SLOTS, HomeBoard, HomeCardSkeleton, HomeSlotBox } from './card-boundary'
 import { GreetingHeading } from './greeting-heading'
 
-/** The Home while it loads: the loaded page's header and its "Hello." heading, then the cards' outlines. */
+/** The Home while it loads: the loaded page's masthead and its "Hello." heading, then the bands' outlines. */
 export function HomeLoading() {
   const t = useTranslations('Portal.home')
   return (
     <div aria-busy="true">
       <Announce message={t('loading')} />
-      <PortalHomeHeader heading={<GreetingHeading greeting={t('greeting')} />} />
-      <div aria-hidden="true">
-        <HomeBoard>
-          {HOME_SLOTS.map((slot) => (
-            <HomeSlotBox key={slot} slot={slot}>
-              <HomeCardSkeleton slot={slot} />
-            </HomeSlotBox>
-          ))}
-        </HomeBoard>
-      </div>
+      <HomeBoard
+        header={<PortalHomeHeader heading={<GreetingHeading greeting={t('greeting')} />} />}
+        bodyHidden
+      >
+        {HOME_SLOTS.map((slot) => (
+          <HomeSlotBox key={slot} slot={slot}>
+            <HomeCardSkeleton slot={slot} />
+          </HomeSlotBox>
+        ))}
+      </HomeBoard>
     </div>
   )
 }

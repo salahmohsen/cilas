@@ -71,6 +71,7 @@
 
 .time {
   color: var(--text-secondary);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

@@ -35,8 +35,7 @@ import { calendarContext } from '@/lib/calendar-context'
 import { canEditCourseSessions } from '@/lib/calendar-sources'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
 import {
-  COMMUNITY_COVER,
-  coverOf,
+  spaceCoverOf,
   coursePlace,
   memberState,
   participation,
@@ -75,6 +74,8 @@ import { spaceAboutText, spaceSettingsData } from './space-panel-data'
 import { SpaceRail } from './space-rail'
 import { StickyRail } from './sticky-rail'
 import { SyllabusSessionActions } from './syllabus-session-actions'
+import underline from '@/portal/theme/underline-tabs.module.css'
+
 import styles from './space.module.css'
 
 export type SpaceTab = 'all' | 'announcements' | 'syllabus' | 'calendar' | 'events'
@@ -203,7 +204,7 @@ export async function SpacePage({
   }
 
   const course = landing.course
-  const cover = coverOf(course ?? landing.programme)
+  const cover = spaceCoverOf(space.kind, course ?? landing.programme)
   const announcements = feed.rows.filter((r) => r.post.kind === 'announcement')
   const view = (tab === 'syllabus' || tab === 'calendar') && !course ? 'all' : tab
   // How many posts are about each session (linked, or named in the post or
@@ -428,10 +429,11 @@ export async function SpacePage({
       : false
 
   const content = (
-    <div className={`${styles.page}`}>
+    <div className={styles.page} data-space-page>
       <SpaceHeader
         title={title}
-        cover={cover ?? COMMUNITY_COVER}
+        kind={space.kind}
+        cover={cover}
         archived={feed.archived}
         members={<MembersPanel members={cards} viewerId={viewerPerson} />}
         menu={menu}
@@ -564,13 +566,13 @@ export async function SpacePage({
                       }
                     />
                   )}
-                  <div role="feed" aria-label={title} aria-busy={false} className={styles.column}>
+                  <div role="feed" aria-label={title} aria-busy={false} className={styles.posts}>
                     {pinned.map((r, i) => (
                       <div key={r.post.id}>{row(r, i + 1)}</div>
                     ))}
                     <StableOrder scope={[view, bySession, byKind, byAuthor].join('|')}>
                       {visible.map((r, i) => (
-                        <div key={r.post.id} className={styles.column}>
+                        <div key={r.post.id} className={styles.posts}>
                           {i === firstSeen && i > 0 && (
                             <p className={styles.divider} role="separator">
                               {t('newSince')}
@@ -603,25 +605,27 @@ export async function SpacePage({
             </>
           )}
         </div>
-        <StickyRail className={styles.rail} label={t('aboutSpace')}>
-          {/* Two tabs keep the rail short enough to stay in view; without a next session there is only the space. */}
-          {course && nextId ? (
-            <Tabs defaultValue="session">
-              <TabsList aria-label={t('aboutSpace')}>
-                <TabsTrigger value="session">{t('nextSession')}</TabsTrigger>
-                <TabsTrigger value="space">{t('about')}</TabsTrigger>
-              </TabsList>
-              <TabsContent value="session" className={styles.railPanel}>
-                {nextCard(false)}
-              </TabsContent>
-              <TabsContent value="space" className={styles.railPanel}>
-                {rail}
-              </TabsContent>
-            </Tabs>
-          ) : (
-            rail
-          )}
-        </StickyRail>
+        <div className={styles.railColumn}>
+          <StickyRail className={`${styles.rail} ${styles.railBox}`} label={t('aboutSpace')}>
+            {/* Two tabs keep the rail short enough to stay in view; without a next session there is only the space. */}
+            {course && nextId ? (
+              <Tabs defaultValue="session" className={underline.tabs}>
+                <TabsList aria-label={t('aboutSpace')}>
+                  <TabsTrigger value="session">{t('nextSession')}</TabsTrigger>
+                  <TabsTrigger value="space">{t('about')}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="session" className={`${styles.railPanel} ${styles.parts}`}>
+                  {nextCard(false)}
+                </TabsContent>
+                <TabsContent value="space" className={`${styles.railPanel} ${styles.parts}`}>
+                  {rail}
+                </TabsContent>
+              </Tabs>
+            ) : (
+              <div className={styles.parts}>{rail}</div>
+            )}
+          </StickyRail>
+        </div>
       </div>
     </div>
   )

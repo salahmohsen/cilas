@@ -177,9 +177,11 @@ function MessageRow({ id, text, className }: { id?: string; text: string; classN
             }
       }
     >
+      {/* Each word is its own box, which bidi reads as a neutral mark: the message takes the direction of its own words, so an Arabic message in an English form reads right to left. */}
       <motion.span
         ref={copyRef}
         id={id}
+        dir="auto"
         className={className}
         initial={reduced ? false : { y: '0.35em', filter: `blur(${motionTokens.blur.soft}px)` }}
         animate={{ y: 0, filter: 'blur(0px)' }}

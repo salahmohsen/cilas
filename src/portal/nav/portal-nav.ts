@@ -7,20 +7,18 @@ export type PortalNavIcon =
   | 'home'
   | 'inbox'
   | 'calendar'
-  | 'dashboard'
   | 'profile'
   | 'articles'
   | 'courses'
   | 'applicants'
 
-/** One entry of the portal nav. A count comes from `COUNT_OF` (`nav-counts.tsx`), never from the item. `href` has no locale; `external` is a full load (its own root layout). */
+/** One entry of the portal nav. A count comes from `COUNT_OF` (`nav-counts.tsx`), never from the item. `href` has no locale. */
 export type PortalNavItem = {
-  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'applicants' | 'openDashboard'
+  key: 'home' | 'inbox' | 'calendar' | 'articles' | 'courses' | 'applicants'
   labelKey: `nav.${string}`
   group: PortalNavGroup
   href: string
   icon: PortalNavIcon
-  external: boolean
 }
 
 const HOME: PortalNavItem = {
@@ -29,7 +27,6 @@ const HOME: PortalNavItem = {
   group: 'top',
   href: PORTAL_PATH,
   icon: 'home',
-  external: false,
 }
 
 const INBOX: PortalNavItem = {
@@ -38,7 +35,6 @@ const INBOX: PortalNavItem = {
   group: 'top',
   href: INBOX_PATH,
   icon: 'inbox',
-  external: false,
 }
 
 const CALENDAR: PortalNavItem = {
@@ -47,16 +43,6 @@ const CALENDAR: PortalNavItem = {
   group: 'top',
   href: `${PORTAL_PATH}/calendar`,
   icon: 'calendar',
-  external: false,
-}
-
-const OPEN_DASHBOARD: PortalNavItem = {
-  key: 'openDashboard',
-  labelKey: 'nav.openDashboard',
-  group: 'admin',
-  href: '/admin',
-  icon: 'dashboard',
-  external: true,
 }
 
 const listItem = (
@@ -68,7 +54,6 @@ const listItem = (
   group,
   href: `${PORTAL_PATH}/${key}`,
   icon: key,
-  external: false,
 })
 
 /** The items after Home, Inbox and Calendar, per admin view (`adminViewOf`). An account with no view gets Home only. */
@@ -83,7 +68,6 @@ const ITEMS_BY_VIEW: Record<AdminView, PortalNavItem[]> = {
     listItem('articles', 'admin'),
     listItem('courses', 'admin'),
     listItem('applicants', 'admin'),
-    OPEN_DASHBOARD,
   ],
 }
 

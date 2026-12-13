@@ -11,7 +11,7 @@ import {
  *
  *   titles  Playfair Display (Latin)  ·  Amiri (Arabic)
  *   text    Inter (Latin)       ·  IBM Plex Sans Arabic (Arabic)
- *   mono    IBM Plex Mono (Latin, public pages only)
+ *   mono    IBM Plex Mono (Latin figures and labels, site and portal)
  *
  * styles.css stacks each role Latin first (`--font-title`, `--font-text`).
  * The Latin faces have no Arabic, so Arabic falls through to its own face.
@@ -55,7 +55,7 @@ const amiri = Amiri({
   fallback: [],
 })
 
-// Public pages only (public-theme.css); not preloaded, so the portal never fetches it.
+// skin.css's --font-mono, on the site and in the portal. Not preloaded: a page fetches it only when it sets mono text.
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],

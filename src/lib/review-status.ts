@@ -345,6 +345,9 @@ const BADGES: Record<StatusKey, StatusBadge[]> = {
 /** One badge, or two on a live key (Published first). Keys sit under `Portal.`. */
 export const statusBadge = (key: StatusKey): StatusBadge[] => BADGES[key]
 
+/** The badge that says what changed last: the only one on a key that is not live, else the one after Published. A card shows this one alone. */
+export const leadBadge = (key: StatusKey): StatusBadge => BADGES[key].at(-1)!
+
 type NextLine = { labelKey: `next.${string}` }
 
 const OWNER_LINES: Record<StatusKey, NextLine> = {

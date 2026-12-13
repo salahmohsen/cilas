@@ -4,7 +4,6 @@ import { Lock, Megaphone, Pin, Vote } from 'lucide-react'
 
 import { personAvatarSeed } from '@/lib/avatar'
 import { Avatar } from '@/components/arc/avatar/avatar'
-import { Badge } from '@/components/arc/badge/badge'
 import { outsideLinks } from '@/lib/link-preview'
 import { absoluteUrl } from '@/lib/schema'
 import type { NoticePart } from '@/lib/space-consent'
@@ -19,6 +18,7 @@ import { ConnectedVotePoll } from './connected-vote-poll'
 import { LinkPreviews } from './link-card'
 import { PersonName } from '@/components/comments/people-thread'
 import type { PersonCard } from '@/lib/space-members'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { Attachments } from './attachments'
 import { PostActions, type EventEditMenu } from './post-actions'
 import type { VoteEditInitial } from './vote-edit'
@@ -85,7 +85,7 @@ export async function Byline({
       <div className={styles.bylineText}>
         <span className={styles.bylineName}>
           <PersonName person={person && { ...person, name: shown }} name={shown} id={labelId} />
-          {fellow && <Badge size="sm">{ts('fellow')}</Badge>}
+          {fellow && <QuietTag>{ts('fellow')}</QuietTag>}
         </span>
         <span className={styles.meta}>{when}</span>
       </div>
@@ -125,18 +125,26 @@ export async function PostHead({
       : null
   // An event shows no label: its card already carries the calendar leaf.
   const labels = [
-    post.pinned && { id: 'pinned', label: t('pinned'), icon: <Pin size={16} /> },
+    post.pinned && {
+      id: 'pinned',
+      label: t('pinned'),
+      icon: <Pin size={12} strokeWidth={1.75} aria-hidden="true" />,
+    },
     post.kind === 'announcement' && {
       id: 'announcement',
       label: t('announcement'),
-      icon: <Megaphone size={16} />,
+      icon: <Megaphone size={12} strokeWidth={1.75} aria-hidden="true" />,
       tone: 'info' as const,
     },
-    post.kind === 'vote' && { id: 'vote', label: t('kind_vote'), icon: <Vote size={16} /> },
+    post.kind === 'vote' && {
+      id: 'vote',
+      label: t('kind_vote'),
+      icon: <Vote size={12} strokeWidth={1.75} aria-hidden="true" />,
+    },
     post.locked && {
       id: 'locked',
       label: t('locked'),
-      icon: <Lock size={16} />,
+      icon: <Lock size={12} strokeWidth={1.75} aria-hidden="true" />,
       tone: 'warning' as const,
     },
   ].filter(
@@ -264,11 +272,7 @@ export async function FeedRow({
     <PostDialog href={postHref} photos={row.files.some((f) => f.isImage)}>
       <article
         id={id}
-        className={
-          post.pinned || post.kind === 'announcement'
-            ? `${styles.post} ${styles.pinnedPost}`
-            : styles.post
-        }
+        className={styles.post}
         aria-labelledby={`${id}-author`}
         aria-describedby={text || post.kind === 'event' ? `${id}-body` : undefined}
         aria-posinset={position}

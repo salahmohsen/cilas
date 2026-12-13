@@ -19,20 +19,6 @@ const cssFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
 
 const GUARDED = /^--(text-muted|border-strong|field-border|warning|focus-outline|radius-.+)$/
 const SHADCN_RADIUS = /^--radius-(sm|md|lg|xl|2xl|3xl|4xl)$/
-const SCALE = new Set([
-  '5px',
-  '6px',
-  '7px',
-  '8px',
-  '9px',
-  '10px',
-  '12px',
-  '14px',
-  '16px',
-  '18px',
-  '24px',
-])
-
 const PAPER = new Map([
   ['--text-muted', 'var(--paper-text-muted)'],
   ['--border-strong', 'var(--paper-border-strong)'],
@@ -42,18 +28,15 @@ const QUIET_BORDER = new Map([['--field-border', 'var(--border)']])
 
 const PUBLIC_THEME = 'src/app/(frontend)/public-theme.css'
 const PUBLIC_SCOPE =
-  /^(:global\(\[data-site-frame\]\)|:global\(:root:has\(\[data-site-frame\]\)\)|:root:has\(\[data-site-frame\]\))\s/
+  /^(:global\(\[data-(site|calendar)-frame\]\)|:global\(:root:has\(\[data-site-frame\]\)\)|:root:has\(\[data-site-frame\]\))\s/
 const PUBLIC_RADIUS = new Set(['0px', '2px'])
 const PUBLIC_INK = /^var\(--pub-[a-z-]+\)$/
-const PUBLIC_WARNING = 'var(--calendar-ochre)'
 
 const isPublic = (file: string, rule: postcss.Rule | undefined) =>
   file === PUBLIC_THEME || (!!rule && rule.selectors.every((s) => PUBLIC_SCOPE.test(s)))
 
 const publicAllows = (decl: postcss.Declaration) =>
-  decl.prop.startsWith('--radius-')
-    ? PUBLIC_RADIUS.has(decl.value)
-    : PUBLIC_INK.test(decl.value) || (decl.prop === '--warning' && decl.value === PUBLIC_WARNING)
+  decl.prop.startsWith('--radius-') ? PUBLIC_RADIUS.has(decl.value) : PUBLIC_INK.test(decl.value)
 
 const declared = (rule: postcss.Rule, prop: string) => {
   let value: string | undefined
@@ -72,7 +55,6 @@ const violation = (file: string, decl: postcss.Declaration) => {
   if (rule?.selectors.every(isRootScope)) return false
   if (SHADCN_RADIUS.test(decl.prop)) return false
   if (isPublic(file, rule) && publicAllows(decl)) return false
-  if (decl.prop.startsWith('--radius-')) return !SCALE.has(decl.value)
   if (PAPER.get(decl.prop) === decl.value) return false
   if (QUIET_BORDER.get(decl.prop) === decl.value) return false
   if (decl.prop === '--focus-outline' && decl.value === 'var(--poster-ink)')
@@ -90,6 +72,7 @@ describe('local token overrides', () => {
     expect(sheets.map(({ file }) => file)).toEqual(
       expect.arrayContaining([
         'src/app/(frontend)/styles.css',
+        'src/app/(frontend)/skin.css',
         'src/components/space/space.module.css',
       ]),
     )

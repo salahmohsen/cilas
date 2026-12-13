@@ -1,10 +1,19 @@
 'use client'
 
-import { Check, TriangleAlert, Undo2, X } from 'lucide-react'
+import {
+  Check,
+  CircleX,
+  PenLine,
+  Plus,
+  RotateCcw,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+  X,
+} from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useRef, useState } from 'react'
 
-import { Badge } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
 import buttonStyles from '@/components/arc/button/button.module.css'
 import { ScrollArea } from '@/components/arc/scroll-area/scroll-area'
@@ -13,6 +22,7 @@ import { formatDay, formatTimeRange, toMinutes } from '@/components/calendar/ui/
 import type { CalendarBlock } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
 import type { ScheduleChange } from '@/lib/schedule-changes'
+import { QuietTag } from '@/portal/lists/status-tags'
 
 import type { SessionRequestEntry, SessionsRow, SessionTextChange } from './types'
 import type { EventText } from './use-event-text'
@@ -116,19 +126,32 @@ const opOf = ({ op, meetings }: SessionRequestEntry) =>
       ? 'restore'
       : op
 
+/** Each kind of request with its icon; a delete or a cancel is the one that takes the danger tone. */
+const OP_ICONS = {
+  create: Plus,
+  update: PenLine,
+  delete: Trash2,
+  cancel: CircleX,
+  restore: RotateCcw,
+} as const satisfies Record<ReturnType<typeof opOf>, unknown>
+
 function Entry({ entry }: { entry: SessionRequestEntry }) {
   const t = useTranslations('Portal.oneInbox.sessions')
   const headingId = useId()
   const op = opOf(entry)
+  const OpIcon = OP_ICONS[op]
   return (
     <li className={styles.entry} aria-labelledby={headingId} data-conflict={entry.conflict}>
       <div className={styles.entryHead}>
         <h3 id={headingId} className={styles.entryTitle} dir="auto">
           {entry.title}
         </h3>
-        <Badge size="sm" tone={op === 'delete' || op === 'cancel' ? 'danger' : 'neutral'}>
+        <QuietTag
+          tone={op === 'delete' || op === 'cancel' ? 'danger' : 'neutral'}
+          icon={<OpIcon size={12} strokeWidth={2} aria-hidden="true" />}
+        >
           {t(`op.${op}`)}
-        </Badge>
+        </QuietTag>
       </div>
       {entry.conflict && (
         <p className={styles.conflict}>

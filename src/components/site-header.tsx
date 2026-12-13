@@ -28,6 +28,7 @@ import { SiteSearch } from '@/components/site-search'
 import { useSession } from '@/components/use-session'
 import { useRouter } from '@/i18n/navigation'
 import { ALL_ON, livePeoplePages, type PeoplePages } from '@/lib/people-pages'
+import { ADMIN_PATH } from '@/lib/portal-path'
 
 export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: PeoplePages }) {
   const t = useTranslations('Header')
@@ -234,7 +235,7 @@ export function CILASSiteHeader({ peoplePages = ALL_ON }: { peoplePages?: People
                   icon: <LayoutDashboard size={16} />,
                   // The admin has its own root layout, so it needs a full load.
                   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                  onSelect: () => window.location.assign('/admin'),
+                  onSelect: () => window.location.assign(ADMIN_PATH),
                 },
               ]}
               onSignOut={signOut}

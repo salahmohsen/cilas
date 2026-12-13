@@ -120,6 +120,7 @@ export function ReadOnlyNote(): React.JSX.Element {
   return (
     <div className={styles.composer}>
       <p className={styles.readOnly} role="note">
+        <Lock size={14} aria-hidden="true" />
         {t('readOnly')}
       </p>
     </div>

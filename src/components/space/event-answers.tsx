@@ -37,10 +37,10 @@ const answered = (
 }
 
 /**
- * An event's answers: three boxes, one per choice, with its count and the
- * member's own filled (choosing it again clears it); then the faces of who is
- * going, +N opening the full list. Once the event is over, or the
- * post is closed, the boxes keep their counts without being buttons.
+ * An event's answers: a segmented choice of three, each with its count, the
+ * member's own pressed in ink (choosing it again clears it); then the faces of
+ * who is going, +N opening the full list. Once the event is over, or the post
+ * is closed, the counts read as a quiet line, the member's own ticked.
  */
 export function EventAnswers({
   post,
@@ -88,16 +88,16 @@ export function EventAnswers({
 
   return (
     <div className={styles.eventReply}>
-      {/* The three answers, each its own box with its count; the reader's own is filled. */}
       <div
         className={styles.rsvpCells}
+        data-read-only={readOnly || undefined}
         role={readOnly ? 'list' : 'group'}
         aria-label={readOnly ? t('rsvpCounts') : t('rsvpLabel')}
       >
         {RSVP_STATUSES.map((s) => {
           const inner = (
             <>
-              {view.mine === s && <Check size={14} aria-hidden="true" />}
+              {view.mine === s && <Check size={14} strokeWidth={2} aria-hidden="true" />}
               <span>{t(`rsvp_${s}`)}</span>
               <span className={styles.rsvpCount}>{view.counts[s]}</span>
               {view.mine === s && <span className="sr-only">{t('rsvpYours')}</span>}

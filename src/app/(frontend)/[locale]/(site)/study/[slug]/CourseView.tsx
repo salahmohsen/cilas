@@ -13,9 +13,9 @@ import { MATERIAL_ORDER, syllabusOf } from '@/components/course/course-syllabus'
 import { CourseRail } from '@/components/course/course-rail'
 import { CourseToc } from '@/components/course/course-toc'
 import { fellowsOf, languageOf } from '@/lib/course-language'
-import { CourseBody, courseSections } from './CourseBody'
+import { CourseBody, courseSections } from '@/components/course/course-body'
 import { EditorFields, labelOf } from '@/components/editor-fields'
-import { photoOf } from '@/components/person/contributors'
+import { PeopleLinks, photoOf } from '@/components/person/contributors'
 import { PubChevron } from '@/components/pub-chevron'
 import { RisoTile, TYPE_INKS } from '@/components/riso-tile'
 import { ShareBar } from '@/components/share-bar'
@@ -83,6 +83,7 @@ export const CourseView: React.FC<{
   const tf = useTranslations('Study.filters')
   const tStudy = useTranslations('Study')
   const ts = useTranslations('Share')
+  const tArticle = useTranslations('Article')
   const format = useFormatter()
   const locale = useLocale()
 
@@ -156,6 +157,16 @@ export const CourseView: React.FC<{
 
   const facts: Array<{ key: string; label: string; value: React.ReactNode; path: string }> = [
     ...(cycleLabel ? [{ key: 'cycle', label: t('cycle'), value: cycleLabel, path: 'cycle' }] : []),
+    ...(fellows.length
+      ? [
+          {
+            key: 'fellows',
+            label: t('taughtBy'),
+            path: 'fellows',
+            value: <PeopleLinks and={tArticle('and')} people={fellows} />,
+          },
+        ]
+      : []),
     ...(starts
       ? [{ key: 'starts', label: t('starts'), path: 'syllabus', value: dayLabel(starts, 'long') }]
       : []),
@@ -263,6 +274,7 @@ export const CourseView: React.FC<{
   return (
     <div
       className={applyUrl ? 'pub-course max-lg:pb-20' : 'pub-course'}
+      data-header="post"
       {...pe.scope({ collection: 'courses', id: course.id })}
     >
       {applyUrl ? (
@@ -332,37 +344,53 @@ export const CourseView: React.FC<{
               </li>
             </ol>
           </nav>
-          <h1 className="pub-course-title" dir={dir} id="course-title" lang={lang} {...pe('title')}>
-            {course.title}
-          </h1>
-          {course.subtitle ? (
-            <p className="pub-course-lead" dir="auto" {...pe('subtitle')}>
-              {course.subtitle}
-            </p>
-          ) : null}
-          <div className="pub-course-actions">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2" {...pe('registration')}>
-              {applyUrl ? (
-                <>
-                  {applyLink(false, 'course-apply-header')}
-                  {price ? <span className="pub-course-fine tabular-nums">{price}</span> : null}
-                </>
-              ) : (
-                <p className="pub-course-status">{t('closed')}</p>
-              )}
-            </div>
-            {facts.length ? (
-              <dl className="pub-course-facts">
-                {facts.map(({ key, label, value, path }) => (
-                  <div key={key} {...pe(path)}>
-                    <dt>{label}</dt>
-                    <dd>
-                      {key === 'cycle' && cycleHref ? <Link href={cycleHref}>{value}</Link> : value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+          <div className="pub-course-head">
+            <h1
+              className="pub-course-title"
+              dir={dir}
+              id="course-title"
+              lang={lang}
+              {...pe('title')}
+            >
+              {course.title}
+            </h1>
+            {course.subtitle ? (
+              <p className="pub-course-lead" dir="auto" {...pe('subtitle')}>
+                {course.subtitle}
+              </p>
             ) : null}
+            {/* The facts first, as laravel's meta row; the Apply group at its inline end. */}
+            <div className="pub-course-actions">
+              {facts.length ? (
+                <dl className="pub-course-facts">
+                  {facts.map(({ key, label, value, path }) => (
+                    <div key={key} {...pe(path)}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {key === 'cycle' && cycleHref ? (
+                          <Link href={cycleHref}>{value}</Link>
+                        ) : (
+                          value
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              <div
+                className="pub-course-register-group flex flex-wrap items-center gap-x-4 gap-y-2"
+                {...pe('registration')}
+              >
+                {applyUrl ? (
+                  <>
+                    {applyLink(false, 'course-apply-header')}
+                    {price ? <span className="pub-course-fine tabular-nums">{price}</span> : null}
+                  </>
+                ) : (
+                  <p className="pub-course-status">{t('closed')}</p>
+                )}
+              </div>
+            </div>
           </div>
         </header>
 
@@ -387,12 +415,7 @@ export const CourseView: React.FC<{
                 {materialsLine}
               </div>
 
-              <CourseBody
-                course={course}
-                sessions={sessions}
-                editable={editable}
-                variant="public"
-              />
+              <CourseBody course={course} sessions={sessions} editable={editable} />
 
               <section aria-labelledby="course-share" className="pub-course-aside-block lg:hidden">
                 <h2 className="pub-course-rail-heading" id="course-share">

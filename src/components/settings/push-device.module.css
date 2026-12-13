@@ -3,10 +3,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--border-hairline);
 }
 
 .note {

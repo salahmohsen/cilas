@@ -408,7 +408,7 @@ describe('Board', () => {
     render(<Host rows={ROWS} initial={LANE_ITEMS} />)
     const title = screen.getByRole('heading', { name: /Group one/ })
     expect(getComputedStyle(title).position).toBe('sticky')
-    expect(getComputedStyle(title).insetInlineStart).toBe('14px')
+    expect(getComputedStyle(title).insetInlineStart).toBe('4px')
     expect(title).toHaveTextContent('1')
     const scroller = list('todo', 'r1').parentElement!
     expect(getComputedStyle(scroller).overflowY).toBe('auto')

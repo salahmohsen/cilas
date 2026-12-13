@@ -9,7 +9,6 @@ import { Avatar } from '@/components/arc/avatar/avatar'
 import { Drawer, DrawerContent } from '@/components/arc/drawer/drawer'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import { Tooltip } from '@/components/arc/tooltip/tooltip'
-import coverStyles from '@/components/cover.module.css'
 import { localeOf } from '@/i18n/routing'
 import { localDigits } from '@/lib/digits'
 
@@ -64,7 +63,7 @@ export function MembersPanel({
           ))}
           {members.length > FACES && (
             <span
-              className={`${styles.headMoreFaces} ${coverStyles.glass}`}
+              className={styles.headMoreFaces}
               dir="ltr"
               data-rest={`+${localDigits(members.length - FACES, localeOf(locale))}`}
             />

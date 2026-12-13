@@ -5,6 +5,9 @@
  */
 export const PORTAL_PATH = '/tower'
 
+/** Where the Payload dashboard lives: its own root layout, so portal links use a full load. */
+export const ADMIN_PATH = '/admin'
+
 /** The path before the move. Old emails, notification rows and bookmarks still hold it. */
 export const PORTAL_LEGACY_PATH = '/spaces'
 

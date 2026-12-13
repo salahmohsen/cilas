@@ -8,6 +8,7 @@ import SegmentedControl from '@/components/arc/segmented-control/segmented-contr
 import { useSlashFocus } from '@/lib/use-slash-focus'
 
 import { FilterButton } from '@/portal/filters/filter-button'
+import underline from '@/portal/theme/underline-tabs.module.css'
 import styles from './applicants.module.css'
 import {
   matches,
@@ -131,6 +132,7 @@ export function ApplicantsToolbar({
           <SegmentedControl
             label={t('view.label')}
             touchTargets
+            className={underline.tabs}
             value={group}
             onValueChange={(value) => onGroup(value as GroupBy)}
             options={[

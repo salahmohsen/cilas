@@ -1,9 +1,11 @@
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { SIZE_SPRING } from './bar-motion'
 import { createScrollTracker, readScroll, type BarSize } from './bar-scroll'
 import { WIDE } from './breakpoint'
+
+/** Critically damped (damping = 2 * sqrt(stiffness)), so a reversal never overshoots. */
+const SIZE_SPRING = { type: 'spring', stiffness: 340, damping: 37 } as const
 
 /**
  * The phone bar's size, `full` or `compact`. Page scrolling moves it (see

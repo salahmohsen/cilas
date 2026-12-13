@@ -35,13 +35,17 @@ describe('ReviewBanner', () => {
     expect(document.querySelector('[data-next-action]')).toBeNull()
   })
 
-  it('holds only phrasing content, so its place inside the Alert paragraph is valid HTML', () => {
+  it('is a region named Review status that holds the moves it is given', () => {
     renderWithIntl(
-      <ReviewBanner statusKey="changes_requested" viewer="owner" latestNote="Fix the intro" />,
+      <ReviewBanner
+        statusKey="published"
+        viewer="owner"
+        latestNote={null}
+        actions={<button type="button">Request removal</button>}
+      />,
     )
-    const alertParagraph = document.querySelector('[data-review-banner] p')!
-    expect(alertParagraph).not.toBeNull()
-    expect(alertParagraph.querySelector('div, p, ul, ol, section')).toBeNull()
+    const band = screen.getByRole('region', { name: 'Review status' })
+    expect(band).toContainElement(screen.getByRole('button', { name: 'Request removal' }))
   })
 
   it('does not send the reader to a note that is not there', () => {

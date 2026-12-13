@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 import { CardNoise } from '@/components/home/offerings-art/primitives'
 
-/** The risograph inks a tile prints in. Obsidian turns warm graphite in the dark theme. */
-export type RisoInk = 'cobalt' | 'vermilion' | 'olive' | 'obsidian'
+/** The risograph inks a tile prints in, or `paper` for none. Obsidian turns warm graphite in the dark theme. */
+export type RisoInk = 'cobalt' | 'vermilion' | 'olive' | 'obsidian' | 'paper'
 
 /** The ink a course type's tile prints in (by its lower-case value), so neighbouring types differ. */
 export const TYPE_INKS: Record<string, RisoInk> = {
@@ -52,8 +52,8 @@ const GRID = 'M80 0V300M160 0V300M240 0V300M320 0V300M0 200H400'
 /**
  * A cover for a card without a photograph: a flat risograph ink with the
  * offering cards' film grain, a hairline inset frame, a faint column grid and
- * an optional line figure, the label at the top and the foot at the bottom, in
- * white. `children` sit over the tile (a centred mark).
+ * an optional line figure, an optional label at the top and the foot at the
+ * bottom, in white. `children` sit over the tile (a centred mark).
  */
 export function RisoTile({
   children,
@@ -66,7 +66,7 @@ export function RisoTile({
   figure?: string
   foot?: ReactNode
   ink: RisoInk
-  label: ReactNode
+  label?: ReactNode
 }) {
   return (
     <span className="pub-writing-tile" data-ink={ink}>
@@ -83,10 +83,12 @@ export function RisoTile({
       </svg>
       <CardNoise />
       {children}
-      <span className="pub-writing-tile-label">
-        <span aria-hidden className="pub-writing-tile-glyph" />
-        <span className="min-w-0 truncate">{label}</span>
-      </span>
+      {label ? (
+        <span className="pub-writing-tile-label">
+          <span aria-hidden className="pub-writing-tile-glyph" />
+          <span className="min-w-0 truncate">{label}</span>
+        </span>
+      ) : null}
       {foot ? <span className="pub-writing-tile-year">{foot}</span> : null}
     </span>
   )

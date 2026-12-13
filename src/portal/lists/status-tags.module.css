@@ -1,0 +1,29 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+/* A quiet tag: no fill, a hairline edge and ink text; the tone stays on the icon, beside the word that says the same. The attribute outranks the badge's tone class. */
+.tag[data-status-badge] {
+  --badge-background: transparent;
+  --badge-border: var(--border);
+  --badge-foreground: var(--foreground);
+  flex: none;
+  font-weight: 400;
+}
+
+@media (prefers-contrast: more) {
+  .tag[data-status-badge] {
+    --badge-border: var(--border-strong);
+  }
+}
+
+/* A tag is not a control: it keeps its look under the pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .tag[data-status-badge]:hover {
+    border-color: var(--badge-border);
+    background: var(--badge-background);
+  }
+}

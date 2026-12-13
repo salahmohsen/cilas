@@ -6,6 +6,7 @@ import { Kbd } from '@/components/arc/kbd/kbd'
 import { SearchField } from '@/components/arc/search-field/search-field'
 
 import styles from './lists.module.css'
+import toolbarStyles from './toolbar.module.css'
 import { useSlashFocus } from '@/lib/use-slash-focus'
 
 /** A click on the field's padding or its icon is a click on the field: the input takes focus, as it does in a native search box. */
@@ -15,8 +16,8 @@ const focusInputOutsideControls = (event: React.MouseEvent<HTMLFormElement>) => 
 }
 
 /**
- * The list search: a GET form to the list path, so it works with no
- * script. It keeps the chosen tab and view (`keep`). A new search starts at
+ * The list search, in the page header beside New, in the toolbar's look: a GET
+ * form to the list path, so it works with no script. It keeps the chosen tab and view (`keep`). A new search starts at
  * page 1 with the panel closed.
  */
 export function ListSearch({
@@ -40,7 +41,7 @@ export function ListSearch({
       role="search"
       method="get"
       action={action}
-      className={styles.search}
+      className={`${toolbarStyles.toolbar} ${styles.search}`}
       onClick={focusInputOutsideControls}
     >
       <SearchField

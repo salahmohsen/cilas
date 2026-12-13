@@ -7,11 +7,11 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { getPayload } from 'payload'
 import { PORTAL_PATH } from '@/lib/portal-path'
 import { numberingSystemOf } from '@/lib/digits'
-import { readPanelDocument } from './panel-read'
 
 import type { Locale } from '@/i18n/routing'
 import { currentReader } from '@/lib/reader'
 import type { User } from '@/payload-types'
+import { readOwnedDocument } from '@/portal/document/read-owned'
 import { PortalEmptyState } from '@/portal/feedback/empty-state'
 
 import { createActionOf, headerCreateOf } from './create-action'
@@ -23,11 +23,8 @@ import { filterFieldsOf, sortLabelOf } from './list-toolbar'
 import { ListMotion } from './list-motion'
 import { ListPanel, PanelToggle } from './list-panel'
 import { PanelStateProvider } from './list-panel-state'
-import { underReview } from './item-actions'
 import { ListPanelBody } from './list-panel-body'
-import { ListTable } from './list-table'
-import { tableColumnsOf, tableRowOf } from './list-table-cells'
-import { courseHeldOf, rowMetaOf, untitledKeyOf } from './list-row'
+import { panelFactsOf, untitledKeyOf } from './list-row'
 import { listPanelAction } from './panel-action'
 import {
   controlsShown,
@@ -47,7 +44,7 @@ import { ListSearch } from './list-search'
 import { failureOf, ListViewBody, resultOrFailed, secondaryButton } from './list-view'
 import styles from './lists.module.css'
 import { PortalPageHeader } from './page-header'
-import { listKindOf, loadList, type ListResult } from './rows'
+import { listKindOf, loadList, shownCopy, type ListResult } from './rows'
 import { NewRowsFocus } from './show-more'
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -125,22 +122,6 @@ async function ListView({
     )
   const viewer = kind === 'admin' ? 'admin' : 'owner'
   const intl = { t, tStudy, format, locale, now: new Date() }
-  const columns = tableColumnsOf(collection, viewer, intl)
-  const sortHrefs = Object.fromEntries(
-    columns.flatMap(({ key, sortsBy }) =>
-      sortsBy
-        ? [
-            [
-              key,
-              {
-                asc: href({ sort: { key: sortsBy, direction: 'asc' }, page: 1, open: null }),
-                desc: href({ sort: { key: sortsBy, direction: 'desc' }, page: 1, open: null }),
-              },
-            ],
-          ]
-        : [],
-    ),
-  )
   return (
     <ListViewBody
       result={result}
@@ -167,17 +148,6 @@ async function ListView({
         />
       }
       more={more}
-      table={
-        result !== 'failed' && (
-          <ListTable
-            caption={t('lists.table.caption', { collection })}
-            columns={columns}
-            rows={result.rows.map((row) => tableRowOf(row, viewer, intl))}
-            sort={params.sort}
-            sortHrefs={sortHrefs}
-          />
-        )
-      }
       {...intl}
     />
   )
@@ -199,8 +169,29 @@ export const listGate = async (collection: ListCollection) => {
 }
 
 /**
- * A portal list page: the header with the tabs, the search and the view
- * switch when they show, then the list and its side panel.
+ * The frame of a list route, its loading skeleton included: the reader's gate
+ * (a real 404 before the skeleton streams), then the page flush on the ground
+ * (`data-portal-ground`, which the shell reads) with the list's side inset.
+ */
+export async function ListGround({
+  collection,
+  children,
+}: {
+  collection: ListCollection
+  children: React.ReactNode
+}): Promise<React.JSX.Element> {
+  await listGate(collection)
+  return (
+    <div className={styles.page} data-portal-ground>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * A portal list page: the header with the search beside New, the toolbar row
+ * (the status tabs, then the filters, sort and view switch at its end) when
+ * they show, then the list and its side panel.
  */
 export async function ListPage({
   collection,
@@ -242,7 +233,7 @@ export async function ListPage({
     ),
     params.open === null
       ? null
-      : readPanelDocument(payload, user, collection, params.open, locale).catch((error) => {
+      : readOwnedDocument(payload, user, collection, params.open, locale).catch((error) => {
           console.error('[portal-lists] panel', failureOf(error))
           return null
         }),
@@ -268,22 +259,20 @@ export async function ListPage({
     }),
   )
   const untitled = t(untitledKeyOf(collection))
-  const openTitle = opened
-    ? (kind === 'admin' ? opened.main : opened.latest).title || untitled
-    : null
   const viewer = kind === 'admin' ? 'admin' : 'owner'
+  const openTitle = opened
+    ? shownCopy(viewer, opened.key, opened.main, opened.latest).title || untitled
+    : null
   const intl = { t, tStudy, format, locale, now: new Date() }
-  // An item under review opens in the Inbox, so the panel steps over it.
-  const panelRows = rows
-    .filter((row) => !underReview(row.key))
-    .map((row) => ({
-      id: row.id,
-      title: row.title ?? untitled,
-      facts: [
-        ...rowMetaOf(row, viewer, intl),
-        ...(row.course ? [courseHeldOf(row.course, intl)].filter((fact) => fact !== null) : []),
-      ],
-    }))
+  const panelRows = rows.map((row) => ({
+    id: row.id,
+    title: row.title ?? untitled,
+    facts: panelFactsOf(row, viewer, intl),
+    applicants: row.course?.waitingApplicants ?? 0,
+  }))
+  const openRow = panelRows.find((row) => row.id === params.open)
+  /** The loaded list when the toolbar and the search show (`controlsShown`), else null. */
+  const shown = result !== 'failed' && controlsShown(result.total, params) ? result : null
   return (
     <PanelStateProvider>
       <ListMotion>
@@ -297,6 +286,18 @@ export async function ListPage({
           trailing={
             <PanelToggle ids={panelRows.map((row) => row.id)} label={t('lists.panel.toggle')} />
           }
+          actions={
+            shown ? (
+              <ListSearch
+                key={params.q ?? ''}
+                q={params.q}
+                keep={searchKeeps(params)}
+                action={hrefOf(path, DEFAULT_PARAMS, locale)}
+                label={t('lists.search')}
+                clearLabel={t('lists.clearSearch')}
+              />
+            ) : undefined
+          }
           primary={
             headerCreate
               ? {
@@ -307,7 +308,7 @@ export async function ListPage({
               : undefined
           }
           toolbar={
-            result !== 'failed' && controlsShown(result.total, params) ? (
+            shown ? (
               <div className={styles.controls}>
                 <ListTabs
                   label={t('lists.tabs.label')}
@@ -316,29 +317,21 @@ export async function ListPage({
                     {
                       value: 'all',
                       label: t('lists.tabs.all'),
-                      count: format.number(result.total, digits),
+                      count: format.number(shown.total, digits),
                       href: href({ show: null, page: 1, focus: false, open: null }),
                     },
                     ...GROUPS[kind].map((id) => ({
                       value: id,
                       label: t(`lists.group.${id}`),
                       count: format.number(
-                        result.counts.find((count) => count.id === id)?.count ?? 0,
+                        shown.counts.find((count) => count.id === id)?.count ?? 0,
                         digits,
                       ),
                       href: href({ show: id, page: 1, focus: false, open: null }),
                     })),
                   ]}
                 />
-                <div className={styles.tools}>
-                  <ListSearch
-                    key={params.q ?? ''}
-                    q={params.q}
-                    keep={searchKeeps(params)}
-                    action={hrefOf(path, DEFAULT_PARAMS, locale)}
-                    label={t('lists.search')}
-                    clearLabel={t('lists.clearSearch')}
-                  />
+                <div className="pub-study-bar-end">
                   <ListFilters
                     fields={filterFields}
                     clear={{
@@ -350,8 +343,7 @@ export async function ListPage({
                         open: null,
                       }),
                     }}
-                  />
-                  <div className={styles.toolsEnd}>
+                  >
                     <SortMenu
                       label={t('lists.sort.label')}
                       value={sortParamOf(params.sort)}
@@ -361,16 +353,16 @@ export async function ListPage({
                         href: href({ sort, page: 1, focus: false, open: null }),
                       }))}
                     />
-                    <ViewSwitch
-                      label={t('lists.view.label')}
-                      value={params.view}
-                      options={LIST_VIEWS.map((view) => ({
-                        value: view,
-                        label: t(`lists.view.${view}`),
-                        href: href({ view, focus: false, open: null }),
-                      }))}
-                    />
-                  </div>
+                  </ListFilters>
+                  <ViewSwitch
+                    label={t('lists.view.label')}
+                    value={params.view}
+                    options={LIST_VIEWS.map((view) => ({
+                      value: view,
+                      label: t(`lists.view.${view}`),
+                      href: href({ view, focus: false, open: null }),
+                    }))}
+                  />
                 </div>
               </div>
             ) : undefined
@@ -398,7 +390,8 @@ export async function ListPage({
                   collection={collection}
                   id={params.open}
                   read={opened}
-                  facts={panelRows.find((row) => row.id === params.open)?.facts ?? []}
+                  facts={openRow?.facts ?? []}
+                  applicants={openRow?.applicants ?? 0}
                   viewer={viewer}
                   locale={locale}
                 />

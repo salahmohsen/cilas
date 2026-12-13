@@ -1,4 +1,4 @@
-import { Banknote, BookOpen, Ellipsis, GraduationCap, Layers, MailCheck, MailX } from 'lucide-react'
+import { BookOpen, Ellipsis, GraduationCap, Layers, MailCheck, MailX } from 'lucide-react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useCallback, useRef, type ReactNode } from 'react'
 
@@ -8,10 +8,11 @@ import { HoverCard } from '@/components/arc/hover-card/hover-card'
 import type { ChoiceDecision } from '@/forms/application-status'
 import { isRtl } from '@/i18n/routing'
 import { numberingSystemOf } from '@/lib/digits'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { PendingRing } from '@/portal/pending/pending-ring'
 
 import styles from './applicants.module.css'
-import { Contribution, PendingText, StatusBadge } from './card-parts'
+import { Contribution, PendingText, ProgrammeBadge, StatusBadge } from './card-parts'
 import { amountOf, movesFrom, type ApplicantCard } from './model'
 import { useCardAttention, type Attention } from './use-card-attention'
 
@@ -26,19 +27,6 @@ export function useApplicantName() {
   return useCallback(
     ({ name, email }: { name: string; email: string }) => name.trim() || email || t('noName'),
     [t],
-  )
-}
-
-/** The colour of an icon that says what kind of fact it marks. The text beside it says the same. */
-type Tone = 'sky' | 'violet' | 'amber' | 'rose'
-
-/** One fact of a card: an icon and a short label. */
-function Chip({ icon, tone, children }: { icon: ReactNode; tone: Tone; children: ReactNode }) {
-  return (
-    <span className={styles.chip} data-tone={tone}>
-      {icon}
-      {children}
-    </span>
   )
 }
 
@@ -134,7 +122,7 @@ export function ApplicantCardView({
       data-sibling-highlight={sibling ? 'true' : undefined}
     >
       <div className={styles.head}>
-        <span className={styles.tone} data-tone={subject.kind === 'programme' ? 'violet' : 'sky'}>
+        <span className={styles.kind}>
           <Kind size={14} strokeWidth={1.75} aria-hidden />
         </span>
         <span className={styles.number}>#{format.number(application.id, 'digits')}</span>
@@ -201,17 +189,16 @@ export function ApplicantCardView({
         </div>
       ) : facts ? (
         <div className={styles.foot} data-card-foot>
-          {subject.kind === 'programme' ? (
-            <Chip tone="violet" icon={<GraduationCap size={12} strokeWidth={1.75} aria-hidden />}>
-              <span>{t('card.programme')}</span>
-            </Chip>
-          ) : null}
+          {subject.kind === 'programme' ? <ProgrammeBadge /> : null}
           {status === 'conflict' ? (
             <span className={styles.failed}>{t('card.conflict')}</span>
           ) : status === 'sent' || status === 'decided' ? (
-            <Chip tone="sky" icon={<MailCheck size={12} strokeWidth={1.75} aria-hidden />}>
-              <span>{t(status === 'sent' ? 'card.emailSent' : 'card.decided')}</span>
-            </Chip>
+            <QuietTag
+              tone="neutral"
+              icon={<MailCheck size={12} strokeWidth={2} aria-hidden="true" />}
+            >
+              {t(status === 'sent' ? 'card.emailSent' : 'card.decided')}
+            </QuietTag>
           ) : status === 'failed' ? (
             <Own className={styles.shrink}>
               <button type="button" className={`${styles.undo} ${styles.retry}`} onClick={onResend}>
@@ -220,9 +207,7 @@ export function ApplicantCardView({
               </button>
             </Own>
           ) : money && choice ? (
-            <Chip tone="amber" icon={<Banknote size={12} strokeWidth={1.75} aria-hidden />}>
-              <Contribution choice={choice} />
-            </Chip>
+            <Contribution choice={choice} />
           ) : null}
           {admin && others.length ? (
             <Own className={styles.end}>
@@ -230,7 +215,7 @@ export function ApplicantCardView({
                 className="arc-scope"
                 content={
                   <div className={styles.others} dir={dir}>
-                    <p className={styles.money}>{t('card.otherCourses', { name })}</p>
+                    <p className={styles.meta}>{t('card.otherCourses', { name })}</p>
                     <ul>
                       {others.map((other) => (
                         <li key={other.key}>
@@ -242,7 +227,7 @@ export function ApplicantCardView({
                   </div>
                 }
               >
-                <button type="button" className={styles.pill}>
+                <button type="button" className={styles.coursesLink}>
                   <Layers size={12} strokeWidth={1.75} aria-hidden />
                   {t('card.courses', { n: others.length + 1 })}
                 </button>

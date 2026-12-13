@@ -1,4 +1,15 @@
-/* The tower's sizes on the public calendar: 32px selects, 44px under a finger. */
+/* The calendar flush on the ground, at the lists' side room (lists.module.css), with the tower's
+   sizes: 32px selects, 44px under a finger. */
 .page {
+  --list-inset: 20px;
+  --page-header-gap: 0px;
+  --pub-gutter: var(--list-inset);
+  --pub-content-padding: var(--list-inset);
   --control-height-md: var(--control-height-sm);
+}
+
+@media (width < 600px) {
+  .page {
+    --list-inset: var(--space-4);
+  }
 }

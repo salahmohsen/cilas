@@ -56,13 +56,7 @@ const block = (page: Page, title: string) => {
   return page.getByRole('link', { name }).or(page.getByRole('button', { name })).first()
 }
 
-const panelButton = (page: Page, locale: Locale) =>
-  page.getByRole('button', { name: MESSAGES[locale].CalendarUi.panel, exact: true })
-
 const openLegend = async (page: Page, locale: Locale) => {
-  const button = panelButton(page, locale)
-  await expect(button).toBeVisible()
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
   const legend = page.getByRole('group', { name: MESSAGES[locale].CalendarUi.legend })
   await expect(legend).toBeVisible()
   return legend
@@ -313,31 +307,56 @@ test.describe('portal calendar', () => {
       })
     })
 
-    test('each course kind has its edge, in the week and in the month', async ({ browser }) => {
+    test('each kind has its bar, in the week and in the month, and the legend in its order', async ({
+      browser,
+    }) => {
       await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
         await gotoSettled(page, portalAt('en', WEEK_VIEW))
         const legend = await openLegend(page, 'en')
         await toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).click()
         await expect(block(page, world.other.title)).toBeVisible()
-        await expect(block(page, world.communityCourse.title)).toHaveAttribute('data-edge', 'solid')
-        await expect(block(page, world.other.title)).toHaveAttribute('data-edge', 'double')
-        await expect(block(page, world.event.title)).not.toHaveAttribute('data-edge', /.+/)
+        const bars = async () => {
+          await expect(block(page, world.communityCourse.title)).toHaveAttribute(
+            'data-edge',
+            'solid',
+          )
+          await expect(block(page, world.other.title)).not.toHaveAttribute('data-edge', /.+/)
+          await expect(block(page, world.event.title)).toHaveAttribute('data-edge', 'double')
+        }
+        await bars()
         await expect(
           toggleOf(legend, MESSAGES.en.Portal.calendar.yourCourses).locator('[data-edge="solid"]'),
         ).toHaveCount(1)
         await expect(
-          toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).locator(
-            '[data-edge="double"]',
-          ),
-        ).toHaveCount(1)
+          toggleOf(legend, MESSAGES.en.Portal.calendar.otherCourses).locator('[data-edge]'),
+        ).toHaveCount(0)
+        const toggles = legend.getByRole('button')
+        await expect(toggles.nth(0)).toHaveText(MESSAGES.en.Portal.calendar.yourCourses)
+        await expect(toggles.nth(1)).toHaveText(MESSAGES.en.Portal.calendar.otherCourses)
+        await expect(toggleOf(legend, MESSAGES.en.Calendar.eventTypes.talk)).toBeVisible()
 
         await page
           .getByRole('group', { name: MESSAGES.en.CalendarUi.view })
           .getByRole('button', { name: 'Month', exact: true })
           .click()
-        await expect(block(page, world.communityCourse.title)).toHaveAttribute('data-edge', 'solid')
-        await expect(block(page, world.other.title)).toHaveAttribute('data-edge', 'double')
-        await expect(block(page, world.event.title)).not.toHaveAttribute('data-edge', /.+/)
+        await bars()
+      })
+    })
+
+    test('a course has the same ink in the tower as on the public calendar', async ({
+      browser,
+    }) => {
+      await inContext(browser, { viewport: DESKTOP, role: 'student' }, async (page) => {
+        const ink = () => block(page, world.other.title).getAttribute('data-tone')
+        await gotoSettled(page, `/en/calendar${WEEK_VIEW}`)
+        const site = await ink()
+        expect(site).toBeTruthy()
+        await gotoSettled(page, portalAt('en', WEEK_VIEW))
+        await toggleOf(
+          await openLegend(page, 'en'),
+          MESSAGES.en.Portal.calendar.otherCourses,
+        ).click()
+        expect(await ink()).toBe(site)
       })
     })
 
@@ -499,7 +518,7 @@ test.describe('portal calendar', () => {
         await expect(target).toBeFocused()
         const legend = await openLegend(page, 'en')
         await toggleOf(legend, MESSAGES.en.Portal.calendar.yourCourses).focus()
-        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('ArrowRight')
         await expect(legend.getByRole('button').nth(1)).toBeFocused()
       })
     })

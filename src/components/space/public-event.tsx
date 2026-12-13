@@ -1,11 +1,10 @@
 import { getTranslations } from 'next-intl/server'
 
-import { Badge } from '@/components/arc/badge/badge'
+import { QuietTag } from '@/portal/lists/status-tags'
 import { eventOver } from '@/lib/space-event'
-import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
 import type { SpaceEventItem } from '@/lib/spaces-data'
 
-import { EventFace, EventPlace, EventWhen } from './event-details'
+import { EventFace } from './event-details'
 
 /**
  * A public event of the course in the Events tab: the same face as an event
@@ -20,22 +19,16 @@ export async function PublicEvent({
   now: string
 }) {
   const t = await getTranslations('SpacePost')
-  const over = eventOver(item.startsAt, item.endsAt, new Date(now))
   return (
     <EventFace
-      color={POSTER_COLORS[1]}
       title={item.title}
       cover={null}
       startsAt={item.startsAt}
-      over={over}
+      endsAt={item.endsAt}
+      over={eventOver(item.startsAt, item.endsAt, new Date(now))}
+      location={item.place}
       label={t('publicEventAria', { title: item.title })}
-      badge={
-        <Badge size="sm" tone="info">
-          {t('publicEvent')}
-        </Badge>
-      }
-      when={<EventWhen startsAt={item.startsAt} endsAt={item.endsAt} over={over} />}
-      where={item.place ? <EventPlace location={item.place} place={null} /> : null}
+      tag={<QuietTag>{t('publicEvent')}</QuietTag>}
     />
   )
 }

@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/arc/tabs/tabs'
 import { Link } from '@/i18n/navigation'
 import { isRtl, localeOf } from '@/i18n/routing'
+import underline from '@/portal/theme/underline-tabs.module.css'
 
 import { CountedHeading } from './counted-heading'
 import { HistoryList } from './history-list'
@@ -55,7 +56,7 @@ export function ThreadDetails({
         value={tab}
         onValueChange={(value) => onTab(value as DetailsTab)}
       >
-        <div className={styles.tabList}>
+        <div className={`${underline.tabs} ${styles.tabList}`}>
           <TabsList aria-label={t('details.title')}>
             <TabsTrigger value="details">{t('details.title')}</TabsTrigger>
             <TabsTrigger value="history">{t('details.history')}</TabsTrigger>

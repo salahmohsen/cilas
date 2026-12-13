@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 
 import { Avatar } from '@/components/arc/avatar/avatar'
-import { Badge } from '@/components/arc/badge/badge'
+import { QuietTag } from '@/portal/lists/status-tags'
 
 import { Age } from './age'
 import type { PendingDecision } from './pending-decisions'
@@ -67,11 +67,11 @@ function RowChip({ row, pending }: { row: ThreadRow; pending: PendingDecision | 
   const label = usePendingLabel()
   if (!pending || pending.state === 'failed') return <StatusChip status={row.status} />
   return (
-    <Badge size="sm" icon={<UndoRing pending={pending} />}>
+    <QuietTag icon={<UndoRing pending={pending} />}>
       <span className={styles.pending}>
         {label(pending)} <Countdown pending={pending} />
       </span>
-    </Badge>
+    </QuietTag>
   )
 }
 

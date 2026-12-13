@@ -55,6 +55,42 @@ const ACCOUNT_ROWS = [
 ] as const
 
 /**
+ * Deletes the rows `where` matches one by one, each in its own transaction, and
+ * returns the ones still there after a refusal. A bulk delete runs in one
+ * transaction: with rows another file also deletes (a notification to every
+ * admin, which the recipient's account delete cascades to), the two lock them
+ * in different orders, Postgres ends one as a deadlock, and the rest of that
+ * transaction fails with it. One row per transaction holds one lock, so it
+ * never waits in a cycle, and a row the other file deleted first is not a
+ * failure.
+ */
+export const deleteEach = async (payload: Payload, collection: CollectionSlug, where: Where) => {
+  const { docs } = await payload.find({
+    collection,
+    where,
+    depth: 0,
+    pagination: false,
+    select: {},
+    overrideAccess: true,
+  })
+  const left: string[] = []
+  for (const { id } of docs) {
+    const refusal = await payload.delete({ collection, id, overrideAccess: true }).then(
+      () => null,
+      (error: Error) => error.message,
+    )
+    if (refusal === null) continue
+    const { totalDocs } = await payload.count({
+      collection,
+      where: { id: { equals: id } },
+      overrideAccess: true,
+    })
+    if (totalDocs) left.push(`${collection} ${id}: ${refusal}`)
+  }
+  return left
+}
+
+/**
  * Records the rows a spec creates and deletes them in `afterAll`.
  * `track` returns what it was given, so it wraps a create call in place.
  */
@@ -85,13 +121,8 @@ export const createTracker = () => {
     const failed: string[] = []
     const refused: { collection: string; id: number; message: string }[] = []
     const accounts = tracked.get('users') ?? []
-    // WARNING: a bulk delete resolves with the rows it could not delete in `errors`.
-    const deleteWhere = (collection: CollectionSlug, where: Where) =>
-      payload.delete({ collection, where, overrideAccess: true }).then(
-        ({ errors }) =>
-          void failed.push(...errors.map((e) => `${collection} ${e.id}: ${e.message}`)),
-        (error: Error) => void failed.push(`${collection}: ${error.message}`),
-      )
+    const deleteWhere = async (collection: CollectionSlug, where: Where) =>
+      void failed.push(...(await deleteEach(payload, collection, where)))
     if (accounts.length) {
       const { docs } = await payload.find({
         collection: 'users',

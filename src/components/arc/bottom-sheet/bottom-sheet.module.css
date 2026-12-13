@@ -2,10 +2,10 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: oklch(16% 0 0 / 0.28);
+  background: var(--scrim, oklch(16% 0 0 / 0.28));
 }
 :global(:root[data-theme='dark']) .overlay {
-  background: oklch(0% 0 0 / 0.52);
+  background: var(--scrim, oklch(0% 0 0 / 0.52));
 }
 /* While it leaves, nothing underneath is blocked and the sheet cannot be grabbed again.
    Radix sets pointer-events: auto inline on the overlay, so only !important lets a click reach the trigger and reverse the exit. */
@@ -32,7 +32,7 @@
   padding-block-end: calc(
     var(--sheet-extension) + var(--sheet-content-offset, 0px) + var(--safe-bottom, 0px)
   );
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-bottom: 0;
   border-radius: var(--radius-surface) var(--radius-surface) 0 0;
   background: var(--surface-raised);
@@ -163,7 +163,7 @@
   margin-top: -2px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--surface-muted);
   color: var(--text-secondary);
   cursor: pointer;

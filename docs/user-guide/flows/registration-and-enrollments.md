@@ -23,7 +23,7 @@ Registration is how you apply. Enrollment is your place in one course.
 1. Open https://cilas.salahmohsen.com/en/apply, or open a course from https://cilas.salahmohsen.com/en/study.
 2. Choose **Apply** (Arabic: **قدّم الآن**).
 3. If the form covers several courses, pick yours under **Choose courses** (Arabic: **اختر المقررات**).
-4. Answer the questions. **Your answers are kept on this device until you send them.** (Arabic: **تُحفظ إجاباتك على هذا الجهاز حتى ترسلها.**)
+4. Answer the questions. A question with a list of choices first shows **Select an option** (Arabic: **اختر خيارًا**). Open the list and choose one. **Your answers are kept on this device until you send them.** (Arabic: **تُحفظ إجاباتك على هذا الجهاز حتى ترسلها.**)
 5. If you cannot pay the full price, choose **I need a lower contribution** (Arabic: **أحتاج إلى مساهمة أقل**).
 6. Choose **Send** (Arabic: **إرسال**). You see **Application sent** (Arabic: **أُرسل طلبك**).
 
@@ -48,7 +48,7 @@ To get there:
 
 - Choose **Applicants** (Arabic: **المتقدّمون**) in the Pigeon Tower menu, or open https://cilas.salahmohsen.com/en/tower/applicants.
 - Admins: choose the applicants line under **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) on **Home** (Arabic: **الرئيسية**), or the applicants row in the Inbox and then **Open the applicants page** (Arabic: **افتح صفحة المتقدمين**).
-- In **Courses**, choose the link on a course that says how many applicants wait.
+- In **Courses**, choose a course, then the link in its side panel that says how many applicants wait.
 - In the dashboard, choose **Applicants** (Arabic: **المتقدمون**) at the top, or the applicants button beside a course. Old links to the dashboard's applicants page also lead here.
 
 ### What you see
@@ -78,7 +78,7 @@ Move a card in one of these ways:
 - Drag it to **Accepted** or **Declined**. On a phone, touch and hold the card until you can drag it.
 - Choose the **•••** button on the card, then **Accept** (Arabic: **قبول**) or **Decline** (Arabic: **رفض**).
 - With a keyboard, go to the card, press Space to pick it up, use the arrow keys, then press Space to drop it. Esc cancels.
-- Open the card and choose **Accept** (Arabic: **قبول**) or **Decline** (Arabic: **رفض**).
+- Open the card and choose **Accept** (Arabic: **قبول**) or **Decline** (Arabic: **رفض**). **Accept** is the first button.
 
 Each decision waits 5 seconds before it is final. In that time choose **Undo** (Arabic: **تراجع**) on the card, or press Esc while you are on the card. The count stops while your pointer or keyboard is on the card. Leaving the page does not cancel the decision.
 
@@ -89,7 +89,7 @@ What happens next:
 
 ### Read an application
 
-Choose a card, or press Enter on it. A panel opens at the side, or from the bottom on a phone. It shows the course or programme, the result and the answers, which you cannot change.
+Choose a card, or press Enter on it. A panel opens at the side, or from the bottom on a phone. It shows the course or programme, the result and the answers, which you cannot change. The answers look like the form the person filled in. Only admins see the buttons that decide.
 
 - Use the arrows at the top, **Previous applicant** (Arabic: **المتقدّم السابق**) and **Next applicant** (Arabic: **المتقدّم التالي**), to move through the cards.
 - To send someone this card, choose the link button beside the arrows, **Copy link** (Arabic: **انسخ الرابط**). The link opens the same card, for the same course.

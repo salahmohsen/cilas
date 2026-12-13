@@ -15,3 +15,17 @@ export function PersonLink({ person, className }: { person: Person; className?: 
     </Link>
   )
 }
+
+/** Names, each linking to its person's page: "A", "A and B", "A, B and C". */
+export function PeopleLinks({ people, and }: { people: Person[]; and: string }) {
+  return (
+    <>
+      {people.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && (i === people.length - 1 ? ` ${and} ` : ', ')}
+          <PersonLink person={p} />
+        </span>
+      ))}
+    </>
+  )
+}

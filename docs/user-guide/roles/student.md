@@ -32,7 +32,7 @@ Pigeon Tower (Arabic: برج الحمام) is the signed-in area. Its menu has:
 - **Calendar** (Arabic: **التقويم**)
 - **Articles** (Arabic: **المقالات**)
 
-Your Spaces are listed there too. On a phone, a bar floats above the bottom of the page. It shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**). A soft shape sits behind the page you are on and moves when you choose another one. A page that you open from **More** puts the shape on **More**. The page scrolls under the bar. The bar gets smaller while you scroll down and grows again when you scroll up. It hides while you read an Inbox item, so you can always see the message box. Go back to the list to see the bar again.
+Your Spaces are listed there too. On a phone, a bar sits along the bottom edge of the screen. It shows **Home**, **Inbox**, **Calendar** and **More** (Arabic: **المزيد**). The page you are on is darker, and a short line marks it at the top of the bar. A page that you open from **More** puts the line on **More**. The end of the page always stops above the bar. On a touch screen, the bar hides while you type in a text box, so it never covers what you type. It comes back when you leave the box. The bar gets smaller while you scroll down and grows again when you scroll up. It hides while you read an Inbox item, so you can always see the message box. Go back to the list to see the bar again.
 
 To fold the sidebar on a computer:
 
@@ -45,14 +45,14 @@ Most pages share the same top: the path to the page, and a line that counts what
 
 To move between Pigeon Tower and the public site:
 
-1. Open **Switch area** (Arabic: **تبديل المنطقة**).
-2. Choose **Pigeon Tower** (Arabic: **برج الحمام**) or **Public website** (Arabic: **الموقع العام**).
+1. Open **Switch area** (Arabic: **تبديل المنطقة**). It is the name **Pigeon Tower** at the top of the sidebar.
+2. Choose **Pigeon Tower** (Arabic: **برج الحمام**), **Public website** (Arabic: **الموقع العام**) or **Dashboard** (Arabic: **لوحة التحكم**). Each choice has a short line under it. For a student, **Public website** says **Open courses, articles and events** (Arabic: **المقررات المفتوحة والمقالات والفعاليات**) and **Dashboard** says **Propose articles** (Arabic: **اقتراح المقالات**).
 
-On a phone, choose **More** (Arabic: **المزيد**), then **Public website** (Arabic: **الموقع العام**).
+The dashboard is not in the menu of pages. On a phone, choose **More** (Arabic: **المزيد**), then **Public website** or **Dashboard**.
 
 ## Read your home page
 
-1. Open **Home**. Your greeting is at the top of the page.
+1. Open **Home**. Your greeting is at the top of the page, with the date in Cairo above it. On a computer, the **Next session** card is not repeated in the sidebar while you are on **Home**.
 2. **Next session** (Arabic: **الجلسة القادمة**) shows your next meeting. It may be called **Next in CILAS** (Arabic: **القادم في سيلاس**) when it shows a meeting from across CILAS. With nothing ahead it says **No sessions yet** (Arabic: **لا توجد جلسات بعد**) and shows a button, such as **Browse spaces** (Arabic: **تصفّح المساحات**) or **See open courses** (Arabic: **اطّلع على المقررات المفتوحة**). When two or three meetings start at the same time, each one has its own part with its own picture. Choose a part to open that meeting. With more meetings at that time, choose the **+ more** link under them to see that day in the Calendar.
 3. **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists what waits for you, with the number beside its title. **Latest** (Arabic: **الأحدث**) lists recent replies and decisions. **Open Inbox** (Arabic: **افتح الوارد**), beside its title, opens your Inbox.
 4. **Your spaces** (Arabic: **مساحاتك**) shows your Spaces with their covers. Choose one to open it.
@@ -92,6 +92,7 @@ See [Pigeon Tower and Spaces](../flows/pigeon-tower-and-spaces.md).
 | Sign-in page                         | `/en/login`          | public           | desktop  | "Continue with Google" |
 | Pigeon Tower home                    | `/en/tower`          | student          | desktop  | "Your spaces"          |
 | Phone bottom bar                     | `/en/tower`          | student          | mobile   | "More"                 |
-| Phone More sheet (choose More first) | `/en/tower`          | student          | mobile   | "Public website"       |
+| Phone More sheet (choose More first) | `/en/tower`          | student          | mobile   | "Dashboard"            |
+| Area menu (open it first)            | `/en/tower`          | student          | desktop  | "Dashboard"            |
 | Your Articles list                   | `/en/tower/articles` | student          | desktop  | "New article"          |
 | Arabic Pigeon Tower home             | `/ar/tower`          | student          | desktop  | "مساحاتك"              |

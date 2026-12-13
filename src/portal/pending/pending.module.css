@@ -10,18 +10,12 @@
   inline-size: min(100%, 35rem);
   margin-inline: auto;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  /* It stands on the window's bottom edge or on the phone bar, whose top line is its bottom line. */
+  border: 1px solid var(--border-hairline, var(--border));
+  border-block-end: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--background);
   color: var(--foreground);
-}
-
-/* 700px: keep in step with WIDE in breakpoint.ts */
-@media (width < 700px) {
-  /* It floats above the phone bar, so all four corners round; with the bar hidden it sits on the screen's edge again. */
-  :global(html):not(:has([data-portal-bar-hidden])) .bar {
-    border-radius: var(--radius-surface);
-  }
 }
 
 .copy {
@@ -36,5 +30,7 @@
 
 .copy .count {
   color: var(--foreground);
+  font-family: var(--font-figures);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }

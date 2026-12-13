@@ -23,7 +23,7 @@ import { motionTokens } from '../lib/motion-tokens'
 import styles from './reactions.module.css'
 
 /**
- * A reaction bar for comments, posts, and release notes. Each pill shows one reaction and how many people chose it; the viewer's own reactions carry the accent.
+ * A reaction bar for comments, posts, and release notes. Each pill shows one reaction and how many people chose it; the viewer's own reactions take an ink edge and a filled glyph.
  * Tapping a pill adds or removes the viewer's reaction, and the add button opens a compact picker that grows from it. Use it for quick acknowledgement;
  * when people need to say something specific, give them a reply field instead.
  */

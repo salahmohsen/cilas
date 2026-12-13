@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import '../foundation.css'
+import '../../../app/(frontend)/skin.css'
 import '../../../app/(frontend)/public-theme.css'
 import { UserMenu } from './user-menu'
 
@@ -33,10 +34,13 @@ const mount = (site: boolean) => {
   })
 }
 
-describe('UserMenu on the public site', () => {
-  it('is square, flat and on a hairline, with a round portrait; the Portal keeps Arc', async () => {
+describe('UserMenu on the shared architectural skin', () => {
+  it.each([
+    ['the public site', true],
+    ['the portal', false],
+  ])('is square, flat and on a hairline on %s, with a round portrait', async (_name, site) => {
     await page.viewport(1280, 800)
-    const panelEl = await mount(true)
+    const panelEl = await mount(site)
     const panel = getComputedStyle(panelEl)
     expect(panel.borderTopLeftRadius).toBe('2px')
     expect(panel.boxShadow).toBe('none')
@@ -48,14 +52,6 @@ describe('UserMenu on the public site', () => {
     expect(getComputedStyle(item).borderTopLeftRadius).toBe('2px')
     expect(getComputedStyle(item).textAlign).toBe('start')
     expect(getComputedStyle(screen.getByText('Member')).borderTopLeftRadius).toBe('2px')
-    cleanup()
-
-    const arc = getComputedStyle(await mount(false))
-    expect(arc.borderTopLeftRadius).not.toBe('2px')
-    expect(arc.boxShadow).not.toBe('none')
-    expect(
-      getComputedStyle(screen.getByRole('menuitem', { name: 'Profile' })).borderTopLeftRadius,
-    ).not.toBe('2px')
   })
 
   it('takes the dark ground', async () => {

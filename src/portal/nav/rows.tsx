@@ -44,11 +44,7 @@ export function NavItemRow({
       <NavCountChip itemKey={item.key} />
     </>
   )
-  return item.external ? (
-    <a {...props} href={item.href}>
-      {body}
-    </a>
-  ) : (
+  return (
     <Link
       {...props}
       href={item.href}

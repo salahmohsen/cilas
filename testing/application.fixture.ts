@@ -5,7 +5,7 @@ import { createTracker } from './payload.fixture'
 
 export async function applicationFixture() {
   const payload = await getPayload({ config })
-  const { track, cleanup } = createTracker()
+  const { track, trackMatching, cleanup } = createTracker()
   const suffix = crypto.randomUUID().slice(0, 8)
   const form = await payload.create({
     collection: 'forms',
@@ -81,7 +81,7 @@ export async function applicationFixture() {
       },
     })
   }
-  return { payload, form, place, cycle, courses, suffix, track, cleanup }
+  return { payload, form, place, cycle, courses, suffix, track, trackMatching, cleanup }
 }
 
 export async function removeApplicationFixture(f: Awaited<ReturnType<typeof applicationFixture>>) {
@@ -91,13 +91,10 @@ export async function removeApplicationFixture(f: Awaited<ReturnType<typeof appl
     where: { form: { equals: form.id } },
     limit: 0,
   })
-  for (const submission of submissions.docs) {
-    await payload.delete({
-      collection: 'notifications',
-      where: { link: { equals: `/admin/collections/form-submissions/${submission.id}` } },
-    })
-    await payload.delete({ collection: 'form-submissions', id: submission.id })
-  }
+  await f.trackMatching(payload, 'notifications', {
+    link: { in: submissions.docs.map(({ id }) => `/admin/collections/form-submissions/${id}`) },
+  })
+  for (const { id } of submissions.docs) f.track('form-submissions', id)
   await f.cleanup(payload)
   await payload.delete({ collection: 'cycles', id: cycle.id })
   await payload.delete({ collection: 'places', id: place.id })

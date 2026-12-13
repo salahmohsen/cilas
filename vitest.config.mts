@@ -18,7 +18,8 @@ const browserEnv = {
       name.startsWith('NEXT_PUBLIC_'),
     ),
   ),
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+  // WARNING: no Turnstile here; Cloudflare's network widget can take focus as it fails. spam-check.browser.test passes its own keys.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: '',
   NEXT_PUBLIC_TYPESENSE_API_KEY: 'browser-test-search-only-key',
 }
 

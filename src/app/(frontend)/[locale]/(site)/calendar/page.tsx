@@ -7,11 +7,9 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { publicCalendarAccess } from '@/api/public-calendar.api'
 import { getCalendarItems, getCachedCalendarItems } from '@/api/calendar.api'
-import { loadedRange, readCalendarUrl } from '@/components/calendar/calendar-url'
+import { calendarPageData, calendarPlace } from '@/components/calendar/calendar-page-data'
 import { PublicSiteCalendar } from '@/components/calendar/public-site-calendar'
 import { ConnectedScheduleActions } from '@/components/space/connected-schedule-actions'
-import { publicItems, publicKinds, siteLook } from '@/components/calendar/public-items'
-import { cairoDay } from '@/lib/cairo-day'
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -38,50 +36,32 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CalendarPage({ params, searchParams }: Props) {
   const [{ locale }, query] = await Promise.all([params, searchParams])
   const lang = localeOf(locale)
-  const today = cairoDay(new Date())!
-  const { day } = readCalendarUrl(query, today)
-  const range = loadedRange(day)
+  const { today, range } = calendarPlace(query)
   const access = await publicCalendarAccess(query.edit === '1', lang, range)
-  const [t, tf, all] = await Promise.all([
-    getTranslations('Calendar'),
-    getTranslations('Study.filters'),
+  const all =
     access.mode === 'edit'
-      ? getCalendarItems(await getPayload({ config }), lang)
-      : getCachedCalendarItems(lang),
+      ? await getCalendarItems(await getPayload({ config }), lang)
+      : await getCachedCalendarItems(lang)
+  const { meetings, months, itemsOf, kindsOf } = await calendarPageData(all, range, lang)
+  // An edited course's kind is in the legend even on days it does not meet.
+  const kinds = kindsOf([
+    ...(access.mode === 'edit'
+      ? access.items.map((item) => ({ kind: 'course' as const, type: item.kind.slice(7) }))
+      : []),
+    ...meetings,
   ])
-  const meetings = all.filter((m) => m.date >= range.from && m.date <= range.to)
-  const kinds = publicKinds(meetings, {
-    course: (type) => tf(`types.${type}`),
-    event: (type) => t(`eventTypes.${type}`),
-    viewCourse: t('viewCourse'),
-    viewEvent: t('viewEvent'),
-  })
-
-  if (access.mode === 'edit') {
-    for (const item of access.items) {
-      if (!kinds[item.kind])
-        kinds[item.kind] = { name: tf(`types.${item.kind.slice(7)}`), open: t('viewCourse') }
-    }
-  }
 
   return (
     <ConnectedScheduleActions>
       <PublicSiteCalendar
         access={access}
-        items={publicItems(
+        items={itemsOf(
           access.mode === 'edit' ? meetings.filter((m) => m.kind === 'event') : meetings,
-          {
-            locale: lang,
-            session: (n) => t('session', { n }),
-            materials: (count) => t('sessionMaterials', { count }),
-            activities: (count) => t('sessionActivities', { count }),
-          },
-          siteLook,
         )}
         range={range}
         today={today}
         kinds={kinds}
-        months={[...new Set(all.map((m) => m.date.slice(0, 7)))]}
+        months={months}
         path="/calendar"
       />
     </ConnectedScheduleActions>

@@ -6,7 +6,6 @@ import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
-import coverStyles from '@/components/cover.module.css'
 import { isRtl } from '@/i18n/routing'
 import type { SpacePanel } from '@/lib/space-menu'
 import type { Participation } from '@/lib/spaces-data'
@@ -78,8 +77,8 @@ export function SpaceMenu({
     panel: (name) => ({ onSelect: ask(name) }),
   })
 
-  const className = `${styles.headMenu} ${coverStyles.glass}`
-  const glyph = <Ellipsis size={20} aria-hidden="true" />
+  const className = styles.headMenu
+  const glyph = <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
 
   return (
     <>

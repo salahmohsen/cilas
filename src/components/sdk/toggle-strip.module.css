@@ -18,7 +18,7 @@
   min-block-size: 2.75rem;
   margin: 0;
   padding: calc(var(--space-2) - var(--toggle-border)) 0;
-  border: var(--toggle-border) solid var(--border);
+  border: var(--toggle-border) solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--foreground);
@@ -36,19 +36,19 @@
 
 @media (hover: hover) {
   [data-look='tiles'] > .toggle[aria-pressed='false']:hover {
-    background: var(--surface-muted);
+    background: var(--surface-hover);
   }
 }
 
 /*
  * Arc's segmented control: labels on a muted track; the pressed one sits on a
- * raised surface. Labels never change weight or size, only colour.
+ * hairline-edged surface, with no shadow. Labels never change weight or size, only colour.
  */
 :where(.strip[data-look='segmented']) {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-hairline, var(--border));
   border-radius: var(--radius-control);
   background: var(--surface-muted);
 }
@@ -61,7 +61,7 @@
   margin: 0;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: calc(var(--radius-control) - 4px);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
@@ -72,9 +72,8 @@
 }
 
 [data-look='segmented'] > .toggle[aria-pressed='true'] {
-  border-color: var(--border);
+  border-color: var(--border-hairline, var(--border));
   background: var(--surface);
-  box-shadow: var(--shadow-resting);
   color: var(--foreground);
 }
 
@@ -84,7 +83,7 @@
   }
 }
 
-/* Forced colours drop the raised surface and its shadow: an outline marks the pressed label. */
+/* Forced colours drop the surface fill: an outline marks the pressed label. */
 @media (forced-colors: active) {
   [data-look='segmented'] > .toggle[aria-pressed='true'] {
     outline: 2px solid Highlight;

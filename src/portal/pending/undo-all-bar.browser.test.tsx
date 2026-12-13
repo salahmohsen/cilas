@@ -18,11 +18,12 @@ const corners = (el: Element) => {
 }
 
 describe('the undo-all bar corners', () => {
-  it('rounds all four on a phone, where it floats above the bar', async () => {
+  it('keeps the bottom corners square on a phone, where it sits on the docked bar', async () => {
     await page.viewport(390, 800)
     const view = render(<div className={styles.bar} />)
-    expect(new Set(corners(view.container.firstElementChild!)).size).toBe(1)
-    expect(corners(view.container.firstElementChild!)[2]).not.toBe('0px')
+    const [topLeft, topRight, ...bottom] = corners(view.container.firstElementChild!)
+    expect(bottom).toEqual(['0px', '0px'])
+    expect(topLeft).toBe(topRight)
   })
 
   it('keeps the bottom corners square when the bar is hidden and it sits on the screen edge', async () => {

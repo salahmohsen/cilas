@@ -2,7 +2,7 @@
 
 import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
-import { useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 
 import { ToggleStrip } from '@/components/sdk/toggle-strip'
 import { cairoDay } from '@/lib/cairo-day'
@@ -20,8 +20,8 @@ export type RowView = {
   title: string
   context: string | null
   place: string | null
-  /** The portal calendar's course kind: its bar's tone and edge, and its name. */
-  mark: { tone: string; edge: string; name: string } | null
+  /** The portal calendar's course kind: its ink, its bar (none for another's course), and its name. */
+  mark: { tone: string; edge?: string; name: string } | null
 }
 
 export type DayView = {
@@ -108,6 +108,11 @@ export function WeekDays({
                   className={styles.weekCopy}
                   data-tone={row.mark?.tone}
                   data-edge={row.mark?.edge}
+                  style={
+                    row.mark?.edge
+                      ? ({ '--course-ink': `var(--calendar-${row.mark.tone})` } as CSSProperties)
+                      : undefined
+                  }
                 >
                   <span className={styles.weekTitle}>
                     <bdi>{row.title}</bdi>

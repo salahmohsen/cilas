@@ -532,11 +532,18 @@ test.describe('portal applicants', () => {
     }
   })
 
-  test('the course row of a Fellow links to the applicants that wait', async ({ browser }) => {
+  test("a Fellow's course opens in the side panel, which links to the applicants that wait", async ({
+    browser,
+  }) => {
     const { courses } = seeded
     await inContext(browser, { role: 'fellow' }, async (page) => {
       await gotoSettled(page, '/en/tower/courses')
-      const link = page.locator(`a[href="/en/tower/applicants?course=${courses.second}"]`)
+      const row = page.locator(`[data-list-rows] li:has(a[data-open-id="${courses.second}"])`)
+      await expect(row.locator('a')).toHaveCount(1)
+      await row.locator('a[data-open-id]').click()
+      const link = page
+        .locator('[data-side-panel], [role="dialog"]')
+        .locator(`a[href="/en/tower/applicants?course=${courses.second}"]`)
       await expect(link).toHaveText('1 applicant waits. View list')
       await link.click()
       await landed(page, `**/en/tower/applicants?course=${courses.second}`)

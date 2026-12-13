@@ -1,10 +1,8 @@
+/* The caller's className draws the card around it: fill, edge and corner. */
 .card {
   container-type: inline-size;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
   color: var(--foreground);
 }
 .header {
@@ -12,7 +10,7 @@
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 .heading {
   display: grid;
@@ -81,12 +79,12 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .hide:hover {
-    background: var(--surface-muted);
+    background: var(--surface-hover);
     color: var(--foreground);
   }
 }
 .hide:active {
-  background: var(--surface-muted);
+  background: var(--surface-hover);
   color: var(--foreground);
 }
 .chevron {
@@ -115,8 +113,10 @@
   padding: 0;
   list-style: none;
 }
-/* Rows fold from their measured height and clip while they do. */
+/* Rows fold from their measured height and clip while they do, so the keyboard ring sits inside each control. The step to do now is a
+   raised block inside the card (--surface-muted); a hovered row takes the hover fill (--surface-hover). */
 .step {
+  --focus-outline-offset: -2px;
   overflow: hidden;
 }
 .stepInner {
@@ -124,7 +124,7 @@
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: var(--space-3);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-inner);
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
 .step[data-current] .stepInner {
@@ -132,7 +132,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .step:not([data-current]) .stepInner:hover {
-    background: color-mix(in oklab, var(--surface-muted) 60%, transparent);
+    background: var(--surface-hover);
   }
 }
 .check {
@@ -198,14 +198,14 @@
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--foreground);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: var(--leading-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -333,15 +333,16 @@
   align-items: center;
   column-gap: var(--space-3);
   margin-top: 2px;
-  padding: 0 var(--space-3) 0 64px;
+  padding-block: 0;
+  padding-inline: calc(var(--space-3) + 40px + var(--space-3)) var(--space-3);
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -350,7 +351,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .groupToggle:hover {
-    background: color-mix(in oklab, var(--surface-muted) 60%, transparent);
+    background: var(--surface-hover);
     color: var(--foreground);
   }
 }

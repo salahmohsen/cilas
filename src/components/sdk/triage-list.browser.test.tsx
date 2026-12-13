@@ -96,6 +96,15 @@ describe('TriageList', () => {
     expect(style('Alpha').borderTopWidth).not.toBe(style('Bravo').borderTopWidth)
   })
 
+  it('marks the selected option with a 3px ink bar, 4px under more contrast', async () => {
+    render(<Host />)
+    const bar = (name: string) => getComputedStyle(option(name), '::before').inlineSize
+    expect(bar('Alpha')).toBe('3px')
+    expect(bar('Bravo')).not.toBe('3px')
+    await emulateMedia({ 'prefers-contrast': 'more' })
+    expect(bar('Alpha')).toBe('4px')
+  })
+
   it('arrow keys move the selection across groups and open nothing', async () => {
     const onSelect = vi.fn()
     const onOpen = vi.fn()
