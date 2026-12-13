@@ -2610,7 +2610,7 @@ button.rsvpCell {
   line-height: 1.35;
 }
 
-/* The space's head, as laravel.com's Laracon hero: the cover fills the head from edge to edge of the page column, square, dimmed by
+/* The space's head, as laravel.com's Laracon hero: the cover fills the head across the page column (the feed and rail's width, inside the gutter), square, dimmed by
    --cover-filter, and the words sit at its bottom start in --band-foreground. Two shades keep them readable on a white photo: a
    light one from the top (for the menu's edge), and one that grows with the words block, so every word sits on 0.55 black or more
    whatever the title's length or script. The menu has its own plate. Without a cover the obsidian tile needs no shade. The ring is
@@ -2626,9 +2626,7 @@ button.rsvpCell {
   flex-direction: column;
   justify-content: flex-end;
   min-block-size: min(125vw, 70svh);
-  /* Over the shell's gutter, like the page header, so the picture meets the sheet's edges. */
-  margin-block-start: calc(-1 * var(--portal-gutter, 0px));
-  margin-inline: calc(-1 * var(--portal-gutter, 0px));
+  /* Inside the shell's gutter, as wide as the feed and rail under it. */
   overflow: clip;
   /* Forced colours draw the clear outline, so the head still has an edge there. */
   outline: 1px solid transparent;
@@ -2663,8 +2661,7 @@ button.rsvpCell {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
-  /* The words start on the page's own inset, in line with the feed under the head. */
-  padding: var(--space-16) var(--portal-gutter, var(--space-4)) var(--space-6);
+  padding: var(--space-16) var(--space-6) var(--space-6);
 }
 
 /* The shade under the words starts 64px above them and is 0.55 black where they begin. */
