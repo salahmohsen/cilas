@@ -672,7 +672,7 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
                 <ArticleToc
                   container="article-text"
                   heading={t('onThisPage')}
-                  sectionTag={sectionTag}
+                  headings={sectionTag}
                   sections={sections}
                 />
               ) : null}

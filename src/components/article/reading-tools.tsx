@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactN
 
 import { Accordion } from '@/components/arc/accordion/accordion'
 import { CourseToc } from '@/components/course/course-toc'
-import type { Section, SectionTag } from '@/lib/article-body'
+import type { Section } from '@/lib/article-body'
 
 /** A thin bar across the top of the viewport that fills as the essay is read. */
 export function ReadingProgress({ target }: { target: string }) {
@@ -45,30 +45,31 @@ export function ReadingProgress({ target }: { target: string }) {
 }
 
 /**
- * "On this page" for an essay: the course page's list (CourseToc). The rich
- * text renders plain headings, so the headings of `sectionTag` first get the
- * section ids, in a layout effect, before the list looks them up.
+ * "On this page" for rich text (an essay, a form's messages): the course
+ * page's list (CourseToc). The rich text renders plain headings, so the
+ * elements that `headings` selects inside `container` first get the section
+ * ids, in order, in a layout effect, before the list looks them up.
  */
 export function ArticleToc({
   container,
   heading,
   sections,
-  sectionTag,
+  headings,
 }: {
   container: string
   heading: string
   sections: Section[]
-  /** The heading level the sections come from. */
-  sectionTag: SectionTag
+  /** The CSS selector of the section headings, one per section, in order. */
+  headings: string
 }) {
   useLayoutEffect(() => {
     document
       .getElementById(container)
-      ?.querySelectorAll(sectionTag)
+      ?.querySelectorAll(headings)
       .forEach((h, i) => {
         if (sections[i]) h.id = sections[i].id
       })
-  }, [container, sections, sectionTag])
+  }, [container, sections, headings])
   return (
     <CourseToc
       heading={heading}

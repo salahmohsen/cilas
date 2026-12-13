@@ -14,7 +14,7 @@ import { renderWithNavigation } from '../../../testing/navigation.test-utils'
 beforeEach(() => page.viewport(1280, 800))
 afterEach(cleanup)
 
-const shell = (form: ReactNode, open = true, description?: unknown) =>
+const shell = (form: ReactNode, open = true, description?: unknown, fields?: unknown) =>
   renderWithNavigation(
     <IntlProvider>
       <ApplyShell
@@ -24,6 +24,7 @@ const shell = (form: ReactNode, open = true, description?: unknown) =>
           back: 'Back to Reading Arendt',
         }}
         description={description as never}
+        fields={fields as never}
         crumbs={[
           { label: 'Courses', href: '/study' },
           { label: 'Thematic courses', href: '/study?type=thematic' },
@@ -61,7 +62,64 @@ const lexical = (...paragraphs: string[]) => ({
   },
 })
 
+const heading = (tag: 'h2' | 'h3' | 'h4', text: string) => ({
+  type: 'heading',
+  tag,
+  version: 1,
+  direction: 'ltr',
+  format: '',
+  indent: 0,
+  children: [{ type: 'text', version: 1, text, format: 0, mode: 'normal', style: '', detail: 0 }],
+})
+const message = (id: string, ...children: object[]) => ({
+  blockType: 'message',
+  id,
+  message: { root: { ...lexical().root, children } },
+})
+
 describe('an application page', () => {
+  it("lists every heading of the form's messages under On this page, linked to it", () => {
+    const fields = [
+      message(
+        'intro',
+        heading('h2', 'About you'),
+        lexical('Tell us who you are.').root.children[0]!,
+      ),
+      { blockType: 'text', name: 'name', label: 'Name' },
+      message('writing', heading('h3', 'Your writing'), heading('h4', 'A sample')),
+    ]
+    shell(
+      <form aria-label="Application">
+        <div className="payload-form-note">
+          <h2>About you</h2>
+          <p>Tell us who you are.</p>
+        </div>
+        <div className="payload-form-note">
+          <h3>Your writing</h3>
+          <h4>A sample</h4>
+        </div>
+      </form>,
+      true,
+      undefined,
+      fields,
+    )
+
+    const toc = screen.getByRole('navigation', { name: 'On this page' })
+    const links = within(toc).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual(['About you', 'Your writing', 'A sample'])
+    for (const link of links) {
+      const target = document.getElementById(link.getAttribute('href')!.slice(1))
+      expect(target?.textContent).toBe(link.textContent)
+    }
+  })
+
+  it('has no On this page when the messages have no headings', () => {
+    shell(<form aria-label="Application" />, true, undefined, [
+      message('intro', lexical('Tell us who you are.').root.children[0]!),
+    ])
+    expect(screen.queryByRole('navigation', { name: 'On this page' })).toBeNull()
+  })
+
   it("shows the form's description under the title, at the lead's size", () => {
     const { container } = shell(
       <form aria-label="Application" />,
