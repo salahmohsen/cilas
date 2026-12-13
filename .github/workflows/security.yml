@@ -20,6 +20,11 @@ concurrency:
 # (migration/normalise-people.ts).
 env:
   DOCS_PATHS: '^(docs|todos)/(?!.*\.(json|svg)$)|^(?!migration/review/people\.md$).*\.md$'
+  # Every `next build` here (production-smoke, and Playwright's webServer in
+  # the e2e jobs) skips Next.js's own type check, like the Dockerfile: the
+  # security job runs `pnpm typecheck`. On a cold Turbopack cache that check
+  # runs while the cache is written and exhausts the runner's memory.
+  SKIP_BUILD_TYPECHECK: 'true'
 
 jobs:
   # Runs that change only documentation skip the slow jobs; commit-quality
