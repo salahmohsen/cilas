@@ -30,6 +30,15 @@
   },
   {
     "entity": "collection:forms",
+    "field": "description",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "collection:forms",
     "field": "fields",
     "rules": {
       "create": "open",

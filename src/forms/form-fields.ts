@@ -91,6 +91,15 @@ const description: Field = {
   admin: { description: 'Help text under the question.' },
 }
 
+/** The form's own description: the apply page shows it under its title. */
+export const formDescription: Field = {
+  name: 'description',
+  type: 'richText',
+  editor: lexicalEditor({ features: questionDescriptionFeatures }),
+  localized: true,
+  admin: { description: 'Shown under the title on the apply page.' },
+}
+
 const withDescription = (b: BuiltIn, extra: Field[] = []): Block => {
   const base = block(b)
   return { ...base, fields: [...base.fields, description, ...extra] }

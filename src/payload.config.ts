@@ -53,7 +53,12 @@ import { resendAdapter } from '@payloadcms/email-resend'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { previewUrl } from '@/lib/preview-url'
 import { importExportPlugin } from '@payloadcms/plugin-import-export'
-import { ensureNameEmail, formFields, nameNewFormQuestions } from './forms/form-fields'
+import {
+  ensureNameEmail,
+  formDescription,
+  formFields,
+  nameNewFormQuestions,
+} from './forms/form-fields'
 import { notifyNewApplication } from './forms/notify-application'
 import { submitWithFiles } from './forms/submit-with-files'
 import { applicationEndpoints } from './forms/application-decision'
@@ -358,18 +363,20 @@ export const sourceConfig: Config = {
                 'A template is copied when a new cycle, Bridge year or course with its own registration needs a form. Editing it later does not change copies.',
             },
           },
-          ...defaultFields.map((field) =>
-            'name' in field && field.name === 'emails' && 'fields' in field
-              ? {
-                  ...field,
-                  access: { ...field.access, read: adminOnlyField },
-                  fields: field.fields.map((child) =>
-                    child.type === 'richText'
-                      ? { ...child, editor: lexicalEditor({ features: emailEditorFeatures }) }
-                      : child,
-                  ),
-                }
-              : field,
+          ...defaultFields.flatMap((field) =>
+            'name' in field && field.name === 'title'
+              ? [field, formDescription]
+              : 'name' in field && field.name === 'emails' && 'fields' in field
+                ? {
+                    ...field,
+                    access: { ...field.access, read: adminOnlyField },
+                    fields: field.fields.map((child) =>
+                      child.type === 'richText'
+                        ? { ...child, editor: lexicalEditor({ features: emailEditorFeatures }) }
+                        : child,
+                    ),
+                  }
+                : field,
           ),
         ],
         access: {
