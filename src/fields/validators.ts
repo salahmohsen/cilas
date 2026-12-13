@@ -27,7 +27,7 @@ export const notBelow = (value: unknown, floor: unknown, name: string): true | s
     : `Must not be below ${name}.`
 
 const SITE_PATH = /^\/(?!\/)\S*$/
-const LOCALE_PATH = /^\/(en|ar)(\/|$)/
+const LOCALE_PATH = /^\/(en|ar)([/?#]|$)/
 
 /** A page on this site written without its language (`/courses`), or a full URL. */
 export const optionalSiteLink = (value: unknown): true | string => {
