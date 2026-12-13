@@ -248,6 +248,7 @@ export function CourseSession({
   session,
   label,
   plain,
+  framed,
   footer,
 }: {
   course: SyllabusCourse
@@ -258,6 +259,8 @@ export function CourseSession({
   label: string
   /** No frame and no title, inside a drawer that shows the title */
   plain?: boolean
+  /** False inside a surface that is already a panel: no frame, the title stays */
+  framed?: boolean
   /** Closes the card's details, after the materials and activities */
   footer?: ReactNode
 }) {
@@ -272,7 +275,7 @@ export function CourseSession({
     ) : (
       entry.body
     )
-  return <SyllabusSession entry={{ ...entry, body }} label={label} plain={plain} />
+  return <SyllabusSession entry={{ ...entry, body }} label={label} plain={plain} framed={framed} />
 }
 
 /** One session's own text, materials and activities: the syllabus feed opens it. */

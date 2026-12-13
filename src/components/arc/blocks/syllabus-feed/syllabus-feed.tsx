@@ -406,6 +406,7 @@ export function SyllabusSession({
   entry,
   label,
   plain = false,
+  framed = !plain,
   className,
 }: {
   entry: SyllabusEntry
@@ -413,11 +414,13 @@ export function SyllabusSession({
   label: string
   /** No frame and no title, inside a surface that has both (a drawer). */
   plain?: boolean
+  /** False inside a surface that is already a panel (a space's rail): the title stays, the frame goes. */
+  framed?: boolean
   className?: string
 }) {
   return (
     <section
-      className={[styles.feed, styles.single, plain && styles.plain, className]
+      className={[styles.feed, styles.single, !framed && styles.frameless, className]
         .filter(Boolean)
         .join(' ')}
       aria-label={label}

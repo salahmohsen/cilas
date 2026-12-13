@@ -23,10 +23,13 @@ export function PostSession({
   session,
   kind,
   postHref,
+  framed,
 }: {
   session: SessionView
   kind: string
   postHref: string
+  /** False inside a surface that is already a panel (the rail's Next session) */
+  framed?: boolean
 }) {
   const t = useTranslations('SpacePost')
   const tc = useTranslations('Course')
@@ -88,6 +91,7 @@ export function PostSession({
       sessions={syllabus}
       session={session.session}
       label={t('sessionLabel')}
+      framed={framed}
       footer={session.ai ? ai : undefined}
     />
   )

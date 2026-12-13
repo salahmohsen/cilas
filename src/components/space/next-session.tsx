@@ -41,6 +41,7 @@ export function NextSession({
         session={{ state: 'shown', course, session, ai }}
         kind="announcement"
         postHref=""
+        framed={false}
       />
       {tentative && <p className={styles.meta}>{tc('tentative')}</p>}
     </section>
