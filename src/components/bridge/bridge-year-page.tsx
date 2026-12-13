@@ -354,7 +354,7 @@ export function BridgeYearPage({
                   <ArticleToc
                     container={OVERVIEW_ID}
                     heading={tc('onThisPage')}
-                    sectionTag={sectionTag}
+                    headings={sectionTag}
                     sections={toc}
                   />
                 </div>
