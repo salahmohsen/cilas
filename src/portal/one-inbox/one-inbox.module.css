@@ -169,8 +169,8 @@
   }
 }
 
-/* Three columns: the list, the thread and Details. */
-@container one-inbox (width >= 1000px) {
+/* Three columns: the list, the thread and Details. 960px keeps them at 1280 with the sidebar open, inside the shell's frame. */
+@container one-inbox (width >= 960px) {
   .layout {
     --one-inbox-layout: docked;
 

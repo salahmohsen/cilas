@@ -439,6 +439,28 @@
 }
 
 /*
+ * From 64rem every page sits in the public site's frame: two rails a small gap in from the page's box,
+ * unbroken from the top to the foot, with the page's gutter inside them. A ground or bleed page (gutter 0)
+ * runs its parts to the rails, and a header or board that bleeds over the gutter meets them.
+ */
+@media (width >= 64rem) {
+  .main,
+  .main:has([data-portal-ground]),
+  .main:has([data-portal-bleed]) {
+    padding: 0 0 var(--pending-bar-block-size, 0px);
+  }
+
+  .content {
+    --frame-gap: 20px;
+
+    inline-size: calc(100% - 2 * var(--frame-gap));
+    min-block-size: calc(100dvh - var(--pending-bar-block-size, 0px));
+    padding: var(--portal-gutter);
+    border-inline: 1px solid var(--pub-rule);
+  }
+}
+
+/*
  * A page marked `data-portal-bleed` fills the box the shell leaves it, inside the
  * rounded corners, and scrolls inside itself. The shell is one screen high, so
  * a phone's bottom bar takes its room and the page gets the rest.

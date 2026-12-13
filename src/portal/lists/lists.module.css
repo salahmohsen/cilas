@@ -3,12 +3,15 @@
  * (`data-portal-ground`), the header's hairline closes it at the top, and the rows are the public
  * course and writing cards (`.pub-study-grid`, `data-fit`) or rows (`.pub-reveal-rows`, with
  * their hover reveal), parted by 1px rules, never boxed. `--list-inset` is the page's side room, the same
- * as the header's; the public parts' gutters take it here.
+ * as the header's; the public parts' gutters take it again inside the cards and rows. From 64rem the cards
+ * sit on the shell's frame rails with the header's words inside them; narrower, the list column keeps the
+ * room on both sides instead.
  */
 .page {
   --list-inset: 20px;
   --page-header-gap: 0px;
   --toolbar-foot: 0px;
+  --toolbar-head: var(--space-3);
   --pub-gutter: var(--list-inset);
   --pub-content-padding: var(--list-inset);
 }
@@ -364,11 +367,11 @@
 
 .more {
   align-self: flex-start;
-  margin: var(--space-4) var(--list-inset) 0;
+  margin: var(--space-4) 0 0;
 }
 
 .cap {
-  margin: var(--space-4) var(--list-inset) 0;
+  margin: var(--space-4) 0 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.45;
@@ -396,11 +399,45 @@
 
 .main {
   min-inline-size: 0;
+  padding-inline: var(--list-inset);
 }
 
+/* From 64rem the shell's frame draws the rails, and the cards and rows run to them. */
+@media (width >= 64rem) {
+  .main {
+    padding-inline: 0;
+  }
+}
+
+/*
+ * From 1080px the side panel sits beside the list. The page fills the screen and the list takes the room
+ * under the header, so the panel's dashed rail runs from the header to the foot, however short the list
+ * or the panel is. The rail is the list's, drawn where the panel's column starts.
+ */
 @media (width >= 1080px) {
+  .page {
+    display: flex;
+    flex-direction: column;
+    min-block-size: calc(100dvh - var(--pending-bar-block-size, 0px));
+  }
+
+  .layout {
+    flex: 1;
+  }
+
   .layout:has(> [data-side-panel]) {
+    position: relative;
     grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .layout:has(> [data-side-panel])::after {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 360px;
+    border-inline-start: 1px dashed var(--border-hairline);
+    content: '';
+    pointer-events: none;
   }
 }
 
@@ -412,7 +449,6 @@
   flex-direction: column;
   max-block-size: 100dvh;
   overflow: hidden;
-  border-inline-start: 1px dashed var(--border-hairline);
 }
 
 /* Its header: previous, next and Copy link, then where the item sits in the list. */
@@ -564,7 +600,7 @@
     border-color: var(--border-strong);
   }
 
-  .sidePanel {
+  .layout:has(> [data-side-panel])::after {
     border-inline-start-style: solid;
     border-color: var(--border-strong);
   }
