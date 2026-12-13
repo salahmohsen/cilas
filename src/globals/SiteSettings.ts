@@ -5,6 +5,7 @@ import type { Field, GlobalConfig } from 'payload'
 import { PEOPLE_PAGES } from '@/lib/people-pages'
 import { isAdmin } from '@/access'
 import { SOCIAL_PLATFORMS } from '@/fields/social'
+import { optionalSiteLink } from '@/fields/validators'
 import { questionDescriptionFeatures } from '@/lexical/question-description-features'
 
 export const SiteSettings: GlobalConfig = {
@@ -99,6 +100,43 @@ export const SiteSettings: GlobalConfig = {
                     description:
                       'Shown below the headline on the home page. Leave blank to use the default text for this language.',
                   },
+                },
+              ],
+            },
+            {
+              name: 'announcements',
+              label: 'Announcement bar',
+              type: 'array',
+              labels: { singular: 'Announcement', plural: 'Announcements' },
+              admin: {
+                description:
+                  'Shown in the bar above every page, in this order, before the open registration deadlines. A visitor who closes the bar sees it again when this list changes.',
+              },
+              fields: [
+                { name: 'message', type: 'text', localized: true, required: true },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'link',
+                      type: 'text',
+                      validate: optionalSiteLink,
+                      admin: {
+                        description:
+                          'Optional. A page on this site without the language, such as /courses, or a full URL starting with https://.',
+                      },
+                    },
+                    {
+                      name: 'link_label',
+                      label: 'Link text',
+                      type: 'text',
+                      localized: true,
+                      admin: {
+                        condition: (_, sibling) => Boolean((sibling as { link?: unknown }).link),
+                        description: 'Leave blank to show "Details".',
+                      },
+                    },
+                  ],
                 },
               ],
             },

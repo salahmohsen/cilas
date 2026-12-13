@@ -7,14 +7,14 @@ import { getPeoplePages } from '@/api/people-pages.api'
 import { getCurrentPlace } from '@/api/place.api'
 import { getSocialLinks } from '@/api/social.api'
 import { Schema } from '@/components/schema'
-import { SiteDeadlines } from '@/components/site-deadlines'
+import { SiteAnnouncements } from '@/components/site-announcements'
 import { SiteFooter } from '@/components/site-footer'
 import { CILASSiteHeader } from '@/components/site-header'
 import { localeOf } from '@/i18n/routing'
 import { newsletterList } from '@/lib/newsletter-list'
 import { organizationSchema, websiteSchema } from '@/lib/schema'
 
-/** The public chrome: deadlines bar, header, the page rail, footer and the JSON-LD that names the site. */
+/** The public chrome: announcement bar, header, the page rail, footer and the JSON-LD that names the site. */
 export async function SiteFrame({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
   const [t, socials, place, list, peoplePages] = await Promise.all([
@@ -43,8 +43,8 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
           websiteSchema({ siteName: t('siteName'), locale }),
         ]}
       />
-      {/* Open deadlines, across the whole width, above the header. */}
-      <SiteDeadlines locale={locale as 'en' | 'ar'} />
+      {/* Announcements and open deadlines, across the whole width, above the header. */}
+      <SiteAnnouncements locale={locale as 'en' | 'ar'} />
       <CILASSiteHeader peoplePages={peoplePages} />
       <div className="flex flex-1 flex-col lg:px-16">
         <div className="mx-auto flex w-full max-w-page flex-1 flex-col border-pub-rule pb-safe lg:border-x">

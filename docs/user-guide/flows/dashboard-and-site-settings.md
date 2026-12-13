@@ -43,8 +43,21 @@ We make the account and email a link to set a password. The link works for 7 day
 ## Change the site
 
 1. Open https://cilas.salahmohsen.com/admin/globals/site-settings.
-2. Pick a tab: **Contact**, **People pages** (turn each people page on or off), **Website content** (the opening text of the home page and its common questions) or **Pigeon Tower rollout**.
+2. Pick a tab: **Contact**, **People pages** (turn each people page on or off), **Website content** (the announcement bar, the opening text of the home page and its common questions) or **Pigeon Tower rollout**.
 3. Save.
+
+## Add an announcement to the top bar
+
+The bar at the top of every page shows your announcements first, then each course whose registration closes soon.
+
+1. Open https://cilas.salahmohsen.com/admin/globals/site-settings and choose the **Website content** tab.
+2. Under **Announcement bar**, choose **Add Announcement**.
+3. Write the **Message**.
+4. To add a link, fill in **Link**. For a page on this site, write its address without the language, for example `/courses`. The link then opens the English or Arabic page, the same language the visitor reads. For another website, write the full address, starting with `https://`.
+5. Optional: write the **Link text**. If you leave it blank, the link says "Details".
+6. Save. To write the Arabic message, change the language at the top of the page to Arabic, then write the message and save again.
+
+Visitors who closed the bar see it again when you add, change or remove an announcement. To take an announcement down, delete its row and save.
 
 ## Change emails
 
