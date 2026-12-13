@@ -241,10 +241,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 40px as the public switch's box; under a finger its controls keep the 44px control height. */
 .joined {
   display: inline-flex;
   flex: none;
-  block-size: 40px;
+  block-size: max(40px, calc(var(--control-height-sm) + 2px));
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
 }
@@ -322,12 +323,18 @@
     min-inline-size: 0;
   }
 
+  /* The field is as tall as the row's other actions. */
+  .search {
+    --control-height-sm: var(--header-action);
+  }
+
   .search:not(:focus-within, :has([data-filled])) {
     flex: none;
-    inline-size: var(--control-height-sm);
+    inline-size: var(--header-action);
   }
 
   .search:not(:focus-within, :has([data-filled])) div:has(> input) {
+    position: relative;
     justify-content: center;
     padding-inline: 0;
   }
@@ -336,10 +343,18 @@
     display: none;
   }
 
+  /* The unseen input covers the glass, so a tap on it is a tap in the field; under a finger it reaches the 44px area. */
   .search:not(:focus-within, :has([data-filled])) input {
     position: absolute;
-    inline-size: 1px;
+    inset: -1px;
+    inline-size: auto;
     opacity: 0;
+  }
+
+  @media (pointer: coarse) {
+    .search:not(:focus-within, :has([data-filled])) input {
+      inset: calc((var(--header-action) - var(--touch-target)) / 2 - 1px);
+    }
   }
 }
 
