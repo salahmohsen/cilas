@@ -11,10 +11,11 @@ import { mockNetwork } from '../../../testing/msw-browser.test-utils'
 const network = mockNetwork()
 const submission = { form: 7, submissionData: [{ field: 'name', value: 'Nour' }] }
 const dummyToken = 'XXXX.DUMMY.TOKEN.XXXX'
+const passingKey = '1x00000000000000000000AA'
 const blockingKey = '2x00000000000000000000AB'
 const challengeKey = '3x00000000000000000000FF'
 
-const mount = (siteKey?: string) => {
+const mount = (siteKey = passingKey) => {
   const { result } = renderHook(() => useSpamCheck(siteKey), { wrapper: IntlProvider })
   const view = render(result.current.fields)
   return { spam: result.current, ...view }
@@ -132,7 +133,8 @@ describe('the widget in a form', () => {
       </div>
     )
   }
-  const inGrid = (siteKey?: string) => render(<Form siteKey={siteKey} />, { wrapper: IntlProvider })
+  const inGrid = (siteKey = passingKey) =>
+    render(<Form siteKey={siteKey} />, { wrapper: IntlProvider })
 
   it('takes no row and no gap while Cloudflare needs nothing from the visitor', async () => {
     const view = inGrid()

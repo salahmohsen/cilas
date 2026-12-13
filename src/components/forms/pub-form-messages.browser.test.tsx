@@ -244,8 +244,8 @@ describe('the public form on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
     screen.getByRole('textbox', { name: /Why/ }).focus()
-    await waitFor(() => expect(edge(field)).not.toBe(rest))
-    expect(edge(field)).not.toBe(focused)
+    await waitFor(() => expect(edge(field)).not.toBe(focused))
+    expect(edge(field)).not.toBe(rest)
   })
 
   it('reads an Arabic error message right to left in an English form', async () => {

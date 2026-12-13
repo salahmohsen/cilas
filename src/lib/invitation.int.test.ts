@@ -18,7 +18,13 @@ import type { User } from '@/payload-types'
 
 import { localServices } from '../../testing/local-services.test-utils'
 import { mockNetwork } from '../../testing/msw-node.test-utils'
-import { createTracker, holdInvitationBudget, uniq, uniqEmail } from '../../testing/payload.fixture'
+import {
+  createTracker,
+  deleteEach,
+  holdInvitationBudget,
+  uniq,
+  uniqEmail,
+} from '../../testing/payload.fixture'
 
 const [create, many, resend] = invitationEndpoints
 
@@ -110,14 +116,11 @@ const clearLog = () =>
   })
 
 afterAll(async () => {
-  await payload.delete({
-    collection: 'notifications',
-    where: { link: { in: noteLinks } },
-    overrideAccess: true,
-  })
+  const left = await deleteEach(payload, 'notifications', { link: { in: noteLinks } })
   await clearLog()
   await cleanup(payload)
   await payload.destroy()
+  if (left.length) throw new Error(`Cleanup left rows behind:\n${left.join('\n')}`)
 })
 
 describe('inviting someone', () => {

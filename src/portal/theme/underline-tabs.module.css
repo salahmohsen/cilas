@@ -34,6 +34,13 @@
   font-weight: 400;
 }
 
+/* A word under a finger stays a whole target, as Arc's `touchTargets`: the rule above drops only Arc's box width. */
+@media (any-pointer: coarse) {
+  .tabs.tabs [data-value] {
+    min-inline-size: var(--control-height-md);
+  }
+}
+
 .tabs.tabs [data-value]:is([aria-pressed='true'], [aria-selected='true']) {
   color: var(--foreground);
 }

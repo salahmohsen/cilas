@@ -118,10 +118,12 @@ const count = async (token: string, query: string) => {
 const STATUSES = ['draft', 'submitted', 'changes_requested', 'approved', 'rejected']
 const REQUESTS = ['changes', 'removal']
 const on = (path: string, value: string) => `where[${path}][equals]=${value}`
+const withinOwnArticles = (query = '') =>
+  [`where[id][in]=${[submittedId, draftId, liveId].join(',')}`, query].filter(Boolean).join('&')
 
 describe('only admins and the owners of a document filter on its review state', () => {
   it('a person-linked non-owner reads the same result for every value of review.status and review.request', async () => {
-    expect((await find(strangerToken, '')).ids).toContain(liveId)
+    expect((await find(strangerToken, withinOwnArticles())).ids).toContain(liveId)
     const results = new Set<string>()
     for (const [path, values] of [
       ['review.status', STATUSES],
@@ -191,14 +193,14 @@ describe('only admins and the owners of a document filter on its review state', 
 
   it('the owner and an admin still filter on both paths', async () => {
     for (const token of [ownerToken, adminToken]) {
-      const submitted = await find(token, on('review.status', 'submitted'))
+      const submitted = await find(token, withinOwnArticles(on('review.status', 'submitted')))
       expect(submitted.status).toBe(200)
       expect(submitted.ids).toContain(submittedId)
       expect(submitted.ids).not.toContain(draftId)
-      const draft = await find(token, on('review.status', 'draft'))
+      const draft = await find(token, withinOwnArticles(on('review.status', 'draft')))
       expect(draft.ids).toContain(draftId)
       expect(draft.ids).not.toContain(submittedId)
-      expect((await find(token, 'sort=review.status')).ids).toEqual(
+      expect((await find(token, withinOwnArticles('sort=review.status'))).ids).toEqual(
         expect.arrayContaining([submittedId, draftId]),
       )
       expect((await find(token, on('review.request', 'removal'))).status).toBe(200)
@@ -208,7 +210,7 @@ describe('only admins and the owners of a document filter on its review state', 
   })
 
   it('a request that names no review path is unchanged for the stranger', async () => {
-    const plain = await find(strangerToken, 'where[title][exists]=true')
+    const plain = await find(strangerToken, withinOwnArticles('where[title][exists]=true'))
     expect(plain.ids).toContain(liveId)
   })
 

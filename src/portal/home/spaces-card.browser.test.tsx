@@ -54,7 +54,6 @@ const away = () => mouse.move({ x: 1100, y: 700 })
 beforeEach(async () => {
   await page.viewport(1200, 800)
   await emulateMedia({ 'prefers-reduced-motion': 'no-preference' })
-  await away()
 })
 
 afterEach(async () => {

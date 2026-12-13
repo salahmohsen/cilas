@@ -42,6 +42,16 @@ export const mouse = {
   up: (point: Point, at?: number) => send('mouseReleased', point, at),
 }
 
+/**
+ * Lets go of the mouse and moves it off the page. The pointer is the tab's, not
+ * the test's: where an earlier test or file left it, it would hover (and
+ * darken) whatever the next test draws there.
+ */
+export const parkPointer = async () => {
+  for (const type of ['mouseReleased', 'mouseMoved'] as const)
+    await cdp().send('Input.dispatchMouseEvent', { type, x: -1, y: -1, button: 'none', buttons: 0 })
+}
+
 export const visibleCenterOf = (element: Element) => {
   let { left, right, top, bottom } = element.getBoundingClientRect()
   right = Math.min(right, window.innerWidth)

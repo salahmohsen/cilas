@@ -16,30 +16,34 @@ const accounts = {} as Record<
   TypedUser
 >
 const passwords = new Map<number, string>()
-const people: number[] = []
 let single: number
 let mixed: number
 
 const person = async (name: string) => {
-  const { id } = await f.payload.create({
-    collection: 'people',
-    data: { name, slug: `${name.toLowerCase().replaceAll(' ', '-')}-${f.suffix}` },
-  })
-  people.push(id)
+  const { id } = f.track(
+    'people',
+    await f.payload.create({
+      collection: 'people',
+      data: { name, slug: `${name.toLowerCase().replaceAll(' ', '-')}-${f.suffix}` },
+    }),
+  )
   return id
 }
 
 const account = async (key: keyof typeof accounts, roles: string[], linked?: number) => {
   const password = crypto.randomUUID()
-  const user = await f.payload.create({
-    collection: 'users',
-    data: {
-      email: `comments-${key}-${f.suffix}@cilas.test`,
-      password,
-      roles,
-      ...(linked ? { person: linked } : {}),
-    } as never,
-  })
+  const user = f.track(
+    'users',
+    await f.payload.create({
+      collection: 'users',
+      data: {
+        email: `comments-${key}-${f.suffix}@cilas.test`,
+        password,
+        roles,
+        ...(linked ? { person: linked } : {}),
+      } as never,
+    }),
+  )
   passwords.set(user.id, password)
   accounts[key] = { ...user, collection: 'users' } as TypedUser
 }
@@ -97,11 +101,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!f) return
-  for (const user of Object.values(accounts))
-    await f.payload.delete({ collection: 'users', id: user.id })
-  for (const course of f.courses)
-    await f.payload.update({ collection: 'courses', id: course.id, data: { fellows: [] } })
-  for (const id of people) await f.payload.delete({ collection: 'people', id })
   await removeApplicationFixture(f)
 })
 

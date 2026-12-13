@@ -1,7 +1,7 @@
 import { getPayload } from 'payload'
 import config from '../src/payload.config.js'
 import type { Course } from '../src/payload-types.js'
-import { createTracker } from './payload.fixture'
+import { createTracker, deleteEach } from './payload.fixture'
 
 export async function applicationFixture() {
   const payload = await getPayload({ config })
@@ -92,9 +92,8 @@ export async function removeApplicationFixture(f: Awaited<ReturnType<typeof appl
     limit: 0,
   })
   for (const submission of submissions.docs) {
-    await payload.delete({
-      collection: 'notifications',
-      where: { link: { equals: `/admin/collections/form-submissions/${submission.id}` } },
+    await deleteEach(payload, 'notifications', {
+      link: { equals: `/admin/collections/form-submissions/${submission.id}` },
     })
     await payload.delete({ collection: 'form-submissions', id: submission.id })
   }

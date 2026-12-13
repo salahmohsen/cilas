@@ -575,11 +575,16 @@
   }
 }
 
-/* The rail edge drags too: a strip over the page card's start edge, for pointers only. */
+/*
+ * The rail edge drags too: a strip on the rail's side of the edge, over its end padding, for pointers only.
+ * The page beside it keeps every pixel, so a card flush against the rail is a target to its edge. The
+ * rows end before it; the nav's scroll bar (z-index 1 as well, and later) lies over it while it shows.
+ */
 .railEdge {
   position: absolute;
+  z-index: 1;
   inset-block: 0;
-  inset-inline-start: 100%;
+  inset-inline-end: 0;
   inline-size: 8px;
   cursor: col-resize;
   touch-action: none;

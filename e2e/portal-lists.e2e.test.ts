@@ -518,7 +518,7 @@ test.describe('portal lists', () => {
                 }
               }
             }
-            el.scrollIntoView({ block: 'center' })
+            el.scrollIntoView({ block: 'center', behavior: 'instant' })
             const moved = el.getBoundingClientRect()
             const dx = moved.x - own.x
             const dy = moved.y - own.y
