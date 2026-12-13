@@ -226,6 +226,16 @@ jobs:
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
             nextjs-${{ runner.os }}-
+      # Turbopack never prunes its build cache, so each save on main adds to
+      # the one it restored. Past 4 GiB, restoring it fills the runner's disk:
+      # build cold instead, so main saves a fresh, small cache.
+      - name: Drop an oversized Next.js build cache
+        run: |
+          size=$(du -sk .next/cache 2>/dev/null | cut -f1)
+          if [ "${size:-0}" -gt 4194304 ]; then
+            echo "Next.js build cache is $((size / 1048576)) GiB: building cold."
+            rm -rf .next/cache
+          fi
       - name: Build production application
         run: |
           . ./scripts/smoke-test-env.sh
