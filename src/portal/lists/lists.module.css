@@ -151,8 +151,12 @@
 @media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
   .line[data-cover]:is(:hover, :has(:focus-visible)) {
     --foreground: #fff;
-    --text-muted: oklch(1 0 0 / 0.85);
     --border: oklch(1 0 0 / 0.4);
+  }
+
+  /* Muted ink is a guarded token, so the line's words take the light ink as a colour, as the public reveal does. */
+  .line[data-cover]:is(:hover, :has(:focus-visible)) .lineWords {
+    color: oklch(1 0 0 / 0.85);
   }
 }
 
