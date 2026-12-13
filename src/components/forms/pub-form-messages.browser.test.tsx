@@ -347,3 +347,52 @@ describe('the public form on a phone', () => {
     )
   })
 })
+
+describe('the public phone question', () => {
+  const lexical = (text: string) => ({
+    root: {
+      type: 'root',
+      version: 1,
+      direction: 'ltr',
+      format: '',
+      indent: 0,
+      children: [
+        {
+          type: 'paragraph',
+          version: 1,
+          direction: 'ltr',
+          format: '',
+          indent: 0,
+          children: [
+            { type: 'text', version: 1, text, format: 0, mode: 'normal', style: '', detail: 0 },
+          ],
+        },
+      ],
+    },
+  })
+
+  it('reads like the text questions: description above, square corners, 16px type', async () => {
+    draw([
+      { ...reason, description: lexical('Why you chose us.') },
+      { ...phone, description: lexical('We reach you on WhatsApp.') },
+    ])
+    const text = await screen.findByRole('textbox', { name: /Why this course/ })
+    const number = screen.getByRole('textbox', { name: /^Phone/ })
+    const country = screen.getByRole('button', { name: /^Country/ })
+    const hint = screen.getByText('We reach you on WhatsApp.')
+    const top = (element: Element) => element.getBoundingClientRect().top
+
+    expect(top(hint)).toBeLessThan(top(number))
+    expect(top(hint)).toBeGreaterThan(top(screen.getByText(/^Phone/, { selector: 'label' })))
+    expect(number.getAttribute('aria-describedby')).toContain(hint.closest('[id]')!.id)
+    expect(style(country).fontSize).toBe(style(text).fontSize)
+    expect(style(number.previousElementSibling!).fontSize).toBe(style(number).fontSize)
+    expect(style(country.closest('[class*="shape"]')!).borderRadius).toBe(style(text).borderRadius)
+
+    fireEvent.click(country)
+    await waitFor(() => expect(country).toHaveAttribute('aria-expanded', 'true'))
+    expect(
+      parseFloat(style(country.closest('[class*="shape"]')!).borderRadius),
+    ).toBeLessThanOrEqual(2)
+  })
+})

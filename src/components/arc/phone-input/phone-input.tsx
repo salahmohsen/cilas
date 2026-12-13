@@ -15,7 +15,7 @@ import {
 } from 'react'
 import type {
   ClipboardEvent as ReactClipboardEvent,
-  CSSProperties,
+  ReactNode,
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
@@ -77,6 +77,8 @@ export interface PhoneInputProps {
   /** Pinned at the top of the picker under "Suggested". */
   preferredCountries?: string[]
   description?: string
+  /** Text between the label and the field, read with it (a question's own description). */
+  lead?: ReactNode
   'aria-describedby'?: string
   /** Replaces the built-in validation message. */
   error?: string
@@ -105,8 +107,6 @@ const GROW = physical(0.4, 0.12),
   GLIDE = physical(0.28, 0.08),
   WIDTH = physical(0.42, 0.16)
 const PANEL_MAX = 340,
-  CLOSED_RADIUS = 17,
-  OPEN_RADIUS = 22,
   PAGE = 8
 
 const subscribe = () => () => {}
@@ -227,6 +227,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     countries,
     preferredCountries = ['US', 'CA', 'GB'],
     description,
+    lead,
     'aria-describedby': externalDescription,
     error,
     validate = true,
@@ -243,7 +244,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   const uid = useId()
   const inputId = id ?? `${uid}-number`
   const listId = `${uid}-list`
-  const hintId = `${inputId}-hint`,
+  const leadId = `${inputId}-lead`,
+    hintId = `${inputId}-hint`,
     errorId = `${inputId}-error`
   const optionId = (key: string) => `${uid}-opt-${key}`
 
@@ -470,11 +472,10 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   const searchRef = useRef<HTMLInputElement>(null)
   const rowRefs = useRef(new Map<string, HTMLElement>())
 
-  /* One surface whose width, height, and corners spring between the country button and the open list. */
+  /* One surface whose width and height spring between the country button and the open list; its corners follow in CSS. */
   const anchorW = useMotionValue<number | string>('auto')
   const shapeW = useMotionValue<number | string>('100%'),
-    shapeH = useMotionValue<number | string>('100%'),
-    radius = useMotionValue(CLOSED_RADIUS)
+    shapeH = useMotionValue<number | string>('100%')
   const sizes = useRef({ trigger: 0, lid: 0, panel: 0, list: 0 })
   const live = useRef({ open: false, reduced: false, measured: false })
   useLayoutEffect(() => {
@@ -487,13 +488,12 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       if (!trigger || !lid) return
       const isOpen = live.current.open
       const next = isOpen
-        ? { w: Math.max(trigger, panel), h: lid + 2 + list, r: OPEN_RADIUS }
-        : { w: trigger, h: lid, r: CLOSED_RADIUS }
+        ? { w: Math.max(trigger, panel), h: lid + 2 + list }
+        : { w: trigger, h: lid }
       if (!animated || live.current.reduced || !live.current.measured) {
         anchorW.jump(trigger)
         shapeW.jump(next.w)
         shapeH.jump(next.h)
-        radius.jump(next.r)
         live.current.measured = true
         return
       }
@@ -501,9 +501,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       animate(anchorW, trigger, WIDTH)
       animate(shapeW, next.w, growing ? GROW : SHRINK)
       animate(shapeH, next.h, growing ? GROW : SHRINK)
-      animate(radius, next.r, growing ? GROW : SHRINK)
     },
-    [anchorW, radius, shapeH, shapeW],
+    [anchorW, shapeH, shapeW],
   )
 
   const read = useCallback(() => {
@@ -727,10 +726,14 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   const showCheck = status === 'valid'
   const invalid = !!message
   const describedBy =
-    [externalDescription, description ? hintId : null, message ? errorId : null]
+    [
+      externalDescription,
+      lead ? leadId : null,
+      description ? hintId : null,
+      message ? errorId : null,
+    ]
       .filter(Boolean)
       .join(' ') || undefined
-  const rootStyle = { '--pi-closed-r': `${CLOSED_RADIUS}px` } as CSSProperties
 
   const face = (entry: PhoneCountry) => (
     <>
@@ -745,7 +748,6 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
     <div
       ref={rootRef}
       className={[styles.field, className].filter(Boolean).join(' ')}
-      style={rootStyle}
       data-open={open || undefined}
       data-disabled={disabled || undefined}
       onBlur={onRootBlur}
@@ -753,6 +755,11 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
       <label htmlFor={inputId} className={hideLabel ? styles.srOnly : styles.label}>
         {label}
       </label>
+      {lead ? (
+        <div className={styles.lead} id={leadId}>
+          {lead}
+        </div>
+      ) : null}
 
       <div
         dir="ltr"
@@ -770,10 +777,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
             {face(current)}
           </span>
 
-          <motion.div
-            className={styles.shape}
-            style={{ width: shapeW, height: shapeH, borderRadius: radius }}
-          >
+          <motion.div className={styles.shape} style={{ width: shapeW, height: shapeH }}>
             <div className={styles.lid}>
               <button
                 ref={triggerRef}

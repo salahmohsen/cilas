@@ -1,3 +1,4 @@
+/* A theme's --pi-text (default --text-sm) sizes every piece that lines up with typed digits: the button, its measuring copy, the number, its guide and the search. */
 .field {
   --pi-h: var(--control-height-md);
   --pi-panel-w: 320px;
@@ -15,6 +16,17 @@
   color: var(--foreground);
   font-size: var(--text-sm);
   font-weight: 500;
+  line-height: var(--leading-body);
+}
+
+/* Matches the labeled input's lead: text read between the label and the field. */
+.lead {
+  display: grid;
+  margin-top: calc(var(--space-1) - var(--space-2));
+  margin-bottom: var(--space-3);
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   line-height: var(--leading-body);
 }
 
@@ -66,15 +78,18 @@
   opacity: 0;
 }
 
-/* One material for both states. Open, it steps out over the shell's own border so the two edges never double up. */
+/* One material for both states. Open, it steps out over the shell's own border so the two edges never double up.
+   Its corners are a pill capped at the button's height, so a theme that squares --radius-pill squares them too. */
 .shape {
   position: absolute;
   z-index: 2;
   top: 0;
   left: 0;
   overflow: clip;
+  border-radius: min(var(--radius-pill), 17px);
   background: var(--surface);
   transition:
+    border-radius var(--duration-considered) var(--ease-standard),
     box-shadow var(--duration-considered) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard);
 }
@@ -91,6 +106,7 @@
 }
 .field[data-open] .shape {
   translate: -1px -1px;
+  border-radius: min(var(--radius-pill), 22px);
   background: var(--surface-raised);
   box-shadow: var(--shadow-floating);
 }
@@ -116,7 +132,7 @@
   height: calc(var(--pi-h) - 2px);
   align-items: center;
   padding: 0 36px 0 12px;
-  font-size: var(--text-sm);
+  font-size: var(--pi-text, var(--text-sm));
   font-weight: 500;
   white-space: nowrap;
 }
@@ -235,7 +251,7 @@
   background: transparent;
   color: var(--foreground);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--pi-text, var(--text-sm));
   letter-spacing: var(--tracking-body);
   outline: none;
 }
@@ -317,7 +333,7 @@
   top: 0;
   right: 0;
   left: 0;
-  border-radius: 16px;
+  border-radius: min(var(--radius-pill), 16px);
   background: color-mix(in oklab, var(--foreground) 6.5%, transparent);
   pointer-events: none;
 }
@@ -341,7 +357,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  border-radius: 16px;
+  border-radius: min(var(--radius-pill), 16px);
   color: var(--text-secondary);
   cursor: pointer;
   font-size: var(--text-sm);
@@ -404,7 +420,7 @@
   box-sizing: border-box;
   padding: 0 36px 0 12px;
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--pi-text, var(--text-sm));
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-body);
   line-height: var(--leading-body);
