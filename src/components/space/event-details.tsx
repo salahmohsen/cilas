@@ -242,7 +242,7 @@ export type EventDetailsProps = {
 
 /**
  * An event post's card: its name, when and where, the member's answer and who
- * is going, and Add to calendar until it is over. One layout for the feed, the post page and the
+ * is going, and Add to calendar. One layout for the feed, the post page and the
  * Events tab; changing the event is in the post's menu.
  */
 export async function EventDetails({
@@ -294,21 +294,19 @@ export async function EventDetails({
               people={people}
             />
           )}
-          {!over && (
-            <span className={styles.eventCalendar}>
-              <EventCalendar
-                google={googleCalendarUrl({
-                  title,
-                  startsAt,
-                  endsAt,
-                  location,
-                  details: absoluteUrl(href),
-                })}
-                ics={`/api/space-events/${post}?locale=${locale}`}
-                labelled
-              />
-            </span>
-          )}
+          <span className={styles.eventCalendar}>
+            <EventCalendar
+              google={googleCalendarUrl({
+                title,
+                startsAt,
+                endsAt,
+                location,
+                details: absoluteUrl(href),
+              })}
+              ics={`/api/space-events/${post}?locale=${locale}`}
+              labelled
+            />
+          </span>
         </>
       }
     />
