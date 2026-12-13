@@ -27,9 +27,10 @@
 }
 
 /* A panel on the page, as laravel.com's docs callout: a post (its comments inside it), the composer, a pinned card, the intro lock's
-   post shapes, First steps and the rail. One sand step from the page, closed by the hairline, square, with no shadow; each panel sets
-   its own padding. Inside a panel the nested level is the page colour again (the open step, an event, a vote, code), its rules take
-   the hairline, which the plain rule's colour would vanish into, and a hovered row goes a step deeper. */
+   post shapes, First steps and the rail. --surface-panel (white in light, one step up in dark), closed by the hairline, square, with no
+   shadow; each panel sets its own padding. Inside a panel a nested block (the open step, an event, a vote, code) takes
+   --surface-panel-nested, its rules take the hairline, which the plain rule's colour would vanish into, and a hovered row takes
+   --surface-panel-hover. */
 .post,
 .prompt,
 .composerForm,
@@ -39,7 +40,7 @@
 .checklist,
 .railBox,
 .phoneBlock {
-  --surface-muted: var(--surface);
+  --surface-muted: var(--surface-panel-nested);
   --surface-hover: var(--surface-panel-hover);
   --border: var(--border-hairline);
   --border-subtle: var(--border-hairline);

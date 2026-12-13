@@ -40,6 +40,7 @@ const SURFACES = [
   '--surface-raised',
   '--surface-muted',
   '--surface-panel',
+  '--surface-panel-nested',
 ]
 const PAPER_SURFACES = ['oklch(100% 0 0)', 'oklch(97.8% 0 0)']
 const TONES = ['neutral', 'success', 'info', 'warning', 'danger']
