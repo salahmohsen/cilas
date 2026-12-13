@@ -10742,6 +10742,51 @@
   },
   {
     "entity": "global:site-settings",
+    "field": "announcements",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "global:site-settings",
+    "field": "announcements.message",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "global:site-settings",
+    "field": "announcements.link",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "global:site-settings",
+    "field": "announcements.link_label",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "global:site-settings",
+    "field": "announcements.id",
+    "rules": {
+      "create": "open",
+      "read": "open",
+      "update": "open"
+    }
+  },
+  {
+    "entity": "global:site-settings",
     "field": "faq",
     "rules": {
       "create": "open",
