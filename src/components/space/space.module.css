@@ -18,20 +18,26 @@
   min-width: 0;
 }
 
-/* The feed's posts: rows under hairlines, the first one's edge on top. */
+/* The feed's posts: one card each, a gap between them. */
 .posts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   min-width: 0;
 }
 
-.posts[role='feed'] {
-  border-block-start: 1px solid var(--border);
-}
-
-/* Under the pinned row, its own bottom rule is the feed's top one. */
-.pinnedSection + .posts[role='feed'] {
-  border-block-start: 0;
+/* A contained card on the page's ground (the shell's `data-portal-cards`): a post, the composer, a pinned card, the post shapes behind
+   the intro lock and First steps. A 1px edge closes it and it casts no shadow. Each card sets its own padding. */
+.post,
+.prompt,
+.composerForm,
+.pinnedCard,
+.lockGhost,
+.loadingComposer,
+.checklist {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .loadingBack.loadingBack {
@@ -59,8 +65,6 @@
 
 .loadingComposer {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--field-border, var(--border));
-  border-radius: var(--radius-control);
 }
 
 .loadingPinned {
@@ -84,7 +88,7 @@
   margin: 0;
 }
 
-/* One flat section under a hairline, divided rows: the composer, the edit form, the rail's parts. */
+/* One flat section under a hairline, divided rows: the edit form, the session form, the rail's parts. */
 .group {
   min-width: 0;
   border-block: 1px solid var(--border);
@@ -173,8 +177,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  padding-block: var(--space-6);
-  border-block-end: 1px solid var(--border);
+  padding: var(--space-4);
   min-width: 0;
   scroll-margin-block-start: var(--portal-sticky-inset, var(--space-24));
 }
@@ -226,13 +229,12 @@
   cursor: default;
 }
 
-/* The next card peeks past the edge, so the row reads as one that scrolls. Hairlines part the
-   cards and close the row, as Home's bands do. */
+/* The next card peeks past the edge, so the row reads as one that scrolls. */
 .pinnedRow {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(256px, 78%);
-  gap: 0;
+  gap: var(--space-3);
   /* The row scrolls sideways, so it clips anything past its edges: the keyboard ring sits inside the card, and the row ends at the feed's edge. */
   --focus-outline-offset: -2px;
   list-style: none;
@@ -253,14 +255,6 @@
   display: grid;
   min-width: 0;
   scroll-snap-align: start;
-}
-
-.pinnedItem {
-  border-block: 1px solid var(--border);
-}
-
-.pinnedItem + .pinnedItem {
-  border-inline-start: 1px solid var(--border);
 }
 
 .pinnedCard {
@@ -808,13 +802,15 @@
   width: 100%;
   min-height: 56px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--field-border, var(--border));
-  border-radius: var(--radius-control);
-  background: transparent;
   color: var(--text-secondary);
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+.composerForm {
+  min-width: 0;
+  padding-inline: var(--space-4);
 }
 
 .prompt:hover {
@@ -2121,8 +2117,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-3);
-  padding-block: var(--space-5);
-  border-block-end: 1px solid var(--border);
+  padding: var(--space-5);
 }
 
 .lockFace {

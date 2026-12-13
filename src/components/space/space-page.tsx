@@ -429,7 +429,7 @@ export async function SpacePage({
       : false
 
   const content = (
-    <div className={`${styles.page}`}>
+    <div className={styles.page} data-portal-cards>
       <SpaceHeader
         title={title}
         kind={space.kind}

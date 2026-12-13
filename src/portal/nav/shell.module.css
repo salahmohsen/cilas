@@ -433,6 +433,12 @@
   background: var(--background);
 }
 
+/* A page of contained cards (a space's feed and its post pages) keeps the gutter and takes the tinted ground, so its cards on
+   --surface stand off it. */
+.main:has([data-portal-cards]) {
+  background: var(--surface-ground);
+}
+
 /* The skip link moves focus into the page. */
 .content:focus {
   outline: none;

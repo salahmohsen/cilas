@@ -7,7 +7,13 @@ export async function SpaceLoading() {
   const t = await getTranslations('Spaces')
 
   return (
-    <div className={styles.page} role="status" aria-label={t('loading')} aria-busy="true">
+    <div
+      className={styles.page}
+      data-portal-cards
+      role="status"
+      aria-label={t('loading')}
+      aria-busy="true"
+    >
       <div className={styles.spaceHead} aria-hidden="true">
         <span className={styles.headCover} />
         <div className={styles.headWords}>

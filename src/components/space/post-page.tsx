@@ -61,7 +61,7 @@ export async function PostPage({
   const href = `${spacePath}/posts/${post.id}`
 
   return (
-    <div className={`${styles.page} ${styles.narrow}`}>
+    <div className={`${styles.page} ${styles.narrow}`} data-portal-cards>
       <h1 className="sr-only">{t('pageTitle', { space: spaceTitle })}</h1>
       <Link href={spacePath} className={styles.backLink}>
         <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />

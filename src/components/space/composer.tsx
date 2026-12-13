@@ -265,7 +265,7 @@ function ComposerForm({
   }
 
   return (
-    <section aria-label={t('newPost')} className={styles.group}>
+    <section aria-label={t('newPost')} className={styles.composerForm}>
       <div className={styles.groupBody}>
         {kinds.length > 1 && (
           <SegmentedControl

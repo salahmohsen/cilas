@@ -177,6 +177,7 @@ export function OnboardingChecklist({
         </Drawer>
       )}
       <ArcChecklist
+        className={styles.checklist}
         title={t('title')}
         doneTitle={t('doneTitle')}
         steps={all}
