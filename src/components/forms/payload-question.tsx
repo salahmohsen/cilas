@@ -56,20 +56,17 @@ export function PayloadQuestion({
   switch (q.blockType) {
     case 'phone':
       return (
-        <>
-          <PhoneInput
-            id={fieldId(q.name)}
-            label={label(q)}
-            defaultCountry={q.defaultCountry ?? 'EG'}
-            value={String(field.state.value ?? '')}
-            onValueChange={(value) => field.handleChange(value)}
-            onBlur={field.handleBlur}
-            required={Boolean(q.required)}
-            error={error}
-            aria-describedby={description ? `${fieldId(q.name)}-description` : undefined}
-          />
-          {description ? <div id={`${fieldId(q.name)}-description`}>{description}</div> : null}
-        </>
+        <PhoneInput
+          id={fieldId(q.name)}
+          label={label(q)}
+          defaultCountry={q.defaultCountry ?? 'EG'}
+          value={String(field.state.value ?? '')}
+          onValueChange={(value) => field.handleChange(value)}
+          onBlur={field.handleBlur}
+          required={Boolean(q.required)}
+          error={error}
+          lead={description ? <div>{description}</div> : undefined}
+        />
       )
     case 'fileUpload': {
       const items = (field.state.value as FileUploadItem[]) ?? []

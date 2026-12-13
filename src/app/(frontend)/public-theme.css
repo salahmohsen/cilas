@@ -3214,6 +3214,7 @@ a:is(:hover, :focus-visible) .hover-underline {
   --primary: var(--pub-ink);
   --primary-foreground: var(--pub-surface);
   --control-height-md: 2.75rem;
+  --pi-text: 1rem;
 }
 :is(.pub-form, .pub-auth-form)
   :is(input:not([type='radio'], [type='checkbox']), textarea, [role='combobox']) {
