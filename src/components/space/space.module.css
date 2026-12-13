@@ -773,9 +773,14 @@
 .feedBar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* The Filter trigger stands on the tab row's rule: its bottom edge is that rule, one line, not a second one above it. */
+.feedBar > :not(:first-child) {
+  margin-block-end: -1px;
 }
 
 /* A rule runs under each tab row and the held tab's ink bar sits on it, as the open door in a wall. */
