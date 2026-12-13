@@ -53,6 +53,8 @@ describe('the Next tile in parts', () => {
 
   it('draws balanced architectural columns side by side with un-scrimmed cover plates', async () => {
     const wide = await mount(640, ['a', 'b', 'c'])
+    expect(new Set(wide.map((part) => Math.round(part.getBoundingClientRect().top))).size).toBe(1)
+    expect(columnsOf(wide)).toBe(3)
     expect(new Set(wide.map((part) => Math.round(part.getBoundingClientRect().height))).size).toBe(
       1,
     )

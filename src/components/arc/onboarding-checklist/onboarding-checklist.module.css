@@ -113,8 +113,9 @@
   padding: 0;
   list-style: none;
 }
-/* Rows fold from their measured height and clip while they do. Hairlines part them; the open row says it is current by its words and its action, not by a fill. */
+/* Rows fold from their measured height and clip while they do, so the keyboard ring sits inside each control. Hairlines part them; the open row says it is current by its words and its action, not by a fill. */
 .step {
+  --focus-outline-offset: -2px;
   overflow: hidden;
 }
 .step + .step {

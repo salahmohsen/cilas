@@ -1,5 +1,7 @@
 import type { PostHogConfig } from 'posthog-js'
 
+import { ADMIN_PATH } from '@/lib/portal-path'
+
 import { isNoisyError } from './errors'
 import { INGEST_PATH, posthogHosts } from './hosts'
 import { gateCapture } from './policy'
@@ -80,7 +82,7 @@ type FlagStorage = Pick<Storage, 'getItem' | 'setItem'>
  * only thing analytics stores in a browser, and only in a staff one.
  */
 export const isStaffDevice = (storage: FlagStorage, pathname: string): boolean => {
-  const admin = pathname === '/admin' || pathname.startsWith('/admin/')
+  const admin = pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`)
   try {
     if (admin) storage.setItem(STAFF_FLAG, '1')
     return admin || storage.getItem(STAFF_FLAG) === '1'

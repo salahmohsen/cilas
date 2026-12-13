@@ -21,8 +21,9 @@
   inline-size: 11rem;
 }
 
+/* What the jump and the gap leave, so a 360px phone does not overflow. */
 .views {
-  inline-size: min(20rem, 45%);
+  inline-size: min(20rem, 45%, 100% - 11rem - var(--space-3));
 }
 
 .key {

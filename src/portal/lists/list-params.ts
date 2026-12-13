@@ -51,7 +51,7 @@ const NO_FILTERS: ListFilters = { tier: [], type: [], cycle: [] }
 
 /**
  * What a list URL holds: the search, the tab (one of the list's own groups),
- * the filters, grid or table, the order, how many pages the list shows, the
+ * the filters, the order, how many pages the list shows, the
  * Show more focus, and the document open in the side panel.
  */
 export type ListParams = {

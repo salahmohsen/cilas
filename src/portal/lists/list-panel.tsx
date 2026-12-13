@@ -228,7 +228,7 @@ export function ListPanel({
     if (shownId !== null) loadShown(shownId)
   }, [shownId, generation])
 
-  // The row of the open document reads as current in the grid and the table.
+  // The row of the open document reads as current in the list.
   useEffect(() => {
     if (shownId === null) return
     const link = titleLink(shownId)
@@ -360,7 +360,8 @@ export function ListPanel({
     <ItemPanel
       open={shownId !== null}
       title={title}
-      titleInBody
+      // A body that failed has no title of its own, so the header shows it then.
+      titleInBody={held !== FAILED}
       nav={nav}
       onClose={() => show(null)}
       onCloseAutoFocus={(event) => {

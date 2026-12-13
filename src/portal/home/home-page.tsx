@@ -89,8 +89,9 @@ async function Latest({ payload, user }: Pick<CardProps, 'payload' | 'user'>) {
   return <LatestCard rows={rows} />
 }
 
-async function ThisWeek({ payload, user, locale }: CardProps) {
-  const today = cairoDay(new Date())!
+/** The week around `now`, the instant the masthead's date shows, so the two never name different days. */
+async function ThisWeek({ payload, user, locale, now }: CardProps & { now: Date }) {
+  const today = cairoDay(now)!
   const [scope, meetings, publicList, rooms] = await Promise.all([
     homeCourseScope(payload, user),
     homeMeetings(payload, user, locale),
@@ -111,7 +112,8 @@ async function ThisWeek({ payload, user, locale }: CardProps) {
 export async function HomePage({ user, locale }: ReaderProps) {
   const [payload, t] = await Promise.all([getPayload({ config }), getTranslations('Portal.home')])
   const props = { payload, user, locale }
-  const eyebrow = mastheadDate(locale, new Date(), t('cairo'))
+  const now = new Date()
+  const eyebrow = mastheadDate(locale, now, t('cairo'))
   return (
     <HomeBoard
       view={adminViewOf(user)}
@@ -142,7 +144,7 @@ export async function HomePage({ user, locale }: ReaderProps) {
         <Latest payload={payload} user={user} />
       </CardBoundary>
       <CardBoundary slot="week">
-        <ThisWeek {...props} />
+        <ThisWeek {...props} now={now} />
       </CardBoundary>
     </HomeBoard>
   )

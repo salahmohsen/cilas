@@ -2069,8 +2069,13 @@
   }
 }
 :global([data-calendar-frame]) .legendBar :is(.legendKind, .legendNote) {
-  min-block-size: 2.5rem;
   font-size: var(--pub-text-xs);
+}
+/* 40px for a mouse; a finger keeps the 44px touch rule above. */
+@media not (pointer: coarse) {
+  :global([data-calendar-frame]) .legendBar :is(.legendKind, .legendNote) {
+    min-block-size: 2.5rem;
+  }
 }
 /* A key's swatch is too small for the edge bar: a plain square of the ink, empty when off. */
 :global([data-calendar-frame]) .legendKind .swatch {

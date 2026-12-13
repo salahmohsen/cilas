@@ -11,7 +11,7 @@ import { ownerMayEdit } from '@/portal/document/owner-buttons'
 import type { ListCollection } from './groups'
 import type { PortalTranslator } from './list-row'
 
-/** An item whose review is open: it opens in the Inbox, for its owner and for an admin alike. */
+/** An item whose review is open: its side panel's main action is Review, its Inbox thread, for its owner and for an admin alike. */
 export const underReview = (key: StatusKey) => waitsOn(key) === 'admin'
 
 /** Where an item under review is reviewed: its Inbox thread. */
