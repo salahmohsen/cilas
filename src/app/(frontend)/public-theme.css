@@ -2774,6 +2774,125 @@ a:is(:hover, :focus-visible) .hover-underline {
   }
 }
 
+/* The post header (data-header='post': the article and course pages only):
+   laravel.com's blog post rhythm, measured 2026-12-13 (taste T-068). The
+   title sits 166px under the site header (200px from 768px), the breadcrumb
+   above it, the band closes 48 / 64 / 80px under the facts, and the text
+   starts 64 / 80px under the rule. The breadcrumb keeps its 20px line (Arabic
+   needs it), so its 3px of half-leading comes off the padding and the gap.
+   .pub-course-head holds the title, the lead and the facts: with a lead it is
+   at least 240px tall from 640px and the facts sit at its foot, at least 40px
+   under the lead; without one they come a fixed 40px under the title. Event,
+   person, Bridge year and Apply pages keep the shared band. */
+[data-header='post'] .pub-course-band {
+  padding-block: 117px 3rem;
+}
+/* An item with the back arrow keeps the 20px line, so the title never drops. */
+[data-header='post'] .pub-course-crumbs > li {
+  display: flex;
+  align-items: center;
+}
+[data-header='post'] .pub-course-head {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: 29px;
+}
+[data-header='post'] .pub-course-title {
+  margin-block-start: 0;
+}
+[data-header='post'] .pub-course-lead {
+  max-width: 596px;
+  margin-block-start: 1.5rem;
+}
+[data-header='post'] :is(.pub-course-actions, .pub-article-actions) {
+  margin-block-start: 2rem;
+}
+[data-header='post'] .pub-course-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[data-header='post'] .pub-course-main {
+  padding-block: 4rem;
+}
+[data-header='post'] .pub-course-summary {
+  margin-block-start: 0;
+}
+[data-header='post'] .pub-course-cover + :is(.pub-article-measure, .pub-course-measure) {
+  margin-block-start: 3rem;
+}
+[data-header='post'] .pub-course-rail {
+  padding: 5rem 2rem 7.5rem;
+}
+[data-header='post'] .pub-course-rail-inner > * {
+  padding-block: 2rem;
+}
+[data-header='post'] .pub-course-rail-inner > :first-child {
+  padding-block-start: 0;
+}
+[data-header='post'] .pub-course-rail-inner > :last-child {
+  padding-block-end: 0;
+}
+[data-header='post'] .pub-course-toc .pub-course-rail-heading {
+  margin-block-end: 0.5rem;
+}
+[data-header='post'] .pub-course-toc a {
+  padding-block: 0.5rem;
+}
+@media (min-width: 40rem) {
+  [data-header='post'] .pub-course-band {
+    padding-block-end: 4rem;
+  }
+  [data-header='post'] .pub-course-head {
+    margin-block-start: 37px;
+  }
+  [data-header='post'] .pub-course-head:has(> .pub-course-lead) {
+    min-height: 240px;
+  }
+  [data-header='post'] :is(.pub-course-actions, .pub-article-actions) {
+    margin-block-start: auto;
+    padding-block-start: 2.5rem;
+  }
+}
+@media (min-width: 48rem) {
+  [data-header='post'] .pub-course-band {
+    padding-block-start: 143px;
+  }
+  [data-header='post'] .pub-course-lead {
+    max-width: none;
+  }
+}
+@media (min-width: 64rem) {
+  [data-header='post'] .pub-course-band {
+    padding-block-end: 5rem;
+  }
+  [data-header='post'] .pub-course-lead {
+    max-width: 83.33%;
+  }
+  [data-header='post'] .pub-course-facts {
+    gap: 1rem 3rem;
+  }
+  [data-header='post'] .pub-course-facts > div {
+    max-width: 32ch;
+  }
+  [data-header='post'] .pub-course-main {
+    padding-block: 5rem 7.5rem;
+  }
+  [data-header='post'] .pub-course-cover + :is(.pub-article-measure, .pub-course-measure) {
+    margin-block-start: 4rem;
+  }
+}
+@media (min-width: 80rem) {
+  [data-header='post'] .pub-course-lead {
+    max-width: 66.67%;
+  }
+}
+@media (min-width: 96rem) {
+  [data-header='post'] .pub-course-lead {
+    max-width: 58.33%;
+  }
+}
+
 /* A rich-text image gallery (components/gallery/image-gallery.tsx): a
    hairline mosaic of square cells in full colour, each opening the lightbox. */
 :root:has([data-site-frame]) [data-gallery-columns] {

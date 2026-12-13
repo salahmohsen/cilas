@@ -35,7 +35,7 @@ import {
 } from '@/components/article/reading-tools'
 import { CourseRail } from '@/components/course/course-rail'
 import { EditorFields, labelOf } from '@/components/editor-fields'
-import { PersonLink, photoOf } from '@/components/person/contributors'
+import { PeopleLinks, photoOf } from '@/components/person/contributors'
 import { PubChevron } from '@/components/pub-chevron'
 import { RefreshRouteOnSave } from '@/components/RefreshRouteOnSave'
 import { ResolvedRichTextField as RichTextField } from '@/components/resolved-rich-text-field'
@@ -397,7 +397,7 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
     ) : null
 
   return (
-    <div className="pub-article">
+    <div className="pub-article" data-header="post">
       {preview && (
         <AdminFrameOnly>
           <RefreshRouteOnSave />
@@ -488,29 +488,31 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
               )}
             </ol>
           </nav>
-          <h1
-            className="pub-course-title article-title"
-            dir={contentDir}
-            id="article-title"
-            lang={contentLocale}
-            {...pe('title')}
-          >
-            {title}
-          </h1>
-          {lead ? (
-            <p className="pub-course-lead" dir="auto" lang={contentLocale} {...pe(lead.path)}>
-              {lead.text}
-            </p>
-          ) : null}
-          <div className="pub-article-actions">
-            <dl className="pub-course-facts">
-              {facts.map(({ key, label, value, path }) => (
-                <div key={key} {...(path ? pe(path) : {})}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
+          <div className="pub-course-head">
+            <h1
+              className="pub-course-title article-title"
+              dir={contentDir}
+              id="article-title"
+              lang={contentLocale}
+              {...pe('title')}
+            >
+              {title}
+            </h1>
+            {lead ? (
+              <p className="pub-course-lead" dir="auto" lang={contentLocale} {...pe(lead.path)}>
+                {lead.text}
+              </p>
+            ) : null}
+            <div className="pub-article-actions">
+              <dl className="pub-course-facts">
+                {facts.map(({ key, label, value, path }) => (
+                  <div key={key} {...(path ? pe(path) : {})}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </header>
 
@@ -784,20 +786,6 @@ export async function ArticlePage({ locale: siteLocale, slug, user: reader }: Vi
         </section>
       ) : null}
     </div>
-  )
-}
-
-/** Names, each linking to its person's page: "A", "A and B", "A, B and C". */
-function PeopleLinks({ people, and }: { people: Person[]; and: string }) {
-  return (
-    <>
-      {people.map((p, i) => (
-        <span key={p.id}>
-          {i > 0 && (i === people.length - 1 ? ` ${and} ` : ', ')}
-          <PersonLink person={p} />
-        </span>
-      ))}
-    </>
   )
 }
 
