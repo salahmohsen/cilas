@@ -1222,10 +1222,17 @@
   border-top: 1px solid var(--border);
 }
 
+/* A link in a post is laravel.com's body link: the text's own ink, a hairline underline that takes the ink on hover. Only a mention
+   keeps --mention. */
 .markdown a:not([data-mention], .sessionMention) {
-  color: var(--mention);
+  color: inherit;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong, var(--border));
+  text-underline-offset: 4px;
+}
+
+.markdown a:not([data-mention], .sessionMention):hover {
+  text-decoration-color: currentColor;
 }
 
 /* A session named with #: a small chip in the sentence that opens the posts about it. */
