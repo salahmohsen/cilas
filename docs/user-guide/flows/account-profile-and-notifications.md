@@ -39,6 +39,8 @@ The link works once and expires in one hour.
 
 On the public site, the account menu has **Settings** (Arabic: **الإعدادات**), **Dashboard** (Arabic: **لوحة التحكم**) and **Sign out** (Arabic: **تسجيل الخروج**).
 
+On the account page, the sections **Profile** (Arabic: **الملف الشخصي**) and **Notifications** (Arabic: **الإشعارات**) are listed at the side. In a narrow window they are tabs in a row. When you change something, a bar appears with **Save** (Arabic: **حفظ**) and **Discard** (Arabic: **تجاهل**), and it counts your unsaved changes. One **Save** saves every section.
+
 ## Edit your page
 
 1. On https://cilas.salahmohsen.com/en/tower/account, find **Profile** (Arabic: **الملف الشخصي**).

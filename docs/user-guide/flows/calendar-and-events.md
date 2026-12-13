@@ -28,8 +28,9 @@ An Event is a gathering that is not a course, such as a talk, an open day or a s
 
 ## Use the Pigeon Tower calendar
 
-1. Open https://cilas.salahmohsen.com/en/tower/calendar. You can read it, not change it.
-2. Use **Your courses** (Arabic: **مقرراتك**) and **Other courses** (Arabic: **مقررات أخرى**) to choose what shows. If you have your own courses, others are hidden at first. Admins see all.
+1. Open https://cilas.salahmohsen.com/en/tower/calendar. You can read it, not change it. It is the same calendar as the public one, with the same colours for each kind of course and Event.
+2. Use **Your courses** (Arabic: **مقرراتك**) and **Other courses** (Arabic: **مقررات أخرى**) to choose what shows. If you have your own courses, others are hidden at first. Admins see all. The small squares beside these two choices are grey, because the colour of a meeting shows its kind, not whose it is.
+3. Look at the bar on the start edge of a meeting to see whose it is. A solid bar is a course of yours. A meeting with no bar is another course. A double bar is an Event.
 
 ## See Events
 

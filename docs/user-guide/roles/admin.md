@@ -24,7 +24,7 @@ Admin. You decide on submitted work and applications, run the site's content and
 3. Decide on each item, or write back. One row counts all waiting applicants and takes you to the Applicants page.
 4. To decide on applicants, choose **Applicants** (Arabic: **المتقدّمون**) in the menu. The number beside it counts the course choices and programme applications that wait for a decision.
 
-On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work. **Open Inbox** (Arabic: **افتح الوارد**), beside the **Latest** (Arabic: **الأحدث**) title, takes you to the Inbox. The menu also has **Open dashboard** (Arabic: **فتح لوحة التحكم**).
+On **Home** (Arabic: **الرئيسية**), **Needs you** (Arabic: **مهام تحتاج إلى انتباهك**) lists the same kind of work. **Open Inbox** (Arabic: **افتح الوارد**), beside the **Latest** (Arabic: **الأحدث**) title, takes you to the Inbox. The dashboard is not in the menu. Open **Pigeon Tower** (Arabic: **برج الحمام**) at the top of the sidebar, then choose **Dashboard** (Arabic: **لوحة التحكم**). Its line says **Manage the site, courses and people** (Arabic: **إدارة الموقع والمقررات والأشخاص**). On a phone, choose **More** (Arabic: **المزيد**), then **Dashboard**.
 
 ## The dashboard menu
 
@@ -64,9 +64,10 @@ At the top of the dashboard you also find **Applicants** (Arabic: **المتقد
 
 ## Known limits, permissions and common questions
 
-- Only admins publish work, set the Tier, assign reviewers, accept or decline applications, create Enrollments and create Events.
+- Only admins accept or decline applications. A fellow can read them but not decide. Only admins also publish work, set the Tier, assign reviewers, create Enrollments and create Events.
 - Only super admins see Governance.
 - A decision in the Inbox waits 5 seconds before it is final. Choose **Undo** (Arabic: **تراجع**) in that time.
+- An Article or course under review opens in a side panel in its list. Its main button is **Review** (Arabic: **راجِع**), which opens it in the Inbox.
 - The Inbox has no button for asking for changes. Use the dashboard, or write a message to the owner.
 - While a new course proposal waits for review, its fellows cannot change its Sessions. After you decline it, they cannot change it at all. You still can.
 - The check before review (title and description in one language, a course type, at least one Session) applies to fellows only. You can move a course to review without it.
@@ -82,5 +83,5 @@ At the top of the dashboard you also find **Applicants** (Arabic: **المتقد
 | Applicants page            | `/en/tower/applicants` | admin            | desktop  | "Waiting"                   |
 | Applicants page on a phone | `/en/tower/applicants` | admin            | mobile   | "Waiting"                   |
 | Arabic Applicants page     | `/ar/tower/applicants` | admin            | desktop  | "قيد الانتظار"               |
-| Pigeon Tower home          | `/en/tower`            | admin            | desktop  | "Open dashboard"            |
+| Area menu (open it first)  | `/en/tower`            | admin            | desktop  | "Dashboard"                 |
 | Arabic Inbox               | `/ar/tower/inbox`      | admin            | desktop  | "يحتاجك"                    |

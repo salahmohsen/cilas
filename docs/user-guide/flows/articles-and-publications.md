@@ -40,18 +40,15 @@ On https://cilas.salahmohsen.com/en/tower/articles your Articles are in one list
 - **Search** needs at least 2 letters.
 - **Visibility** (Arabic: **الظهور**) shows only **Public** (Arabic: **عام**) or **Community** (Arabic: **المجتمع**) Articles. **Clear filters** (Arabic: **امسح عوامل التصفية**) shows all again.
 - **Sort** (Arabic: **الترتيب**) changes the order. **Suggested** (Arabic: **مقترح**) is the usual order. You can also choose **Newest** (Arabic: **الأحدث**), **Oldest** (Arabic: **الأقدم**), or by title.
-- The list opens as a **Grid** (Arabic: **شبكة**) of cards. **Table** (Arabic: **جدول**) shows the Articles in rows. In the table, choose **Title** (Arabic: **العنوان**) or **Updated** (Arabic: **آخر تحديث**) at the top of a column to sort by it.
+- **View** (Arabic: **العرض**) has two choices: **Grid** (Arabic: **شبكة**) shows cards, and **List** (Arabic: **قائمة**) shows rows. The list opens as a grid. An old link to a table view opens the grid.
 - **Show more** (Arabic: **عرض المزيد**) at the end adds the next 50.
 
-Each card shows its cover with its status on it, then its buttons: **Open** (Arabic: **افتح**) opens the Article's own page, and **Edit** (Arabic: **تحرير**) opens it in the dashboard when you may change it.
-
-An Article that editors are reviewing opens in your Inbox instead. Its button says **Review** (Arabic: **راجِع**).
-
-Choose any other Article to see it in a side panel, without leaving the list:
+A card or row has no buttons of its own. Choose it to see the Article in a side panel, without leaving the list:
 
 - On a wide screen the panel sits beside the list. The **Side panel** (Arabic: **اللوحة الجانبية**) button at the top right hides it and shows it again.
 - On a smaller screen the panel slides in, and on a phone it opens from the bottom. Close it with its close button.
-- It shows the cover, the status, the title, when it was last updated, and its buttons. **Preview** (Arabic: **معاينة**) opens the public page when the Article is live.
+- It shows the cover, the status, the title, and a line about what happens next. Its buttons come after that. The main button is **Open** (Arabic: **افتح**), which opens the Article's own page. **Preview** (Arabic: **معاينة**) opens the public page when the Article is live. **Edit** (Arabic: **تحرير**) opens it in the dashboard when you may change it.
+- An Article that editors are reviewing opens in the side panel too. Its main button is **Review** (Arabic: **راجِع**), which opens it in your Inbox. Only its owner or an admin can open it.
 - **Details** (Arabic: **التفاصيل**) and **History** (Arabic: **السجل**) show more about it.
 - Use the arrows at the top of the panel, or the J and K keys, to go to the next or the previous Article. **Copy link** (Arabic: **انسخ الرابط**) copies a link that opens this same panel.
 
@@ -108,7 +105,7 @@ You can set related Articles by hand. If you do not, the site picks from the sam
 | Your Articles                    | `/en/tower/articles`               | student          | desktop  | "New article"      |
 | One Article of yours (needs one) | `/en/tower/articles/<number>`      | student          | desktop  | "Your moves"       |
 | Article side panel (needs one)   | `/en/tower/articles?open=<number>` | student          | desktop  | "Details"          |
-| Articles as a table              | `/en/tower/articles?view=table`    | student          | desktop  | "Table"            |
+| Articles as a list               | `/en/tower/articles?view=list`     | student          | desktop  | "List"             |
 | Articles of one Visibility       | `/en/tower/articles?tier=public`   | student          | desktop  | "Visibility"       |
 | Dashboard Article list           | `/admin/collections/articles`      | admin            | desktop  | "Articles"         |
 | Dashboard Publication list       | `/admin/collections/publications`  | admin            | desktop  | "Publications"     |

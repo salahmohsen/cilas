@@ -22,7 +22,9 @@ Fellow. You teach a course, or you are about to propose one.
 
 Your Pigeon Tower menu has **Home** (Arabic: **الرئيسية**), **Inbox** (Arabic: **الوارد**), **Calendar** (Arabic: **التقويم**), **Articles** (Arabic: **المقالات**), **Courses** (Arabic: **المقررات**) and **Applicants** (Arabic: **المتقدّمون**). The numbers beside **Inbox**, **Articles** and **Courses** count what waits for you.
 
-The **Next session** (Arabic: **الجلسة القادمة**) card on **Home** shows your next meeting. When nothing is ahead, it has the button **Open your courses** (Arabic: **افتح مقرراتك**).
+The dashboard is not in the menu. Open **Pigeon Tower** (Arabic: **برج الحمام**) at the top of the sidebar, then choose **Dashboard** (Arabic: **لوحة التحكم**). Its line says **Propose courses and articles** (Arabic: **اقتراح المقررات والمقالات**). On a phone, choose **More** (Arabic: **المزيد**), then **Dashboard**.
+
+On **Home**, the date in Cairo is above your greeting. The **Next session** (Arabic: **الجلسة القادمة**) card shows your next meeting. When nothing is ahead, it has the button **Open your courses** (Arabic: **افتح مقرراتك**).
 
 ## Propose a course
 
@@ -46,7 +48,7 @@ See [Courses and Sessions](../flows/course-lifecycle-and-sessions.md).
 1. Choose **Applicants** (Arabic: **المتقدّمون**) in the menu, or open https://cilas.salahmohsen.com/en/tower/applicants.
 2. Choose a card to read the whole application.
 
-You see only the courses you teach, including what each person will contribute and whether they asked to pay less. You can read each application and write in its **Discussion** (Arabic: **النقاش**) with the admins and the other fellows of the course. Only an admin accepts or declines. In **Courses**, a course with waiting applicants also has a link that counts them and opens their list. See [Read applications](../flows/registration-and-enrollments.md#read-applications-fellows) and [Discuss an applicant](../flows/registration-and-enrollments.md#discuss-an-applicant).
+You see only the courses you teach, including what each person will contribute and whether they asked to pay less. You can read each application and write in its **Discussion** (Arabic: **النقاش**) with the admins and the other fellows of the course. Only an admin accepts or declines. In **Courses**, choose a course. Its side panel has a link that counts the waiting applicants and opens their list. See [Read applications](../flows/registration-and-enrollments.md#read-applications-fellows) and [Discuss an applicant](../flows/registration-and-enrollments.md#discuss-an-applicant).
 
 ## Review other people's work
 
@@ -74,6 +76,7 @@ See [Inbox and Review](../flows/one-inbox-and-review.md).
 | ----------------------------------------- | ---------------------- | ---------------- | -------- | ---------------------------------------------------------- |
 | Your courses list                         | `/en/tower/courses`    | fellow           | desktop  | "Propose a course"                                         |
 | Pigeon Tower home                         | `/en/tower`            | fellow           | desktop  | "Needs you"                                                |
+| Area menu (open it first)                 | `/en/tower`            | fellow           | desktop  | "Dashboard"                                                |
 | Applicants for your courses               | `/en/tower/applicants` | fellow           | desktop  | "Only admins decide. You see who applied to your courses." |
 | Applicants on a phone                     | `/en/tower/applicants` | fellow           | mobile   | "Waiting"                                                  |
 | Arabic Applicants page                    | `/ar/tower/applicants` | fellow           | desktop  | "المتقدّمون"                                                |
