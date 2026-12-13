@@ -4,12 +4,6 @@
   gap: 0;
   min-width: 0;
 }
-/* Inside a form, Radix adds a hidden native input after the box and shifts it a box's width toward the left
-   with an inline transform. In a left-to-right form on a right-to-left page that is past the page's scrollable
-   edge, so the page scrolls sideways. Left in place, it lies under the box. */
-.field > input[aria-hidden='true'] {
-  transform: none !important;
-}
 .box {
   position: relative;
   flex: 0 0 auto;

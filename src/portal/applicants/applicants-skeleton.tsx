@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl'
+import type { CSSProperties } from 'react'
 
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
+import board from '@/components/board/ui/board.module.css'
 import { ControlSkeleton, PageSkeleton } from '@/portal/feedback/page-skeleton'
 
 import styles from './applicants.module.css'
@@ -26,7 +28,10 @@ export function ApplicantsSkeleton(): React.JSX.Element {
       }
     >
       <div className={styles.boardArea}>
-        <div className={styles.skeletonBoard}>
+        <div
+          className={`${board.scroller} ${styles.skeletonBoard}`}
+          style={{ '--board-columns': COLUMNS.length } as CSSProperties}
+        >
           {COLUMNS.map((cards, column) => (
             <div key={column} className={styles.skeletonColumn}>
               <Skeleton className={styles.skeletonHeading} lines={1} />

@@ -91,7 +91,7 @@
   height: 34px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-secondary);
   font: 500 var(--text-sm)/1 var(--font-body);
@@ -105,10 +105,10 @@
 .chip:active {
   transform: scale(0.97);
 }
+/* A quiet chip, as Arc's ChipGroup: a word on a hairline at rest; on, an ink edge and the ticked disc, never a fill. */
 .chip[aria-pressed='true'] {
   border-color: var(--foreground);
-  background: var(--foreground);
-  color: var(--background);
+  color: var(--foreground);
 }
 .chipMark {
   display: grid;
@@ -120,12 +120,12 @@
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
 .chip[aria-pressed='true'] .chipMark {
-  background: var(--mark, var(--background));
+  background: var(--foreground);
 }
 .chipTick {
   display: grid;
   place-items: center;
-  color: var(--tick, var(--foreground));
+  color: var(--background);
 }
 .chipCount {
   color: var(--text-muted);
@@ -133,14 +133,11 @@
   font-variant-numeric: tabular-nums;
   transition: color var(--duration-standard) var(--ease-standard);
 }
-.chip[aria-pressed='true'] .chipCount {
-  color: color-mix(in srgb, var(--background) 62%, transparent);
-}
 .clear {
   height: 34px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-secondary);
   font: 500 var(--text-sm)/1 var(--font-body);
@@ -210,38 +207,38 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Quiet tabs, as the tower's underline tabs: month words with a 2px ink rule under the held one, never a box. */
 .monthNav {
   display: flex;
   flex: none;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
+  gap: var(--space-3);
 }
 .monthNav button {
   position: relative;
-  min-width: 42px;
+  min-width: 24px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 2px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   font: 500 var(--text-xs)/1 var(--font-body);
   cursor: pointer;
   transition: color var(--duration-standard) var(--ease-standard);
 }
+/* A month under a finger stays a wide target, as the tower's quiet tabs: only the box width drops for a pointer. */
+@media (any-pointer: coarse) {
+  .monthNav button {
+    min-width: var(--control-height-md);
+  }
+}
 .monthNav button[aria-current='true'] {
   color: var(--foreground);
 }
 .monthPill {
   position: absolute;
-  inset: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-resting);
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--foreground);
 }
 .monthShort {
   position: relative;

@@ -609,3 +609,11 @@
   outline: var(--focus-outline-width, 2px) solid var(--focus-outline, var(--accent-strong)) !important;
   outline-offset: var(--focus-outline-offset, 2px) !important;
 }
+
+/* Portal patch (M24): inside a form, Radix adds a hidden native input after a checkbox, switch or radio and
+   shifts it one control's width toward the left with an inline transform. In a left-to-right form on a
+   right-to-left page that is past the page's scrollable edge, so the page scrolls sideways. Left in place,
+   it lies under the control. */
+:is([role='checkbox'], [role='switch'], [role='radio']) + input[aria-hidden='true'] {
+  transform: none !important;
+}

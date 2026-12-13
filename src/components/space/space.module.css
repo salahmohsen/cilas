@@ -233,9 +233,8 @@
   grid-auto-flow: column;
   grid-auto-columns: min(256px, 78%);
   gap: 0;
-  /* Room for the 2px focus ring at its 2px offset, which the scroll box would clip. */
-  margin: -4px;
-  padding: 4px;
+  /* The row scrolls sideways, so it clips anything past its edges: the keyboard ring sits inside the card, and the row ends at the feed's edge. */
+  --focus-outline-offset: -2px;
   list-style: none;
   /* Makes the row the containing block of the cards' sr-only text, so it scrolls
      with the row; a 1px absolute span past the edge would widen the page. */
@@ -243,7 +242,6 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 4px;
   scrollbar-width: none;
 }
 

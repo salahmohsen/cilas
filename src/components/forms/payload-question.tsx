@@ -217,7 +217,7 @@ export function PayloadQuestion({
             label={label(q)}
             onValueChange={(v) => field.handleChange(v)}
             options={optionsOf(q).map((o) => ({ value: o.value, label: o.label }))}
-            placeholder={q.placeholder || undefined}
+            placeholder={q.placeholder || t('selectPlaceholder')}
             value={String(field.state.value ?? '')}
           />
           {error ? (

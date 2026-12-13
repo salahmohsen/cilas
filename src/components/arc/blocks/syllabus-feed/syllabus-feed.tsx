@@ -161,7 +161,7 @@ function RollingNumber({
 type FacetGroup = 'activity' | 'material'
 type Facet = { group: FacetGroup; id: string; label: string; count: number }
 
-/** One pill that breathes from a dot to a ticked disc as its filter turns on. */
+/** One quiet chip whose dot breathes into a ticked disc as its filter turns on. */
 function Chip({
   facet,
   on,

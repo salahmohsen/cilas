@@ -35,7 +35,7 @@ import { calendarContext } from '@/lib/calendar-context'
 import { canEditCourseSessions } from '@/lib/calendar-sources'
 import { numberedSessions, upcomingSession } from '@/lib/meetings'
 import {
-  coverOf,
+  spaceCoverOf,
   coursePlace,
   memberState,
   participation,
@@ -204,7 +204,7 @@ export async function SpacePage({
   }
 
   const course = landing.course
-  const cover = coverOf(course ?? landing.programme)
+  const cover = spaceCoverOf(space.kind, course ?? landing.programme)
   const announcements = feed.rows.filter((r) => r.post.kind === 'announcement')
   const view = (tab === 'syllabus' || tab === 'calendar') && !course ? 'all' : tab
   // How many posts are about each session (linked, or named in the post or

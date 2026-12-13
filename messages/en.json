@@ -806,6 +806,7 @@
     "required": "This question needs an answer.",
     "email": "Enter an email address like name@example.com.",
     "pickOne": "Choose at least one.",
+    "selectPlaceholder": "Select an option",
     "words": "{count, plural, one {# word} other {# words}} of at least {min}",
     "tooShort": "Write at least {min} words; you have {count}.",
     "submit": "Send",

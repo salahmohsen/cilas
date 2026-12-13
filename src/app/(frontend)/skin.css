@@ -41,7 +41,8 @@
   --radius-panel: 2px;
   --radius-pill: 9999px;
   --radius-sheet: var(--radius-surface);
-  /* A modal sits over a plain scrim, with no blur behind it. */
+  /* A modal sits over a plain scrim, with no blur behind it: the colour alone parts it from the page, so dark mode takes a deeper one. */
+  --scrim: oklch(10% 0 0 / 0.38);
   --scrim-filter: none;
   --shadow-resting: none;
   --shadow-raised: none;
@@ -115,6 +116,7 @@
 }
 
 :root[data-theme='dark'] {
+  --scrim: oklch(0% 0 0 / 0.6);
   --background: #0a0a09;
   --surface: #111110;
   --surface-raised: #191918;

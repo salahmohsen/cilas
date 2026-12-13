@@ -806,6 +806,7 @@
     "required": "هذا السؤال يحتاج إلى إجابة.",
     "email": "اكتب بريدًا إلكترونيًا مثل name@example.com.",
     "pickOne": "اختر خيارًا واحدًا على الأقل.",
+    "selectPlaceholder": "اختر خيارًا",
     "words": "{count, plural, zero {لا كلمات} one {كلمة واحدة} two {كلمتان} few {{count, number, digits} كلمات} many {{count, number, digits} كلمة} other {{count, number, digits} كلمة}} من {min, number, digits} على الأقل",
     "tooShort": "اكتب {min, number, digits} كلمة على الأقل؛ كتبت {count, number, digits}.",
     "submit": "إرسال",

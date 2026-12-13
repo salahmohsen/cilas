@@ -37,8 +37,8 @@ export async function PortalCalendarPage({ user, locale, query }: Props) {
   const { meetings, months, itemsOf, kindsOf } = await calendarPageData(all, range, lang)
   const kinds = {
     ...kindsOf(meetings.filter((m) => m.kind === 'event')),
-    [MINE]: { name: tp('yourCourses'), open: t('viewCourse') },
-    [OTHER]: { name: tp('otherCourses'), open: t('viewCourse') },
+    [MINE]: { name: tp('yourCourses'), open: t('viewCourse'), swatch: 'neutral' as const },
+    [OTHER]: { name: tp('otherCourses'), open: t('viewCourse'), swatch: 'neutral' as const },
   }
 
   return (

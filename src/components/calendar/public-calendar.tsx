@@ -15,7 +15,7 @@ import { scheduleSaveText, type ScheduleSaveMessages } from '@/components/space/
 import { useScheduleOffer } from '@/components/space/use-schedule-save'
 import { useSessionCancellation } from '@/components/space/use-session-cancellation'
 import { Link } from '@/i18n/navigation'
-import type { CalendarItem } from '@/lib/calendar-items'
+import type { CalendarItem, CalendarTone } from '@/lib/calendar-items'
 
 import { mergePublicEditItems } from './public-items'
 
@@ -35,8 +35,12 @@ type Props = {
   range: DayRange
   /** Today in Cairo, as the server saw it, so the first render matches. */
   today: string
-  /** Each kind's name in the legend ("Thematic course") and its link's label ("View course"). */
-  kinds: Record<string, { name: string; open: string }>
+  /**
+   * Each kind's name in the legend ("Thematic course"), its link's label ("View course"), and
+   * `swatch` when the kind is not a colour: its legend swatch takes that tone instead of the one
+   * its items share (the tower's Your courses and Other courses, whose blocks take their type's ink).
+   */
+  kinds: Record<string, { name: string; open: string; swatch?: CalendarTone }>
   /** The months that have something, `YYYY-MM`, oldest first: the way out of an empty view. */
   months: string[]
   /** The page's path without its locale, such as `/calendar`: every URL the calendar writes starts with it. */
@@ -317,6 +321,7 @@ function CalendarBody({
           defaultHiddenKinds={defaultHiddenKinds}
           heading={jump}
           legendPlacement="bar"
+          swatchOf={(kind) => kinds[kind]?.swatch}
           onNavigate={navigate}
           onOpen={(id) => {
             const href = items.find((item) => item.id === id)?.href

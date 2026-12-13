@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: oklch(10% 0 0 / 0.38);
+  background: var(--scrim, oklch(10% 0 0 / 0.38));
   -webkit-backdrop-filter: var(--scrim-filter, blur(4px));
   backdrop-filter: var(--scrim-filter, blur(4px));
 }

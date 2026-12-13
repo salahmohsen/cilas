@@ -1644,10 +1644,10 @@
   border-radius: var(--calendar-popover-radius, var(--radius-surface))
     var(--calendar-popover-radius, var(--radius-surface)) 0 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
-  --sheet-backdrop: oklch(16% 0 0 / 0.34);
+  --sheet-backdrop: var(--scrim, oklch(16% 0 0 / 0.34));
 }
 :global(:root[data-theme='dark']) .details[data-presentation='sheet'] {
-  --sheet-backdrop: oklch(0% 0 0 / 0.52);
+  --sheet-backdrop: var(--scrim, oklch(0% 0 0 / 0.52));
 }
 .details[data-presentation='sheet'][data-starting-style],
 .details[data-presentation='sheet'][data-ending-style] {
@@ -1917,7 +1917,9 @@
 .legendBar .legend::-webkit-scrollbar {
   display: none;
 }
+/* The row scrolls sideways, so it clips anything past its edges: the keyboard ring sits inside the toggle. */
 .legendBar :is(.legendKind, .legendNote) {
+  --focus-outline-offset: -2px;
   flex: none;
   white-space: nowrap;
 }

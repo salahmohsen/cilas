@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { useNarrow } from '@/lib/use-narrow'
-import type { CalendarChange, CalendarItem } from '@/lib/calendar-items'
+import type { CalendarChange, CalendarItem, CalendarTone } from '@/lib/calendar-items'
 import { preloadable } from '@/lib/preloadable'
 
 import {
@@ -113,6 +113,8 @@ type Shared = {
   heading?: ReactNode
   /** Where the colour key sits: in the side panel, or in a strip under the toolbar that stays when the panel closes. */
   legendPlacement?: 'panel' | 'bar'
+  /** A kind's legend swatch, when it is not the tone its items share. */
+  swatchOf?: (kind: string) => CalendarTone | undefined
 }
 
 export type CalendarProps = Shared &
@@ -173,6 +175,7 @@ export function Calendar({
   defaultHiddenKinds,
   heading,
   legendPlacement = 'panel',
+  swatchOf,
   drafts,
   onCancelEdits,
   mode,
@@ -377,7 +380,14 @@ export function Calendar({
     runOf(blockId)
       .toReversed()
       .forEach((block) => session.restore(block.id))
-  const legend = useMemo(() => legendOf(session.items), [session.items])
+  const legend = useMemo(
+    () =>
+      legendOf(session.items).map((entry) => ({
+        ...entry,
+        tone: swatchOf?.(entry.kind) ?? entry.tone,
+      })),
+    [session.items, swatchOf],
+  )
   // A block of an item made on the page has nothing to open until it is saved.
   const itemIds = useMemo(() => new Set(session.items.map((item) => item.id)), [session.items])
   /** A press on a block, a bar, an agenda row or an unscheduled item: its details, or the item itself. */
