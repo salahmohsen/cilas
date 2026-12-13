@@ -1,12 +1,10 @@
 import type { DateTimeFormatOptions } from 'next-intl'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import type { CSSProperties, ReactNode } from 'react'
-import { CalendarDays, MapPin, Video } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { QuietTag } from '@/portal/lists/status-tags'
 import { CAIRO, cairoDay } from '@/lib/cairo-day'
 import { meetingService, placeHost } from '@/lib/event-place'
-import { POSTER_COLORS } from '@/components/arc/lib/poster-colors'
 import { googleCalendarUrl, locationUrl } from '@/lib/space-event'
 import { absoluteUrl } from '@/lib/schema'
 import type { RsvpView } from '@/lib/spaces-data'
@@ -19,19 +17,11 @@ import styles from './space.module.css'
 export type EventCover = { url: string; tone: string | null; alt?: string }
 
 /**
- * The day and time of an event in Cairo time (ADR 0002), as two quiet lines:
- * the day (with the year only when it is not this year), then the time or
- * range and the zone. An end on another day reads "until …".
+ * When an event is, in Cairo time (ADR 0002): the day (with the year only when
+ * it is not this year), and the time or range with the zone. An end on another
+ * day reads "until …".
  */
-export async function EventWhen({
-  startsAt,
-  endsAt,
-  over,
-}: {
-  startsAt: string
-  endsAt: string | null
-  over: boolean
-}) {
+async function eventWhen(startsAt: string, endsAt: string | null) {
   const [t, format, locale] = await Promise.all([
     getTranslations('SpacePost'),
     getFormatter(),
@@ -62,9 +52,9 @@ export async function EventWhen({
     ) : (
       format.dateTime(date, clock)
     )
-  return (
-    <div className={styles.eventWhen}>
-      <time dateTime={startsAt} className={styles.eventDate}>
+  return {
+    day: (
+      <time dateTime={startsAt}>
         {format.dateTime(date, {
           timeZone: CAIRO,
           weekday: 'long',
@@ -73,10 +63,12 @@ export async function EventWhen({
           ...(thisYear ? {} : { year: 'numeric' }),
         })}
       </time>
-      <span className={styles.eventTime}>
-        <span>{time}</span>
+    ),
+    time: (
+      <>
+        <span className={styles.eventClock}>{time}</span>
         {endsAt && !sameDay && (
-          <time dateTime={endsAt}>
+          <time dateTime={endsAt} className={styles.eventClock}>
             {t('eventUntil', {
               when: format.dateTime(new Date(endsAt), {
                 timeZone: CAIRO,
@@ -89,47 +81,38 @@ export async function EventWhen({
           </time>
         )}
         <span className={styles.eventZone}>{t('cairoTime')}</span>
-        {over && <QuietTag>{t('eventEnded')}</QuietTag>}
-      </span>
-    </div>
-  )
+      </>
+    ),
+  }
 }
 
 /**
  * Where an event is. A web address reads as what it opens: the meeting
  * service, the place name read when the event was saved, or the host.
  */
-export async function EventPlace({ location, place }: { location: string; place: string | null }) {
+async function eventWhere(location: string, place: string | null) {
   const t = await getTranslations('SpacePost')
   const url = locationUrl(location)
   const service = url ? meetingService(url) : null
-  const Icon = service ? Video : MapPin
   const name = !url
     ? location
     : service
-      ? `${t(service === 'zoom' ? 'placeZoom' : service === 'meet' ? 'placeMeet' : 'placeTeams')}`
+      ? t(service === 'zoom' ? 'placeZoom' : service === 'meet' ? 'placeMeet' : 'placeTeams')
       : (place ?? placeHost(url))
-  return (
-    <p className={styles.eventWhere}>
-      <span className={styles.eventWhereIcon}>
-        <Icon size={16} aria-hidden="true" />
-      </span>
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className={styles.eventLink}>
-          <bdi>{name}</bdi>
-        </a>
-      ) : (
-        <bdi>{name}</bdi>
-      )}
-    </p>
+  return url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={styles.eventLink}>
+      <bdi>{name}</bdi>
+    </a>
+  ) : (
+    <bdi>{name}</bdi>
   )
 }
 
 /**
- * The face every event card shares, in the poster look
- * (docs/content-driven-card-layouts.md, section 7): the cover photo, or a
- * calendar leaf, on top; the title on the card's colour; then the when and
- * where, the answers and the event's words, each on paper under an ink rule.
+ * The face every event card in a space shares, in laravel.com's system (taste
+ * T-069): the cover whole at its 16:9 crop, or a date tile beside the title;
+ * the title with its tags; the day, time and place as a quiet facts row; the
+ * event's words; then the answers and the calendar in one footer row.
  */
 export async function EventFace({
   title,
@@ -137,121 +120,97 @@ export async function EventFace({
   headingLevel = 3,
   cover,
   startsAt,
+  endsAt,
   over,
+  location,
+  place = null,
   label,
-  when,
-  where,
+  tag,
   note,
-  badge,
-  children,
+  actions,
   description,
-  corner,
-  className,
-  layout,
-  color,
 }: {
-  /** The card's palette colour (POSTER_COLORS); yellow by default. */
-  color?: string
   title: string
   /** In the Events tab the name opens the post */
   titleHref?: string
-  headingLevel?: 1 | 2 | 3
+  headingLevel?: 2 | 3
   cover: EventCover | null
-  startsAt: string | null
+  startsAt: string
+  endsAt: string | null
   over: boolean
+  /** A room, an address or a link; an event may have none */
+  location: string | null
+  /** The place name read on save, for a web address */
+  place?: string | null
   label: string
-  when: ReactNode
-  where: ReactNode
-  /** A quiet line under the place, such as who started it */
+  /** A tag that says what kind of event it is, such as Public event */
+  tag?: ReactNode
+  /** A quiet line under the facts, such as who started it */
   note?: ReactNode
-  badge?: ReactNode
-  children?: ReactNode
-  /** The event's own words, under the answers */
+  /** The answers and Add to calendar: the footer row, last */
+  actions?: ReactNode
+  /** The event's own words, under the facts */
   description?: ReactNode
-  /** One control beside the date, such as Add to calendar; the whole box is the button */
-  corner?: ReactNode
-  className?: string
-  layout?: 'card' | 'detail'
 }) {
   const [t, format] = await Promise.all([getTranslations('SpacePost'), getFormatter()])
-  const Heading = headingLevel === 1 ? 'h1' : headingLevel === 2 ? 'h2' : 'h3'
-  const leaf = (date: string, options: DateTimeFormatOptions) =>
-    format.dateTime(new Date(date), { timeZone: CAIRO, ...options })
+  const Heading = headingLevel === 2 ? 'h2' : 'h3'
+  const leaf = (options: DateTimeFormatOptions) =>
+    format.dateTime(new Date(startsAt), { timeZone: CAIRO, ...options })
+  const { day, time } = await eventWhen(startsAt, endsAt)
   return (
-    <section
-      className={[styles.event, className].filter(Boolean).join(' ')}
-      aria-label={label}
-      data-layout={layout}
-      data-cover={cover ? '' : undefined}
-      data-over={over || undefined}
-      style={{ '--poster-color': color ?? POSTER_COLORS[0] } as CSSProperties}
-    >
-      {cover ? (
-        <>
-          <div className={styles.eventBackdrop}>
-            {/* Private Spaces covers require the member's session, so these use regular images. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.eventBlur} src={cover.url} alt="" decoding="async" />
-            {layout !== 'detail' && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                className={styles.eventPhoto}
-                src={cover.url}
-                alt={cover.alt ?? t('eventCoverAlt', { title })}
-                decoding="async"
-              />
-            )}
-          </div>
-          {layout === 'detail' && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className={styles.eventFullPhoto}
-              src={cover.url}
-              alt={cover.alt ?? t('eventCoverAlt', { title })}
-              decoding="async"
-            />
-          )}
-        </>
-      ) : startsAt ? (
-        <time dateTime={startsAt} className={styles.eventLeaf} aria-hidden="true">
-          <span className={styles.eventMonth}>{leaf(startsAt, { month: 'short' })}</span>
-          <span className={styles.eventDay}>{leaf(startsAt, { day: 'numeric' })}</span>
-        </time>
-      ) : (
-        <div className={styles.eventLeaf} aria-hidden="true">
-          <CalendarDays size={32} strokeWidth={1.5} />
-        </div>
+    <section className={styles.event} aria-label={label} data-over={over || undefined}>
+      {cover && (
+        // Private Spaces covers require the member's session, so this is a regular image.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className={styles.eventCover}
+          src={cover.url}
+          alt={cover.alt ?? t('eventCoverAlt', { title })}
+          decoding="async"
+        />
       )}
-      <div className={styles.eventBody}>
-        <div className={styles.eventHead}>
-          {badge}
-          <Heading
-            className={styles.eventTitle}
-            dir="auto"
-            title={layout === 'card' ? title : undefined}
-          >
-            {titleHref ? (
-              <a href={titleHref} className={styles.eventTitleLink}>
-                {title}
-              </a>
-            ) : (
-              title
-            )}
-          </Heading>
-          {/* The when beside the calendar button, then the place, then the note:
-              each its own box. */}
-          <div className={styles.eventFacts}>
-            <div className={styles.eventWhenRow}>
-              <div className={styles.eventWhenCell}>{when}</div>
-              {corner && <div className={styles.eventCalendarCell}>{corner}</div>}
-            </div>
-            {where}
-            {note && <div className={styles.eventNoteCell}>{note}</div>}
-          </div>
+      <header className={styles.eventHead}>
+        {!cover && (
+          <span className={styles.eventTile} aria-hidden="true">
+            <span className={styles.eventTileMonth}>{leaf({ month: 'short' })}</span>
+            <span className={styles.eventTileDay}>{leaf({ day: 'numeric' })}</span>
+          </span>
+        )}
+        <Heading className={styles.eventTitle} dir="auto">
+          {titleHref ? (
+            <a href={titleHref} className={styles.eventTitleLink}>
+              {title}
+            </a>
+          ) : (
+            title
+          )}
+        </Heading>
+        {(tag || over) && (
+          <span className={styles.eventTags}>
+            {tag}
+            {over && <QuietTag>{t('eventEnded')}</QuietTag>}
+          </span>
+        )}
+      </header>
+      <dl className={styles.eventFacts}>
+        <div>
+          <dt>{t('eventDay')}</dt>
+          <dd>{day}</dd>
         </div>
-        {children}
-        {description}
-      </div>
+        <div>
+          <dt>{t('eventTime')}</dt>
+          <dd>{time}</dd>
+        </div>
+        {location && (
+          <div>
+            <dt>{t('eventLocation')}</dt>
+            <dd>{await eventWhere(location, place)}</dd>
+          </div>
+        )}
+      </dl>
+      {note}
+      {description}
+      {actions && <div className={styles.eventActions}>{actions}</div>}
     </section>
   )
 }
@@ -283,8 +242,8 @@ export type EventDetailsProps = {
 
 /**
  * An event post's card: its name, when and where, the member's answer and who
- * is going, and a calendar button in the corner. One layout for the feed, the
- * post page and the Events tab; changing the event is in the post's menu.
+ * is going, and Add to calendar until it is over. One layout for the feed, the post page and the
+ * Events tab; changing the event is in the post's menu.
  */
 export async function EventDetails({
   post,
@@ -308,42 +267,50 @@ export async function EventDetails({
   const [t, locale] = await Promise.all([getTranslations('SpacePost'), getLocale()])
   return (
     <EventFace
-      color={POSTER_COLORS[post % POSTER_COLORS.length]}
       title={title}
       titleHref={titleHref}
       headingLevel={headingLevel}
       cover={cover}
       startsAt={startsAt}
+      endsAt={endsAt}
       over={over}
+      location={location}
+      place={place}
       label={t('eventLabel')}
-      when={<EventWhen startsAt={startsAt} endsAt={endsAt} over={over} />}
-      where={<EventPlace location={location} place={place} />}
       note={note}
       description={description}
-      corner={
-        <EventCalendar
-          google={googleCalendarUrl({
-            title,
-            startsAt,
-            endsAt,
-            location,
-            details: absoluteUrl(href),
-          })}
-          ics={`/api/space-events/${post}?locale=${locale}`}
-        />
+      actions={
+        <>
+          {rsvp && (
+            <EventAnswers
+              post={post}
+              rsvp={rsvp}
+              readOnly={over || closed}
+              me={
+                me.personId !== null
+                  ? { personId: me.personId, name: me.name, photo: me.photo }
+                  : null
+              }
+              people={people}
+            />
+          )}
+          {!over && (
+            <span className={styles.eventCalendar}>
+              <EventCalendar
+                google={googleCalendarUrl({
+                  title,
+                  startsAt,
+                  endsAt,
+                  location,
+                  details: absoluteUrl(href),
+                })}
+                ics={`/api/space-events/${post}?locale=${locale}`}
+                labelled
+              />
+            </span>
+          )}
+        </>
       }
-    >
-      {rsvp && (
-        <EventAnswers
-          post={post}
-          rsvp={rsvp}
-          readOnly={over || closed}
-          me={
-            me.personId !== null ? { personId: me.personId, name: me.name, photo: me.photo } : null
-          }
-          people={people}
-        />
-      )}
-    </EventFace>
+    />
   )
 }

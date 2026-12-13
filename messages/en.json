@@ -1523,7 +1523,7 @@
     "eventEdit": "Edit event",
     "eventEditHint": "Members who said going or maybe are told when the time or place changes.",
     "eventCover": "Cover photo",
-    "eventCoverHint": "Optional. One photo, shown behind the event's details.",
+    "eventCoverHint": "Optional. One photo, shown above the event's details.",
     "eventCoverAlt": "Cover photo: {title}",
     "placeZoom": "Zoom meeting",
     "placeMeet": "Google Meet",

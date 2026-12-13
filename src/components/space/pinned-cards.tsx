@@ -203,9 +203,12 @@ export async function PinnedCards({
                         </>
                       )}
                       {startsAt && (
-                        <time dateTime={startsAt} className={styles.pinnedLeaf}>
-                          <span className={styles.eventMonth}>{leaf({ month: 'short' })}</span>
-                          <span className={styles.eventDay}>{leaf({ day: 'numeric' })}</span>
+                        <time
+                          dateTime={startsAt}
+                          className={`${styles.eventTile} ${styles.pinnedLeaf}`}
+                        >
+                          <span className={styles.eventTileMonth}>{leaf({ month: 'short' })}</span>
+                          <span className={styles.eventTileDay}>{leaf({ day: 'numeric' })}</span>
                         </time>
                       )}
                       {vote && (
