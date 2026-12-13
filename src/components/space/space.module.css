@@ -27,7 +27,7 @@
 }
 
 /* A panel on the page, as laravel.com's docs callout: a post (its comments inside it), the composer, a pinned card, the intro lock's
-   post shapes, First steps and the rail. --surface-panel (white in light, one step up in dark), closed by the hairline, square, with no
+   post shapes, First steps, the read-only note and the rail. --surface-panel (white in light, one step up in dark), closed by the hairline, square, with no
    shadow; each panel sets its own padding. Inside a panel a nested block (the open step, an event, a vote, code) takes
    --surface-panel-nested, its rules take the hairline, which the plain rule's colour would vanish into, and a hovered row takes
    --surface-panel-hover. */
@@ -38,6 +38,7 @@
 .lockGhost,
 .loadingComposer,
 .checklist,
+.readOnlyBox,
 .railBox,
 .phoneBlock {
   --surface-muted: var(--surface-panel-nested);
@@ -813,6 +814,10 @@
   z-index: 2;
   display: flex;
   justify-content: center;
+}
+
+.readOnlyBox {
+  padding: var(--space-3) var(--space-4);
 }
 
 .prompt {

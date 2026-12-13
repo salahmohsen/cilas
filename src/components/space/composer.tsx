@@ -95,9 +95,11 @@ export function Composer({
   if (kinds.length === 0) return null
   if (archived)
     return (
-      <ReviewNote tone="info">
-        <strong className="font-medium">{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
-      </ReviewNote>
+      <div className={styles.readOnlyBox}>
+        <ReviewNote tone="info">
+          <strong className="font-medium">{t('readOnlyNotice')}</strong> {ts('archivedWhy')}
+        </ReviewNote>
+      </div>
     )
 
   const form = (
