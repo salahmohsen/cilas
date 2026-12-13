@@ -132,7 +132,7 @@ export function Composer({
         {announce}
       </p>
       {open === 'inline' ? (
-        form
+        <div className={styles.composerForm}>{form}</div>
       ) : (
         <button type="button" className={styles.prompt} aria-haspopup="dialog" onClick={start}>
           <Avatar
@@ -265,7 +265,7 @@ function ComposerForm({
   }
 
   return (
-    <section aria-label={t('newPost')} className={styles.composerForm}>
+    <section aria-label={t('newPost')}>
       <div className={styles.groupBody}>
         {kinds.length > 1 && (
           <SegmentedControl
