@@ -5454,6 +5454,23 @@ export interface SiteSetting {
     } | null;
   };
   /**
+   * Shown in the bar above every page, in this order, before the open registration deadlines. A visitor who closes the bar sees it again when this list changes.
+   */
+  announcements?:
+    | {
+        message: string;
+        /**
+         * Optional. A page on this site without the language, such as /courses, or a full URL starting with https://.
+         */
+        link?: string | null;
+        /**
+         * Leave blank to show "Details".
+         */
+        link_label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Shown on the home page, in this order.
    */
   faq?:
@@ -5714,6 +5731,14 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         description?: T;
+      };
+  announcements?:
+    | T
+    | {
+        message?: T;
+        link?: T;
+        link_label?: T;
+        id?: T;
       };
   faq?:
     | T

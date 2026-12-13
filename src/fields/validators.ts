@@ -25,3 +25,14 @@ export const notBelow = (value: unknown, floor: unknown, name: string): true | s
   typeof value !== 'number' || typeof floor !== 'number' || value >= floor
     ? true
     : `Must not be below ${name}.`
+
+const SITE_PATH = /^\/(?!\/)\S*$/
+const LOCALE_PATH = /^\/(en|ar)([/?#]|$)/
+
+/** A page on this site written without its language (`/courses`), or a full URL. */
+export const optionalSiteLink = (value: unknown): true | string => {
+  if (!value) return true
+  if (typeof value !== 'string') return 'Enter a link.'
+  if (LOCALE_PATH.test(value)) return 'Leave out the language: write /courses, not /en/courses.'
+  return SITE_PATH.test(value) ? true : httpUrl(value)
+}
