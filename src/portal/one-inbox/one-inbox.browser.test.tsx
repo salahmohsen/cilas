@@ -72,7 +72,7 @@ const openOverlay = async () => {
 }
 
 describe('the layout follows the room of the Inbox', () => {
-  it('with 1000 px or more shows the list, the thread and Details side by side', async () => {
+  it('with 960 px or more shows the list, the thread and Details side by side', async () => {
     await show('docked')
     const details = screen.getByRole('complementary', { name: 'Details' })
     const [first, second, third] = [column('Inbox items'), column('Open item'), details].map(box)
@@ -82,7 +82,7 @@ describe('the layout follows the room of the Inbox', () => {
     expect(screen.getByRole('button', { name: 'Hide details' })).toBeVisible()
   })
 
-  it('with 720 to 999 px keeps the list and the thread, and Details opens as a drawer', async () => {
+  it('with 720 to 959 px keeps the list and the thread, and Details opens as a drawer', async () => {
     await show('split')
     expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
     expect(box(column('Inbox items')).right).toBeLessThanOrEqual(box(column('Open item')).left + 1)
@@ -452,13 +452,14 @@ describe('inside the real portal surface', () => {
     </div>
   )
   const main = () => surface().closest('main')!
+  const frame = () => main().querySelector<HTMLElement>('#main')!
 
   it('at 1280 with the sidebar open fills the surface in three columns, with no page scroll', async () => {
     await page.viewport(1280, 800)
     await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
     expect(getComputedStyle(main()).padding).toBe('0px')
-    expect(box(surface()).width).toBe(main().clientWidth)
+    expect(box(surface()).width).toBe(frame().clientWidth)
     expect(box(surface()).bottom).toBeLessThanOrEqual(800)
     expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(800)
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1280)
@@ -468,8 +469,8 @@ describe('inside the real portal surface', () => {
     await page.viewport(1800, 800)
     await showInShell(256)
     await waitFor(() => expect(layoutOf()).toBe('docked'))
-    expect(box(surface()).width).toBeGreaterThan(1500)
-    expect(box(surface()).width).toBe(main().clientWidth)
+    expect(box(surface()).width).toBeGreaterThan(1450)
+    expect(box(surface()).width).toBe(frame().clientWidth)
   })
 
   it('on a phone the list runs under the docked bar, and its last row scrolls clear of it', async () => {

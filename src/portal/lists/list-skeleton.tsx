@@ -30,17 +30,19 @@ export function ListSkeleton({ collection }: { collection: ListCollection }): Re
         </div>
       }
     >
-      <div className={styles.view} data-view="grid">
-        <ul className="pub-study-grid" data-fit>
-          {CARDS.map((card) => (
-            <li key={card} className="pub-study-card">
-              <div className="pub-study-card-media pub-study-card-media-default" />
-              <div className="pub-study-card-body">
-                <Skeleton lines={2} />
-              </div>
-            </li>
-          ))}
-        </ul>
+      <div className={styles.main}>
+        <div className={styles.view} data-view="grid">
+          <ul className="pub-study-grid" data-fit>
+            {CARDS.map((card) => (
+              <li key={card} className="pub-study-card">
+                <div className="pub-study-card-media pub-study-card-media-default" />
+                <div className="pub-study-card-body">
+                  <Skeleton lines={2} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </PageSkeleton>
   )
