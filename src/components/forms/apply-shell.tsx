@@ -2,7 +2,10 @@ import { useTranslations } from 'next-intl'
 import { Fragment, type ReactNode } from 'react'
 
 import { CourseRail } from '@/components/course/course-rail'
+import { RichTextField } from '@/components/RichTextField'
 import { Link } from '@/i18n/navigation'
+import { plainOf } from '@/lib/schema'
+import type { Form } from '@/payload-types'
 
 /**
  * An application page in the course page's anatomy: a band with the trail,
@@ -14,7 +17,7 @@ import { Link } from '@/i18n/navigation'
 export function ApplyShell({
   crumbs,
   title,
-  lead,
+  description,
   open,
   status,
   about,
@@ -25,7 +28,8 @@ export function ApplyShell({
   /** The trail from Study to the course or programme; "Apply" follows as this page. */
   crumbs: ReadonlyArray<{ label: string; href: string }>
   title: string
-  lead?: ReactNode
+  /** The form's own description, shown under the title. */
+  description?: Form['description']
   open: boolean
   /** Whether applications are open, and until when. */
   status: string
@@ -95,7 +99,9 @@ export function ApplyShell({
           <h1 className="pub-apply-title" dir="auto" id="apply-title">
             {title}
           </h1>
-          {lead ? <p className="pub-course-lead">{lead}</p> : null}
+          {plainOf(description) ? (
+            <RichTextField className="pub-course-lead" data={description} plain />
+          ) : null}
           <div className="pub-course-actions">
             <p className="pub-course-status" data-open={open || undefined}>
               {status}

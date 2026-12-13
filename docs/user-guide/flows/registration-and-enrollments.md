@@ -148,6 +148,18 @@ Admins can also create an Enrollment by hand.
 
 A course uses its Cycle's deadline unless it sets its own.
 
+## Write the note at the top of an application page (admins)
+
+Each form has a **Description**. The application page shows it under its title, for example the note on the Bridge application page about writing in English.
+
+1. Open https://cilas.salahmohsen.com/admin/collections/forms.
+2. Open the form.
+3. Write the text in **Description**. You can use bold, italic, links and lists.
+4. For the Arabic text, choose **Arabic** in the **Locale** menu at the top of the page, then write it in **Description** again.
+5. Save.
+
+Leave **Description** empty for no note. A form copied from a template starts with the template's description.
+
 ## Known limits, permissions and common questions
 
 - Only admins accept, decline and reopen applications.

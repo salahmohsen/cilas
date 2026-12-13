@@ -90,6 +90,7 @@ export async function CourseApplyPage({
   return (
     <ApplyShell
       about={{ title: course.title, href: back, back: backLabel }}
+      description={shared.description}
       crumbs={[
         { label: tStudy('title'), href: '/study' },
         { label: tc(`backTo.${type}`), href: `/study?type=${type}` },

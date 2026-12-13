@@ -74,7 +74,7 @@ export default async function ApplyPage({ params }: Props) {
         { label: tStudy('title'), href: '/study' },
         { label: about.title, href: BRIDGE_PATH },
       ]}
-      lead={t('english')}
+      description={form.description}
       notes={<p>{t('scholarship')}</p>}
       open={open}
       questions={(form.fields ?? []).filter(isQuestion).length}

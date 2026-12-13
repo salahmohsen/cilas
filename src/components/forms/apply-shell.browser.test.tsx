@@ -14,7 +14,7 @@ import { renderWithNavigation } from '../../../testing/navigation.test-utils'
 beforeEach(() => page.viewport(1280, 800))
 afterEach(cleanup)
 
-const shell = (form: ReactNode, open = true) =>
+const shell = (form: ReactNode, open = true, description?: unknown) =>
   renderWithNavigation(
     <IntlProvider>
       <ApplyShell
@@ -23,6 +23,7 @@ const shell = (form: ReactNode, open = true) =>
           href: '/study/reading-arendt',
           back: 'Back to Reading Arendt',
         }}
+        description={description as never}
         crumbs={[
           { label: 'Courses', href: '/study' },
           { label: 'Thematic courses', href: '/study?type=thematic' },
@@ -40,7 +41,48 @@ const shell = (form: ReactNode, open = true) =>
     { url: '/en/study/reading-arendt/apply' },
   )
 
+const lexical = (...paragraphs: string[]) => ({
+  root: {
+    type: 'root',
+    version: 1,
+    direction: 'ltr',
+    format: '',
+    indent: 0,
+    children: paragraphs.map((text) => ({
+      type: 'paragraph',
+      version: 1,
+      direction: 'ltr',
+      format: '',
+      indent: 0,
+      children: text
+        ? [{ type: 'text', version: 1, text, format: 0, mode: 'normal', style: '', detail: 0 }]
+        : [],
+    })),
+  },
+})
+
 describe('an application page', () => {
+  it("shows the form's description under the title, at the lead's size", () => {
+    const { container } = shell(
+      <form aria-label="Application" />,
+      true,
+      lexical('Write in English.', 'All Englishes are welcome.'),
+    )
+    const lead = container.querySelector('.pub-course-band .pub-course-lead')!
+    const [first, second] = lead.querySelectorAll('p')
+
+    expect(lead).toHaveTextContent('Write in English.All Englishes are welcome.')
+    expect(getComputedStyle(first!).fontSize).toBe(getComputedStyle(lead).fontSize)
+    expect(second!.getBoundingClientRect().top).toBeGreaterThan(
+      first!.getBoundingClientRect().bottom,
+    )
+  })
+
+  it('leaves out an empty description', () => {
+    const { container } = shell(<form aria-label="Application" />, true, lexical(''))
+    expect(container.querySelector('.pub-course-lead')).toBeNull()
+  })
+
   it('reads as a child of its course: trail, title, status and a sticky rail', () => {
     const { container } = shell(<form aria-label="Application" />)
 

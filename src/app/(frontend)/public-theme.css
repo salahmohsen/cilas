@@ -1766,6 +1766,22 @@ a:is(:hover, :focus-visible) .hover-underline {
   line-height: 1.5;
   text-wrap: pretty;
 }
+/* A form's description is rich text: its paragraphs and lists keep the lead's size. */
+.pub-course-lead :is(p, ul, ol) {
+  margin: 0;
+}
+.pub-course-lead :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-block-start: 0.75em;
+}
+.pub-course-lead :is(ul, ol) {
+  padding-inline-start: 1.25em;
+  list-style: revert;
+}
+.pub-course-lead a {
+  color: var(--pub-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .pub-course-actions {
   display: flex;
   flex-wrap: wrap;

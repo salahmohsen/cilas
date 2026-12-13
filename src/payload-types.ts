@@ -312,6 +312,24 @@ export interface Form {
    */
   template?: boolean | null;
   title: string;
+  /**
+   * Shown under the title on the apply page.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   fields?:
     | (
         | {
@@ -3620,6 +3638,7 @@ export interface PayloadMigration {
 export interface FormsSelect<T extends boolean = true> {
   template?: T;
   title?: T;
+  description?: T;
   fields?:
     | T
     | {
