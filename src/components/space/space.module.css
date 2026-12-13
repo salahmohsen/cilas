@@ -2671,8 +2671,8 @@ button.rsvpCell {
   pointer-events: none;
 }
 
-/* Open or archived, as laravel's figure label: a short bar, then the word in the small-label face. The bar's colours are fixed,
-   since the picture under it is dark in both themes. */
+/* Open or archived: a small dot, then the word in the small-label face. The dot's colours are fixed, since the picture under it is
+   dark in both themes. */
 .headStatus {
   display: inline-flex;
   align-items: center;
@@ -2687,7 +2687,8 @@ button.rsvpCell {
 
 .headStatus::before {
   inline-size: 6px;
-  block-size: 11px;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
   background: var(--on-cover-open);
   content: '';
 }

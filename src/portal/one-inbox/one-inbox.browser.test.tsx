@@ -347,7 +347,7 @@ describe('the list header', () => {
     expect(tabs.right).toBeLessThanOrEqual(listBox.right - 16)
   })
 
-  it('writes the views as quiet words, the held one over a 2 px ink rule (taste T-058)', async () => {
+  it('writes the views as quiet words at 500, the held one over a 2 px ink rule (taste T-058, T-067)', async () => {
     await show('docked')
     const bar = screen.getByRole('group', { name: 'Views' })
     expect(getComputedStyle(bar).borderTopWidth).toBe('0px')
@@ -361,7 +361,7 @@ describe('the list header', () => {
     await waitFor(() => expect(rule(held)?.borderBottomColor).toBe(ink))
     for (const one of bar.querySelectorAll('button')) {
       expect(box(one).height).toBe(32)
-      expect(getComputedStyle(one).fontWeight).toBe('400')
+      expect(getComputedStyle(one).fontWeight).toBe('500')
     }
     await userEvent.click(screen.getByRole('button', { name: /^Unread/ }))
     await waitFor(() =>

@@ -10,7 +10,7 @@
   padding: 0
     calc(var(--swap-pad) + ((var(--swap-height) - 18px) / 2 - var(--swap-pad)) * var(--fold, 0));
   border: 1px solid var(--foreground);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--foreground);
   color: var(--background);
   font: inherit;
