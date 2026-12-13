@@ -1,6 +1,7 @@
 /*
- * Quiet tabs: a row of words with a 2px ink rule under the held one, not a boxed
- * segmented control. One look for both of Arc's tab rows: put `.tabs` on a
+ * Quiet tabs, as laravel.com's blog tabs: a row of muted words at weight 500 with a
+ * 2px ink rule under the held one, not a boxed segmented control. A pointer or the
+ * keyboard on another word turns it ink and raises a hairline bar under it. One look for both of Arc's tab rows: put `.tabs` on a
  * SegmentedControl (a list's status tabs) or on a Tabs root (a panel's Details
  * and History). Each keeps its keys and its gliding highlight; only the
  * highlight is drawn as an underline (a border, so forced colors keep it), and
@@ -22,8 +23,15 @@
 /* The track or the tab list. */
 .tabs[role='group'] > div,
 .tabs.tabs [role='tablist'] {
-  gap: var(--space-4);
+  gap: var(--space-8);
   padding: 0;
+}
+
+@media (max-width: 699px) {
+  .tabs[role='group'] > div,
+  .tabs.tabs [role='tablist'] {
+    gap: var(--space-6);
+  }
 }
 
 /* The track has no padding and scrolls, so it clips: the keyboard ring sits inside the word. */
@@ -32,8 +40,43 @@
   min-inline-size: 0;
   padding-inline: 0;
   border-radius: 0;
-  color: var(--text-secondary);
-  font-weight: 400;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.tabs.tabs [data-value]:not([aria-pressed='true'], [aria-selected='true'])::after {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 2px;
+  background: var(--border-hairline);
+  content: '';
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 100ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.tabs.tabs [data-value]:focus-visible {
+  color: var(--foreground);
+}
+
+.tabs.tabs [data-value]:focus-visible::after {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tabs.tabs [data-value]:hover {
+    color: var(--foreground);
+  }
+
+  .tabs.tabs [data-value]:hover::after {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs.tabs [data-value]::after {
+    transition: none;
+  }
 }
 
 /* A word under a finger stays a whole target, as Arc's `touchTargets`: the rule above drops only Arc's box width. */

@@ -9,8 +9,10 @@
   --surface-raised: #ffffff;
   --surface-hover: #f9f9f8;
   --surface-muted: #f1f0ef;
-  /* The ground of a page of contained cards (a space's feed): its cards stay on --surface, and a block inside one on --surface-muted. */
-  --surface-ground: #f4f3f1;
+  /* A panel on the page (a space's posts, composer, First steps and rail): one sand step from the page, closed by the hairline. Inside
+     a panel the nested level is the page colour again, and a hovered row takes --surface-panel-hover (space.module.css). */
+  --surface-panel: #f1f0ef;
+  --surface-panel-hover: #e9e8e6;
   --border-subtle: #f1f0ef;
   --border: #e9e8e6;
   --border-hairline: #dad9d6;
@@ -37,6 +39,19 @@
   --focus-outline-width: 2px;
   --band: #111110;
   --band-foreground: #eeeeec;
+  /* A cover with words on it (a space's head), the same in both themes: the picture is dimmed, a shade sits under the words, and
+     every word is --band-foreground. */
+  --cover-filter: grayscale(0.35) brightness(0.72) contrast(1.05);
+  --cover-scrim-top: linear-gradient(to bottom, rgb(0 0 0 / 0.35), transparent 30%);
+  --cover-scrim-words: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0 / 0.55) 64px,
+    rgb(0 0 0 / 0.92)
+  );
+  --cover-plate: rgb(10 10 9 / 0.82);
+  --on-cover-open: #9ca668;
+  --on-cover-archived: #b5b3ad;
   --radius-surface: 0px;
   --radius-inner: 2px;
   --radius-control: 2px;
@@ -109,6 +124,14 @@
   --sidebar-ring: var(--accent-strong);
 }
 
+/* A space page is all hard edges, as laravel.com draws its parts: every control, chip, menu and popover it opens is square. Only
+   avatars, dots and counts stay round. */
+:root:has([data-space-page]) {
+  --radius-inner: 0px;
+  --radius-control: 0px;
+  --radius-panel: 0px;
+}
+
 /* Arabic has no capitals and no tracking, and its figures read in the text face: labels a step larger. */
 :root:is(:lang(ar), [dir='rtl']) {
   --font-figures: var(--font-text);
@@ -124,7 +147,8 @@
   --surface-raised: #191918;
   --surface-hover: #191918;
   --surface-muted: #222221;
-  --surface-ground: #000000;
+  --surface-panel: #222221;
+  --surface-panel-hover: #2a2a28;
   --border-subtle: #1a1a19;
   --border: #2e2d2b;
   --border-hairline: #3b3a37;

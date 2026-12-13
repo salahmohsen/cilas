@@ -70,7 +70,7 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     document.documentElement.dir = dir
     return (
       <IntlProvider locale={locale}>
-        <div style={{ padding: 24 }}>
+        <div data-space-page>
           <SpaceHeader
             title={title}
             kind="community"
@@ -275,26 +275,37 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 })
   })
 
-  it('keeps the cover’s box while the picture loads, 4:3 beside the words and 16:9 on a phone', async () => {
+  it('fills the head with the cover and keeps its box while the picture loads', async () => {
     const { container } = mount()
     const header = container.querySelector('header')!
     const before = header.getBoundingClientRect().height
     await waitFor(() => expect(container.querySelector('img')!.complete).toBe(true))
     expect(header.getBoundingClientRect().height).toBe(before)
-    const box = coverOf(container).getBoundingClientRect()
-    expect(box.width / box.height).toBeCloseTo(4 / 3, 1)
+    expect(before).toBeGreaterThanOrEqual(280)
+    const fills = () => {
+      const box = coverOf(container).getBoundingClientRect()
+      const head = header.getBoundingClientRect()
+      expect([box.left, box.top, box.width, box.height]).toEqual([
+        head.left,
+        head.top,
+        head.width,
+        head.height,
+      ])
+    }
+    fills()
     await page.viewport(390, 844)
     await waitFor(() => {
-      const phone = coverOf(container).getBoundingClientRect()
-      expect(phone.width / phone.height).toBeCloseTo(16 / 9, 1)
+      const head = header.getBoundingClientRect()
+      expect(head.height / head.width).toBeCloseTo(5 / 4, 1)
     })
+    fills()
   })
 
   it.each([
     [1280, 800],
     [390, 844],
   ])(
-    'shows a long title whole at %spx, never over the picture or the menu',
+    'shows a long title whole at %spx, on the shade and clear of the menu',
     async (width, height) => {
       await page.viewport(width, height)
       const long = 'Seeing the unseen in the photographs of everyday life in Cairo '.repeat(3)
@@ -304,23 +315,36 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
       expect(heading).toHaveTextContent(long.trim())
       expect(heading.scrollHeight).toBeLessThanOrEqual(heading.clientHeight + 1)
       const title = heading.getBoundingClientRect()
-      expect(overlaps(title, coverOf(container).getBoundingClientRect())).toBe(false)
+      const head = container.querySelector('header')!.getBoundingClientRect()
+      expect(title.top).toBeGreaterThanOrEqual(head.top)
+      expect(title.bottom).toBeLessThanOrEqual(head.bottom)
       expect(overlaps(title, menuButton().getBoundingClientRect())).toBe(false)
+      const words = heading.parentElement!
+      const shade = getComputedStyle(words, '::before')
+      expect(shade.backgroundImage).toMatch(/^linear-gradient/)
+      expect(words.getBoundingClientRect().top - parseFloat(shade.top)).toBeLessThan(title.top)
     },
   )
 
-  it('draws no shade over the cover: the picture is its one layer', async () => {
+  it('dims the picture and draws every word in the light ink, on a square head', async () => {
     const { container } = mount()
-    const cover = coverOf(container)
-    expect([...cover.children].map((child) => child.tagName)).toEqual(['IMG'])
-    expect(getComputedStyle(cover).borderRadius).toBe('0px')
+    const header = container.querySelector('header')!
+    expect(getComputedStyle(container.querySelector('img')!).filter).toContain('brightness(0.72)')
+    expect(getComputedStyle(header).borderRadius).toBe('0px')
+    for (const text of [
+      screen.getByRole('heading', { level: 1 }),
+      within(header).getByText(words.open),
+    ])
+      expect(getComputedStyle(text).color).toBe('rgb(238, 238, 236)')
   })
 
-  it('prints the paper tile when the space has no cover', () => {
+  it('prints the obsidian tile with no shade when the space has no cover', () => {
     const { container } = mount({ cover: null })
     const cover = coverOf(container)
     expect(cover.querySelector('img')).toBeNull()
-    expect(cover.querySelector('[data-ink="paper"]')).not.toBeNull()
+    expect(cover.querySelector('[data-ink="obsidian"]')).not.toBeNull()
+    const words = screen.getByRole('heading', { level: 1 }).parentElement!
+    expect(getComputedStyle(words, '::before').content).toBe('none')
   })
 
   it('with reduced motion, opens the menu with no movement', async () => {
@@ -339,17 +363,20 @@ describe.each(LANGUAGES)('the space header ($locale)', ({ locale, dir }) => {
       expect(target).toHaveFocus()
       const style = getComputedStyle(target)
       expect([style.outlineStyle, style.outlineWidth]).toEqual(['solid', '2px'])
-      expect(style.outlineColor).not.toBe('rgba(0, 0, 0, 0)')
+      expect(style.outlineColor).toBe('rgb(238, 238, 236)')
     }
   })
 
-  it('draws the menu as a plain control at the head’s top end, with no blur', () => {
+  it('sets the menu on its own dark plate at the head’s top end, square, with no blur', () => {
     const { container } = mount()
     const header = container.querySelector('header')!.getBoundingClientRect()
     const button = menuButton().getBoundingClientRect()
+    const style = getComputedStyle(menuButton())
     expect(button.width).toBe(32)
-    expect(button.top).toBe(header.top)
-    expect(dir === 'ltr' ? header.right - button.right : button.left - header.left).toBe(0)
-    expect(getComputedStyle(menuButton()).backdropFilter).toBe('none')
+    expect(button.top - header.top).toBe(16)
+    expect(dir === 'ltr' ? header.right - button.right : button.left - header.left).toBe(16)
+    expect(style.backgroundColor).toBe('rgba(10, 10, 9, 0.82)')
+    expect(style.borderRadius).toBe('0px')
+    expect(style.backdropFilter).toBe('none')
   })
 })

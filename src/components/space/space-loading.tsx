@@ -9,7 +9,7 @@ export async function SpaceLoading() {
   return (
     <div
       className={styles.page}
-      data-portal-cards
+      data-space-page
       role="status"
       aria-label={t('loading')}
       aria-busy="true"
@@ -55,7 +55,7 @@ export async function SpaceLoading() {
           ))}
         </div>
         <div className={styles.railColumn}>
-          <div className={`${styles.rail} ${styles.parts}`}>
+          <div className={`${styles.rail} ${styles.railBox} ${styles.parts}`}>
             <div className={styles.group}>
               <div className={styles.groupHead}>
                 <Skeleton lines={1} className={styles.loadingBack} />

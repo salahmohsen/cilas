@@ -429,7 +429,7 @@ export async function SpacePage({
       : false
 
   const content = (
-    <div className={styles.page} data-portal-cards>
+    <div className={styles.page} data-space-page>
       <SpaceHeader
         title={title}
         kind={space.kind}
@@ -606,7 +606,7 @@ export async function SpacePage({
           )}
         </div>
         <div className={styles.railColumn}>
-          <StickyRail className={`${styles.rail} ${styles.parts}`} label={t('aboutSpace')}>
+          <StickyRail className={`${styles.rail} ${styles.railBox}`} label={t('aboutSpace')}>
             {/* Two tabs keep the rail short enough to stay in view; without a next session there is only the space. */}
             {course && nextId ? (
               <Tabs defaultValue="session" className={underline.tabs}>
@@ -622,7 +622,7 @@ export async function SpacePage({
                 </TabsContent>
               </Tabs>
             ) : (
-              rail
+              <div className={styles.parts}>{rail}</div>
             )}
           </StickyRail>
         </div>

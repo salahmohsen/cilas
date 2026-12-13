@@ -82,8 +82,8 @@ const outlineStray = async (
 
 const SURFACES: [string, string, ReactNode][] = [
   [
-    'the space page’s cover',
-    `.${spaceStyles.headCover}`,
+    'the space page’s cover head',
+    `.${spaceStyles.spaceHead}`,
     <SpaceHeader
       key="header"
       title="Studio"

@@ -39,7 +39,7 @@ Two of the steps tick themselves if you already did them. **Check your name and 
 
 Every Space has the tabs **All** (Arabic: **الكل**), **Announcements** (Arabic: **الإعلانات**) and **Events** (Arabic: **الفعاليات**). Only course Spaces also have **Syllabus** (Arabic: **المنهج**) and **Calendar** (Arabic: **التقويم**).
 
-The top of a Space shows its cover beside its title, with the members and the Space menu. The community Space for all of CILAS shows the CILAS painting as its cover. In a course Space, the side column has two tabs, **Next session** (Arabic: **الجلسة القادمة**) and **About** (Arabic: **حول**). Without a next session, it shows only the Space. Use **Filter** (Arabic: **تصفية**) to pick posts by Session, type or author.
+The top of a Space is its cover, with the title, whether the Space is open, the members and the Space menu on it. A Space with no cover shows a dark tile instead. The community Space for all of CILAS shows the CILAS painting as its cover. In a course Space, the side column has two tabs, **Next session** (Arabic: **الجلسة القادمة**) and **About** (Arabic: **حول**). Without a next session, it shows only the Space. Use **Filter** (Arabic: **تصفية**) to pick posts by Session, type or author.
 
 ## Write a post
 

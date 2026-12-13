@@ -9,9 +9,9 @@ import { SPACE_FIGURES } from './space-figures'
 import styles from './space.module.css'
 
 /**
- * A space's head, as the public course page sets one: the cover (or the paper tile without one)
- * beside the title, whether the space is open in words, the members and the space menu. No words
- * sit on the picture, so it needs no shade.
+ * A space's head, as laravel.com's Laracon hero sets words on a picture: the cover fills the head, dimmed, with a shade under the
+ * words; open or archived, the title and the members at its bottom start, and the space menu on its own plate at the top end. A
+ * space with no cover prints the obsidian tile with its kind's figure, which needs no shade.
  */
 export function SpaceHeader({
   title,
@@ -30,24 +30,22 @@ export function SpaceHeader({
 }) {
   const t = useTranslations('Spaces')
   return (
-    <header className={styles.spaceHead}>
+    <header className={styles.spaceHead} data-cover={cover ? '' : undefined}>
       <SpaceCover
         src={cover}
         preload
-        sizes="(min-width: 720px) 288px, 100vw"
+        sizes="100vw"
         className={styles.headCover!}
-        fallback={<RisoTile ink="paper" figure={SPACE_FIGURES[kind]} />}
+        fallback={<RisoTile ink="obsidian" figure={SPACE_FIGURES[kind]} />}
       />
       <div className={styles.headWords}>
+        <p className={styles.headStatus} data-archived={archived || undefined}>
+          {t(archived ? 'archived' : 'open')}
+        </p>
         <h1 className={styles.headTitle}>
           <bdi>{title}</bdi>
         </h1>
-        <div className={styles.headFacts}>
-          <span className={styles.headStatus} data-archived={archived || undefined}>
-            {t(archived ? 'archived' : 'open')}
-          </span>
-          {members}
-        </div>
+        {members}
       </div>
       {menu}
     </header>

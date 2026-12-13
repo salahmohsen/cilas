@@ -20,6 +20,8 @@ const SCOPES: Record<string, Scope> = {
     dark: true,
     page: 'spaces',
   },
+  // A space page's square corners (skin.css): radii only, so it sets no colour a pair reads.
+  ':root:has([data-space-page])': { specificity: 2, dark: false, page: 'spaces' },
   ':root:has([data-site-frame])': { specificity: 2, dark: false, page: 'public' },
   ":root[data-theme='dark']:has([data-site-frame])": {
     specificity: 3,
