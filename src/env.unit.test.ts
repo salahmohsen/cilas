@@ -20,4 +20,17 @@ describe('production environment boundaries on a server', () => {
 
     expect(env.R2_ENDPOINT).toBe('https://test.r2.cloudflarestorage.com')
   })
+
+  it('refuses a private bucket that is the public bucket', async () => {
+    await expect(
+      importWithEnv(
+        {
+          NODE_ENV: 'production',
+          R2_ENDPOINT: 'https://test.r2.cloudflarestorage.com',
+          R2_PRIVATE_BUCKET: 'test-bucket',
+        },
+        () => import('@/env'),
+      ),
+    ).rejects.toThrow('R2_PRIVATE_BUCKET must differ from R2_BUCKET')
+  })
 })

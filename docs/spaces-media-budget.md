@@ -47,8 +47,10 @@ Storage (the limit that binds first):
 - Full post (4 photos): about 0.91 MB.
 - Average post (2 photos): about 0.46 MB.
 - 10 GB holds about 11,000 full posts, or about 22,000 average posts, if
-  Spaces had the whole bucket. `media` and applications share the same 10 GB;
-  check the bucket's current size before counting on all of it.
+  Spaces had the whole bucket. `media` (bucket `cilas`) and the private files
+  (`applications/` and `spaces/`, bucket `cilas-private`) are two buckets, but
+  one account: they share the same 10 GB. Check both buckets' current size
+  before counting on all of it.
 
 Operations per upload (the S3 adapter sends one `PutObject` under 50 MB):
 

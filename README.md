@@ -129,7 +129,7 @@ Space files stay private and are served through authorization checks. Enrollment
 
 - **Application:** Next.js 16, React 19, TypeScript, and Tailwind CSS 4.
 - **CMS:** Payload CMS 3 with the PostgreSQL adapter and Lexical rich text.
-- **Storage:** Cloudflare R2 for production media and private files; local S3-compatible storage for development.
+- **Storage:** Cloudflare R2 for production, in two buckets: a public one for media (`media/`) and a private one for applicants' and Spaces files (`applications/`, `spaces/`). Local S3-compatible storage for development.
 - **Services:** Resend email, optional Google OAuth and Turnstile, Typesense search, and optional TMDB metadata.
 - **Quality checks:** Oxlint, Oxfmt, Vitest, and Playwright.
 
@@ -158,7 +158,7 @@ Start only the development database service from the root Compose file:
 docker compose up -d db
 ```
 
-Configure the required `R2_*` variables for a development bucket or follow the [local object storage guide](docs/local-object-storage.md) for the existing R2-to-RustFS workflow. Uploads have no local filesystem fallback. Keep `media/*` publicly readable while `spaces/*` and `applications/*` remain private.
+Configure the required `R2_*` and `R2_PRIVATE_*` variables for a development bucket pair or follow the [local object storage guide](docs/local-object-storage.md) for the existing R2-to-RustFS workflow. Uploads have no local filesystem fallback. Keep `media/*` publicly readable in the public bucket. The private bucket (`R2_PRIVATE_BUCKET`, a different name) has no public rule and holds `spaces/*` and `applications/*`.
 
 Use the `db` service explicitly, because the root Compose file also defines other services. Use a disposable local database for development and tests.
 
