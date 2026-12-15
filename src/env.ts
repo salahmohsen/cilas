@@ -31,6 +31,11 @@ export const env = createEnv({
     R2_BUCKET: z.string().min(1),
     R2_ACCESS_KEY_ID: z.string().min(1),
     R2_SECRET_ACCESS_KEY: z.string().min(1),
+    // Applicants' and Spaces files live in their own bucket, with no public
+    // read rule and its own token, so a leaked media key cannot read them.
+    R2_PRIVATE_BUCKET: z.string().min(1),
+    R2_PRIVATE_ACCESS_KEY_ID: z.string().min(1),
+    R2_PRIVATE_SECRET_ACCESS_KEY: z.string().min(1),
     R2_ENDPOINT: z.url(),
     R2_PUBLIC_URL: z.url(),
     R2_REGION: z.string().min(1).default('auto'),
@@ -158,5 +163,10 @@ if (typeof window === 'undefined' && process.env.NODE_ENV === 'production') {
   const storage = new URL(env.R2_ENDPOINT)
   if (storage.protocol !== 'https:' || !storage.hostname.endsWith('.r2.cloudflarestorage.com')) {
     throw new Error('Production storage must use a Cloudflare R2 HTTPS endpoint')
+  }
+  if (env.R2_PRIVATE_BUCKET === env.R2_BUCKET) {
+    throw new Error(
+      'R2_PRIVATE_BUCKET must differ from R2_BUCKET: private files need their own bucket',
+    )
   }
 }

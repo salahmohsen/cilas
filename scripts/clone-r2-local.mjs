@@ -34,6 +34,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const source = dotenv.parse(await readFile(path.resolve(values['source-env']), 'utf8'))
 const endpoint = 'http://127.0.0.1:19002'
 const bucket = 'cilas-local'
+const privateBucket = 'cilas-local-private'
 const credentialsPath = path.join(root, '.env.storage.local')
 let credentials
 try {
@@ -65,6 +66,9 @@ const localOverrides = {
   R2_PUBLIC_URL: `${endpoint}/${bucket}`,
   R2_ACCESS_KEY_ID: credentials.RUSTFS_ACCESS_KEY,
   R2_SECRET_ACCESS_KEY: credentials.RUSTFS_SECRET_KEY,
+  R2_PRIVATE_BUCKET: privateBucket,
+  R2_PRIVATE_ACCESS_KEY_ID: credentials.RUSTFS_ACCESS_KEY,
+  R2_PRIVATE_SECRET_ACCESS_KEY: credentials.RUSTFS_SECRET_KEY,
   R2_REGION: 'us-east-1',
 }
 async function connectApps() {
@@ -81,7 +85,15 @@ if (values['env-only']) {
 }
 
 // The copy reads R2, so only it needs the source R2 keys.
-for (const key of ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']) {
+for (const key of [
+  'R2_ENDPOINT',
+  'R2_BUCKET',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_PRIVATE_BUCKET',
+  'R2_PRIVATE_ACCESS_KEY_ID',
+  'R2_PRIVATE_SECRET_ACCESS_KEY',
+]) {
   if (!source[key]) throw new Error(`Missing source ${key}`)
 }
 const sourceURL = new URL(source.R2_ENDPOINT)
@@ -120,12 +132,16 @@ const storage = new S3Client({
     secretAccessKey: credentials.RUSTFS_SECRET_KEY,
   },
 })
-try {
-  await storage.send(new HeadBucketCommand({ Bucket: bucket }))
-} catch (error) {
-  if (error.$metadata?.httpStatusCode !== 404) throw error
-  await storage.send(new CreateBucketCommand({ Bucket: bucket }))
+for (const name of [bucket, privateBucket]) {
+  try {
+    await storage.send(new HeadBucketCommand({ Bucket: name }))
+  } catch (error) {
+    if (error.$metadata?.httpStatusCode !== 404) throw error
+    await storage.send(new CreateBucketCommand({ Bucket: name }))
+  }
 }
+// Only the public bucket gets a read rule, and only for media/. The private
+// bucket gets none: Payload reads it with its own keys.
 await storage.send(
   new PutBucketPolicyCommand({
     Bucket: bucket,
@@ -145,21 +161,40 @@ await storage.send(
 )
 
 const temp = await mkdtemp(path.join(tmpdir(), 'cilas-rclone-'))
-const sourceStorage = new S3Client({
-  endpoint: source.R2_ENDPOINT,
-  region: 'auto',
-  forcePathStyle: true,
-  credentials: {
+// Two copies, one per bucket pair. Media comes from the public bucket's media/
+// prefix only, so the local public bucket never holds a private file. The
+// applications/ and spaces/ files come from the private bucket, whole.
+const copies = [
+  {
+    remote: 'SOURCE',
+    sourceBucket: source.R2_BUCKET,
     accessKeyId: source.R2_ACCESS_KEY_ID,
     secretAccessKey: source.R2_SECRET_ACCESS_KEY,
+    prefix: 'media/',
+    localBucket: bucket,
   },
-})
-async function inventory(client, name) {
+  {
+    remote: 'SOURCEPRIVATE',
+    sourceBucket: source.R2_PRIVATE_BUCKET,
+    accessKeyId: source.R2_PRIVATE_ACCESS_KEY_ID,
+    secretAccessKey: source.R2_PRIVATE_SECRET_ACCESS_KEY,
+    prefix: '',
+    localBucket: privateBucket,
+  },
+]
+if (source.R2_PRIVATE_BUCKET === source.R2_BUCKET) {
+  throw new Error('Source R2_PRIVATE_BUCKET must differ from R2_BUCKET')
+}
+async function inventory(client, name, prefix) {
   const objects = []
   let continuation
   do {
     const page = await client.send(
-      new ListObjectsV2Command({ Bucket: name, ContinuationToken: continuation }),
+      new ListObjectsV2Command({
+        Bucket: name,
+        Prefix: prefix || undefined,
+        ContinuationToken: continuation,
+      }),
     )
     objects.push(...(page.Contents ?? []))
     continuation = page.NextContinuationToken
@@ -168,13 +203,6 @@ async function inventory(client, name) {
 }
 const transferEnv = {
   ...process.env,
-  RCLONE_CONFIG_SOURCE_TYPE: 's3',
-  RCLONE_CONFIG_SOURCE_PROVIDER: 'Cloudflare',
-  RCLONE_CONFIG_SOURCE_ACCESS_KEY_ID: source.R2_ACCESS_KEY_ID,
-  RCLONE_CONFIG_SOURCE_SECRET_ACCESS_KEY: source.R2_SECRET_ACCESS_KEY,
-  RCLONE_CONFIG_SOURCE_ENDPOINT: source.R2_ENDPOINT,
-  RCLONE_CONFIG_SOURCE_REGION: 'auto',
-  RCLONE_CONFIG_SOURCE_NO_CHECK_BUCKET: 'true',
   RCLONE_CONFIG_LOCAL_TYPE: 's3',
   RCLONE_CONFIG_LOCAL_PROVIDER: 'Other',
   RCLONE_CONFIG_LOCAL_ACCESS_KEY_ID: credentials.RUSTFS_ACCESS_KEY,
@@ -183,6 +211,17 @@ const transferEnv = {
   RCLONE_CONFIG_LOCAL_REGION: 'us-east-1',
   RCLONE_CONFIG_LOCAL_FORCE_PATH_STYLE: 'true',
 }
+for (const { remote, accessKeyId, secretAccessKey } of copies) {
+  Object.assign(transferEnv, {
+    [`RCLONE_CONFIG_${remote}_TYPE`]: 's3',
+    [`RCLONE_CONFIG_${remote}_PROVIDER`]: 'Cloudflare',
+    [`RCLONE_CONFIG_${remote}_ACCESS_KEY_ID`]: accessKeyId,
+    [`RCLONE_CONFIG_${remote}_SECRET_ACCESS_KEY`]: secretAccessKey,
+    [`RCLONE_CONFIG_${remote}_ENDPOINT`]: source.R2_ENDPOINT,
+    [`RCLONE_CONFIG_${remote}_REGION`]: 'auto',
+    [`RCLONE_CONFIG_${remote}_NO_CHECK_BUCKET`]: 'true',
+  })
+}
 const dockerArgs = ['run', '--rm', '-v', `${temp}:/config/rclone`]
 for (const key of Object.keys(transferEnv).filter((k) => k.startsWith('RCLONE_CONFIG_'))) {
   dockerArgs.push('--env', key)
@@ -190,79 +229,96 @@ for (const key of Object.keys(transferEnv).filter((k) => k.startsWith('RCLONE_CO
 dockerArgs.push(
   'rclone/rclone:1.73.2@sha256:8a17d9b5cd5ce71bbb42e49e92ee83575d7fb03f6233d949d328e9d029b9376d',
 )
-try {
-  const before = await inventory(sourceStorage, source.R2_BUCKET)
-  await run([...dockerArgs, 'size', `source:${source.R2_BUCKET}`], transferEnv)
-  // copy never deletes objects from either side; source operations are reads.
-  await run(
-    [
-      ...dockerArgs,
-      'copy',
-      `source:${source.R2_BUCKET}`,
-      `local:${bucket}`,
-      '--metadata',
-      '--stats',
-      '30s',
-      '--stats-one-line',
-    ],
-    transferEnv,
-  )
-  // Download both sides to verify bytes, including multipart objects without MD5s.
-  await run(
-    [
-      ...dockerArgs,
-      'check',
-      `source:${source.R2_BUCKET}`,
-      `local:${bucket}`,
-      '--download',
-      '--one-way',
-      '--stats',
-      '30s',
-      '--stats-one-line',
-    ],
-    transferEnv,
-  )
 
-  // rclone treats empty S3 directory markers as directories, not files.
-  for (const object of before.filter((o) => o.Key.endsWith('/') && o.Size === 0)) {
-    const marker = await sourceStorage.send(
-      new GetObjectCommand({ Bucket: source.R2_BUCKET, Key: object.Key }),
+/** Copies one bucket pair, checks the bytes, and returns what it verified. */
+async function cloneBucket({
+  remote,
+  sourceBucket,
+  accessKeyId,
+  secretAccessKey,
+  prefix,
+  localBucket,
+}) {
+  const sourceStorage = new S3Client({
+    endpoint: source.R2_ENDPOINT,
+    region: 'auto',
+    forcePathStyle: true,
+    credentials: { accessKeyId, secretAccessKey },
+  })
+  // rclone paths take no trailing slash on the prefix.
+  const folder = prefix.replace(/\/$/, '')
+  const from = `${remote}:${[sourceBucket, folder].filter(Boolean).join('/')}`
+  const to = `local:${[localBucket, folder].filter(Boolean).join('/')}`
+  try {
+    const before = await inventory(sourceStorage, sourceBucket, prefix)
+    await run([...dockerArgs, 'size', from], transferEnv)
+    // copy never deletes objects from either side; source operations are reads.
+    await run(
+      [...dockerArgs, 'copy', from, to, '--metadata', '--stats', '30s', '--stats-one-line'],
+      transferEnv,
     )
-    const body = await marker.Body.transformToByteArray()
-    if (body.length !== 0) throw new Error('Directory marker changed during copy')
-    await storage.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: object.Key,
-        Body: body,
-        ContentType: marker.ContentType,
-        CacheControl: marker.CacheControl,
-        Metadata: marker.Metadata,
-      }),
+    // Download both sides to verify bytes, including multipart objects without MD5s.
+    await run(
+      [
+        ...dockerArgs,
+        'check',
+        from,
+        to,
+        '--download',
+        '--one-way',
+        '--stats',
+        '30s',
+        '--stats-one-line',
+      ],
+      transferEnv,
     )
-  }
-  const after = await inventory(sourceStorage, source.R2_BUCKET)
-  const revision = (items) => JSON.stringify(items.map((o) => [o.Key, o.Size, o.ETag]))
-  if (revision(before) !== revision(after))
-    throw new Error('R2 changed during copy; rerun before switching the app')
-  const local = await inventory(storage, bucket)
-  const byKey = new Map(local.map((o) => [o.Key, o]))
-  if (after.some((o) => byKey.get(o.Key)?.Size !== o.Size))
-    throw new Error('Local object inventory differs from R2')
-  console.log(
-    JSON.stringify({
+
+    // rclone treats empty S3 directory markers as directories, not files.
+    for (const object of before.filter((o) => o.Key.endsWith('/') && o.Size === 0)) {
+      const marker = await sourceStorage.send(
+        new GetObjectCommand({ Bucket: sourceBucket, Key: object.Key }),
+      )
+      const body = await marker.Body.transformToByteArray()
+      if (body.length !== 0) throw new Error('Directory marker changed during copy')
+      await storage.send(
+        new PutObjectCommand({
+          Bucket: localBucket,
+          Key: object.Key,
+          Body: body,
+          ContentType: marker.ContentType,
+          CacheControl: marker.CacheControl,
+          Metadata: marker.Metadata,
+        }),
+      )
+    }
+    const after = await inventory(sourceStorage, sourceBucket, prefix)
+    const revision = (items) => JSON.stringify(items.map((o) => [o.Key, o.Size, o.ETag]))
+    if (revision(before) !== revision(after))
+      throw new Error('R2 changed during copy; rerun before switching the app')
+    const local = await inventory(storage, localBucket, prefix)
+    const byKey = new Map(local.map((o) => [o.Key, o]))
+    if (after.some((o) => byKey.get(o.Key)?.Size !== o.Size))
+      throw new Error('Local object inventory differs from R2')
+    return {
       verified: true,
+      bucket: localBucket,
       sourceObjects: after.length,
       localObjects: local.length,
       bytes: after.reduce((sum, o) => sum + o.Size, 0),
-      endpoint,
-    }),
-  )
+    }
+  } finally {
+    sourceStorage.destroy()
+  }
+}
+
+try {
+  const results = []
+  for (const copy of copies) results.push(await cloneBucket(copy))
+  console.log(JSON.stringify({ endpoint, buckets: results }))
 
   // Switch the app only once the copy and byte comparison have succeeded.
   await connectApps()
 } finally {
-  sourceStorage.destroy()
   storage.destroy()
   await rm(temp, { recursive: true, force: true })
 }

@@ -5,6 +5,7 @@ export DATABASE_URL=postgres://cilas:dev@localhost:5433/cilas_ci
 export PAYLOAD_SECRET=disposable-ci-test-secret
 export PMOAUTH_TOKEN_PEPPER=disposable-test-pepper-not-a-secret-0000
 export R2_BUCKET=cilas-local R2_ACCESS_KEY_ID=ci-test-key R2_SECRET_ACCESS_KEY=ci-test-secret-key
+export R2_PRIVATE_BUCKET=cilas-local-private R2_PRIVATE_ACCESS_KEY_ID=ci-test-key R2_PRIVATE_SECRET_ACCESS_KEY=ci-test-secret-key
 export R2_ENDPOINT=http://127.0.0.1:19002 R2_PUBLIC_URL=http://127.0.0.1:19002/cilas-local
 export R2_REGION=us-east-1
 export PRIVATE_SPACES_SEARCH=false PRIVATE_SPACES_SEARCH_KEYS_VERIFIED=false

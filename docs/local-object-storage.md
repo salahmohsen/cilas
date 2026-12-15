@@ -27,13 +27,15 @@ node scripts/clone-r2-local.mjs \
 ```
 
 The script starts only the separate storage Compose project. It reads the R2
-credentials from the explicit source file, copies current objects using rclone,
+credentials from the explicit source file, which must set `R2_PRIVATE_BUCKET`
+and its two keys as well. It copies `media/` from the public bucket and the
+whole private bucket using rclone, one local bucket each,
 and downloads both sides to compare their contents. Empty directory markers are
 copied separately. It also checks that R2's object names, sizes, and ETags stayed
 unchanged during the operation. It does not copy version history or bucket
 settings, write to R2, delete destination objects, or reset the database.
 
-Only after verification does it write `.env.development.local` in this checkout and each
+Only after verification of both buckets does it write `.env.development.local` in this checkout and each
 explicit `--app-dir`. These overrides select `localhost:5433/cilas_dev` and the
 local bucket, region, and credentials. Existing environment overrides are
 preserved.
@@ -72,10 +74,13 @@ docker compose -p cilas-storage --env-file .env.storage.local \
 
 ## Public images and private files
 
-The bucket policy grants anonymous `GetObject` only for `cilas-local/media/*`.
-It does not grant anonymous listing, uploading, or deleting. `spaces/*` and
-`applications/*` stay private, and Payload serves them through its existing
-authorization checks. All keys retain their original prefixes, so database
+Production has two buckets, and the local copy mirrors them. The public bucket
+`cilas-local` holds `media/` only; its policy grants anonymous `GetObject` only
+for `cilas-local/media/*`. The private bucket `cilas-local-private` (`R2_PRIVATE_BUCKET`)
+holds `spaces/` and `applications/` and has no policy, so nothing in it is
+readable without keys. Neither bucket grants anonymous listing, uploading, or
+deleting. Payload serves private files through its existing authorization
+checks. All keys retain their original prefixes, so database
 relationships and filenames stay valid; Payload generates media URLs from the
 configured local public base URL.
 

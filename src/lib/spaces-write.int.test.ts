@@ -42,7 +42,7 @@ import {
   spaceRoster,
 } from '@/lib/spaces-data'
 
-import { localServices, storageUrl } from '../../testing/local-services.test-utils'
+import { localServices, privateStorageUrl } from '../../testing/local-services.test-utils'
 import { mockNetwork } from '../../testing/msw-node.test-utils'
 import { RUN, createTracker, lockSpacesMode, uniq, uniqEmail } from '../../testing/payload.fixture'
 
@@ -93,7 +93,7 @@ const network = mockNetwork(
   ),
 )
 const refuseStorage = (filename: RegExp) =>
-  http.put(storageUrl, ({ request }) =>
+  http.put(privateStorageUrl, ({ request }) =>
     filename.test(request.url) ? new HttpResponse(null, { status: 403 }) : passthrough(),
   )
 

@@ -16,13 +16,17 @@ const storage = new S3Client({
   credentials: { accessKeyId: 'local-test', secretAccessKey: 'local-test' },
 })
 try {
-  await storage.send(new CreateBucketCommand({ Bucket: 'local-test' }))
-} catch (error) {
-  if (
-    !(error instanceof Error) ||
-    !['BucketAlreadyExists', 'BucketAlreadyOwnedByYou'].includes(error.name)
-  )
-    throw error
+  for (const Bucket of ['local-test', 'local-test-private']) {
+    try {
+      await storage.send(new CreateBucketCommand({ Bucket }))
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !['BucketAlreadyExists', 'BucketAlreadyOwnedByYou'].includes(error.name)
+      )
+        throw error
+    }
+  }
 } finally {
   storage.destroy()
 }
