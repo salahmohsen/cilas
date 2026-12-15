@@ -75,6 +75,7 @@ export default async function ApplyPage({ params }: Props) {
         { label: about.title, href: BRIDGE_PATH },
       ]}
       description={form.description}
+      fields={form.fields}
       notes={<p>{t('scholarship')}</p>}
       open={open}
       questions={(form.fields ?? []).filter(isQuestion).length}

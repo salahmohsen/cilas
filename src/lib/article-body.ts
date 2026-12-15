@@ -8,7 +8,8 @@ type Node = Body['root']['children'][number]
 /** The heading the importer puts above an essay's notes (migration/lib/blocks.ts). */
 const NOTES_HEADINGS = new Set(['Notes', 'ملاحظات'])
 
-const textOf = (node: Node): string =>
+/** A Lexical node's text on one line, such as a heading's title. */
+export const textOf = (node: object): string =>
   plainText({
     data: {
       root: { type: 'root', children: [node], direction: null, format: '', indent: 0, version: 1 },

@@ -1,9 +1,11 @@
 import { useTranslations } from 'next-intl'
 import { Fragment, type ReactNode } from 'react'
 
+import { ArticleToc } from '@/components/article/reading-tools'
 import { CourseRail } from '@/components/course/course-rail'
 import { RichTextField } from '@/components/RichTextField'
 import { Link } from '@/i18n/navigation'
+import { FORM_SECTION_HEADINGS, formSections } from '@/forms/form-sections'
 import { plainOf } from '@/lib/schema'
 import type { Form } from '@/payload-types'
 
@@ -23,6 +25,7 @@ export function ApplyShell({
   about,
   notes,
   questions,
+  fields,
   children,
 }: {
   /** The trail from Study to the course or programme; "Apply" follows as this page. */
@@ -38,12 +41,16 @@ export function ApplyShell({
   notes?: ReactNode
   /** How many questions the form asks; unset when chosen courses add their own. */
   questions?: number
+  /** The form's blocks: the headings in its messages make the rail's "On this page". */
+  fields?: Form['fields']
   /** The form, drawn inside `.pub-form`. */
   children: ReactNode
 }) {
   const t = useTranslations('Apply')
   const tc = useTranslations('Course')
   const tf = useTranslations('Forms')
+  const ta = useTranslations('Article')
+  const sections = formSections(fields)
 
   const summary = (prefix: string) => (
     <section aria-labelledby={`${prefix}-summary`}>
@@ -121,12 +128,22 @@ export function ApplyShell({
                 ) : null}
               </div>
             ) : null}
-            <div className="pub-form">{children}</div>
+            <div className="pub-form" id="apply-form">
+              {children}
+            </div>
           </div>
           <aside aria-label={t('thisApplication')} className="pub-course-rail max-lg:hidden">
             <CourseRail>
               {summary('apply-wide')}
               {notesBlock('apply-wide')}
+              {sections.length ? (
+                <ArticleToc
+                  container="apply-form"
+                  heading={ta('onThisPage')}
+                  headings={FORM_SECTION_HEADINGS}
+                  sections={sections}
+                />
+              ) : null}
               <div className="grid gap-3">
                 {open ? <p className="pub-course-fine">{tf('draft')}</p> : null}
                 <p className="pub-course-fine">
