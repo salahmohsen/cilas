@@ -104,7 +104,17 @@ import { ThreadReviewers } from './collections/ThreadReviewers'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const storage = s3Storage({
+/** One S3 client config per bucket: R2 and local RustFS differ only in endpoint and keys. */
+const r2Config = (accessKeyId: string, secretAccessKey: string) => ({
+  endpoint: env.R2_ENDPOINT,
+  credentials: { accessKeyId, secretAccessKey },
+  region: env.R2_REGION,
+  forcePathStyle: true, // Required for R2
+})
+
+// Public bucket: `media` only, served straight from R2_PUBLIC_URL.
+const publicStorage = s3Storage({
+  clientCacheKey: 's3:public',
   collections: {
     media: {
       disableLocalStorage: true, // Recommended for production
@@ -113,20 +123,21 @@ const storage = s3Storage({
       generateFileURL: ({ filename, prefix }) =>
         `${env.R2_PUBLIC_URL.replace(/\/+$/, '')}/${prefix}/${encodeURIComponent(filename)}`,
     },
-    // Applicants' files: no public URL; Payload serves them to admins only.
+  },
+  bucket: env.R2_BUCKET,
+  config: r2Config(env.R2_ACCESS_KEY_ID, env.R2_SECRET_ACCESS_KEY),
+})
+
+// Private bucket: applicants' and Spaces files. No public URL and no public
+// read rule; Payload serves them to the people its access rules allow.
+const privateStorage = s3Storage({
+  clientCacheKey: 's3:private',
+  collections: {
     'submission-files': { disableLocalStorage: true, prefix: BUCKET_PREFIXES.submissions },
     'space-files': { disableLocalStorage: true, prefix: BUCKET_PREFIXES.spaces },
   },
-  bucket: env.R2_BUCKET,
-  config: {
-    endpoint: env.R2_ENDPOINT,
-    credentials: {
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-    },
-    region: env.R2_REGION,
-    forcePathStyle: true, // Required for R2
-  },
+  bucket: env.R2_PRIVATE_BUCKET,
+  config: r2Config(env.R2_PRIVATE_ACCESS_KEY_ID, env.R2_PRIVATE_SECRET_ACCESS_KEY),
 })
 
 // The Generate buttons and the page metadata share seoDefaults().
@@ -471,7 +482,8 @@ export const sourceConfig: Config = {
         admin: { group: 'Site' },
       },
     }),
-    storage,
+    publicStorage,
+    privateStorage,
     payloadTheme({
       accent: '#000',
       // One SVG per colour scheme: the theme draws these as <img>, where

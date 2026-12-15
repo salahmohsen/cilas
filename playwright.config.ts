@@ -72,6 +72,8 @@ export default defineConfig({
           R2_ENDPOINT: 'https://e2e.invalid.r2.cloudflarestorage.com',
           R2_ACCESS_KEY_ID: 'e2e',
           R2_SECRET_ACCESS_KEY: 'e2e',
+          R2_PRIVATE_ACCESS_KEY_ID: 'e2e',
+          R2_PRIVATE_SECRET_ACCESS_KEY: 'e2e',
         },
         url: baseURL,
       }

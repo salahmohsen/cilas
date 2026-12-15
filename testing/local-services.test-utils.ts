@@ -18,7 +18,8 @@ const searchOrigin = localOrigin(
   `${env.TYPESENSE_PROTOCOL}://${env.TYPESENSE_HOST}:${env.TYPESENSE_PORT}`,
 )
 
-export const storageUrl = `${storageOrigin}/${env.R2_BUCKET}/*`
+/** Space photos go to the private bucket, so this is where a test refuses an upload. */
+export const privateStorageUrl = `${storageOrigin}/${env.R2_PRIVATE_BUCKET}/*`
 
 export const localServices = [
   http.all(`${storageOrigin}/*`, () => passthrough()),

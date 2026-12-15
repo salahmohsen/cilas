@@ -46,39 +46,52 @@ const databaseBytes = () =>
 /** Give up on the bucket listing after this long; the figure is then hidden. */
 const LIST_TIMEOUT_MS = 5000
 
+/** Every object in one bucket, listed with that bucket's own keys. */
+const listBucket = async (bucket: string, accessKeyId: string, secretAccessKey: string) => {
+  const client = new S3Client({
+    endpoint: env.R2_ENDPOINT,
+    region: env.R2_REGION,
+    forcePathStyle: true,
+    credentials: { accessKeyId, secretAccessKey },
+  })
+  try {
+    const objects: { Key?: string; Size?: number }[] = []
+    let token: string | undefined
+    do {
+      const page = await client.send(
+        new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }),
+        { abortSignal: AbortSignal.timeout(LIST_TIMEOUT_MS) },
+      )
+      objects.push(...(page.Contents ?? []))
+      token = page.NextContinuationToken
+    } while (token)
+    return objects
+  } finally {
+    client.destroy()
+  }
+}
+
 /**
- * Real bytes in the bucket per key prefix, from ListObjectsV2. R2 charges list
- * calls as Class A operations (free up to 1M a month); one call returns 1000
- * objects, so 10 000 objects cost 10 calls per refresh, and the 6 hour cache
- * keeps that near 40 refreshes a month. Null when R2 is not set up, the call
- * fails or it is too slow.
+ * Real bytes in both buckets per key prefix (`media` in the public bucket,
+ * `applications` and `spaces` in the private one), from ListObjectsV2. R2
+ * charges list calls as Class A operations (free up to 1M a month); one call
+ * returns 1000 objects, so 10 000 objects cost 10 calls per refresh, and the
+ * 6 hour cache keeps that near 40 refreshes a month. Null when the call fails
+ * or it is too slow.
  */
 const bucketBytes = () =>
   cachedStat<Record<string, number> | null>(
     'bucket-storage',
     async () => {
-      if (!env.R2_BUCKET || !env.R2_ENDPOINT || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY)
-        return null
-      const client = new S3Client({
-        endpoint: env.R2_ENDPOINT,
-        region: env.R2_REGION,
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: env.R2_ACCESS_KEY_ID,
-          secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-        },
-      })
-      const objects: { Key?: string; Size?: number }[] = []
-      let token: string | undefined
-      do {
-        const page = await client.send(
-          new ListObjectsV2Command({ Bucket: env.R2_BUCKET, ContinuationToken: token }),
-          { abortSignal: AbortSignal.timeout(LIST_TIMEOUT_MS) },
-        )
-        objects.push(...(page.Contents ?? []))
-        token = page.NextContinuationToken
-      } while (token)
-      return sumByPrefix(objects)
+      const [publicObjects, privateObjects] = await Promise.all([
+        listBucket(env.R2_BUCKET, env.R2_ACCESS_KEY_ID, env.R2_SECRET_ACCESS_KEY),
+        listBucket(
+          env.R2_PRIVATE_BUCKET,
+          env.R2_PRIVATE_ACCESS_KEY_ID,
+          env.R2_PRIVATE_SECRET_ACCESS_KEY,
+        ),
+      ])
+      return sumByPrefix([...publicObjects, ...privateObjects])
     },
     6 * 60 * 60,
   ).catch(() => null)
